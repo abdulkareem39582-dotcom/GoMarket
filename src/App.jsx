@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
+import Messages from "./Messages";
 
 const translations = {
   EN: {
@@ -68,6 +69,9 @@ export default function App() {
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
+  const [showMessages, setShowMessages] = useState(false);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [selectedPhotos, setSelectedPhotos] = useState([]);
   useEffect(() => {
     let mounted = true;
 
@@ -128,37 +132,116 @@ export default function App() {
       return;
     }
 
-    const { data, error } = await supabase
-      .from("listings")
-      .insert({
-        user_id: user.id,
-        title: form.title.trim(),
-        price: Number(form.price),
-        city: form.city,
-        category: form.category,
-        condition: form.condition,
-        description: form.description.trim()
-      })
-      .select()
-      .single();
+    if (selectedPhotos.length > 5) {
+      setNotice("Please choose no more than 5 photos.");
+      return;
+    }
 
-    if (error) {
-      setNotice(error.message);
+    const photoUrls = [];
+    const uploadedPaths = [];
+
+    try {
+      for (let index = 0; index < selectedPhotos.length; index += 1) {
+        const file = selectedPhotos[index];
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
+        const { error: uploadError } = await supabase.storage
+          .from("listing-photos")
+          .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+
+        if (uploadError) throw uploadError;
+        uploadedPaths.push(path);
+
+        const { data: publicData } = supabase.storage.from("listing-photos").getPublicUrl(path);
+        photoUrls.push(publicData.publicUrl);
+      }
+
+      const { data, error } = await supabase
+        .from("listings")
+        .insert({
+          user_id: user.id,
+          title: form.title.trim(),
+          price: Number(form.price),
+          city: form.city,
+          category: form.category,
+          condition: form.condition,
+          description: form.description.trim(),
+          photo_urls: photoUrls
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const newListing = {
+        ...data,
+        emoji: categoryList.find((item) => item.name === data.category)?.icon || "📦"
+      };
+      setListings((current) => [newListing, ...current]);
+      setShowForm(false);
+      setSelectedCategory("All");
+      setSearch("");
+      setSelectedPhotos([]);
+      setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+      setNotice(t.success);
+      window.setTimeout(() => setNotice(""), 3500);
+    } catch (error) {
+      if (uploadedPaths.length) {
+        await supabase.storage.from("listing-photos").remove(uploadedPaths);
+      }
+      setNotice(error.message || "Could not publish your ad. Please try again.");
+      window.setTimeout(() => setNotice(""), 5000);
+    }
+  }
+
+  async function startConversation(listing) {
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+
+    if (!listing.user_id || listing.user_id === user.id) {
+      setNotice(listing.user_id === user?.id ? "This is your own listing." : "Messaging is available on seller-published ads.");
+      window.setTimeout(() => setNotice(""), 3500);
+      return;
+    }
+
+    const { data: existing, error: lookupError } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("listing_id", listing.id)
+      .eq("buyer_id", user.id)
+      .maybeSingle();
+
+    if (lookupError) {
+      setNotice(lookupError.message);
       window.setTimeout(() => setNotice(""), 5000);
       return;
     }
 
-    const newListing = {
-      ...data,
-      emoji: categoryList.find((item) => item.name === data.category)?.icon || "📦"
-    };
-    setListings((current) => [newListing, ...current]);
-    setShowForm(false);
-    setSelectedCategory("All");
-    setSearch("");
-    setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
-    setNotice(t.success);
-    window.setTimeout(() => setNotice(""), 3500);
+    let conversationId = existing?.id;
+    if (!conversationId) {
+      const { data: created, error: createError } = await supabase
+        .from("conversations")
+        .insert({
+          listing_id: listing.id,
+          buyer_id: user.id,
+          seller_id: listing.user_id
+        })
+        .select("id")
+        .single();
+
+      if (createError) {
+        setNotice(createError.message);
+        window.setTimeout(() => setNotice(""), 5000);
+        return;
+      }
+      conversationId = created.id;
+    }
+
+    setSelectedListing(null);
+    setActiveConversationId(conversationId);
+    setShowMessages(true);
   }
 
   function openPostForm() {
@@ -188,6 +271,7 @@ export default function App() {
               Log in / Sign up
             </button>
           )}
+          {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>Messages</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
       </header>
@@ -219,7 +303,7 @@ export default function App() {
           <div className="section-heading listing-heading"><div><span className="eyebrow">JUST LISTED</span><h2>{t.featured}</h2></div><span className="result-count">{filteredListings.length} listings</span></div>
           {filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
-              <button className="listing-image" onClick={() => setSelectedListing(item)} aria-label={`View ${item.title}`}><span className="listing-emoji">{item.emoji}</span><span className="image-tag">{item.condition || "Used"}</span></button>
+              <button className="listing-image" onClick={() => setSelectedListing(item)} aria-label={`View ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{item.condition || "Used"}</span></button>
               <div className="listing-info"><span className="listing-category">{item.category}</span><h3>{item.title}</h3><div className="listing-price">{Number(item.price).toLocaleString()} ₾ {item.suffix && <small>{item.suffix}</small>}</div><div className="listing-bottom"><span>📍 {item.city}</span><button className="details-button" onClick={() => setSelectedListing(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
@@ -245,10 +329,28 @@ export default function App() {
         <div className="form-row"><label>{t.price}<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={updateForm} required placeholder="0" /></label><label>{t.city}<select name="city" value={form.city} onChange={updateForm}>{cities.map((city) => <option key={city}>{city}</option>)}</select></label></div>
         <div className="form-row"><label>{t.category}<select name="category" value={form.category} onChange={updateForm}>{categoryList.map((category) => <option key={category.name}>{category.name}</option>)}</select></label><label>{t.condition}<select name="condition" value={form.condition} onChange={updateForm}><option value="Used">{t.used}</option><option value="New">{t.new}</option></select></label></div>
         <label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" placeholder="Tell buyers about your item..." /></label>
+        <label>Photos (up to 5, max 5 MB each)
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
+            const files = Array.from(event.target.files || []);
+            const valid = files.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
+            if (valid.length !== files.length) setNotice("Only JPG, PNG or WebP photos up to 5 MB are allowed.");
+            setSelectedPhotos(valid.slice(0, 5));
+            if (files.length > 5) setNotice("Only the first 5 photos were selected.");
+          }} />
+          <span className="selected-photo-list">{selectedPhotos.length ? selectedPhotos.map((file) => file.name).join(" · ") : "No photos selected"}</span>
+        </label>
         <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button">{t.submit} →</button></div>
       </form></section></div>}
 
-      {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label="Close">×</button><div className="detail-art">{selectedListing.emoji}</div><span className="listing-category">{selectedListing.category}</span><h2>{selectedListing.title}</h2><div className="detail-price">{Number(selectedListing.price).toLocaleString()} ₾ {selectedListing.suffix || ""}</div><p className="detail-location">📍 {selectedListing.city} · {selectedListing.condition || "Used"}</p><p>{selectedListing.description || "Contact the seller for more information."}</p><button className="primary-button full-button" onClick={() => setSelectedListing(null)}>Close</button></section></div>}
+      {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label="Close">×</button><div className="detail-art">{selectedListing.photo_urls?.[0] ? <img className="detail-photo" src={selectedListing.photo_urls[0]} alt={selectedListing.title} /> : selectedListing.emoji}</div><span className="listing-category">{selectedListing.category}</span><h2>{selectedListing.title}</h2><div className="detail-price">{Number(selectedListing.price).toLocaleString()} ₾ {selectedListing.suffix || ""}</div><p className="detail-location">📍 {selectedListing.city} · {selectedListing.condition || "Used"}</p><p>{selectedListing.description || "Contact the seller for more information."}</p><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? "Your listing" : "Message seller"}</button>
+      <button className="secondary-button full-button" onClick={() => setSelectedListing(null)}>Close</button></section></div>}
+      {showMessages && user && (
+        <Messages
+          user={user}
+          initialConversationId={activeConversationId}
+          onClose={() => setShowMessages(false)}
+        />
+      )}
     </div>
   );
 }
