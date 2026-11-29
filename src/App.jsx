@@ -85,6 +85,29 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    async function loadListings() {
+      const { data, error } = await supabase
+        .from("listings")
+        .select("*")
+        .eq("status", "active")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Could not load GoMarket listings:", error.message);
+        return;
+      }
+
+      const savedListings = (data || []).map((item) => ({
+        ...item,
+        emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
+      }));
+      setListings([...savedListings, ...initialListings]);
+    }
+
+    loadListings();
+  }, []);
+
   const t = translations[language];
 
   const filteredListings = useMemo(() => listings.filter((item) => {
@@ -96,13 +119,38 @@ export default function App() {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
-  function publishListing(event) {
+  async function publishListing(event) {
     event.preventDefault();
+
+    if (!user) {
+      setShowForm(false);
+      setShowAuth(true);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("listings")
+      .insert({
+        user_id: user.id,
+        title: form.title.trim(),
+        price: Number(form.price),
+        city: form.city,
+        category: form.category,
+        condition: form.condition,
+        description: form.description.trim()
+      })
+      .select()
+      .single();
+
+    if (error) {
+      setNotice(error.message);
+      window.setTimeout(() => setNotice(""), 5000);
+      return;
+    }
+
     const newListing = {
-      ...form,
-      id: Date.now(),
-      price: Number(form.price),
-      emoji: categoryList.find((item) => item.name === form.category)?.icon || "📦"
+      ...data,
+      emoji: categoryList.find((item) => item.name === data.category)?.icon || "📦"
     };
     setListings((current) => [newListing, ...current]);
     setShowForm(false);
@@ -111,6 +159,14 @@ export default function App() {
     setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
     setNotice(t.success);
     window.setTimeout(() => setNotice(""), 3500);
+  }
+
+  function openPostForm() {
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+    setShowForm(true);
   }
 
   return (
@@ -132,7 +188,7 @@ export default function App() {
               Log in / Sign up
             </button>
           )}
-          <button className="primary-button header-post" onClick={() => setShowForm(true)}>＋ {t.sell}</button>
+          <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
       </header>
 
@@ -168,7 +224,7 @@ export default function App() {
             </article>)}</div>
           }
         </section>
-        <section className="sell-banner"><div><span className="eyebrow">YOUR NEXT CUSTOMER IS HERE</span><h2>Have something to sell?</h2><p>Reach people across Georgia. Posting your first ad is simple.</p></div><button className="light-button" onClick={() => setShowForm(true)}>＋ {t.sell}</button></section>
+        <section className="sell-banner"><div><span className="eyebrow">YOUR NEXT CUSTOMER IS HERE</span><h2>Have something to sell?</h2><p>Reach people across Georgia. Posting your first ad is simple.</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
       <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark">G</span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
