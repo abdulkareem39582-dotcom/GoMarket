@@ -68,6 +68,23 @@ export default function App() {
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const t = translations[language];
 
   const filteredListings = useMemo(() => listings.filter((item) => {
@@ -106,6 +123,15 @@ export default function App() {
           <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
             <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
           </select>
+          {user ? (
+            <button className="secondary-button" onClick={async () => { await supabase.auth.signOut(); }}>
+              Log out
+            </button>
+          ) : (
+            <button className="secondary-button" onClick={() => setShowAuth(true)}>
+              Log in / Sign up
+            </button>
+          )}
           <button className="primary-button header-post" onClick={() => setShowForm(true)}>＋ {t.sell}</button>
         </div>
       </header>
@@ -146,6 +172,15 @@ export default function App() {
       </main>
 
       <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark">G</span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
+
+      {showAuth && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
+          <section className="modal" role="dialog" aria-modal="true" aria-label="Account">
+            <button className="close-button" onClick={() => setShowAuth(false)} aria-label="Close">×</button>
+            <Auth onLogin={() => setShowAuth(false)} />
+          </section>
+        </div>
+      )}
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
