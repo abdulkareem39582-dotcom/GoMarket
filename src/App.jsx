@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Auth from "./Auth";
+import { supabase } from "./lib/supabase";
 
 const translations = {
   EN: {
@@ -64,6 +66,8 @@ export default function App() {
   const [selectedListing, setSelectedListing] = useState(null);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+  const [user, setUser] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
   const t = translations[language];
 
   const filteredListings = useMemo(() => listings.filter((item) => {
