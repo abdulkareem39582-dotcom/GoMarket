@@ -81,6 +81,9 @@ export default function App() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      // Close the sign-in dialog automatically when email confirmation
+      // returns the user to the app with an authenticated session.
+      if (session?.user) setShowAuth(false);
     });
 
     return () => {
