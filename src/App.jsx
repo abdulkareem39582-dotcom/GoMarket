@@ -69,6 +69,7 @@ export default function App() {
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -79,11 +80,15 @@ export default function App() {
       if (mounted) setUser(session?.user ?? null);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      // Close the sign-in dialog automatically when email confirmation
-      // returns the user to the app with an authenticated session.
-      if (session?.user) setShowAuth(false);
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecovery(true);
+        setShowAuth(true);
+      } else if (session?.user && event !== "INITIAL_SESSION") {
+        setPasswordRecovery(false);
+        setShowAuth(false);
+      }
     });
 
     return () => {
@@ -320,7 +325,7 @@ export default function App() {
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-label="Account">
             <button className="close-button" onClick={() => setShowAuth(false)} aria-label="Close">×</button>
-            <Auth onLogin={() => setShowAuth(false)} />
+            <Auth recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
           </section>
         </div>
       )}
