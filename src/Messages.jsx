@@ -53,6 +53,26 @@ export default function Messages({ user, initialConversationId, onClose }) {
 
   useEffect(() => {
     loadConversations();
+
+    const channel = supabase
+      .channel(`gomarket-inbox-${user.id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "conversations",
+        filter: `buyer_id=eq.${user.id}`
+      }, () => loadConversations())
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "conversations",
+        filter: `seller_id=eq.${user.id}`
+      }, () => loadConversations())
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user.id]);
 
   useEffect(() => {
