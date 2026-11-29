@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { supabase } from "./lib/supabase";
 
-export default function Auth({ onLogin }) {
+export default function Auth({ onLogin, recoveryMode = false }) {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -15,7 +16,18 @@ export default function Auth({ onLogin }) {
     setMessage("");
 
     try {
-      if (isSignUp) {
+      if (recoveryMode) {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setMessage("Your password has been updated. You are now signed in.");
+        onLogin?.();
+      } else if (isForgotPassword) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin
+        });
+        if (error) throw error;
+        setMessage("Password reset email sent. Check your inbox and follow the link to choose a new password.");
+      } else if (isSignUp) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -36,35 +48,62 @@ export default function Auth({ onLogin }) {
     }
   }
 
+  const heading = recoveryMode ? "Choose a new password" : isForgotPassword ? "Reset your password" : isSignUp ? "Create your GoMarket account" : "Welcome back";
+
   return (
     <section className="auth-panel">
-      <h2>{isSignUp ? "Create your GoMarket account" : "Welcome back"}</h2>
+      <h2>{heading}</h2>
       <form onSubmit={handleSubmit}>
-        {isSignUp && (
+        {!recoveryMode && (
+          <label>
+            Email
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </label>
+        )}
+        {isSignUp && !recoveryMode && !isForgotPassword && (
           <label>
             Your name
             <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required />
           </label>
         )}
-        <label>
-          Email
-          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        </label>
-        <label>
-          Password
-          <input type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
-        </label>
+        {!isForgotPassword && (
+          <label>
+            {recoveryMode ? "New password" : "Password"}
+            <input type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </label>
+        )}
         <button className="primary-button full-button" type="submit" disabled={loading}>
-          {loading ? "Please wait..." : isSignUp ? "Create account" : "Log in"}
+          {loading ? "Please wait..." : recoveryMode ? "Save new password" : isForgotPassword ? "Send reset email" : isSignUp ? "Create account" : "Log in"}
         </button>
       </form>
       {message && <p role="status" className="auth-message">{message}</p>}
-      <p className="auth-switch">
-        {isSignUp ? "Already registered?" : "Don't have an account?"}{" "}
-        <button type="button" className="text-button" onClick={() => { setIsSignUp(!isSignUp); setMessage(""); }}>
-          {isSignUp ? "Log in" : "Sign up"}
-        </button>
-      </p>
+      {!recoveryMode && (
+        <p className="auth-switch">
+          {isForgotPassword ? "Remembered your password?" : isSignUp ? "Already registered?" : "Don't have an account?"}{" "}
+          <button type="button" className="text-button" onClick={() => {
+            setIsForgotPassword(false);
+            setIsSignUp(!isSignUp);
+            setMessage("");
+            setPassword("");
+          }}>
+            {isForgotPassword || isSignUp ? "Log in" : "Sign up"}
+          </button>
+        </p>
+      )}
+      {!recoveryMode && !isSignUp && !isForgotPassword && (
+        <p className="auth-switch">
+          <button type="button" className="text-button" onClick={() => { setIsForgotPassword(true); setMessage(""); setPassword(""); }}>
+            Forgot password?
+          </button>
+        </p>
+      )}
+      {isForgotPassword && (
+        <p className="auth-switch">
+          <button type="button" className="text-button" onClick={() => { setIsForgotPassword(false); setMessage(""); }}>
+            Back to login
+          </button>
+        </p>
+      )}
     </section>
   );
 }
