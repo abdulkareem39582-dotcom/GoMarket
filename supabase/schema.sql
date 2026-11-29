@@ -223,11 +223,20 @@ create policy "Users delete photos in their own folder"
   );
 
 -- Enable realtime delivery for new messages.
-do $$
+do $
+begin
+  alter publication supabase_realtime add table public.conversations;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end;
+$;
+
+do $
 begin
   alter publication supabase_realtime add table public.messages;
 exception
   when duplicate_object then null;
   when undefined_object then null;
 end;
-$$;
+$;
