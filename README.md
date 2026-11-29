@@ -10,7 +10,7 @@ A multilingual marketplace for buying and selling across Georgia, built with Rea
 - Supabase email sign-up, login, session restore, and logout
 - Public active listings stored in PostgreSQL
 - Authenticated listing creation
-- Upload up to 5 JPG, PNG, or WebP photos per listing (5 MB each)
+- Upload and browse up to 5 JPG, PNG, or WebP photos per listing (5 MB each)
 - Buyer-to-seller conversations and live message updates through Supabase Realtime
 
 ## Requirements
