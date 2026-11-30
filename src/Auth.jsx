@@ -20,10 +20,11 @@ export default function Auth({ onLogin, recoveryMode = false }) {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         setMessage("Your password has been updated. You are now signed in.");
+        window.history.replaceState({}, document.title, window.location.pathname);
         onLogin?.();
       } else if (isForgotPassword) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin
+          redirectTo: `${window.location.origin}/?flow=recovery`
         });
         if (error) throw error;
         setMessage("Password reset email sent. Check your inbox and follow the link to choose a new password.");
