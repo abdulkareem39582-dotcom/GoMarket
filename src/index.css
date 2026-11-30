@@ -1045,3 +1045,24 @@ button, input, select, textarea { font-family: inherit; }
  .contact-details-toggle { padding:7px 10px; }
  .chat-menu { width:175px; }
 }
+
+/* Personal and global messaging themes */
+.chat-panel { background: var(--chat-wallpaper, #f4f7f5); }
+.chat-messages { background: var(--chat-wallpaper, #f4f7f5); transition: background .18s ease; }
+.chat-bubble { background: var(--chat-theirs, #fff); color: var(--ink, #20352a); }
+.chat-bubble.mine { background: var(--chat-mine, #d9fdd3); color: var(--ink, #20352a); }
+.chat-panel[data-chat-theme="dark"] .chat-messages { color: #edf4f8; }
+.chat-panel[data-chat-theme="dark"] .chat-bubble { color: #f3f6f8; }
+.chat-panel[data-chat-theme="dark"] .chat-compose { background: #202d38; border-color: #344553; }
+.chat-panel[data-chat-theme="dark"] .chat-compose input { background: #2b3a47; color: #f3f6f8; border-color: #40515f; }
+.chat-theme-button { height: 36px; padding: 0 11px; border: 1px solid #dce7e2; border-radius: 18px; background: #fff; color: #315347; font-size: 11px; font-weight: 700; cursor: pointer; }
+.chat-theme-picker { position: absolute; z-index: 35; top: 46px; right: 0; width: min(300px, calc(100vw - 36px)); padding: 13px; border: 1px solid #dce7e2; border-radius: 14px; background: #fff; color: #263b31; box-shadow: 0 14px 35px #17283f26; }
+.chat-theme-picker > strong { display: block; margin-bottom: 10px; font-size: 13px; }
+.chat-theme-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chat-theme-swatches button { display: grid; gap: 5px; justify-items: center; padding: 6px 3px; border: 1px solid transparent; border-radius: 9px; background: #f7f9f8; color: #34483d; font-size: 10px; cursor: pointer; }
+.chat-theme-swatches button.active { border-color: #18875a; background: #edf8f1; }
+.chat-theme-swatches button > span { width: 64px; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px; border-radius: 7px; }
+.chat-theme-swatches i { display: block; width: 70%; height: 8px; border-radius: 5px; }
+.chat-theme-swatches i:first-child { align-self: flex-end; }
+.chat-theme-global { display: block; width: 100%; margin-top: 8px; padding: 9px 10px; border: 1px solid #e1e9e4; border-radius: 8px; background: #fff; color: #315347; text-align: left; font-size: 11px; cursor: pointer; }
+@media (max-width: 520px) { .chat-theme-button { height: 32px; padding: 0 8px; font-size: 10px; } }
