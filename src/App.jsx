@@ -64,6 +64,10 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [language, setLanguage] = useState("EN");
   const [showForm, setShowForm] = useState(false);
+  const [showMyAds, setShowMyAds] = useState(false);
+  const [myAds, setMyAds] = useState([]);
+  const [editingListing, setEditingListing] = useState(null);
+  const [savingListing, setSavingListing] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
@@ -147,10 +151,12 @@ export default function App() {
       return;
     }
 
-    if (selectedPhotos.length > 5) {
-      setNotice("Please choose no more than 5 photos.");
+    if (selectedPhotos.length + (editingListing?.photo_urls?.length || 0) > 5) {
+      setNotice("A listing can have up to 5 photos in total. Remove some existing photos before adding more.");
       return;
     }
+    if (savingListing) return;
+    setSavingListing(true);
 
     const photoUrls = [];
     const uploadedPaths = [];
@@ -171,20 +177,19 @@ export default function App() {
         photoUrls.push(publicData.publicUrl);
       }
 
-      const { data, error } = await supabase
-        .from("listings")
-        .insert({
-          user_id: user.id,
-          title: form.title.trim(),
-          price: Number(form.price),
-          city: form.city,
-          category: form.category,
-          condition: form.condition,
-          description: form.description.trim(),
-          photo_urls: photoUrls
-        })
-        .select()
-        .single();
+      const listingPayload = {
+        title: form.title.trim(),
+        price: Number(form.price),
+        city: form.city,
+        category: form.category,
+        condition: form.condition,
+        description: form.description.trim(),
+        photo_urls: [...(editingListing?.photo_urls || []), ...photoUrls]
+      };
+      const query = editingListing
+        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
+        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id });
+      const { data, error } = await query.select().single();
 
       if (error) throw error;
 
@@ -192,20 +197,28 @@ export default function App() {
         ...data,
         emoji: categoryList.find((item) => item.name === data.category)?.icon || "📦"
       };
-      setListings((current) => [newListing, ...current]);
+      setListings((current) => editingListing
+        ? current.map((item) => String(item.id) === String(newListing.id) ? newListing : item)
+        : [newListing, ...current]);
+      setMyAds((current) => editingListing
+        ? current.map((item) => String(item.id) === String(newListing.id) ? newListing : item)
+        : [newListing, ...current]);
       setShowForm(false);
+      setEditingListing(null);
       setSelectedCategory("All");
       setSearch("");
       setSelectedPhotos([]);
       setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
-      setNotice(t.success);
+      setNotice(editingListing ? "Your ad has been updated." : t.success);
       window.setTimeout(() => setNotice(""), 3500);
     } catch (error) {
       if (uploadedPaths.length) {
         await supabase.storage.from("listing-photos").remove(uploadedPaths);
       }
-      setNotice(error.message || "Could not publish your ad. Please try again.");
+      setNotice(error.message || "Could not save your ad. Please try again.");
       window.setTimeout(() => setNotice(""), 5000);
+    } finally {
+      setSavingListing(false);
     }
   }
 
@@ -264,7 +277,55 @@ export default function App() {
       setShowAuth(true);
       return;
     }
+    setEditingListing(null);
+    setSelectedPhotos([]);
+    setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
     setShowForm(true);
+  }
+
+  async function openMyAds() {
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+    const { data, error } = await supabase.from("listings").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+    if (error) {
+      setNotice(error.message || "Could not load your ads.");
+      return;
+    }
+    setMyAds((data || []).map((item) => ({
+      ...item,
+      emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
+    })));
+    setShowMyAds(true);
+  }
+
+  function startEditingAd(item) {
+    setEditingListing(item);
+    setForm({
+      title: item.title || "",
+      price: String(item.price ?? ""),
+      city: item.city || "Batumi",
+      category: item.category || "Electronics",
+      description: item.description || "",
+      condition: item.condition || "Used"
+    });
+    setSelectedPhotos([]);
+    setShowMyAds(false);
+    setShowForm(true);
+  }
+
+  async function deleteAd(item) {
+    if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
+    if (error) {
+      setNotice(error.message || "Could not delete this ad.");
+      return;
+    }
+    setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
+    setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
+    setNotice("Your ad has been deleted.");
+    window.setTimeout(() => setNotice(""), 3500);
   }
 
   return (
@@ -286,6 +347,7 @@ export default function App() {
               Log in / Sign up
             </button>
           )}
+          {user && <button className="secondary-button" onClick={openMyAds}>My Ads</button>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>Messages</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
@@ -339,7 +401,9 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">SELL ON GOMARKET</span><h2 id="form-title">{t.postTitle}</h2></div><button className="close-button" onClick={() => setShowForm(false)} aria-label="Close">×</button></div><form onSubmit={publishListing}>
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">SELLER CENTER</span><h2 id="my-ads-title">My Ads</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label="Close">×</button></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>You haven’t posted any ads yet.</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>Post your first ad</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.status || "active"}</small></div><div className="my-ad-actions"><button className="secondary-button" onClick={() => startEditingAd(item)}>Edit</button><button className="danger-button" onClick={() => deleteAd(item)}>Delete</button></div></article>)}</div>}</section></div>}
+
+      {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">SELL ON GOMARKET</span><h2 id="form-title">{editingListing ? "Edit your ad" : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label="Close">×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder="e.g. Samsung Galaxy S24" /></label>
         <div className="form-row"><label>{t.price}<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={updateForm} required placeholder="0" /></label><label>{t.city}<select name="city" value={form.city} onChange={updateForm}>{cities.map((city) => <option key={city}>{city}</option>)}</select></label></div>
         <div className="form-row"><label>{t.category}<select name="category" value={form.category} onChange={updateForm}>{categoryList.map((category) => <option key={category.name}>{category.name}</option>)}</select></label><label>{t.condition}<select name="condition" value={form.condition} onChange={updateForm}><option value="Used">{t.used}</option><option value="New">{t.new}</option></select></label></div>
@@ -352,9 +416,9 @@ export default function App() {
             setSelectedPhotos(valid.slice(0, 5));
             if (files.length > 5) setNotice("Only the first 5 photos were selected.");
           }} />
-          <span className="selected-photo-list">{selectedPhotos.length ? selectedPhotos.map((file) => file.name).join(" · ") : "No photos selected"}</span>
+          <span className="selected-photo-list">{selectedPhotos.length ? selectedPhotos.map((file) => file.name).join(" · ") : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} existing photo(s) will be kept.` : "No photos selected"}</span>
         </label>
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button">{t.submit} →</button></div>
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? "Saving…" : editingListing ? "Save changes" : t.submit + " →"}</button></div>
       </form></section></div>}
 
       {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label="Close">×</button><div className="detail-art">{selectedListing.photo_urls?.[0] ? <img className="detail-photo" src={selectedListing.photo_urls[0]} alt={selectedListing.title} /> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery">{selectedListing.photo_urls.map((url, index) => <img key={url} src={url} alt={`${selectedListing.title} photo ${index + 1}`} />)}</div>}<span className="listing-category">{selectedListing.category}</span><h2>{selectedListing.title}</h2><div className="detail-price">{Number(selectedListing.price).toLocaleString()} ₾ {selectedListing.suffix || ""}</div><p className="detail-location">📍 {selectedListing.city} · {selectedListing.condition || "Used"}</p><p>{selectedListing.description || "Contact the seller for more information."}</p><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? "Your listing" : "Message seller"}</button>
