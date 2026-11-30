@@ -76,7 +76,7 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
   async function sendPhoneCode(event) {
     event.preventDefault();
     const normalized = phone.trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
       setMessage("Enter a valid international phone number, including country code (for example +995...).");
       return;
     }
@@ -128,7 +128,7 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
 
   async function verifyPhoneCode(event) {
     event.preventDefault();
-    if (!pendingPhone || !/^\\d{6,8}$/.test(otp.trim())) {
+    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) {
       setMessage("Enter the verification code sent to your phone.");
       return;
     }
