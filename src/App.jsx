@@ -71,6 +71,7 @@ export default function App() {
   const [selectedListing, setSelectedListing] = useState(null);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+  const [categoryDetails, setCategoryDetails] = useState({});
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
@@ -142,6 +143,10 @@ export default function App() {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
+  function updateCategoryDetails(event) {
+    setCategoryDetails((current) => ({ ...current, [event.target.name]: event.target.value }));
+  }
+
   async function publishListing(event) {
     event.preventDefault();
 
@@ -179,12 +184,13 @@ export default function App() {
 
       const listingPayload = {
         title: form.title.trim(),
-        price: Number(form.price),
+        price: form.category === "Jobs" ? Number(categoryDetails.salaryMin || 0) : Number(form.price),
         city: form.city,
         category: form.category,
         condition: form.condition,
         description: form.description.trim(),
-        photo_urls: [...(editingListing?.photo_urls || []), ...photoUrls]
+        photo_urls: [...(editingListing?.photo_urls || []), ...photoUrls],
+        details: ["Jobs", "Real Estate"].includes(form.category) ? categoryDetails : {}
       };
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
@@ -208,6 +214,7 @@ export default function App() {
       setSelectedCategory("All");
       setSearch("");
       setSelectedPhotos([]);
+      setCategoryDetails({});
       setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
       setNotice(editingListing ? "Your ad has been updated." : t.success);
       window.setTimeout(() => setNotice(""), 3500);
@@ -279,6 +286,7 @@ export default function App() {
     }
     setEditingListing(null);
     setSelectedPhotos([]);
+    setCategoryDetails({});
     setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
     setShowForm(true);
   }
@@ -310,6 +318,7 @@ export default function App() {
       description: item.description || "",
       condition: item.condition || "Used"
     });
+    setCategoryDetails(item.details || {});
     setSelectedPhotos([]);
     setShowMyAds(false);
     setShowForm(true);
@@ -406,8 +415,27 @@ export default function App() {
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">SELL ON GOMARKET</span><h2 id="form-title">{editingListing ? "Edit your ad" : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label="Close">×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder="e.g. Samsung Galaxy S24" /></label>
         <div className="form-row"><label>{t.price}<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={updateForm} required placeholder="0" /></label><label>{t.city}<select name="city" value={form.city} onChange={updateForm}>{cities.map((city) => <option key={city}>{city}</option>)}</select></label></div>
-        <div className="form-row"><label>{t.category}<select name="category" value={form.category} onChange={updateForm}>{categoryList.map((category) => <option key={category.name}>{category.name}</option>)}</select></label><label>{t.condition}<select name="condition" value={form.condition} onChange={updateForm}><option value="Used">{t.used}</option><option value="New">{t.new}</option></select></label></div>
-        <label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" placeholder="Tell buyers about your item..." /></label>
+        <div className="form-row"><label>{t.category}<select name="category" value={form.category} onChange={(event) => { updateForm(event); setCategoryDetails({}); }}>{categoryList.map((category) => <option key={category.name}>{category.name}</option>)}</select></label><label>{t.condition}<select name="condition" value={form.condition} onChange={updateForm}><option value="Used">{t.used}</option><option value="New">{t.new}</option></select></label></div>
+        {form.category === "Jobs" && <div className="category-fields"><h3>Job vacancy details</h3>
+          <label>Company / employer name<input name="companyName" value={categoryDetails.companyName || ""} onChange={updateCategoryDetails} required placeholder="Company name" /></label>
+          <div className="form-row"><label>Employment type<select name="employmentType" value={categoryDetails.employmentType || "Full-time"} onChange={updateCategoryDetails}><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option><option>Temporary</option></select></label><label>Work arrangement<select name="workMode" value={categoryDetails.workMode || "On-site"} onChange={updateCategoryDetails}><option>On-site</option><option>Remote</option><option>Hybrid</option></select></label></div>
+          <div className="form-row"><label>Minimum salary (₾)<input name="salaryMin" type="number" min="0" value={categoryDetails.salaryMin || ""} onChange={updateCategoryDetails} placeholder="e.g. 1000" /></label><label>Maximum salary (₾)<input name="salaryMax" type="number" min="0" value={categoryDetails.salaryMax || ""} onChange={updateCategoryDetails} placeholder="e.g. 2000" /></label></div>
+          <div className="form-row"><label>Salary period<select name="salaryPeriod" value={categoryDetails.salaryPeriod || "Monthly"} onChange={updateCategoryDetails}><option>Hourly</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Yearly</option><option>Negotiable</option></select></label><label>Experience<select name="experience" value={categoryDetails.experience || "No experience"} onChange={updateCategoryDetails}><option>No experience</option><option>1–3 years</option><option>3–5 years</option><option>5+ years</option></select></label></div>
+          <div className="form-row"><label>Schedule<select name="workSchedule" value={categoryDetails.workSchedule || "Day shift"} onChange={updateCategoryDetails}><option>Day shift</option><option>Night shift</option><option>Flexible</option><option>Rotating shifts</option></select></label><label>Contact phone<input name="contactPhone" type="tel" value={categoryDetails.contactPhone || ""} onChange={updateCategoryDetails} placeholder="+995..." /></label></div>
+          <label>Contact email<input name="contactEmail" type="email" value={categoryDetails.contactEmail || ""} onChange={updateCategoryDetails} placeholder="jobs@example.com" /></label>
+          <label>Requirements / skills<textarea name="requirements" value={categoryDetails.requirements || ""} onChange={updateCategoryDetails} rows="2" placeholder="Skills, languages, qualifications..." /></label>
+        </div>}
+        {form.category === "Real Estate" && <div className="category-fields"><h3>Property details</h3>
+          <div className="form-row"><label>Offer type<select name="listingType" value={categoryDetails.listingType || "For sale"} onChange={updateCategoryDetails}><option>For sale</option><option>For rent</option></select></label><label>Property type<select name="propertyType" value={categoryDetails.propertyType || "Apartment"} onChange={updateCategoryDetails}><option>Apartment</option><option>House</option><option>Land</option><option>Commercial</option><option>Office</option><option>Hotel</option></select></label></div>
+          {categoryDetails.listingType === "For rent" && <label>Rental period<select name="rentalPeriod" value={categoryDetails.rentalPeriod || "Monthly"} onChange={updateCategoryDetails}><option>Daily</option><option>Monthly</option><option>Yearly</option></select></label>}
+          <div className="form-row"><label>Area (m²)<input name="areaSqm" type="number" min="0" value={categoryDetails.areaSqm || ""} onChange={updateCategoryDetails} placeholder="e.g. 65" /></label><label>Bedrooms<select name="bedrooms" value={categoryDetails.bedrooms || "1"} onChange={updateCategoryDetails}><option>Studio</option><option>1</option><option>2</option><option>3</option><option>4+</option></select></label></div>
+          <div className="form-row"><label>Bathrooms<input name="bathrooms" type="number" min="0" value={categoryDetails.bathrooms || ""} onChange={updateCategoryDetails} /></label><label>Floor<input name="floor" type="number" min="0" value={categoryDetails.floor || ""} onChange={updateCategoryDetails} /></label></div>
+          <div className="form-row"><label>Total floors in building<input name="totalFloors" type="number" min="1" value={categoryDetails.totalFloors || ""} onChange={updateCategoryDetails} /></label><label>Furnishing<select name="furnishing" value={categoryDetails.furnishing || "Furnished"} onChange={updateCategoryDetails}><option>Furnished</option><option>Unfurnished</option><option>Partly furnished</option></select></label></div>
+          <div className="form-row"><label>District / neighbourhood<input name="district" value={categoryDetails.district || ""} onChange={updateCategoryDetails} placeholder="e.g. Old Boulevard" /></label><label>Street / address<input name="address" value={categoryDetails.address || ""} onChange={updateCategoryDetails} placeholder="Street or nearby landmark" /></label></div>
+          <label>Features<textarea name="amenities" value={categoryDetails.amenities || ""} onChange={updateCategoryDetails} rows="2" placeholder="Balcony, parking, elevator, heating..." /></label>
+        </div>}
+        {form.category !== "Jobs" && <label>{t.price}<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={updateForm} required placeholder="0" /></label>}
+        <label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" placeholder={form.category === "Jobs" ? "Describe the role and responsibilities..." : form.category === "Real Estate" ? "Describe the property..." : "Tell buyers about your item..."} /></label>
         <label>Photos (up to 5, max 5 MB each)
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
             const files = Array.from(event.target.files || []);
