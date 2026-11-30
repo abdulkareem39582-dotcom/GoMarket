@@ -1066,3 +1066,40 @@ button, input, select, textarea { font-family: inherit; }
 .chat-theme-swatches i:first-child { align-self: flex-end; }
 .chat-theme-global { display: block; width: 100%; margin-top: 8px; padding: 9px 10px; border: 1px solid #e1e9e4; border-radius: 8px; background: #fff; color: #315347; text-align: left; font-size: 11px; cursor: pointer; }
 @media (max-width: 520px) { .chat-theme-button { height: 32px; padding: 0 8px; font-size: 10px; } }
+
+
+/* Always-visible inbox entry point */
+.floating-messages-launcher {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #176b4a;
+  color: #fff;
+  box-shadow: 0 8px 26px #102b1f45;
+  font: 800 13px Manrope, sans-serif;
+  cursor: pointer;
+}
+.floating-messages-launcher:hover { background: #10583c; transform: translateY(-1px); }
+.floating-messages-launcher i {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #ffad4d;
+  color: #263b31;
+  font-size: 10px;
+  font-style: normal;
+}
+@media (max-width: 680px) {
+  .floating-messages-launcher { right: 14px; bottom: 14px; min-height: 44px; padding: 0 15px; }
+}
