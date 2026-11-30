@@ -128,25 +128,46 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
 
   async function verifyPhoneCode(event) {
     event.preventDefault();
-    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) {
+    if (!pendingPhone || !/^\\d{6,8}$/.test(otp.trim())) {
       setMessage("Enter the verification code sent to your phone.");
       return;
     }
     setPhoneLoading(true);
     setMessage("");
-    const { error } = await supabase.auth.verifyOtp({
-      phone: pendingPhone,
-      token: otp.trim(),
-      type: "phone_change"
-    });
-    if (error) setMessage(error.message);
-    else {
-      setMessage("Phone number verified successfully.");
-      setPendingPhone("");
-      setOtp("");
-      await loadProfile();
+    try {
+      let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      let session = sessionData?.session;
+      if (!session) {
+        const refreshed = await supabase.auth.refreshSession();
+        if (refreshed.error) throw refreshed.error;
+        session = refreshed.data?.session;
+      }
+      if (!session?.access_token || session.user?.id !== user?.id) {
+        setMessage("Your GoMarket login session has expired. Sign in again before verifying this code.");
+        onRequireLogin?.();
+        return;
+      }
+
+      const { error } = await supabase.auth.verifyOtp({
+        phone: pendingPhone,
+        token: otp.trim(),
+        type: "phone_change"
+      });
+      if (error) {
+        setMessage(error.message || "The verification code could not be accepted.");
+      } else {
+        setMessage("Phone number verified successfully.");
+        setPendingPhone("");
+        setOtp("");
+        await loadProfile();
+      }
+    } catch (error) {
+      setMessage(error.message || "Your login session could not be refreshed. Please sign in again.");
+      if ((error.message || "").toLowerCase().includes("session")) onRequireLogin?.();
+    } finally {
+      setPhoneLoading(false);
     }
-    setPhoneLoading(false);
   }
 
   const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
