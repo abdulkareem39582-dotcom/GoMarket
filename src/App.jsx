@@ -50,7 +50,35 @@ const categoryList = [
   { name: "Services", icon: "🛠️" }
 ];
 
+const categoryTiles = [
+  { label: "Cars", category: "Vehicles", icon: "🚗" },
+  { label: "Electronics", category: "Electronics", icon: "💻" },
+  { label: "Phones", category: "Electronics", icon: "📱" },
+  { label: "Furniture", category: "Home & Garden", icon: "🛋️" },
+  { label: "Fashion", category: "Fashion", icon: "👕" },
+  { label: "Home & Garden", category: "Home & Garden", icon: "🏡" },
+  { label: "Services", category: "Services", icon: "🛠️" },
+  { label: "Jobs", category: "Jobs", icon: "💼" },
+  { label: "Real Estate", category: "Real Estate", icon: "🏠" }
+];
+
 const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "Poti", "Telavi", "Other"];
+
+function formatTimeAgo(dateValue, language = "EN") {
+  if (!dateValue) return "";
+  const timestamp = new Date(dateValue).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  const units = [
+    ["year", 31536000], ["month", 2592000], ["week", 604800],
+    ["day", 86400], ["hour", 3600], ["minute", 60]
+  ];
+  const [unit, size] = units.find(([, secondsPerUnit]) => seconds >= secondsPerUnit) || ["second", 1];
+  const value = unit === "second" ? 0 : -Math.floor(seconds / size);
+  const locale = language === "KA" ? "ka" : language === "RU" ? "ru" : "en";
+  try { return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(value, unit); }
+  catch { return language === "RU" ? "недавно" : language === "KA" ? "ახლახან" : "just now"; }
+}
 
 function normalizeSearchText(value) {
   return String(value || "")
@@ -439,8 +467,16 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
-        <p className="tagline">{t.tagline}</p>
+        <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <span aria-hidden="true">⌕</span><input aria-label="Search products in Georgia" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
+          <button type="submit" aria-label="Search">Search</button>
+        </form>
         <div className="top-actions">
+          <label className="city-label" htmlFor="header-city">City</label>
+          <select id="header-city" className="city-select" value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <option value="All">{language === "KA" ? "მთელი საქართველო" : language === "RU" ? "Вся Грузия" : "All Georgia"}</option>
+            {cities.slice(0, 3).map((city) => <option key={city} value={city}>{city}</option>)}
+          </select>
           <label className="language-label" htmlFor="language">Language</label>
           <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
             <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
@@ -476,17 +512,25 @@ export default function App() {
               <span className="search-location">📍 Georgia</span>
               <button className="search-submit" type="submit">Search <span aria-hidden="true">→</span></button>
             </form>
+            <div className="hero-actions">
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Browse all</button>
+              <button className="hero-post-button" type="button" onClick={openPostForm}>＋ Post free ad</button>
+            </div>
             <div className="quick-searches"><span>Popular:</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
           </div>
           <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a local market" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>Good finds, close by</strong><small>Discover more around Georgia</small></span></div><span className="hero-photo-pin">📍 Batumi & beyond</span></div>
         </section>
-        <section className="trust-strip" aria-label="GoMarket benefits"><div><span>✓</span><strong>Local listings</strong><small>From people around Georgia</small></div><div><span>♡</span><strong>Save your favourites</strong><small>Keep the deals you love</small></div><div><span>✉</span><strong>Chat directly</strong><small>Connect with sellers</small></div><div><span>＋</span><strong>Easy to post</strong><small>List an item in minutes</small></div></section>
+        <section className="trust-strip trust-strip-three" aria-label="GoMarket benefits">
+          <div><span>✓</span><strong>Seller profiles</strong><small>Check seller information before you buy</small></div>
+          <div><span>✉</span><strong>Safe messaging</strong><small>Keep buyer and seller conversations in GoMarket</small></div>
+          <div><span>＋</span><strong>Free to post</strong><small>Share your listing with people across Georgia</small></div>
+        </section>
 
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
             <button className={selectedCategory === "All" ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory("All")}><span>🌐</span><b>{t.all}</b></button>
-            {categoryList.map((category) => <button key={category.name} className={selectedCategory === category.name ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.name)}><span>{category.icon}</span><b>{category.name === "Vehicles" ? "Cars" : category.name === "Home & Garden" ? "Furniture & Home" : category.name}</b></button>)}
+            {categoryTiles.map((category) => <button key={category.label} className={selectedCategory === category.category ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.category)}><span>{category.icon}</span><b>{category.label}</b></button>)}
           </div>
         </section>
 
@@ -503,7 +547,7 @@ export default function App() {
           {filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? "No saved listings yet." : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => setSelectedListing(item)} aria-label={`View ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{item.condition || "Used"}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? "Remove from favourites" : "Save to favourites"} title="Save listing">{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
-              <div className="listing-info"><span className="listing-category">{item.category}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || "Employer"} · {item.details?.employmentType || "Full-time"} · {item.details?.workMode || "On-site"}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType || "For sale"} · {item.details?.propertyType || "Property"}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(item.price).toLocaleString() + " ₾"} {item.suffix && <small>{item.suffix}</small>}</div><div className="listing-bottom"><span>📍 {item.city}</span><button className="details-button" onClick={() => setSelectedListing(item)}>{t.view} ↗</button></div></div>
+              <div className="listing-info"><span className="listing-category">{item.category}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || "Employer"} · {item.details?.employmentType || "Full-time"} · {item.details?.workMode || "On-site"}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType || "For sale"} · {item.details?.propertyType || "Property"}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(item.price).toLocaleString() + " ₾"} {item.suffix && <small>{item.suffix}</small>}</div><div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => setSelectedListing(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
         </section>
