@@ -218,10 +218,6 @@ export default function Messages({ user, initialConversationId, onClose }) {
     setRecording(false);
   }
   const visible = conversations.filter(c=>`${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
-  const otherParticipantId = selected
-    ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
-    : null;
-
   useEffect(() => {
     let active = true;
     setOtherContact(null);
