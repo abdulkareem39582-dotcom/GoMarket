@@ -120,6 +120,10 @@ create trigger listings_set_updated_at
   before update on public.listings
   for each row execute procedure public.set_updated_at();
 
+-- Trigger functions are not intended to be callable through the public Data API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
+
 -- Enable row-level security.
 alter table public.profiles enable row level security;
 alter table public.listings enable row level security;
