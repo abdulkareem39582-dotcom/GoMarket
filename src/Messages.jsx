@@ -48,7 +48,7 @@ async function loadChatAudio(path) {
 
 export default function Messages({ user, initialConversationId, onClose }) {
   const themeOptions = [
-    { id: "classic", label: "Classic", bg: "#f4f7f5", mine: "#d9fdd3", theirs: "#ffffff" },
+    { id: "classic", label: "Default", bg: "#eef5f1", mine: "#d5f0df", theirs: "#ffffff" },
     { id: "ocean", label: "Ocean blue", bg: "#eaf3fb", mine: "#cde8ff", theirs: "#ffffff" },
     { id: "lavender", label: "Lavender", bg: "#f3effb", mine: "#e5d8ff", theirs: "#ffffff" },
     { id: "sunset", label: "Sunset", bg: "#fff1e8", mine: "#ffdcc7", theirs: "#ffffff" },
