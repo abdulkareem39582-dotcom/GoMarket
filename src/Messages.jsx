@@ -164,13 +164,13 @@ export default function Messages({ user, initialConversationId, onClose }) {
     };
   }, [voicePreview?.url]);
 
-  useEffect(() => {
-    return () => {
-      messages.forEach(message => {
-        if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
-      });
-    };
-  }, [messages]);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  useEffect(() => () => {
+    messagesRef.current.forEach(message => {
+      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+    });
+  }, []);
 
   async function markConversationSeen(conversationId, list) {
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
