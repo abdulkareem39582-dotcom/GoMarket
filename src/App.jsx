@@ -76,6 +76,7 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   useEffect(() => {
@@ -108,6 +109,26 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) { setUnreadMessages(0); return; }
+    let active = true;
+    async function refreshUnread() {
+      const { data: chats, error: chatError } = await supabase.from("conversations").select("id")
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
+      if (chatError || !active) return;
+      const ids = (chats || []).map(c => c.id);
+      if (!ids.length) { setUnreadMessages(0); return; }
+      const { count, error } = await supabase.from("messages").select("id", { count: "exact", head: true })
+        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null);
+      if (!error && active) setUnreadMessages(count || 0);
+    }
+    refreshUnread();
+    const channel = supabase.channel(`gomarket-unread-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, refreshUnread)
+      .subscribe();
+    return () => { active = false; supabase.removeChannel(channel); };
+  }, [user?.id]);
 
   useEffect(() => {
     async function loadListings() {
@@ -357,7 +378,7 @@ export default function App() {
             </button>
           )}
           {user && <button className="secondary-button" onClick={openMyAds}>My Ads</button>}
-          {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>Messages</button>}
+          {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>Messages{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
       </header>
