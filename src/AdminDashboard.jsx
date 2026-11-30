@@ -38,7 +38,7 @@ export default function AdminDashboard({ user, onClose }) {
   useEffect(() => { loadDashboard(); }, [user.id]);
 
   const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
-  const pending = reports.filter(r => (r.status || "pending") === "pending").length;
+  const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending").length;
   const resolved = reports.filter(r => r.status === "resolved").length;
   const dismissed = reports.filter(r => r.status === "dismissed").length;
   const filteredReports = reports.filter(r => {
@@ -88,7 +88,7 @@ export default function AdminDashboard({ user, onClose }) {
       </nav>
       <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reports or users…" />
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
-        <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || "Unknown user"}</strong><span className={`admin-status ${report.status || "pending"}`}>{report.status || "pending"}</span></div>
+        <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || "Unknown user"}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{report.status === "open" ? "pending" : (report.status || "pending")}</span></div>
           <p><b>Reported by:</b> {profileMap[report.reporter_id]?.display_name || "Unknown user"}</p><p><b>Reason:</b> {report.reason}</p><small>{new Date(report.created_at).toLocaleString()}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => recordWarning(report)}>Record warning</button><button className="secondary-button" onClick={() => updateReport(report,"dismissed")} disabled={report.status === "dismissed"}>Dismiss</button><button className="primary-button" onClick={() => updateReport(report,"resolved")} disabled={report.status === "resolved"}>Resolve</button></div>
       </article>) : <p className="messages-muted">No reports found.</p>}</div>}
