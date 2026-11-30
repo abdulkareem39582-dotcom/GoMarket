@@ -911,3 +911,115 @@ button, input, select, textarea { font-family: inherit; }
   .chat-emoji-toggle, .voice-record-button { min-width: 32px; width: 32px; height: 32px; font-size: 15px; }
   .chat-compose .primary-button { padding: 9px 10px; }
 }
+
+
+/* Chat modal scroll containment and accessible emoji/voice controls */
+.messages-backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.messages-window {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.messages-layout, .conversation-list, .chat-panel, .chat-messages {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.chat-panel { position: relative; overflow: hidden; }
+.chat-messages {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.conversation-list {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.chat-emoji-picker {
+  position: absolute;
+  z-index: 15;
+  right: 14px;
+  bottom: 72px;
+  width: min(310px, calc(100% - 28px));
+  max-height: min(260px, 45%);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  overscroll-behavior: contain;
+}
+.chat-emoji-picker button {
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 22px;
+  line-height: 1;
+}
+.chat-audio-wrap {
+  display: grid;
+  gap: 4px;
+  min-width: 230px;
+  max-width: 100%;
+}
+.chat-audio {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+  min-height: 42px;
+}
+.chat-audio-wrap small {
+  color: #61736a;
+  font-size: 10px;
+}
+.voice-recording-status {
+  margin: 0;
+  padding: 8px 13px;
+  color: #b6382d;
+  background: #fff5f2;
+  border-top: 1px solid #f1d5ce;
+  font-size: 12px;
+  font-weight: 700;
+}
+.voice-recording-status button, .voice-preview button:not(.primary-button) {
+  margin-left: 8px;
+  border: 1px solid #d9e5de;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #245b50;
+  cursor: pointer;
+}
+.voice-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 13px;
+  border-top: 1px solid #e1e9e4;
+  background: #f7faf8;
+  color: #42554a;
+  font-size: 11px;
+}
+.voice-preview audio {
+  width: min(250px, 100%);
+  min-height: 40px;
+}
+.voice-preview .primary-button {
+  padding: 8px 12px;
+}
+@media (max-width: 520px) {
+  .chat-emoji-picker {
+    right: 8px;
+    bottom: 62px;
+    width: min(280px, calc(100% - 16px));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .voice-preview { gap: 6px; padding: 8px; }
+  .voice-preview audio { flex: 1 1 100%; }
+}
