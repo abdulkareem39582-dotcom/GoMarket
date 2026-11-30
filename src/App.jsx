@@ -514,7 +514,7 @@ export default function App() {
               <button className="search-submit" type="submit">Search <span aria-hidden="true">→</span></button>
             </form>
             <div className="hero-actions">
-              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
               <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
