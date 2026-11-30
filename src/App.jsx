@@ -519,7 +519,7 @@ export default function App() {
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
           </div>
-          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a local market" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>{t.heroNoteTitle}</strong><small>{t.heroNoteText}</small></span></div><span className="hero-photo-pin">📍 {t.heroPin}</span></div>
+          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1100&q=85" alt="A bright modern clothing boutique with neatly displayed fashion" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>{t.heroNoteTitle}</strong><small>{t.heroNoteText}</small></span></div><span className="hero-photo-pin">📍 {t.heroPin}</span></div>
         </section>
         <section className="trust-strip trust-strip-three" aria-label="GoMarket benefits">
           <div><span>✓</span><strong>{t.sellerTrust}</strong><small>{t.sellerTrustDesc}</small></div>
