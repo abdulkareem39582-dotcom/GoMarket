@@ -39,7 +39,46 @@ async function convertAudioToWav(blob) {
   }
 }
 
+async function loadChatAudio(path) {
+  const { data, error } = await supabase.storage.from("chat-audio").download(path);
+  if (error) throw error;
+  if (!data || data.size < 44) throw new Error("Voice recording file is empty or invalid.");
+  return URL.createObjectURL(data);
+}
+
 export default function Messages({ user, initialConversationId, onClose }) {
+  const themeOptions = [
+    { id: "classic", label: "Classic", bg: "#f4f7f5", mine: "#d9fdd3", theirs: "#ffffff" },
+    { id: "ocean", label: "Ocean blue", bg: "#eaf3fb", mine: "#cde8ff", theirs: "#ffffff" },
+    { id: "lavender", label: "Lavender", bg: "#f3effb", mine: "#e5d8ff", theirs: "#ffffff" },
+    { id: "sunset", label: "Sunset", bg: "#fff1e8", mine: "#ffdcc7", theirs: "#ffffff" },
+    { id: "dark", label: "Dark", bg: "#17212b", mine: "#075e54", theirs: "#263442" }
+  ];
+  const [globalTheme, setGlobalTheme] = useState(() => {
+    try { return localStorage.getItem("gomarket-chat-theme") || "classic"; } catch { return "classic"; }
+  });
+  const [chatThemes, setChatThemes] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}"); } catch { return {}; }
+  });
+  const [showThemePicker, setShowThemePicker] = useState(false);
+  const activeThemeId = chatThemes[selectedId] || globalTheme;
+  const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
+  function chooseChatTheme(themeId, applyEverywhere = false) {
+    if (applyEverywhere) {
+      setGlobalTheme(themeId);
+      setChatThemes({});
+    } else {
+      setChatThemes(current => ({ ...current, [selectedId]: themeId }));
+    }
+  }
+  useEffect(() => {
+    try { localStorage.setItem("gomarket-chat-theme", globalTheme); } catch {}
+  }, [globalTheme]);
+  useEffect(() => {
+    try { localStorage.setItem("gomarket-chat-themes", JSON.stringify(chatThemes)); } catch {}
+  }, [chatThemes]);
+
+
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const [messages, setMessages] = useState([]);
@@ -125,6 +164,14 @@ export default function Messages({ user, initialConversationId, onClose }) {
     };
   }, [voicePreview?.url]);
 
+  useEffect(() => {
+    return () => {
+      messages.forEach(message => {
+        if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+      });
+    };
+  }, [messages]);
+
   async function markConversationSeen(conversationId, list) {
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
     if (!unseen.length) return;
@@ -150,8 +197,8 @@ export default function Messages({ user, initialConversationId, onClose }) {
           next.signedImage = signed?.signedUrl || "";
         }
         if (m.audio_url) {
-          const {data:signed}=await supabase.storage.from("chat-audio").createSignedUrl(m.audio_url,3600);
-          next.signedAudio = signed?.signedUrl || "";
+          try { next.signedAudio = await loadChatAudio(m.audio_url); }
+          catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }
         }
         return next;
       }));
@@ -164,7 +211,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},async payload=>{
         let next={...payload.new};
         if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
-        if(next.audio_url){const {data:signed}=await supabase.storage.from("chat-audio").createSignedUrl(next.audio_url,3600);next.signedAudio=signed?.signedUrl||"";}
+        if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
         setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
         if(next.sender_id!==user.id) {
           await markConversationSeen(selectedId,[next]);
@@ -388,21 +435,22 @@ export default function Messages({ user, initialConversationId, onClose }) {
       {loading?<p className="messages-muted">Loading conversations…</p>:visible.length===0?<p className="messages-muted">No conversations yet.</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
-    </aside><section className="chat-panel">{selected?<><div className="chat-title">
+    </aside><section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}>{selected?<><div className="chat-title">
       <div className="chat-titlebar"><div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?"typing…":isOnline?"online":"offline"} · {selected.listing?.title||"Marketplace listing"}</span></div></div>
-      <div className="chat-menu-wrap"><button type="button" className="chat-menu-button" aria-label="Conversation options" aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu">
+      <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>Theme</button><button type="button" className="chat-menu-button" aria-label="Conversation options" aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu">
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?"Notifications on":"Enable notifications"}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>Edit my contact</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>Report user</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>Block user</button>
       </div>}</div>
+      {showThemePicker&&<div className="chat-theme-picker"><strong>Personal chat theme</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{theme.label}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>Apply this theme to all chats</button><button type="button" className="chat-theme-global" onClick={()=>{setChatThemes(current=>{const next={...current};delete next[selectedId];return next;});setShowThemePicker(false);}}>Use default theme for this chat</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?"Hide contact details":"View contact details"} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}{!otherContact&&<span>This person has not shared contact details yet.</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder="Phone number" value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder="WhatsApp number (with country code)" value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder="Contact email" value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">Save contact details</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">Say hello and start the conversation.</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt="Shared chat attachment"/></a>}
-      {m.audio_url&&m.signedAudio&&<div className="chat-audio-wrap"><audio className="chat-audio" controls preload="metadata" src={m.signedAudio} onError={()=>setError("This voice message could not be played. Please try refreshing the chat.")}>Your browser does not support audio playback.</audio><small>Voice message</small></div>}
+      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError("Audio downloaded but the browser could not decode this voice message.")}>Your browser does not support audio playback.</audio>:<small>{m.audioLoadError||"Loading voice message…"}</small>}<small>Voice message</small></div>}
       {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?" · Seen":" · Sent"):""}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>
       <label className="chat-photo-picker" title="Attach photo">＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
