@@ -77,12 +77,19 @@ export default function App() {
     let mounted = true;
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted) setUser(session?.user ?? null);
+      if (mounted) {
+        setUser(session?.user ?? null);
+        const recoveryRedirect = new URLSearchParams(window.location.search).get("flow") === "recovery";
+        if (recoveryRedirect && session) {
+          setPasswordRecovery(true);
+          setShowAuth(true);
+        }
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      if (event === "PASSWORD_RECOVERY") {
+      if (event === "PASSWORD_RECOVERY" || (session && new URLSearchParams(window.location.search).get("flow") === "recovery")) {
         setPasswordRecovery(true);
         setShowAuth(true);
       } else if (session?.user && event !== "INITIAL_SESSION") {
