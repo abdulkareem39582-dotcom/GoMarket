@@ -38,7 +38,8 @@ async function convertAudioToWav(blob) {
     await context.close();
   }
 }
-\nexport default function Messages({ user, initialConversationId, onClose }) {
+
+export default function Messages({ user, initialConversationId, onClose }) {
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const [messages, setMessages] = useState([]);
@@ -260,7 +261,10 @@ async function convertAudioToWav(blob) {
         const type = recorder.mimeType || audioChunksRef.current[0]?.type || "audio/webm";
         const blob = new Blob(audioChunksRef.current, { type });
         if (!blob.size) { setError("No audio was captured. Please check your microphone and try again."); return; }
-        setVoicePreview({ blob, url: URL.createObjectURL(blob), type, seconds: recordingSeconds, preparing: true });\n        convertAudioToWav(blob).then(wav => {\n          setVoicePreview(current => current?.url === URL.createObjectURL ? current : current);\n        }).catch(() => {});
+        setVoicePreview({ blob, url: URL.createObjectURL(blob), type, seconds: recordingSeconds, preparing: true });
+        convertAudioToWav(blob).then(wav => {
+          setVoicePreview(current => current?.url === URL.createObjectURL ? current : current);
+        }).catch(() => {});
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
@@ -285,7 +289,9 @@ async function convertAudioToWav(blob) {
     setError("");
     let audioPath = null;
     try {
-      if (voicePreview.preparing) throw new Error("Please wait until the voice preview is ready.");\n      if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);\n      const extension = "wav";
+      if (voicePreview.preparing) throw new Error("Please wait until the voice preview is ready.");
+      if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
+      const extension = "wav";
       audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, voicePreview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
