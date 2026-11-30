@@ -61,13 +61,15 @@ export default function Messages({ user, initialConversationId, onClose }) {
     try { return JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}"); } catch { return {}; }
   });
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const activeThemeId = chatThemes[selectedId] || globalTheme;
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
   function chooseChatTheme(themeId, applyEverywhere = false) {
     if (applyEverywhere) {
       setGlobalTheme(themeId);
       setChatThemes({});
-    } else {
+    } else if (selectedId) {
       setChatThemes(current => ({ ...current, [selectedId]: themeId }));
     }
   }
@@ -77,10 +79,6 @@ export default function Messages({ user, initialConversationId, onClose }) {
   useEffect(() => {
     try { localStorage.setItem("gomarket-chat-themes", JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
-
-
-  const [conversations, setConversations] = useState([]);
-  const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [photo, setPhoto] = useState(null);
