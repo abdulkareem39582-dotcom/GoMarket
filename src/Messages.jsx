@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 
 export default function Messages({ user, initialConversationId, onClose }) {
@@ -16,6 +16,16 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
+  const [isOnline, setIsOnline] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
+  const typingChannelRef = useRef(null);
+  const typingTimerRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
 
   async function loadConversations() {
     setLoading(true);
@@ -77,9 +87,16 @@ export default function Messages({ user, initialConversationId, onClose }) {
       if (!alive) return;
       if (fetchError) {setError(fetchError.message);return;}
       const hydrated=await Promise.all((data||[]).map(async m=>{
-        if (!m.image_url) return m;
-        const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
-        return {...m,signedImage:signed?.signedUrl || ""};
+        const next = {...m};
+        if (m.image_url) {
+          const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
+          next.signedImage = signed?.signedUrl || "";
+        }
+        if (m.audio_url) {
+          const {data:signed}=await supabase.storage.from("chat-audio").createSignedUrl(m.audio_url,3600);
+          next.signedAudio = signed?.signedUrl || "";
+        }
+        return next;
       }));
       if (!alive) return;
       setMessages(hydrated);
@@ -88,16 +105,118 @@ export default function Messages({ user, initialConversationId, onClose }) {
     fetchMessages();
     const channel=supabase.channel(`gomarket-chat-${selectedId}`)
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},async payload=>{
-        let next=payload.new;
-        if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next={...next,signedImage:signed?.signedUrl||""};}
+        let next={...payload.new};
+        if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
+        if(next.audio_url){const {data:signed}=await supabase.storage.from("chat-audio").createSignedUrl(next.audio_url,3600);next.signedAudio=signed?.signedUrl||"";}
         setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-        if(next.sender_id!==user.id) await markConversationSeen(selectedId,[next]);
+        if(next.sender_id!==user.id) {
+          await markConversationSeen(selectedId,[next]);
+          if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+            const chat = conversations.find(c=>c.id===selectedId);
+            new Notification(chat?.otherName || "New GoMarket message", {body:next.body || (next.audio_url ? "🎤 Voice message" : "📷 Photo"), icon:chat?.otherAvatar || "/favicon.ico", tag:"gomarket-" + selectedId});
+          }
+        }
         loadConversations();
       }).subscribe();
     return ()=>{alive=false;supabase.removeChannel(channel);};
   },[selectedId]);
 
   const selected = useMemo(()=>conversations.find(c=>c.id===selectedId)||null,[conversations,selectedId]);
+
+  const otherParticipantId = selected
+    ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
+    : null;
+
+  useEffect(() => {
+    if (!selectedId || !otherParticipantId) { setIsOnline(false); setIsTyping(false); return; }
+    const channel = supabase.channel("gomarket-presence-" + selectedId, {
+      config: { presence: { key: user.id } }
+    });
+    typingChannelRef.current = channel;
+    const updatePresence = () => {
+      const entries = Object.values(channel.presenceState()).flat();
+      setIsOnline(entries.some(entry => entry.user_id === otherParticipantId));
+    };
+    channel
+      .on("presence", { event: "sync" }, updatePresence)
+      .on("presence", { event: "join" }, updatePresence)
+      .on("presence", { event: "leave" }, updatePresence)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload?.user_id === otherParticipantId) {
+          setIsTyping(Boolean(payload.typing));
+          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+          if (payload.typing) typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 2600);
+        }
+      })
+      .subscribe(async status => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ user_id: user.id, online_at: new Date().toISOString() });
+          updatePresence();
+        }
+      });
+    return () => {
+      typingChannelRef.current = null;
+      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+      supabase.removeChannel(channel);
+      setIsTyping(false);
+    };
+  }, [selectedId, otherParticipantId, user.id]);
+
+  async function handleDraftChange(value) {
+    setDraft(value);
+    const channel = typingChannelRef.current;
+    if (!channel || !selectedId) return;
+    await channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: Boolean(value.trim()) } });
+  }
+
+  async function enableNotifications() {
+    if (!("Notification" in window)) { setError("This browser does not support desktop notifications."); return; }
+    const permission = await Notification.requestPermission();
+    setNotificationsEnabled(permission === "granted");
+    if (permission !== "granted") setError("Notifications are blocked by your browser. You can enable them in site settings.");
+  }
+
+  async function startVoiceRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setError("Voice recording is not supported by this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size) audioChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size) return;
+        setVoiceBusy(true);
+        let audioPath = null;
+        try {
+          const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+          audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
+          const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, blob, { contentType: blob.type, upsert: false });
+          if (uploadError) throw uploadError;
+          const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
+          if (sendError) throw sendError;
+          const { data: signed } = await supabase.storage.from("chat-audio").createSignedUrl(audioPath, 3600);
+          setMessages(current => current.some(m => m.id === data.id) ? current : [...current, { ...data, signedAudio: signed?.signedUrl || "" }]);
+          loadConversations();
+        } catch (e) {
+          if (audioPath) await supabase.storage.from("chat-audio").remove([audioPath]);
+          setError(e.message || "Could not send voice message.");
+        } finally { setVoiceBusy(false); }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch (e) { setError(e.message || "Microphone permission is required to record a voice message."); }
+  }
+
+  function stopVoiceRecording() {
+    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+    setRecording(false);
+  }
   const visible = conversations.filter(c=>`${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
   const otherParticipantId = selected
     ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
@@ -173,18 +292,22 @@ export default function Messages({ user, initialConversationId, onClose }) {
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside><section className="chat-panel">{selected?<><div className="chat-title">
-      <div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span>{selected.listing?.title||"Marketplace listing"} · {selected.listing?.city||""}</span></div></div>
-      <div className="chat-tools"><button type="button" onClick={()=>setShowContactEditor(v=>!v)}>Edit my contact</button><button type="button" onClick={reportUser}>Report</button><button type="button" className="danger-button" onClick={blockUser}>Block</button></div>
+      <div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?"typing…":isOnline?"online":"offline"} · {selected.listing?.title||"Marketplace listing"}</span></div></div>
+      <div className="chat-tools"><button type="button" onClick={enableNotifications}>{notificationsEnabled?"Notifications on":"Enable notifications"}</button><button type="button" onClick={()=>setShowContactEditor(v=>!v)}>Edit my contact</button><button type="button" onClick={reportUser}>Report</button><button type="button" className="danger-button" onClick={blockUser}>Block</button></div>
       {<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}{!otherContact&&<span>This person has not shared contact details yet.</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder="Phone number" value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder="WhatsApp number (with country code)" value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder="Contact email" value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">Save contact details</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">Say hello and start the conversation.</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt="Shared chat attachment"/></a>}
-      {m.body&&m.body!=="📷 Photo"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?" · Seen":" · Sent"):""}</time>
+      {m.audio_url&&m.signedAudio&&<audio className="chat-audio" controls preload="metadata" src={m.signedAudio}>Your browser does not support audio playback.</audio>}
+      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?" · Seen":" · Sent"):""}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>
       <label className="chat-photo-picker" title="Attach photo">＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
-      <input value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder={blocked?"Messaging blocked":"Write a message…"} aria-label="Write a message" disabled={blocked}/>
+      <button type="button" className="chat-emoji-toggle" title="Choose emoji" onClick={()=>setShowEmojiPicker(v=>!v)}>😊</button>
+      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} placeholder={blocked?"Messaging blocked":"Write a message…"} aria-label="Write a message" disabled={blocked}/>
+      <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy}>{recording?"■":voiceBusy?"…":"🎤"}</button>
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?"Sending…":"Send"}</button>
-    </form>{photo&&<p className="messages-muted">Photo selected: {photo.name} <button onClick={()=>setPhoto(null)} type="button">Remove</button></p>}</>:<div className="messages-empty"><span>💬</span><h3>Your conversations</h3><p>Select a conversation or contact a seller from a listing.</p></div>}</section></div>
+    </form>
+    {showEmojiPicker&&<div className="chat-emoji-picker" role="group" aria-label="Emoji picker">{["😀","😂","🥰","😍","😊","😉","👍","❤️","🔥","🙏","👏","🎉","😢","😎","🤝","💯","📱","🏠","🚗","🎁"].map(emoji=><button key={emoji} type="button" onClick={()=>setDraft(value=>value+emoji)}>{emoji}</button>)}</div>}{photo&&<p className="messages-muted">Photo selected: {photo.name} <button onClick={()=>setPhoto(null)} type="button">Remove</button></p>}</>:<div className="messages-empty"><span>💬</span><h3>Your conversations</h3><p>Select a conversation or contact a seller from a listing.</p></div>}</section></div>
     {error&&<p className="messages-error" role="alert">{error}</p>}
   </section></div>;
 }
