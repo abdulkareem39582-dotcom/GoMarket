@@ -8,6 +8,9 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text,
   avatar_url text,
+  bio text not null default '' check (char_length(bio) <= 500),
+  location text not null default '' check (char_length(location) <= 80),
+  phone_verified boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -30,6 +33,31 @@ create table if not exists public.listings (
 create index if not exists listings_created_at_idx on public.listings (created_at desc);
 create index if not exists listings_category_city_idx on public.listings (category, city);
 create index if not exists listings_user_id_idx on public.listings (user_id);
+
+-- Reports about suspicious or prohibited listings.
+create table if not exists public.listing_reports (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid not null references public.listings(id) on delete cascade,
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  reason text not null check (reason in ('scam','counterfeit','prohibited_item','misleading','duplicate','wrong_category','other')),
+  details text not null default '' check (char_length(details) <= 1000),
+  status text not null default 'open' check (status in ('open','resolved','dismissed')),
+  created_at timestamptz not null default now(),
+  constraint listing_reports_one_open_per_reporter unique (listing_id, reporter_id, status)
+);
+create index if not exists listing_reports_created_idx on public.listing_reports (created_at desc);
+create index if not exists listing_reports_listing_idx on public.listing_reports (listing_id);
+create index if not exists listing_reports_reporter_idx on public.listing_reports (reporter_id);
+alter table public.listing_reports enable row level security;
+create policy "Users can submit listing reports" on public.listing_reports
+  for insert to authenticated with check (
+    reporter_id = (select auth.uid())
+    and exists (select 1 from public.listings l where l.id = listing_id and l.status = 'active' and l.user_id <> (select auth.uid()))
+  );
+create policy "Reporters can view their listing reports" on public.listing_reports
+  for select to authenticated using (reporter_id = (select auth.uid()));
+grant select, insert on public.listing_reports to authenticated;
+
 
 -- Saved listings: each account can save or remove its own favourites.
 create table if not exists public.favorites (
@@ -103,6 +131,29 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Keep the public phone-verification badge synchronized with Supabase Auth.
+create or replace function public.sync_profile_phone_verification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  update public.profiles
+     set phone_verified = (new.phone_confirmed_at is not null)
+   where id = new.id;
+  return new;
+end;
+$;
+drop trigger if exists sync_profile_phone_verification on auth.users;
+create trigger sync_profile_phone_verification
+  after update of phone, phone_confirmed_at on auth.users
+  for each row
+  when (old.phone is distinct from new.phone or old.phone_confirmed_at is distinct from new.phone_confirmed_at)
+  execute function public.sync_profile_phone_verification();
+revoke execute on function public.sync_profile_phone_verification() from public, anon, authenticated;
+
+
 -- Keep updated_at current on listing edits.
 create or replace function public.set_updated_at()
 returns trigger
@@ -145,6 +196,11 @@ create policy "Users can update their own profile"
   on public.profiles for update to authenticated
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
+-- Users may edit public profile fields, but never their own verification status.
+revoke update on table public.profiles from authenticated;
+grant update (display_name, avatar_url, bio, location) on public.profiles to authenticated;
+grant select on public.profiles to anon, authenticated;
+
 
 -- Listings: active ads are public; owners can manage their own ads.
 drop policy if exists "Active listings are public" on public.listings;
