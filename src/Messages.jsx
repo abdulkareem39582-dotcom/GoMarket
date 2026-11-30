@@ -9,6 +9,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [conversationSearch, setConversationSearch] = useState("");
 
   async function loadConversations() {
     setLoading(true);
@@ -30,13 +31,18 @@ export default function Messages({ user, initialConversationId, onClose }) {
     const listingIds = [...new Set(rows.map((row) => row.listing_id))];
     const profileIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
 
-    const [{ data: listings }, { data: profiles }] = await Promise.all([
+    const [{ data: listings }, { data: profiles }, { data: recentMessages }] = await Promise.all([
       listingIds.length ? supabase.from("listings").select("id,title,photo_urls,city,price").in("id", listingIds) : Promise.resolve({ data: [] }),
-      profileIds.length ? supabase.from("profiles").select("id,display_name").in("id", profileIds) : Promise.resolve({ data: [] })
+      profileIds.length ? supabase.from("profiles").select("id,display_name").in("id", profileIds) : Promise.resolve({ data: [] }),
+      listingIds.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at").in("conversation_id", rows.map((row) => row.id)).order("created_at", { ascending: false }) : Promise.resolve({ data: [] })
     ]);
 
     const listingMap = new Map((listings || []).map((item) => [item.id, item]));
     const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+    const latestByConversation = new Map();
+    (recentMessages || []).forEach((message) => {
+      if (!latestByConversation.has(message.conversation_id)) latestByConversation.set(message.conversation_id, message);
+    });
     const enriched = rows.map((row) => ({
       ...row,
       listing: listingMap.get(row.listing_id) || null,
@@ -96,6 +102,8 @@ export default function Messages({ user, initialConversationId, onClose }) {
     };
   }, [selectedId]);
 
+  const visibleConversations = useMemo(() => conversations.filter((conversation) => `${conversation.otherName} ${conversation.listing?.title || ""} ${conversation.lastMessage?.body || ""}`.toLowerCase().includes(conversationSearch.toLowerCase())), [conversations, conversationSearch]);
+
   const selectedConversation = useMemo(
     () => conversations.find((item) => item.id === selectedId) || null,
     [conversations, selectedId]
@@ -153,7 +161,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
                   messages.map((message) => (
                     <div key={message.id} className={message.sender_id === user.id ? "chat-bubble mine" : "chat-bubble"}>
                       <p>{message.body}</p>
-                      <time>{new Date(message.created_at).toLocaleString()}</time>
+                      <time>{new Date(message.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
                     </div>
                   ))
                 }
