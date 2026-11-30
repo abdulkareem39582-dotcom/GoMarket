@@ -261,10 +261,15 @@ export default function Messages({ user, initialConversationId, onClose }) {
         const type = recorder.mimeType || audioChunksRef.current[0]?.type || "audio/webm";
         const blob = new Blob(audioChunksRef.current, { type });
         if (!blob.size) { setError("No audio was captured. Please check your microphone and try again."); return; }
-        setVoicePreview({ blob, url: URL.createObjectURL(blob), type, seconds: recordingSeconds, preparing: true });
+        const previewUrl = URL.createObjectURL(blob);
+        setVoicePreview({ blob, url: previewUrl, type, seconds: recordingSeconds, preparing: true });
         convertAudioToWav(blob).then(wav => {
-          setVoicePreview(current => current?.url === URL.createObjectURL ? current : current);
-        }).catch(() => {});
+          setVoicePreview(current => {
+            if (current?.url !== previewUrl) return current;
+            URL.revokeObjectURL(previewUrl);
+            return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds: recordingSeconds, preparing: false };
+          });
+        }).catch(() => setVoicePreview(current => current?.url === previewUrl ? { ...current, preparing: false, conversionError: "Could not prepare this recording for playback. Please record again." } : current));
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
