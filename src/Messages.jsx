@@ -1,7 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 
-export default function Messages({ user, initialConversationId, onClose }) {
+
+async function convertAudioToWav(blob) {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) throw new Error("This browser cannot prepare voice playback. Please update Chrome or Edge.");
+  const context = new AudioContextClass();
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+    const channels = Math.min(decoded.numberOfChannels, 2);
+    const frames = decoded.length;
+    const bytesPerSample = 2;
+    const blockAlign = channels * bytesPerSample;
+    const buffer = new ArrayBuffer(44 + frames * blockAlign);
+    const view = new DataView(buffer);
+    const write = (offset, value) => {
+      for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+    };
+    write(0, "RIFF"); view.setUint32(4, 36 + frames * blockAlign, true);
+    write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, channels, true);
+    view.setUint32(24, decoded.sampleRate, true);
+    view.setUint32(28, decoded.sampleRate * blockAlign, true);
+    view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
+    write(36, "data"); view.setUint32(40, frames * blockAlign, true);
+    const channelData = Array.from({ length: channels }, (_, channel) => decoded.getChannelData(channel));
+    let offset = 44;
+    for (let frame = 0; frame < frames; frame++) {
+      for (let channel = 0; channel < channels; channel++) {
+        const sample = Math.max(-1, Math.min(1, channelData[channel][frame]));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        offset += 2;
+      }
+    }
+    return new Blob([buffer], { type: "audio/wav" });
+  } finally {
+    await context.close();
+  }
+}
+\nexport default function Messages({ user, initialConversationId, onClose }) {
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const [messages, setMessages] = useState([]);
@@ -223,7 +260,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
         const type = recorder.mimeType || audioChunksRef.current[0]?.type || "audio/webm";
         const blob = new Blob(audioChunksRef.current, { type });
         if (!blob.size) { setError("No audio was captured. Please check your microphone and try again."); return; }
-        setVoicePreview({ blob, url: URL.createObjectURL(blob), type, seconds: recordingSeconds });
+        setVoicePreview({ blob, url: URL.createObjectURL(blob), type, seconds: recordingSeconds, preparing: true });\n        convertAudioToWav(blob).then(wav => {\n          setVoicePreview(current => current?.url === URL.createObjectURL ? current : current);\n        }).catch(() => {});
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
@@ -248,9 +285,9 @@ export default function Messages({ user, initialConversationId, onClose }) {
     setError("");
     let audioPath = null;
     try {
-      const extension = voicePreview.type.includes("mp4") ? "m4a" : voicePreview.type.includes("ogg") ? "ogg" : "webm";
+      if (voicePreview.preparing) throw new Error("Please wait until the voice preview is ready.");\n      if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);\n      const extension = "wav";
       audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
-      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, voicePreview.blob, { contentType: voicePreview.type, upsert: false });
+      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, voicePreview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
@@ -365,7 +402,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
     </form>
     {showEmojiPicker&&<div className="chat-emoji-picker" role="group" aria-label="Emoji picker">{["😀","😃","😄","😁","😆","😂","🤣","😊","😉","😍","🥰","😘","😎","🤔","😭","😢","😡","👍","👎","👏","🙏","🤝","❤️","💙","💚","🔥","🎉","💯","📱","🏠","🚗","🎁"].map(emoji=><button key={emoji} type="button" onClick={()=>setDraft(value=>value+emoji)}>{emoji}</button>)}</div>}
     {recording&&<p className="voice-recording-status">● Recording… {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>Stop</button></p>}
-    {voicePreview&&<div className="voice-preview"><span>Preview voice message ({voicePreview.seconds}s)</span><audio controls preload="auto" src={voicePreview.url}>Your browser does not support audio playback.</audio><button type="button" onClick={discardVoiceMessage}>Discard</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy}>{voiceBusy?"Sending…":"Send voice"}</button></div>}
+    {voicePreview&&<div className="voice-preview"><span>Preview voice message ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>Preparing audio…</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<audio controls preload="auto" src={voicePreview.url}>Your browser does not support audio playback.</audio><button type="button" onClick={discardVoiceMessage}>Discard</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?"Sending…":"Send voice"}</button></div>}
     {photo&&<p className="messages-muted">Photo selected: {photo.name} <button onClick={()=>setPhoto(null)} type="button">Remove</button></p>}</>:<div className="messages-empty"><span>💬</span><h3>Your conversations</h3><p>Select a conversation or contact a seller from a listing.</p></div>}</section></div>
     {error&&<p className="messages-error" role="alert">{error}</p>}
   </section></div>;
