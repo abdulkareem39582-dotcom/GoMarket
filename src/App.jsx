@@ -619,6 +619,7 @@ export default function App() {
       {showAdmin && user && isAdmin && <AdminDashboard user={user} onClose={() => setShowAdmin(false)} />}
       {sellerProfileId && <SellerProfile sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} />}
       {reportingListing && user && <ReportListing listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice("Thank you. Your report has been sent to the moderation team."); window.setTimeout(() => setNotice(""), 4000); }} />}
+      {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label="Open messages">💬 <span>Messages</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
         <Messages
           user={user}
