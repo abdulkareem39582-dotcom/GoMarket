@@ -31,6 +31,31 @@ create index if not exists listings_created_at_idx on public.listings (created_a
 create index if not exists listings_category_city_idx on public.listings (category, city);
 create index if not exists listings_user_id_idx on public.listings (user_id);
 
+-- Saved listings: each account can save or remove its own favourites.
+create table if not exists public.favorites (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  listing_id uuid not null references public.listings(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint favorites_one_per_user_listing unique (user_id, listing_id)
+);
+create index if not exists favorites_user_created_idx
+  on public.favorites (user_id, created_at desc);
+alter table public.favorites enable row level security;
+drop policy if exists "Users can view their own favorites" on public.favorites;
+create policy "Users can view their own favorites"
+  on public.favorites for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists "Users can save their own favorites" on public.favorites;
+create policy "Users can save their own favorites"
+  on public.favorites for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can remove their own favorites" on public.favorites;
+create policy "Users can remove their own favorites"
+  on public.favorites for delete to authenticated
+  using ((select auth.uid()) = user_id);
+grant select, insert, delete on public.favorites to authenticated;
+
 -- One conversation per buyer per listing.
 create table if not exists public.conversations (
   id uuid primary key default gen_random_uuid(),
