@@ -420,7 +420,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12.5h18l-1.5 15h-15L7 12.5Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M11.5 13V9.5a4.5 4.5 0 0 1 9 0V13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M12 20h8m-4-4v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
+        <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12.5h18l-1.5 15h-15L7 12.5Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M11.5 13V9.5a4.5 4.5 0 0 1 9 0V13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M20 18.5a5 5 0 1 1-1.2-5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M20 12.5v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <p className="tagline">{t.tagline}</p>
         <div className="top-actions">
           <label className="language-label" htmlFor="language">Language</label>
@@ -487,7 +487,7 @@ export default function App() {
         <section className="sell-banner"><div><span className="eyebrow">YOUR NEXT CUSTOMER IS HERE</span><h2>Have something to sell?</h2><p>Reach people across Georgia. Posting your first ad is simple.</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12.5h18l-1.5 15h-15L7 12.5Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M11.5 13V9.5a4.5 4.5 0 0 1 9 0V13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M12 20h8m-4-4v8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12.5h18l-1.5 15h-15L7 12.5Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M11.5 13V9.5a4.5 4.5 0 0 1 9 0V13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M20 18.5a5 5 0 1 1-1.2-5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M20 12.5v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
