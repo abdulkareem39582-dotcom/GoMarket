@@ -12,10 +12,6 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
-  const [phone, setPhone] = useState("");
-  const [pendingPhone, setPendingPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [phoneLoading, setPhoneLoading] = useState(false);
   const [avatarFile, setAvatarFile] = useState(null);
 
   async function loadProfile() {
@@ -73,103 +69,6 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
     setSaving(false);
   }
 
-  async function sendPhoneCode(event) {
-    event.preventDefault();
-    const normalized = phone.trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
-      setMessage("Enter a valid international phone number, including country code (for example +995...).");
-      return;
-    }
-
-    setPhoneLoading(true);
-    setMessage("");
-    try {
-      // A public profile can still be displayed after a session expires.
-      // Check and refresh the real Supabase Auth session before requesting an OTP.
-      let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      let session = sessionData?.session;
-
-      if (!session) {
-        const refreshed = await supabase.auth.refreshSession();
-        if (refreshed.error) throw refreshed.error;
-        session = refreshed.data?.session;
-      }
-
-      if (!session?.access_token || session.user?.id !== user?.id) {
-        setMessage("Your GoMarket login session has expired. Please sign in again, then reopen My Profile to verify your phone.");
-        onRequireLogin?.();
-        return;
-      }
-
-      const { error } = await supabase.auth.updateUser({ phone: normalized });
-      if (error) {
-        const lower = (error.message || "").toLowerCase();
-        if (lower.includes("session") || lower.includes("jwt")) {
-          setMessage("Your login session is no longer valid. Please sign out and sign in again before requesting a phone code.");
-          onRequireLogin?.();
-        } else if (lower.includes("phone") || lower.includes("sms") || lower.includes("provider") || lower.includes("twilio")) {
-          setMessage(error.message + " Check that Phone Auth and an SMS provider are enabled in Supabase Dashboard → Authentication → Providers.");
-        } else {
-          setMessage(error.message || "Could not request a phone verification code.");
-        }
-        return;
-      }
-
-      setPendingPhone(normalized);
-      setMessage("Verification code requested. Check your phone and enter the code below.");
-    } catch (error) {
-      setMessage(error.message || "Could not verify your GoMarket login session. Please sign in again.");
-      if ((error.message || "").toLowerCase().includes("session")) onRequireLogin?.();
-    } finally {
-      setPhoneLoading(false);
-    }
-  }
-
-  async function verifyPhoneCode(event) {
-    event.preventDefault();
-    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) {
-      setMessage("Enter the verification code sent to your phone.");
-      return;
-    }
-    setPhoneLoading(true);
-    setMessage("");
-    try {
-      let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      let session = sessionData?.session;
-      if (!session) {
-        const refreshed = await supabase.auth.refreshSession();
-        if (refreshed.error) throw refreshed.error;
-        session = refreshed.data?.session;
-      }
-      if (!session?.access_token || session.user?.id !== user?.id) {
-        setMessage("Your GoMarket login session has expired. Sign in again before verifying this code.");
-        onRequireLogin?.();
-        return;
-      }
-
-      const { error } = await supabase.auth.verifyOtp({
-        phone: pendingPhone,
-        token: otp.trim(),
-        type: "phone_change"
-      });
-      if (error) {
-        setMessage(error.message || "The verification code could not be accepted.");
-      } else {
-        setMessage("Phone number verified successfully.");
-        setPendingPhone("");
-        setOtp("");
-        await loadProfile();
-      }
-    } catch (error) {
-      setMessage(error.message || "Your login session could not be refreshed. Please sign in again.");
-      if ((error.message || "").toLowerCase().includes("session")) onRequireLogin?.();
-    } finally {
-      setPhoneLoading(false);
-    }
-  }
-
   const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -184,7 +83,7 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
           <div className="seller-profile-summary">
             <h3>{profile.display_name || "GoMarket seller"}</h3>
             <div className="seller-badges">
-              {profile.phone_verified ? <span className="verification-badge">✓ Phone verified</span> : <span className="unverified-badge">Phone not verified</span>}
+              {profile.phone_verified && <span className="verification-badge">✓ Phone verified</span>}
               <span className="seller-member-since">Member since {joined}</span>
             </div>
             {profile.location && <p>📍 {profile.location}</p>}
@@ -211,19 +110,8 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
             <button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
           </form>
           <div className="phone-verification-panel">
-            <h3>Phone verification</h3>
-            <p>Your phone number is kept private. Only the verification status is shown publicly.</p>
-            {profile.phone_verified ? <span className="verification-badge">✓ Your phone is verified</span> : <>
-              {!pendingPhone ? <form onSubmit={sendPhoneCode}>
-                <label>Phone number (international format)<input type="tel" inputMode="tel" placeholder="+9955XXXXXXXX" value={phone} onChange={e => setPhone(e.target.value)} required /></label>
-                <button className="secondary-button" type="submit" disabled={phoneLoading}>{phoneLoading ? "Sending…" : "Send verification code"}</button>
-              </form> : <form onSubmit={verifyPhoneCode}>
-                <p>Code sent to {pendingPhone}</p>
-                <label>SMS verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength="8" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} required /></label>
-                <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => { setPendingPhone(""); setOtp(""); }}>Change number</button><button className="primary-button" type="submit" disabled={phoneLoading}>{phoneLoading ? "Verifying…" : "Verify phone"}</button></div>
-              </form>}
-              <small>SMS verification only works after a supported SMS provider is configured in Supabase Auth. Provider message fees may apply.</small>
-            </>}
+            <h3>Phone verification (optional)</h3>
+            <p>Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.</p>
           </div>
         </>}
         {message && <p className="auth-message" role="status">{message}</p>}
