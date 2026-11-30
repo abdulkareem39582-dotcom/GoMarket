@@ -53,12 +53,11 @@ const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "P
 function normalizeSearchText(value) {
   return String(value || "")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
-
 export default function App() {
   const [listings, setListings] = useState([]);
   const [search, setSearch] = useState("");
@@ -199,7 +198,7 @@ export default function App() {
         item.details?.district, item.details?.address, item.details?.requirements,
         item.details?.amenities, JSON.stringify(item.details || {})
       ].filter(Boolean).join(" "));
-      const searchWords = normalizeSearchText(term).split(/\\s+/).filter(Boolean);
+      const searchWords = normalizeSearchText(term).split(/\s+/).filter(Boolean);
       const price = Number(item.price || 0);
       return (!term || searchWords.every((word) => searchableText.includes(word)))
         && (selectedCategory === "All" || item.category === selectedCategory)
@@ -465,7 +464,7 @@ export default function App() {
             <span className="eyebrow">GOMARKET · GEORGIA</span>
             <h1>{t.tagline}<span className="hero-dot">.</span></h1>
             <p>Discover great deals from people and businesses near you.</p>
-            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); }}>
+            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label="Search listings" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What are you looking for? Try iPhone, apartment, car..." />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
