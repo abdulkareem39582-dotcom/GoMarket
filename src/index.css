@@ -257,3 +257,6 @@ a { color: inherit; text-decoration: none; }
 .category-card-meta { margin: -3px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .detail-category-meta { margin: 15px 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 11px; background: #f8faf8; }
 .detail-category-meta p { margin: 5px 0; color: #526057; font-size: 12px; line-height: 1.5; }
+
+.category-fields .employer-confirm { display: flex; grid-template-columns: auto 1fr; align-items: center; gap: 9px; font-weight: 600; line-height: 1.5; }
+.category-fields .employer-confirm input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
