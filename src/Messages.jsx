@@ -48,7 +48,8 @@ export default function Messages({ user, initialConversationId, onClose }) {
     setConversations(enriched);
     setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
     setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    setBlocked((blockResult.data || []).some(x => x.blocker_id===user.id || x.blocked_id===user.id));
+    const activeChat = enriched.find(c => c.id === (initialConversationId || selectedId));
+    setBlocked(activeChat ? (blockResult.data || []).some(x => (x.blocker_id===user.id && x.blocked_id===activeChat.otherUserId) || (x.blocked_id===user.id && x.blocker_id===activeChat.otherUserId)) : false);
     setLoading(false);
     if (initialConversationId) setSelectedId(initialConversationId);
     else if (!selectedId && enriched.length) setSelectedId(enriched[0].id);
