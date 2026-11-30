@@ -9,6 +9,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
   const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -58,7 +59,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
         {!recoveryMode && (
           <label>
             Email
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
         )}
         {isSignUp && !recoveryMode && !isForgotPassword && (
@@ -70,7 +71,26 @@ export default function Auth({ onLogin, recoveryMode = false }) {
         {!isForgotPassword && (
           <label>
             {recoveryMode ? "New password" : "Password"}
-            <input type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <span className="password-field">
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete={recoveryMode || isSignUp ? "new-password" : "current-password"}
+                minLength={6}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+            {(recoveryMode || isSignUp) && <small className="password-hint">Use at least 6 characters.</small>}
           </label>
         )}
         <button className="primary-button full-button" type="submit" disabled={loading}>
@@ -86,6 +106,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
             setIsSignUp(!isSignUp);
             setMessage("");
             setPassword("");
+            setShowPassword(false);
           }}>
             {isForgotPassword || isSignUp ? "Log in" : "Sign up"}
           </button>
@@ -93,7 +114,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
       )}
       {!recoveryMode && !isSignUp && !isForgotPassword && (
         <p className="auth-switch">
-          <button type="button" className="text-button" onClick={() => { setIsForgotPassword(true); setMessage(""); setPassword(""); }}>
+          <button type="button" className="text-button" onClick={() => { setIsForgotPassword(true); setMessage(""); setPassword(""); setShowPassword(false); }}>
             Forgot password?
           </button>
         </p>
