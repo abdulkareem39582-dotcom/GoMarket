@@ -14,7 +14,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const [contacts, setContacts] = useState({});
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
-  const [blocked, setBlocked] = useState(false);
+  const [blockedPairs, setBlockedPairs] = useState([]);
 
   async function loadConversations() {
     setLoading(true);
@@ -48,8 +48,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
     setConversations(enriched);
     setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
     setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    const activeChat = enriched.find(c => c.id === (initialConversationId || selectedId));
-    setBlocked(activeChat ? (blockResult.data || []).some(x => (x.blocker_id===user.id && x.blocked_id===activeChat.otherUserId) || (x.blocked_id===user.id && x.blocker_id===activeChat.otherUserId)) : false);
+    setBlockedPairs(blockResult.data || []);
     setLoading(false);
     if (initialConversationId) setSelectedId(initialConversationId);
     else if (!selectedId && enriched.length) setSelectedId(enriched[0].id);
@@ -99,6 +98,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const selected = useMemo(()=>conversations.find(c=>c.id===selectedId)||null,[conversations,selectedId]);
   const visible = conversations.filter(c=>`${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
   const otherContact = selected ? contacts[selected.otherUserId] : null;
+  const blocked = selected ? blockedPairs.some(x => (x.blocker_id===user.id && x.blocked_id===selected.otherUserId) || (x.blocked_id===user.id && x.blocker_id===selected.otherUserId)) : false;
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -139,7 +139,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
   async function blockUser(){
     if(!window.confirm(`Block ${selected.otherName}? You will no longer be able to exchange messages in this conversation.`))return;
     const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(blockError.message);else{setBlocked(true);setError("User blocked. Messaging is disabled for this conversation.");}
+    if(blockError)setError(blockError.message);else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError("User blocked. Messaging is disabled for this conversation.");}
   }
 
   return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label="GoMarket messages">
