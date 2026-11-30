@@ -8,7 +8,7 @@ import ReportListing from "./ReportListing";
 
 const translations = {
   EN: {
-    tagline: "Buy and sell across Georgia", search: "Search products, cars, apartments...",
+    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products, cars, apartments...",
     location: "All Georgia", sell: "Post an ad", categories: "Browse categories",
     featured: "Fresh finds across Georgia", all: "All", view: "View details",
     noResults: "No listings found. Try another search.", postTitle: "Post your ad",
@@ -18,7 +18,7 @@ const translations = {
     condition: "Condition", used: "Used", new: "New", footer: "A simpler way to buy and sell in Georgia."
   },
   KA: {
-    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", search: "მოძებნე პროდუქტი, მანქანა, ბინა...",
+    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტი, მანქანა, ბინა...",
     location: "მთელი საქართველო", sell: "განათავსე განცხადება", categories: "კატეგორიები",
     featured: "ახალი განცხადებები საქართველოში", all: "ყველა", view: "დეტალების ნახვა",
     noResults: "განცხადებები ვერ მოიძებნა.", postTitle: "განათავსე განცხადება",
@@ -28,7 +28,7 @@ const translations = {
     condition: "მდგომარეობა", used: "მეორადი", new: "ახალი", footer: "იყიდე და გაყიდე მარტივად საქართველოში."
   },
   RU: {
-    tagline: "Покупайте и продавайте по всей Грузии", search: "Поиск товаров, авто, квартир...",
+    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров, авто, квартир...",
     location: "Вся Грузия", sell: "Разместить объявление", categories: "Категории",
     featured: "Новые объявления по всей Грузии", all: "Все", view: "Подробнее",
     noResults: "Объявления не найдены.", postTitle: "Новое объявление",
@@ -467,8 +467,8 @@ export default function App() {
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> YOUR GEORGIA MARKETPLACE</span>
-            <h1>Buy and sell in <span>Georgia,</span> fast and easy.</h1>
-            <p>Find great local deals, discover trusted sellers and give your things a new home.</p>
+            <h1>{t.heroTitle}<span className="hero-dot">.</span></h1>
+            <p>{t.heroDescription}</p>
             <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label="Search listings" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What are you looking for? Try iPhone, apartment, car..." />
