@@ -388,6 +388,12 @@ export default function App() {
     setShowMessages(true);
   }
 
+  function openListingDetails(item) {
+    // Clear any previously opened seller profile so it cannot cover the listing details.
+    setSellerProfileId(null);
+    setSelectedListing(item);
+  }
+
   function openPostForm() {
     if (!user) {
       setShowAuth(true);
@@ -547,8 +553,8 @@ export default function App() {
           </div>
           {filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? "No saved listings yet." : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
-              <button className="listing-image" onClick={() => setSelectedListing(item)} aria-label={`View ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{item.condition || "Used"}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? "Remove from favourites" : "Save to favourites"} title="Save listing">{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
-              <div className="listing-info"><span className="listing-category">{item.category}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || "Employer"} · {item.details?.employmentType || "Full-time"} · {item.details?.workMode || "On-site"}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType || "For sale"} · {item.details?.propertyType || "Property"}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(item.price).toLocaleString() + " ₾"} {item.suffix && <small>{item.suffix}</small>}</div><div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => setSelectedListing(item)}>{t.view} ↗</button></div></div>
+              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`View ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{item.condition || "Used"}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? "Remove from favourites" : "Save to favourites"} title="Save listing">{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
+              <div className="listing-info"><span className="listing-category">{item.category}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || "Employer"} · {item.details?.employmentType || "Full-time"} · {item.details?.workMode || "On-site"}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType || "For sale"} · {item.details?.propertyType || "Property"}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(item.price).toLocaleString() + " ₾"} {item.suffix && <small>{item.suffix}</small>}</div><div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
         </section>
