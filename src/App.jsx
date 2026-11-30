@@ -92,6 +92,7 @@ export default function App() {
   const [listings, setListings] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [activeCategoryTile, setActiveCategoryTile] = useState("All");
   const [language, setLanguage] = useState("EN");
   const [showForm, setShowForm] = useState(false);
   const [showMyAds, setShowMyAds] = useState(false);
@@ -490,7 +491,7 @@ export default function App() {
               Log in / Sign up
             </button>
           )}
-          {user && <button className="secondary-button" onClick={() => { setShowFavorites(true); setSelectedCategory("All"); }}>♡ Saved ({favoriteIds.length})</button>}
+          {user && <button className="secondary-button" onClick={() => { setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); }}>♡ Saved ({favoriteIds.length})</button>}
           {user && <button className="secondary-button" onClick={() => setSellerProfileId(user.id)}>My Profile</button>}
           {user && <button className="secondary-button" onClick={openMyAds}>My Ads</button>}
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>Admin</button>}
@@ -513,7 +514,7 @@ export default function App() {
               <button className="search-submit" type="submit">Search <span aria-hidden="true">→</span></button>
             </form>
             <div className="hero-actions">
-              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
               <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
@@ -529,8 +530,8 @@ export default function App() {
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={selectedCategory === "All" ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory("All")}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label} className={selectedCategory === category.category ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.category)}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
+            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
 
@@ -542,7 +543,7 @@ export default function App() {
             <label>Min price (₾)<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Any" /></label>
             <label>Max price (₾)<input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Any" /></label>
             <label>Sort by<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
-            {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>Show all listings</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>Reset filters</button>}
+            {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>Show all listings</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>Reset filters</button>}
           </div>
           {filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? "No saved listings yet." : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
