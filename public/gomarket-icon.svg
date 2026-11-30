@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#176b45"/>
-  <path d="M14 25h36l-3 27H17l-3-27Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M23 26v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <path d="M41 35a9 9 0 1 1-2-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M42 23v9h-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#218657"/><stop offset="1" stop-color="#105638"/></linearGradient></defs>
+  <rect width="64" height="64" rx="17" fill="url(#g)"/>
+  <path d="M13 24h38l-3.2 29H16.2L13 24Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 24v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M43 35a11 11 0 1 1-2.7-7.2" fill="none" stroke="#f6d36b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M44 26v10h-10" fill="none" stroke="#f6d36b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
