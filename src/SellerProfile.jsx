@@ -76,20 +76,54 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
   async function sendPhoneCode(event) {
     event.preventDefault();
     const normalized = phone.trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
+    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
       setMessage("Enter a valid international phone number, including country code (for example +995...).");
       return;
     }
+
     setPhoneLoading(true);
     setMessage("");
-    const { error } = await supabase.auth.updateUser({ phone: normalized });
-    if (error) {
-      setMessage(error.message + " SMS verification requires an SMS provider configured in Supabase Auth.");
-    } else {
+    try {
+      // A public profile can still be displayed after a session expires.
+      // Check and refresh the real Supabase Auth session before requesting an OTP.
+      let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      let session = sessionData?.session;
+
+      if (!session) {
+        const refreshed = await supabase.auth.refreshSession();
+        if (refreshed.error) throw refreshed.error;
+        session = refreshed.data?.session;
+      }
+
+      if (!session?.access_token || session.user?.id !== user?.id) {
+        setMessage("Your GoMarket login session has expired. Please sign in again, then reopen My Profile to verify your phone.");
+        onRequireLogin?.();
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ phone: normalized });
+      if (error) {
+        const lower = (error.message || "").toLowerCase();
+        if (lower.includes("session") || lower.includes("jwt")) {
+          setMessage("Your login session is no longer valid. Please sign out and sign in again before requesting a phone code.");
+          onRequireLogin?.();
+        } else if (lower.includes("phone") || lower.includes("sms") || lower.includes("provider") || lower.includes("twilio")) {
+          setMessage(error.message + " Check that Phone Auth and an SMS provider are enabled in Supabase Dashboard → Authentication → Providers.");
+        } else {
+          setMessage(error.message || "Could not request a phone verification code.");
+        }
+        return;
+      }
+
       setPendingPhone(normalized);
       setMessage("Verification code requested. Check your phone and enter the code below.");
+    } catch (error) {
+      setMessage(error.message || "Could not verify your GoMarket login session. Please sign in again.");
+      if ((error.message || "").toLowerCase().includes("session")) onRequireLogin?.();
+    } finally {
+      setPhoneLoading(false);
     }
-    setPhoneLoading(false);
   }
 
   async function verifyPhoneCode(event) {
