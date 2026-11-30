@@ -8,7 +8,7 @@ import ReportListing from "./ReportListing";
 
 const translations = {
   EN: {
-    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products, cars, apartments...",
+    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
     location: "All Georgia", sell: "Post an ad", categories: "Browse categories",
     featured: "Fresh finds across Georgia", all: "All", view: "View details",
     noResults: "No listings found. Try another search.", postTitle: "Post your ad",
@@ -18,7 +18,7 @@ const translations = {
     condition: "Condition", used: "Used", new: "New", footer: "A simpler way to buy and sell in Georgia."
   },
   KA: {
-    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტი, მანქანა, ბინა...",
+    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტები საქართველოში...", searchButton: "ძებნა", browseAll: "ყველას ნახვა", postFreeAd: "უფასო განცხადება", popular: "პოპულარული:", sellerTrust: "გამყიდველის ვერიფიკაცია", sellerTrustDesc: "შეამოწმე ვერიფიკაციის ნიშანი პროფილზე", safeMessaging: "უსაფრთხო მიმოწერა", safeMessagingDesc: "ესაუბრე მყიდველებსა და გამყიდველებს GoMarket-ში", freePost: "უფასო განთავსება", freePostDesc: "გააზიარე განცხადება მთელ საქართველოში", heroNoteTitle: "კარგი შეთავაზებები ახლოს", heroNoteText: "აღმოაჩინე მეტი საქართველოში", heroPin: "ბათუმი და სხვა ქალაქები",
     location: "მთელი საქართველო", sell: "განათავსე განცხადება", categories: "კატეგორიები",
     featured: "ახალი განცხადებები საქართველოში", all: "ყველა", view: "დეტალების ნახვა",
     noResults: "განცხადებები ვერ მოიძებნა.", postTitle: "განათავსე განცხადება",
@@ -28,7 +28,7 @@ const translations = {
     condition: "მდგომარეობა", used: "მეორადი", new: "ახალი", footer: "იყიდე და გაყიდე მარტივად საქართველოში."
   },
   RU: {
-    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров, авто, квартир...",
+    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров в Грузии...", searchButton: "Найти", browseAll: "Смотреть все", postFreeAd: "Подать объявление", popular: "Популярное:", sellerTrust: "Проверка продавцов", sellerTrustDesc: "Ищите отметки проверки в профилях продавцов", safeMessaging: "Безопасные сообщения", safeMessagingDesc: "Общайтесь с покупателями и продавцами в GoMarket", freePost: "Бесплатное размещение", freePostDesc: "Разместите объявление для всей Грузии", heroNoteTitle: "Отличные находки рядом", heroNoteText: "Откройте больше по всей Грузии", heroPin: "Батуми и другие города",
     location: "Вся Грузия", sell: "Разместить объявление", categories: "Категории",
     featured: "Новые объявления по всей Грузии", all: "Все", view: "Подробнее",
     noResults: "Объявления не найдены.", postTitle: "Новое объявление",
@@ -51,15 +51,15 @@ const categoryList = [
 ];
 
 const categoryTiles = [
-  { label: "Cars", category: "Vehicles", icon: "🚗" },
-  { label: "Electronics", category: "Electronics", icon: "💻" },
-  { label: "Phones", category: "Electronics", icon: "📱" },
-  { label: "Furniture", category: "Home & Garden", icon: "🛋️" },
-  { label: "Fashion", category: "Fashion", icon: "👕" },
-  { label: "Home & Garden", category: "Home & Garden", icon: "🏡" },
-  { label: "Services", category: "Services", icon: "🛠️" },
-  { label: "Jobs", category: "Jobs", icon: "💼" },
-  { label: "Real Estate", category: "Real Estate", icon: "🏠" }
+  { label: { EN: "Cars", KA: "მანქანები", RU: "Авто" }, category: "Vehicles", icon: "🚗" },
+  { label: { EN: "Electronics", KA: "ელექტრონიკა", RU: "Электроника" }, category: "Electronics", icon: "💻" },
+  { label: { EN: "Phones", KA: "ტელეფონები", RU: "Телефоны" }, category: "Electronics", icon: "📱" },
+  { label: { EN: "Furniture", KA: "ავეჯი", RU: "Мебель" }, category: "Home & Garden", icon: "🛋️" },
+  { label: { EN: "Fashion", KA: "მოდა", RU: "Одежда" }, category: "Fashion", icon: "👕" },
+  { label: { EN: "Home & Garden", KA: "სახლი და ბაღი", RU: "Дом и сад" }, category: "Home & Garden", icon: "🏡" },
+  { label: { EN: "Services", KA: "სერვისები", RU: "Услуги" }, category: "Services", icon: "🛠️" },
+  { label: { EN: "Jobs", KA: "სამუშაო", RU: "Работа" }, category: "Jobs", icon: "💼" },
+  { label: { EN: "Real Estate", KA: "უძრავი ქონება", RU: "Недвижимость" }, category: "Real Estate", icon: "🏠" }
 ];
 
 const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "Poti", "Telavi", "Other"];
@@ -469,7 +469,7 @@ export default function App() {
         <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">⌕</span><input aria-label="Search products in Georgia" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
-          <button type="submit" aria-label="Search">Search</button>
+          <button type="submit" aria-label="Search">{t.searchButton}</button>
         </form>
         <div className="top-actions">
           <label className="city-label" htmlFor="header-city">City</label>
@@ -507,30 +507,30 @@ export default function App() {
             <p>{t.heroDescription}</p>
             <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
-              <input aria-label="Search listings" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What are you looking for? Try iPhone, apartment, car..." />
+              <input aria-label="Search listings" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
               <span className="search-location">📍 Georgia</span>
               <button className="search-submit" type="submit">Search <span aria-hidden="true">→</span></button>
             </form>
             <div className="hero-actions">
-              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Browse all</button>
-              <button className="hero-post-button" type="button" onClick={openPostForm}>＋ Post free ad</button>
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setShowFavorites(false); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
+              <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
-            <div className="quick-searches"><span>Popular:</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
+            <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
           </div>
-          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a local market" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>Good finds, close by</strong><small>Discover more around Georgia</small></span></div><span className="hero-photo-pin">📍 Batumi & beyond</span></div>
+          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a local market" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>{t.heroNoteTitle}</strong><small>{t.heroNoteText}</small></span></div><span className="hero-photo-pin">📍 {t.heroPin}</span></div>
         </section>
         <section className="trust-strip trust-strip-three" aria-label="GoMarket benefits">
-          <div><span>✓</span><strong>Seller profiles</strong><small>Check seller information before you buy</small></div>
-          <div><span>✉</span><strong>Safe messaging</strong><small>Keep buyer and seller conversations in GoMarket</small></div>
-          <div><span>＋</span><strong>Free to post</strong><small>Share your listing with people across Georgia</small></div>
+          <div><span>✓</span><strong>{t.sellerTrust}</strong><small>{t.sellerTrustDesc}</small></div>
+          <div><span>✉</span><strong>{t.safeMessaging}</strong><small>{t.safeMessagingDesc}</small></div>
+          <div><span>＋</span><strong>{t.freePost}</strong><small>{t.freePostDesc}</small></div>
         </section>
 
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
             <button className={selectedCategory === "All" ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory("All")}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label} className={selectedCategory === category.category ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.category)}><span>{category.icon}</span><b>{category.label}</b></button>)}
+            {categoryTiles.map((category) => <button key={category.label} className={selectedCategory === category.category ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.category)}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
 
