@@ -27,7 +27,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name").in("id", userIds) : Promise.resolve({data: []}),
+      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
@@ -44,6 +44,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
       const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
       return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
         otherName:profileMap.get(other)?.display_name || "GoMarket user",
+        otherAvatar:profileMap.get(other)?.avatar_url || "",
         lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
     }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
     setConversations(enriched);
@@ -169,10 +170,10 @@ export default function Messages({ user, initialConversationId, onClose }) {
     <div className="messages-layout"><aside className="conversation-list">
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder="Search chats…"/>
       {loading?<p className="messages-muted">Loading conversations…</p>:visible.length===0?<p className="messages-muted">No conversations yet.</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
-        <strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><span>{c.listing?.title||"Marketplace listing"}</span><small>{c.lastMessage?.body||"Start the conversation"}</small>
+        <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside><section className="chat-panel">{selected?<><div className="chat-title">
-      <div><strong>{selected.otherName}</strong><span>{selected.listing?.title||"Marketplace listing"} · {selected.listing?.city||""}</span></div>
+      <div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span>{selected.listing?.title||"Marketplace listing"} · {selected.listing?.city||""}</span></div></div>
       <div className="chat-tools"><button type="button" onClick={()=>setShowContactEditor(v=>!v)}>Edit my contact</button><button type="button" onClick={reportUser}>Report</button><button type="button" className="danger-button" onClick={blockUser}>Block</button></div>
       {<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}{!otherContact&&<span>This person has not shared contact details yet.</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder="Phone number" value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder="WhatsApp number (with country code)" value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder="Contact email" value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">Save contact details</button></form>}
