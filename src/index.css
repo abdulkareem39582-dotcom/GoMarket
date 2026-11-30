@@ -773,3 +773,95 @@ button, input, select, textarea { font-family: inherit; }
   white-space: pre-wrap;
 }
 
+/* WhatsApp-style conversation identities */
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 76px;
+  text-align: left;
+}
+.conversation-avatar,
+.chat-person-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e5f1e8;
+  color: var(--green-dark);
+  font-size: 17px;
+  font-weight: 800;
+}
+.conversation-avatar img,
+.chat-person-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.conversation-preview {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.conversation-preview strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+}
+.conversation-preview small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-person {
+  display: flex !important;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+.chat-person-details {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.chat-person-details strong {
+  font-size: 15px;
+}
+.chat-person-details span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unread-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #1c9b60;
+  color: white;
+  font-size: 10px;
+  font-style: normal;
+}
+@media (max-width: 680px) {
+  .messages-layout { grid-template-columns: minmax(132px, 40%) minmax(0, 1fr); }
+  .conversation-list { padding: 7px; }
+  .conversation-item { min-height: 66px; padding: 8px 6px; gap: 7px; }
+  .conversation-avatar { width: 34px; height: 34px; flex-basis: 34px; font-size: 13px; }
+  .conversation-preview strong { font-size: 10px; }
+  .conversation-preview small { font-size: 9px; }
+  .chat-person-avatar { width: 38px; height: 38px; flex-basis: 38px; }
+  .chat-person-details strong { font-size: 12px; }
+  .chat-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+}
+
