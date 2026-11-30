@@ -171,7 +171,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!user?.id) { setFavoriteIds([]); return () => { active = false; }; }
+    if (!user?.id) { setFavoriteIds([]); setShowFavorites(false); return () => { active = false; }; }
     supabase.from("favorites").select("listing_id").eq("user_id", user.id)
       .then(({ data, error }) => {
         if (active && !error) setFavoriteIds((data || []).map((row) => String(row.listing_id)));
