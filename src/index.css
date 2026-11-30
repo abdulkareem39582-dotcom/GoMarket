@@ -305,3 +305,90 @@ a { color: inherit; text-decoration: none; }
 .admin-error{padding:10px 12px;background:#fff1f2;color:#9f1239;border-radius:9px;margin:10px 0}
 .admin-footnote{margin-top:16px;line-height:1.5}
 @media(max-width:680px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-row{flex-direction:column}.admin-row-actions{justify-content:flex-start}.admin-list{max-height:none}.admin-modal{padding:16px}}
+
+
+/* Marketplace homepage refresh — OLX-inspired, original GoMarket styling */
+:root {
+  --green: #176b45;
+  --green-dark: #105638;
+  --line: #e8ece8;
+}
+body { background: #f5f7f5; }
+.topbar {
+  position: sticky; top: 0; z-index: 15;
+  height: 76px; box-shadow: 0 3px 16px #132b1b08;
+}
+.brand { font-size: 24px; }
+.brand-mark { border-radius: 9px; box-shadow: 0 5px 12px #176b4528; }
+.top-actions { gap: 9px; }
+.top-actions .secondary-button { padding: 10px 13px; font-size: 12px; }
+.header-post { padding: 12px 17px; box-shadow: 0 6px 15px #176b4526; }
+.hero {
+  min-height: 355px;
+  padding: 58px max(7vw, 26px);
+  background: linear-gradient(112deg, #f4f7e9 0%, #e9f3e9 58%, #dcecdf 100%);
+}
+.hero-copy { width: min(710px, 72%); }
+.hero h1 { max-width: 610px; font-size: clamp(38px, 4.7vw, 57px); }
+.hero-copy > p { color: #586b5e; font-size: 15px; }
+.search-panel {
+  max-width: 700px; height: 66px; border: 1px solid #dce8dd;
+  border-radius: 11px; box-shadow: 0 10px 28px #153d2514;
+}
+.search-panel:focus-within { border-color: #78a98a; box-shadow: 0 0 0 4px #176b4510; }
+.search-panel input { font-size: 14px; }
+.hero-art { right: 8%; transform: scale(.96); }
+.category-section, .listings-section { max-width: 1440px; }
+.category-section { padding-top: 42px; }
+.category-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 11px; }
+.category-tile {
+  min-height: 112px; border-radius: 11px; border-color: #e6ebe6;
+  box-shadow: 0 2px 8px #152b1b05;
+}
+.category-tile span {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  border-radius: 50%; background: #f0f5ef; font-size: 25px;
+}
+.category-tile b { font-size: 11px; color: #34483b; }
+.category-tile:hover, .category-tile.active {
+  border-color: #8db79a; background: #f2f8f1; box-shadow: 0 7px 18px #176b4510;
+}
+.listings-section { padding-top: 48px; }
+.listing-heading { margin-bottom: 20px; }
+.listing-heading h2 { font-size: 27px; }
+.result-count { background: #edf2ed; border-radius: 20px; padding: 7px 11px; }
+.listing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.listing-card {
+  border: 1px solid #e7ebe7; border-radius: 10px;
+  box-shadow: 0 3px 12px #142b1b07; transition: transform .2s, box-shadow .2s;
+}
+.listing-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #142b1b12; }
+.listing-image { height: 190px; background: #f0f3ef; }
+.listing-card:nth-child(3n+2) .listing-image, .listing-card:nth-child(3n) .listing-image { background: #f0f3ef; }
+.listing-photo { transition: transform .35s; }
+.listing-card:hover .listing-photo { transform: scale(1.035); }
+.image-tag { top: 10px; left: 10px; background: #ffffffed; border: 1px solid #e9eee9; }
+.listing-info { padding: 15px 15px 13px; }
+.listing-info h3 { min-height: 38px; line-height: 1.4; font-size: 14px; }
+.listing-price { color: #172c20; font-size: 21px; }
+.listing-bottom { margin-top: 12px; }
+.sell-banner { border-radius: 12px; box-shadow: 0 12px 30px #176b451a; }
+.footer { background: #fff; }
+@media (max-width: 1050px) {
+  .listing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .category-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .topbar { position: relative; }
+  .hero { min-height: 330px; padding: 45px 20px; }
+  .hero-copy { width: 100%; }
+  .hero h1 { font-size: 38px; }
+  .hero-art { right: -150px; }
+  .category-section { padding-top: 34px; }
+  .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .listing-image { height: 132px; }
+  .listing-info { padding: 11px; }
+  .listing-info h3 { font-size: 12px; }
+  .listing-price { font-size: 16px; }
+}
