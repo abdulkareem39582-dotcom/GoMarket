@@ -438,7 +438,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14.5h24l-2 19H10l-2-19Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"/><path d="M14 14.5V10a6 6 0 0 1 12 0v4.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/><path d="M26.5 21a8 8 0 1 1-2.1-5.4" fill="none" stroke="#f6d36b" strokeWidth="3" strokeLinecap="round"/><path d="M27 15v7h-7" fill="none" stroke="#f6d36b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
+        <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <p className="tagline">{t.tagline}</p>
         <div className="top-actions">
           <label className="language-label" htmlFor="language">Language</label>
@@ -466,9 +466,9 @@ export default function App() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <span className="eyebrow">GOMARKET · GEORGIA</span>
-            <h1>{t.tagline}<span className="hero-dot">.</span></h1>
-            <p>Discover great deals from people and businesses near you.</p>
+            <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> YOUR GEORGIA MARKETPLACE</span>
+            <h1>Buy and sell in <span>Georgia,</span> fast and easy.</h1>
+            <p>Find great local deals, discover trusted sellers and give your things a new home.</p>
             <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label="Search listings" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What are you looking for? Try iPhone, apartment, car..." />
@@ -476,15 +476,17 @@ export default function App() {
               <span className="search-location">📍 Georgia</span>
               <button className="search-submit" type="submit">Search <span aria-hidden="true">→</span></button>
             </form>
+            <div className="quick-searches"><span>Popular:</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{term}</button>)}</div>
           </div>
-          <div className="hero-art" aria-hidden="true"><div className="art-circle circle-one"></div><div className="art-circle circle-two"></div><div className="art-card card-back">🛍️</div><div className="art-card card-front">✨</div><span className="art-spark">✳</span></div>
+          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85" alt="Fresh produce at a local market" fetchPriority="high" /><div className="hero-photo-shade"></div><div className="hero-photo-note"><span className="hero-note-icon">✦</span><span><strong>Good finds, close by</strong><small>Discover more around Georgia</small></span></div><span className="hero-photo-pin">📍 Batumi & beyond</span></div>
         </section>
+        <section className="trust-strip" aria-label="GoMarket benefits"><div><span>✓</span><strong>Local listings</strong><small>From people around Georgia</small></div><div><span>♡</span><strong>Save your favourites</strong><small>Keep the deals you love</small></div><div><span>✉</span><strong>Chat directly</strong><small>Connect with sellers</small></div><div><span>＋</span><strong>Easy to post</strong><small>List an item in minutes</small></div></section>
 
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
             <button className={selectedCategory === "All" ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory("All")}><span>🌐</span><b>{t.all}</b></button>
-            {categoryList.map((category) => <button key={category.name} className={selectedCategory === category.name ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.name)}><span>{category.icon}</span><b>{category.name}</b></button>)}
+            {categoryList.map((category) => <button key={category.name} className={selectedCategory === category.name ? "category-tile active" : "category-tile"} onClick={() => setSelectedCategory(category.name)}><span>{category.icon}</span><b>{category.name === "Vehicles" ? "Cars" : category.name === "Home & Garden" ? "Furniture & Home" : category.name}</b></button>)}
           </div>
         </section>
 
@@ -508,7 +510,7 @@ export default function App() {
         <section className="sell-banner"><div><span className="eyebrow">YOUR NEXT CUSTOMER IS HERE</span><h2>Have something to sell?</h2><p>Reach people across Georgia. Posting your first ad is simple.</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14.5h24l-2 19H10l-2-19Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"/><path d="M14 14.5V10a6 6 0 0 1 12 0v4.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/><path d="M26.5 21a8 8 0 1 1-2.1-5.4" fill="none" stroke="#f6d36b" strokeWidth="3" strokeLinecap="round"/><path d="M27 15v7h-7" fill="none" stroke="#f6d36b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
