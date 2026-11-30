@@ -71,8 +71,6 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
       setMessage(error.message || "Could not save your seller profile.");
     }
     setSaving(false);
-    return;
-    /* legacy result handling below is intentionally unreachable */
   }
 
   async function sendPhoneCode(event) {
