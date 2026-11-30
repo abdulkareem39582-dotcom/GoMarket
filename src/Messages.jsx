@@ -15,6 +15,8 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
+  const [showChatMenu, setShowChatMenu] = useState(false);
+  const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -339,9 +341,16 @@ export default function Messages({ user, initialConversationId, onClose }) {
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside><section className="chat-panel">{selected?<><div className="chat-title">
-      <div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?"typing…":isOnline?"online":"offline"} · {selected.listing?.title||"Marketplace listing"}</span></div></div>
-      <div className="chat-tools"><button type="button" onClick={enableNotifications}>{notificationsEnabled?"Notifications on":"Enable notifications"}</button><button type="button" onClick={()=>setShowContactEditor(v=>!v)}>Edit my contact</button><button type="button" onClick={reportUser}>Report</button><button type="button" className="danger-button" onClick={blockUser}>Block</button></div>
-      {<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}{!otherContact&&<span>This person has not shared contact details yet.</span>}</div>}
+      <div className="chat-titlebar"><div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?"typing…":isOnline?"online":"offline"} · {selected.listing?.title||"Marketplace listing"}</span></div></div>
+      <div className="chat-menu-wrap"><button type="button" className="chat-menu-button" aria-label="Conversation options" aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu">
+        <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?"Notifications on":"Enable notifications"}</button>
+        <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>Edit my contact</button>
+        <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>Report user</button>
+        <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>Block user</button>
+      </div>}</div>
+    </div>
+    <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?"Hide contact details":"View contact details"} <span>{showContactDetails?"−":"+"}</span></button>
+    {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}{!otherContact&&<span>This person has not shared contact details yet.</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder="Phone number" value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder="WhatsApp number (with country code)" value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder="Contact email" value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">Save contact details</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">Say hello and start the conversation.</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt="Shared chat attachment"/></a>}
