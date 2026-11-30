@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
+import AdminDashboard from "./AdminDashboard";
 
 const translations = {
   EN: {
@@ -76,6 +77,8 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -109,6 +112,14 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) { setIsAdmin(false); return () => { active = false; }; }
+    supabase.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => { if (active) setIsAdmin(Boolean(data)); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) { setUnreadMessages(0); return; }
@@ -378,6 +389,7 @@ export default function App() {
             </button>
           )}
           {user && <button className="secondary-button" onClick={openMyAds}>My Ads</button>}
+          {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>Admin</button>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>Messages{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
@@ -471,6 +483,7 @@ export default function App() {
 
       {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label="Close">×</button><div className="detail-art">{selectedListing.photo_urls?.[0] ? <img className="detail-photo" src={selectedListing.photo_urls[0]} alt={selectedListing.title} /> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery">{selectedListing.photo_urls.map((url, index) => <img key={url} src={url} alt={`${selectedListing.title} photo ${index + 1}`} />)}</div>}<span className="listing-category">{selectedListing.category}</span><h2>{selectedListing.title}</h2><div className="detail-price">{selectedListing.category === "Jobs" ? (selectedListing.details?.salaryMin || selectedListing.details?.salaryMax ? (selectedListing.details?.salaryMin || "—") + "–" + (selectedListing.details?.salaryMax || "—") + " ₾ / " + (selectedListing.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(selectedListing.price).toLocaleString() + " ₾ " + (selectedListing.suffix || "")}</div><p className="detail-location">📍 {selectedListing.city} · {selectedListing.condition || "Used"}</p>{selectedListing.category === "Jobs" && <div className="detail-category-meta"><p><b>Company:</b> {selectedListing.details?.companyName || "Not specified"}</p><p><b>Employment:</b> {selectedListing.details?.employmentType || "Full-time"} · {selectedListing.details?.workMode || "On-site"}</p><p><b>Experience:</b> {selectedListing.details?.experience || "Not specified"} · <b>Schedule:</b> {selectedListing.details?.workSchedule || "Not specified"}</p><p><b>Contact:</b> {selectedListing.details?.contactPhone || selectedListing.details?.contactEmail || "Message the employer"}</p>{selectedListing.details?.requirements && <p><b>Requirements:</b> {selectedListing.details.requirements}</p>}</div>}{selectedListing.category === "Real Estate" && <div className="detail-category-meta"><p><b>Offer:</b> {selectedListing.details?.listingType || "For sale"} · {selectedListing.details?.propertyType || "Property"}</p><p><b>Area:</b> {selectedListing.details?.areaSqm ? selectedListing.details.areaSqm + " m²" : "Not specified"} · <b>Bedrooms:</b> {selectedListing.details?.bedrooms || "—"} · <b>Bathrooms:</b> {selectedListing.details?.bathrooms || "—"}</p><p><b>Floor:</b> {selectedListing.details?.floor || "—"} / {selectedListing.details?.totalFloors || "—"} · <b>Furnishing:</b> {selectedListing.details?.furnishing || "Not specified"}</p><p><b>Location:</b> {[selectedListing.details?.district, selectedListing.details?.address].filter(Boolean).join(", ") || selectedListing.city}</p>{selectedListing.details?.amenities && <p><b>Features:</b> {selectedListing.details.amenities}</p>}</div>}<p>{selectedListing.description || "Contact the seller for more information."}</p><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? "Your listing" : "Message seller"}</button>
       <button className="secondary-button full-button" onClick={() => setSelectedListing(null)}>Close</button></section></div>}
+      {showAdmin && user && isAdmin && <AdminDashboard user={user} onClose={() => setShowAdmin(false)} />}
       {showMessages && user && (
         <Messages
           user={user}
