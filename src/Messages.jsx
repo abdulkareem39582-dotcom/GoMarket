@@ -12,6 +12,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
   const [contacts, setContacts] = useState({});
+  const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
@@ -97,7 +98,24 @@ export default function Messages({ user, initialConversationId, onClose }) {
 
   const selected = useMemo(()=>conversations.find(c=>c.id===selectedId)||null,[conversations,selectedId]);
   const visible = conversations.filter(c=>`${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
-  const otherContact = selected ? contacts[selected.otherUserId] : null;
+  useEffect(() => {
+    let active = true;
+    setOtherContact(null);
+    if (!selected?.otherUserId) return () => { active = false; };
+    async function loadOtherContact() {
+      const { data, error: contactError } = await supabase
+        .from("user_contact_details")
+        .select("user_id,phone,whatsapp,contact_email")
+        .eq("user_id", selected.otherUserId)
+        .maybeSingle();
+      if (!active) return;
+      if (contactError) setError(contactError.message);
+      setOtherContact(data || null);
+    }
+    loadOtherContact();
+    return () => { active = false; };
+  }, [selected?.otherUserId]);
+
   const blocked = selected ? blockedPairs.some(x => (x.blocker_id===user.id && x.blocked_id===selected.otherUserId) || (x.blocked_id===user.id && x.blocker_id===selected.otherUserId)) : false;
 
   async function sendMessage(event) {
@@ -152,7 +170,7 @@ export default function Messages({ user, initialConversationId, onClose }) {
     </aside><section className="chat-panel">{selected?<><div className="chat-title">
       <div><strong>{selected.otherName}</strong><span>{selected.listing?.title||"Marketplace listing"} · {selected.listing?.city||""}</span></div>
       <div className="chat-tools"><button type="button" onClick={()=>setShowContactEditor(v=>!v)}>My contact</button><button type="button" onClick={reportUser}>Report</button><button type="button" className="danger-button" onClick={blockUser}>Block</button></div>
-      {otherContact&&(otherContact.phone||otherContact.whatsapp||otherContact.contact_email)&&<div className="contact-card"><b>Contact details</b>{otherContact.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}</div>}
+      {otherContact&&(otherContact.phone||otherContact.whatsapp||otherContact.contact_email)&&<div className="contact-card"><b>{selected.buyer_id === user.id ? "Seller’s contact details" : "Buyer’s contact details"}</b>{otherContact.phone&&<a href={`tel:${otherContact.phone}`}>Phone: {otherContact.phone}</a>}{otherContact.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">WhatsApp: {otherContact.whatsapp}</a>}{otherContact.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>Email: {otherContact.contact_email}</a>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder="Phone number" value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder="WhatsApp number (with country code)" value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder="Contact email" value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">Save contact details</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">Say hello and start the conversation.</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt="Shared chat attachment"/></a>}
