@@ -3615,3 +3615,22 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .seller-trust-indicator small { color: var(--muted, #738078); font-size: 10px; }
 .seller-trust-overview > p { margin: 11px 0 0; color: var(--muted, #738078); font-size: 11px; line-height: 1.5; }
 @media (max-width: 520px) { .seller-trust-indicators { grid-template-columns: 1fr; } }
+
+
+/* Chat safety and inbox quality upgrades */
+.conversation-filters{display:flex;gap:6px;margin:0 0 9px}
+.conversation-filters button{display:flex;align-items:center;gap:6px;border:1px solid #dce7df;border-radius:18px;padding:6px 11px;background:#fff;color:#526057;font-size:10px;font-weight:700;cursor:pointer}
+.conversation-filters button.active{background:#eaf6ee;border-color:#8bc7a0;color:#12633e}
+.conversation-filters i{font-style:normal;background:#16834a;color:#fff;border-radius:12px;padding:1px 5px;font-size:9px}
+.chat-safety-banner{display:flex;gap:10px;align-items:flex-start;align-self:stretch;padding:11px 13px;border:1px solid #d8eadc;border-radius:12px;background:#edf8f0;color:#244c35}
+.chat-safety-banner>span{font-size:18px}
+.chat-safety-banner strong{display:block;font-size:11px}
+.chat-safety-banner p{margin:3px 0 0;font-size:10px;line-height:1.45;color:#456451}
+.chat-message-warning{display:grid;gap:3px;margin-top:8px;padding:8px 9px;border-left:3px solid #d69b37;border-radius:6px;background:#fff7e8;color:#714c12}
+.chat-message-warning strong{font-size:10px}
+.chat-message-warning span{font-size:10px;line-height:1.4}
+.chat-compose-warning{flex:1 0 100%;order:5;padding:7px 10px;border-radius:8px;background:#fff7e8;color:#795317;font-size:10px;line-height:1.4}
+.chat-compose{flex-wrap:wrap}
+.chat-panel[data-chat-theme="dark"] .chat-safety-banner{background:#243c32;border-color:#365747;color:#d9f5e2}
+.chat-panel[data-chat-theme="dark"] .chat-safety-banner p{color:#c1d9c8}
+@media(max-width:520px){.chat-safety-banner{padding:8px 9px}.chat-safety-banner p{font-size:9px}.conversation-filters button{padding:5px 8px}}
