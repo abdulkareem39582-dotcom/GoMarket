@@ -369,11 +369,18 @@ export default function App() {
   useEffect(() => {
     let active = true;
     if (!user?.id) { setFavoriteIds([]); setShowFavorites(false); return () => { active = false; }; }
-    supabase.from("favorites").select("listing_id").eq("user_id", user.id)
-      .then(({ data, error }) => {
-        if (active && !error) setFavoriteIds((data || []).map((row) => String(row.listing_id)));
-      });
-    return () => { active = false; };
+    const refreshFavorites = async () => {
+      const { data, error } = await supabase.from("favorites").select("listing_id").eq("user_id", user.id);
+      if (active && !error) setFavoriteIds((data || []).map((row) => String(row.listing_id)));
+    };
+    refreshFavorites();
+    const channel = supabase.channel(`gomarket-favorites-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "favorites", filter: `user_id=eq.${user.id}` }, refreshFavorites)
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [user?.id]);
 
   useEffect(() => { try { localStorage.setItem("gomarket-language", language); } catch {} }, [language]);
@@ -761,7 +768,7 @@ export default function App() {
       <nav className="mobile-bottom-nav" aria-label={ui("Mobile navigation")}>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}><span aria-hidden="true">⌂</span><small>{ui("Home")}</small></button>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.setTimeout(() => document.querySelector(".category-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">▦</span><small>{ui("Categories")}</small></button>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small></button>
+        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
         <button type="button" className="mobile-nav-sell" onClick={() => { setShowMessages(false); openPostForm(); }}><span aria-hidden="true">＋</span><small>{ui("Sell")}</small></button>
         <button type="button" onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}><span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>
       </nav>
