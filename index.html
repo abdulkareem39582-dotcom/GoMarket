@@ -4,13 +4,47 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f5961" />
+    <meta name="application-name" content="GoMarket" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="GoMarket" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="/gomarket-icon.svg" />
     <link rel="apple-touch-icon" href="/gomarket-icon.svg" />
-    <meta name="description" content="GoMarket is Georgia’s local marketplace. Buy and sell cars, electronics, furniture, fashion, jobs and property across Batumi and Georgia." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="canonical" href="https://go-market-one.vercel.app/" />
+    <meta name="description" content="Buy and sell across Georgia with GoMarket. Find local deals on cars, electronics, furniture, fashion, jobs and property in Batumi, Tbilisi and beyond." />
+    <meta name="keywords" content="buy sell Georgia, marketplace Georgia, classifieds Georgia, Batumi marketplace, Tbilisi classifieds, used cars Georgia, electronics Georgia, real estate Georgia" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GE" />
     <meta property="og:site_name" content="GoMarket" />
-    <meta property="og:title" content="GoMarket — Buy and Sell in Georgia" />
-    <meta property="og:description" content="Find local deals on cars, electronics, furniture, fashion, jobs and real estate in Batumi and across Georgia." />
-    <title>GoMarket — Buy and Sell in Batumi & Across Georgia</title>
+    <meta property="og:url" content="https://go-market-one.vercel.app/" />
+    <meta property="og:title" content="GoMarket — Buy and Sell Across Georgia" />
+    <meta property="og:description" content="Find local deals on cars, electronics, furniture, fashion, jobs and property across Georgia." />
+    <meta property="og:image" content="https://go-market-one.vercel.app/gomarket-logo.svg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GoMarket — Buy and Sell Across Georgia" />
+    <meta name="twitter:description" content="Find local deals on cars, electronics, furniture, fashion, jobs and property across Georgia." />
+    <title>GoMarket — Buy and Sell Across Georgia</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "GoMarket",
+        "url": "https://go-market-one.vercel.app/",
+        "description": "A local marketplace to buy and sell across Georgia.",
+        "inLanguage": ["en", "ka", "ru"],
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://go-market-one.vercel.app/?search={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+    <title>GoMarket — Buy and Sell Across Georgia</title>
   </head>
   <body>
     <div id="root"></div>
