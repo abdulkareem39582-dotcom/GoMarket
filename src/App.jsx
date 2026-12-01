@@ -278,7 +278,7 @@ export default function App() {
     }
 
     if (selectedPhotos.length + (editingListing?.photo_urls?.length || 0) > 5) {
-      setNotice("A listing can have up to 5 photos in total. Remove some existing photos before adding more.");
+      setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
       return;
     }
     if (savingListing) return;
@@ -493,7 +493,7 @@ export default function App() {
     }
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setNotice("Your ad has been deleted.");
+    setNotice(ui("Your ad has been deleted."));
     window.setTimeout(() => setNotice(""), 3500);
   }
 
@@ -505,12 +505,12 @@ export default function App() {
       const { error } = await supabase.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listing.id);
       if (error) { setNotice(error.message || "Could not remove saved ad."); return; }
       setFavoriteIds((current) => current.filter((value) => value !== id));
-      setNotice("Removed from saved ads.");
+      setNotice(ui("Removed from saved ads."));
     } else {
       const { error } = await supabase.from("favorites").insert({ user_id: user.id, listing_id: listing.id });
       if (error) { setNotice(error.message || "Could not save this ad."); return; }
       setFavoriteIds((current) => [...current, id]);
-      setNotice("Saved to your favourites.");
+      setNotice(ui("Saved to your favourites."));
     }
     window.setTimeout(() => setNotice(""), 2500);
   }
@@ -607,7 +607,7 @@ export default function App() {
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice("Please sign in to contact customer care."); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}>{ui("Customer care & Help")}</button><span className="footer-contact-label">{ui("Contact us at")}</span><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a><span>© {new Date().getFullYear()} GoMarket</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}>{ui("Customer care & Help")}</button><span className="footer-contact-label">{ui("Contact us at")}</span><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
@@ -652,7 +652,7 @@ export default function App() {
             if (valid.length !== files.length) setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
             const slots = Math.max(0, 5 - (editingListing?.photo_urls?.length || 0));
             setSelectedPhotos(valid.slice(0, slots));
-            if (valid.length > slots) setNotice(`Only ${slots} additional photo(s) fit this listing.`);
+            if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
           }} />
           <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} new photo(s) selected` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} existing photo(s) will be kept.` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
           <div className="photo-preview-grid">{(editingListing?.photo_urls || []).map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{ui("Saved")}</span></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button></div>)}</div>
@@ -665,7 +665,7 @@ export default function App() {
       {showAdmin && user && isAdmin && <AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} />}
       {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
       {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} />}
-      {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice("Thank you. Your report has been sent to the moderation team."); window.setTimeout(() => setNotice(""), 4000); }} />}
+      {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
       {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label={ui("Messages")}>💬 <span>{ui("Messages")}</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
         <Messages
