@@ -3596,3 +3596,22 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 .detail-safety-notice strong { display: block; margin-bottom: 6px; }
 .detail-safety-notice p { margin: 0; line-height: 1.55; font-size: 0.92rem; }
+
+
+/* Transparent, evidence-based seller trust overview. */
+.seller-trust-overview {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border, #e3ebe5);
+  border-radius: 16px;
+  background: var(--surface-soft, #f7faf8);
+}
+.seller-trust-overview h3 { margin: 0 0 12px; font-size: 15px; }
+.seller-trust-indicators { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.seller-trust-indicator { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 11px; border-radius: 12px; background: var(--surface, #fff); }
+.seller-trust-indicator > span { color: var(--muted, #738078); font-size: 11px; font-weight: 700; }
+.seller-trust-indicator strong { overflow-wrap: anywhere; font-size: 13px; }
+.seller-trust-indicator strong.is-confirmed { color: var(--brand, #087f45); }
+.seller-trust-indicator small { color: var(--muted, #738078); font-size: 10px; }
+.seller-trust-overview > p { margin: 11px 0 0; color: var(--muted, #738078); font-size: 11px; line-height: 1.5; }
+@media (max-width: 520px) { .seller-trust-indicators { grid-template-columns: 1fr; } }
