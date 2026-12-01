@@ -2838,3 +2838,28 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   .seller-listing-card { grid-template-columns: 66px minmax(0,1fr) 14px; gap: 9px; }
   .seller-listing-image { width: 66px; height: 62px; }
 }
+
+
+/* Compact mobile tab bar: keep more screen space available to page content. */
+@media (max-width: 600px) {
+  .mobile-bottom-nav {
+    padding: 3px 6px calc(3px + env(safe-area-inset-bottom));
+    gap: 1px;
+    box-shadow: 0 -2px 12px rgba(23,45,31,.07);
+  }
+  .mobile-bottom-nav button {
+    min-height: 43px;
+    padding: 2px 1px;
+    gap: 1px;
+    border-radius: 8px;
+  }
+  .mobile-bottom-nav button > span { font-size: 18px; line-height: 1; }
+  .mobile-bottom-nav button small { font-size: 8px; line-height: 1.15; }
+  .mobile-bottom-nav .mobile-nav-sell {
+    margin-top: 0;
+    box-shadow: none;
+  }
+  .mobile-bottom-nav .mobile-nav-sell > span { font-size: 20px; }
+  .mobile-bottom-nav i { top: 0; right: 8%; }
+  .app-shell { padding-bottom: calc(53px + env(safe-area-inset-bottom)); }
+}
