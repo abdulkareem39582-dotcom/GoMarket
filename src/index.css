@@ -2893,3 +2893,18 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   font-weight: 800;
   line-height: 1;
 }
+
+
+/* Lift the mobile chat composer clear of the bottom navigation. */
+@media (max-width: 680px) {
+  .chat-panel {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+  }
+  .chat-compose,
+  .voice-recording-status,
+  .voice-preview,
+  .chat-panel > .messages-muted {
+    flex-shrink: 0;
+  }
+}
