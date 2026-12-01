@@ -32,7 +32,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
       details: details.trim()
     });
     if (error) {
-      setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : error.message);
+      setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
       setLoading(false);
       return;
     }
