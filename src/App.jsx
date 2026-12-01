@@ -100,7 +100,7 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeCategoryTile, setActiveCategoryTile] = useState("All");
-  const [language, setLanguage] = useState("EN");
+  const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
   const [showForm, setShowForm] = useState(false);
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
@@ -227,6 +227,8 @@ export default function App() {
       });
     return () => { active = false; };
   }, [user?.id]);
+
+  useEffect(() => { try { localStorage.setItem("gomarket-language", language); } catch {} }, [language]);
 
   const t = translations[language];
 
@@ -609,7 +611,7 @@ export default function App() {
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-label="Account">
             <button className="close-button" onClick={() => setShowAuth(false)} aria-label="Close">×</button>
-            <Auth recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
+            <Auth language={language} recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
           </section>
         </div>
       )}
@@ -658,13 +660,14 @@ export default function App() {
 
       {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label="Close">×</button><div className="detail-art">{selectedListing.photo_urls?.[0] ? <img className="detail-photo" src={selectedListing.photo_urls[0]} alt={selectedListing.title} /> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery">{selectedListing.photo_urls.map((url, index) => <img key={url} src={url} alt={`${selectedListing.title} photo ${index + 1}`} />)}</div>}<span className="listing-category">{selectedListing.category}</span><button className="detail-save-button" onClick={() => toggleFavorite(selectedListing)}>{favoriteIds.includes(String(selectedListing.id)) ? "♥ Saved" : "♡ Save listing"}</button><h2>{selectedListing.title}</h2><div className="detail-price">{selectedListing.category === "Jobs" ? (selectedListing.details?.salaryMin || selectedListing.details?.salaryMax ? (selectedListing.details?.salaryMin || "—") + "–" + (selectedListing.details?.salaryMax || "—") + " ₾ / " + (selectedListing.details?.salaryPeriod || "Monthly") : "Salary negotiable") : Number(selectedListing.price).toLocaleString() + " ₾ " + (selectedListing.suffix || "")}</div><p className="detail-location">📍 {selectedListing.city} · {selectedListing.condition || "Used"}</p>{selectedListing.user_id && <button className="seller-summary-card" onClick={() => setSellerProfileId(selectedListing.user_id)}><span className="seller-summary-avatar">👤</span><span><b>{selectedListing.user_id === user?.id ? "Your seller profile" : "View seller profile"}</b><small>Member information and verification status</small></span><span className="seller-summary-arrow">→</span></button>}{selectedListing.category === "Jobs" && <div className="detail-category-meta"><p><b>Company:</b> {selectedListing.details?.companyName || "Not specified"}</p><p><b>Employment:</b> {selectedListing.details?.employmentType || "Full-time"} · {selectedListing.details?.workMode || "On-site"}</p><p><b>Experience:</b> {selectedListing.details?.experience || "Not specified"} · <b>Schedule:</b> {selectedListing.details?.workSchedule || "Not specified"}</p><p><b>Contact:</b> {selectedListing.details?.contactPhone || selectedListing.details?.contactEmail || "Message the employer"}</p>{selectedListing.details?.requirements && <p><b>Requirements:</b> {selectedListing.details.requirements}</p>}</div>}{selectedListing.category === "Real Estate" && <div className="detail-category-meta"><p><b>Offer:</b> {selectedListing.details?.listingType || "For sale"} · {selectedListing.details?.propertyType || "Property"}</p><p><b>Area:</b> {selectedListing.details?.areaSqm ? selectedListing.details.areaSqm + " m²" : "Not specified"} · <b>Bedrooms:</b> {selectedListing.details?.bedrooms || "—"} · <b>Bathrooms:</b> {selectedListing.details?.bathrooms || "—"}</p><p><b>Floor:</b> {selectedListing.details?.floor || "—"} / {selectedListing.details?.totalFloors || "—"} · <b>Furnishing:</b> {selectedListing.details?.furnishing || "Not specified"}</p><p><b>Location:</b> {[selectedListing.details?.district, selectedListing.details?.address].filter(Boolean).join(", ") || selectedListing.city}</p>{selectedListing.details?.amenities && <p><b>Features:</b> {selectedListing.details.amenities}</p>}</div>}<p>{selectedListing.description || "Contact the seller for more information."}</p><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? "Your listing" : "Message seller"}</button>
       <div className="detail-safety-actions">{selectedListing.user_id && selectedListing.user_id !== user?.id && <button className="text-button" onClick={() => { if (!user) { setShowAuth(true); return; } setReportingListing(selectedListing); }}>⚑ Report this listing</button>}</div><button className="secondary-button full-button" onClick={() => setSelectedListing(null)}>Close</button></section></div>}
-      {showAdmin && user && isAdmin && <AdminDashboard user={user} onClose={() => setShowAdmin(false)} />}
-      {showSupport && user && <SupportCenter user={user} onClose={() => setShowSupport(false)} />}
-      {sellerProfileId && <SellerProfile sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} />}
-      {reportingListing && user && <ReportListing listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice("Thank you. Your report has been sent to the moderation team."); window.setTimeout(() => setNotice(""), 4000); }} />}
+      {showAdmin && user && isAdmin && <AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} />}
+      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
+      {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} />}
+      {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice("Thank you. Your report has been sent to the moderation team."); window.setTimeout(() => setNotice(""), 4000); }} />}
       {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label="Open messages">💬 <span>Messages</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
         <Messages
+          language={language}
           user={user}
           initialConversationId={activeConversationId}
           onClose={() => setShowMessages(false)}
