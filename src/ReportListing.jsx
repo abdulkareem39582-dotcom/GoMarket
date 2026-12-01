@@ -12,8 +12,10 @@ const reasons = [
   ["other", "Other"]
 ];
 
-export default function ReportListing({ language = "EN", listing, user, onClose, onSubmitted }) {\n  const t = (value) => tr(language, value);
-  const [reason, setReason] = useState("scam");\n  const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
+export default function ReportListing({ language = "EN", listing, user, onClose, onSubmitted }) {
+  const t = (value) => tr(language, value);
+  const [reason, setReason] = useState("scam");
+  const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
