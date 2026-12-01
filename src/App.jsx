@@ -192,6 +192,11 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+
+  useEffect(() => {
+    setSelectedPhotoIndex(0);
+    setShowPhotoViewer(false);
+  }, [selectedListing?.id]);
   useEffect(() => {
     const handleInstallPrompt = (event) => {
       event.preventDefault();
