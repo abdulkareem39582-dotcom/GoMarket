@@ -2915,3 +2915,24 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 .chat-person-profile-button .chat-person-details { display: flex; flex-direction: column; align-items: flex-start; }
 .chat-person-profile-button .chat-person-details small { color: var(--muted, #66736b); font-size: 11px; margin-top: 2px; }
 .chat-person-profile-button:focus-visible { outline: 2px solid var(--green, #16834a); outline-offset: 4px; border-radius: 10px; }
+
+
+/* Verified-purchase review experience */
+.profile-backdrop { z-index: 60; }
+.seller-review-form-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.seller-review-form-heading h4 { margin:0 0 5px; }
+.seller-review-form-heading p { margin:0; color:#718077; font-size:12px; line-height:1.5; }
+.seller-review-verified { flex:0 0 auto; padding:6px 9px; border-radius:999px; background:#eaf6ef; color:#21764a; font-size:10px; font-weight:800; }
+.seller-star-picker { display:grid; gap:6px; padding:0; margin:0; border:0; }
+.seller-star-picker legend { margin-bottom:4px; color:#435349; font-size:12px; font-weight:700; }
+.seller-star-buttons { display:flex; gap:7px; }
+.seller-star-buttons button { width:40px; height:40px; border:1px solid #dfe8e1; border-radius:11px; background:#fff; color:#c5cec7; font-size:25px; cursor:pointer; transition:transform .15s,background .15s,border-color .15s; }
+.seller-star-buttons button.selected { color:#e5a12c; background:#fff8e8; border-color:#f1d89e; }
+.seller-star-buttons button:hover { transform:translateY(-2px); }
+.seller-star-buttons button:focus-visible { outline:2px solid #258b57; outline-offset:2px; }
+.seller-rating-caption { color:#66766c; font-size:11px; font-weight:700; }
+.seller-review-form label small { color:#87938a; text-align:right; font-size:10px; font-weight:500; }
+.seller-review-submit { width:100%; }
+.seller-review-status { margin:12px 0 0; padding:10px 12px; border-radius:9px; background:#edf7f0; color:#236a43; font-size:12px; line-height:1.5; }
+.seller-review-hint[role="status"] { padding:10px 12px; border-radius:9px; background:#fff8e9; color:#80601d; }
+@media(max-width:520px) { .seller-review-form-heading { flex-direction:column; } .seller-star-buttons button { width:38px; height:38px; } }
