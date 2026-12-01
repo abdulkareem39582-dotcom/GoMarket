@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { translate as tr } from "./i18n";
+import { translate as translateText } from "./i18n";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
@@ -11,7 +11,7 @@ RU: ["Создайте новый пароль","Сбросить пароль",
 };
 export default function Auth({ language = "EN", onLogin, recoveryMode = false }) {
   const words = authWords[language] || authWords.EN;
-  const authText = (value) => tr(language, value);
+  const authText = (value) => translateText(language, value);
   const tr = (index) => words[index];
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -180,7 +180,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
                 {showPassword ? tr(8) : tr(9)}
               </button>
             </span>
-            {(recoveryMode || isSignUp) && <small className="password-hint">Use at least 8 characters.</small>}
+            {(recoveryMode || isSignUp) && <small className="password-hint">{authText("Use at least 8 characters.")}</small>}
           </label>
         )}
         {needsCaptcha && (
@@ -188,10 +188,10 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
             {captchaConfigured ? (
               <>
                 <div ref={captchaContainer} />
-                {!captchaReady && <small>Loading security check…</small>}
+                {!captchaReady && <small>{authText("Loading security check…")}</small>}
               </>
             ) : (
-              <small>Security check is temporarily unavailable.</small>
+              <small>{authText("Security check is temporarily unavailable.")}</small>
             )}
           </div>
         )}
@@ -202,7 +202,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       {message && <p role="status" className="auth-message">{message}</p>}
       {!recoveryMode && (
         <p className="auth-switch">
-          {isForgotPassword ? "{authText("Remembered your password?")}" : isSignUp ? "{authText("Already registered?")}" : "{authText("Don't have an account?")}"}{" "}
+          {isForgotPassword ? authText("Remembered your password?") : isSignUp ? authText("Already registered?") : authText("Don't have an account?")}{" "}
           <button type="button" className="text-button" onClick={() => {
             setIsForgotPassword(false);
             setIsSignUp(!isSignUp);
