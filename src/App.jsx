@@ -158,7 +158,7 @@ const seoCategorySlugs = {
 };
 
 function seoSlug(value) {
-  return String(value || "listing").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+  return String(value || "listing").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "listing";
 }
 
@@ -415,7 +415,7 @@ export default function App() {
     if (loadingListings) return;
     const syncRoute = () => {
       const path = window.location.pathname;
-      const adMatch = path.match(/^\\/ad\\/([^/]+)/);
+      const adMatch = path.match(/^\/ad\\/([^/]+)/);
       if (adMatch) {
         let id = adMatch[1];
         try { id = decodeURIComponent(id); } catch {}
@@ -425,7 +425,7 @@ export default function App() {
       }
 
       setSelectedListing(null);
-      const categoryMatch = path.match(/^\\/category\\/([^/]+)/);
+      const categoryMatch = path.match(/^\/category\\/([^/]+)/);
       if (categoryMatch) {
         const category = Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0];
         if (category) {
@@ -889,7 +889,7 @@ export default function App() {
         <section className="listings-section">
           <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{selectedCategory === "All" ? t.featured : ui("Browse") + " " + ui(selectedCategory) + " " + ui("in Georgia")}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           <div className="market-filter-bar">
-            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
+            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => navigateToCategory(event.target.value)}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
             <label>{ui("Min price (₾)")}<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder={ui("Any")} /></label>
