@@ -1136,3 +1136,37 @@ button, input, select, textarea { font-family: inherit; }
     grid-column: auto;
   }
 }
+
+
+/* Final mobile usability pass */
+@media (max-width: 680px) {
+  html, body, #root { width: 100%; max-width: 100%; overflow-x: hidden; }
+  .topbar { align-items: center; }
+  .brand { font-size: 20px; }
+  .topbar-search { min-width: 0; }
+  .topbar-search input { font-size: 16px; }
+  .city-select, .language-select { min-height: 42px; }
+  .top-actions button, .hero-actions button, .filter-reset,
+  .details-button, .chat-compose button { min-height: 40px; }
+  .market-filter-bar { border-radius: 12px; }
+  .market-filter-bar label { display: grid; gap: 6px; font-size: 11px; }
+  .listing-card { min-width: 0; }
+  .listing-image { min-height: 118px; }
+  .listing-info h3 { overflow-wrap: anywhere; }
+  .listing-bottom { align-items: flex-start; }
+  .listing-bottom > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .detail-modal { width: 100%; max-height: calc(100dvh - 20px); padding: 16px; }
+  .detail-modal .detail-art { min-height: 170px; height: 30vh; }
+  .modal-backdrop { padding: 10px; }
+  .modal { max-height: calc(100dvh - 20px); }
+  .my-ads-modal { width: 100%; }
+}
+@media (max-width: 380px) {
+  .listing-grid { grid-template-columns: minmax(0, 1fr); }
+  .listing-image { height: 190px; }
+  .listing-info h3 { min-height: 0; font-size: 14px; }
+  .listing-price { font-size: 19px; }
+  .top-actions { gap: 6px; }
+  .top-actions .header-post { margin-left: auto; }
+  .hero h1 { font-size: 34px; }
+}
