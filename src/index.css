@@ -2112,9 +2112,10 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 
 
 /* Message deletion */
-.chat-message-delete{display:inline-flex;align-items:center;border:0;background:transparent;color:var(--text-muted,#6b7280);font-size:11px;padding:3px 0;margin:2px 8px 0 0;cursor:pointer;opacity:.8}
-.chat-message-delete:hover{color:#b42318;text-decoration:underline;opacity:1}
-.chat-message-delete:disabled{opacity:.45;cursor:wait}
+.chat-message-delete{display:inline-flex;align-items:center;gap:5px;border:1px solid #f2c9c5;border-radius:7px;background:#fff5f4;color:#b42318;font-size:12px;font-weight:650;padding:6px 9px;margin:7px 8px 2px 0;cursor:pointer;opacity:1;line-height:1.2;touch-action:manipulation}
+.chat-message-delete:hover{background:#fee9e7;border-color:#e9aaa4;color:#912018}
+.chat-message-delete:focus-visible{outline:2px solid #b42318;outline-offset:2px}
+.chat-message-delete:disabled{opacity:.5;cursor:wait}
 
 /* Seller ratings and verified buyer reviews */
 .seller-reviews-section{margin:22px 0 8px;padding:18px;border:1px solid #e5ece6;border-radius:14px;background:#fbfdfb}
