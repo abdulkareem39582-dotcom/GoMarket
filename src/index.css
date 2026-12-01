@@ -2908,3 +2908,10 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
     flex-shrink: 0;
   }
 }
+
+
+/* Make the chat participant header a clear, accessible seller-profile entry point. */
+.chat-person-profile-button { appearance: none; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; padding: 0; min-width: 0; }
+.chat-person-profile-button .chat-person-details { display: flex; flex-direction: column; align-items: flex-start; }
+.chat-person-profile-button .chat-person-details small { color: var(--muted, #66736b); font-size: 11px; margin-top: 2px; }
+.chat-person-profile-button:focus-visible { outline: 2px solid var(--green, #16834a); outline-offset: 4px; border-radius: 10px; }
