@@ -48,7 +48,7 @@ export default function SupportCenter({ user, onClose }) {
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal support-modal" role="dialog" aria-modal="true" aria-labelledby="support-title">
-      <div className="modal-heading"><div><span className="eyebrow">WE'RE HERE TO HELP</span><h2 id="support-title">Customer care</h2><p className="support-intro">Tell us what you need help with. You can follow your requests and read our replies here.</p></div><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>
+      <div className="modal-heading"><div><span className="eyebrow">WE'RE HERE TO HELP</span><h2 id="support-title">Customer care</h2><p className="support-intro">Tell us what you need help with. You can follow your requests and read our replies here. You can also email us at <a href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a>.</p></div><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>
       <form className="support-form" onSubmit={submitTicket}>
         <label>Topic<select value={category} onChange={event => setCategory(event.target.value)}><option>General question</option><option>Account & login</option><option>Buying an item</option><option>Selling an item</option><option>Payments & safety</option><option>Technical problem</option></select></label>
         <label>Subject<input value={subject} onChange={event => setSubject(event.target.value)} required minLength={3} maxLength={120} placeholder="Briefly describe your issue" /></label>
