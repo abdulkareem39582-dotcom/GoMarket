@@ -439,6 +439,39 @@ export default function App() {
     setShowForm(true);
   }
 
+  async function setAdStatus(item, status) {
+    const label = status === "sold" ? "mark this ad as sold" : "relist this ad";
+    if (!window.confirm(`Are you sure you want to ${label}?`)) return;
+
+    const { data, error } = await supabase
+      .from("listings")
+      .update({ status })
+      .eq("id", item.id)
+      .eq("user_id", user.id)
+      .select()
+      .single();
+
+    if (error) {
+      setNotice(error.message || "Could not update this ad.");
+      window.setTimeout(() => setNotice(""), 4000);
+      return;
+    }
+
+    const updatedAd = {
+      ...data,
+      emoji: categoryList.find((category) => category.name === data.category)?.icon || "📦"
+    };
+    setMyAds((current) => current.map((listing) =>
+      String(listing.id) === String(item.id) ? updatedAd : listing
+    ));
+    setListings((current) => status === "active"
+      ? [updatedAd, ...current.filter((listing) => String(listing.id) !== String(item.id))]
+      : current.filter((listing) => String(listing.id) !== String(item.id))
+    );
+    setNotice(status === "sold" ? "Your ad is marked as sold." : "Your ad is active again.");
+    window.setTimeout(() => setNotice(""), 3500);
+  }
+
   async function deleteAd(item) {
     if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
     const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
@@ -574,7 +607,7 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">SELLER CENTER</span><h2 id="my-ads-title">My Ads</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label="Close">×</button></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>You haven’t posted any ads yet.</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>Post your first ad</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.status || "active"}</small></div><div className="my-ad-actions"><button className="secondary-button" onClick={() => startEditingAd(item)}>Edit</button><button className="danger-button" onClick={() => deleteAd(item)}>Delete</button></div></article>)}</div>}</section></div>}
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">SELLER CENTER</span><h2 id="my-ads-title">My Ads</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label="Close">×</button></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>You haven’t posted any ads yet.</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>Post your first ad</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.status || "active"}</small></div><div className="my-ad-actions"><button className="secondary-button" onClick={() => setAdStatus(item, item.status === "sold" ? "active" : "sold")}>{item.status === "sold" ? "Relist" : "Mark sold"}</button><button className="secondary-button" onClick={() => startEditingAd(item)}>Edit</button><button className="danger-button" onClick={() => deleteAd(item)}>Delete</button></div></article>)}</div>}</section></div>}
 
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">SELL ON GOMARKET</span><h2 id="form-title">{editingListing ? "Edit your ad" : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label="Close">×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder="e.g. Samsung Galaxy S24" /></label>
