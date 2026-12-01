@@ -122,7 +122,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
-      <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder=t("Search reports or users…") />
+      <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t("Search reports or users…")} />
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{report.status === "open" ? "pending" : (report.status || "pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{new Date(report.created_at).toLocaleString()}</small></div>
