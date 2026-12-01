@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { translate as tr } from "./i18n";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
@@ -10,6 +11,7 @@ RU: ["Создайте новый пароль","Сбросить пароль",
 };
 export default function Auth({ language = "EN", onLogin, recoveryMode = false }) {
   const words = authWords[language] || authWords.EN;
+  const authText = (value) => tr(language, value);
   const tr = (index) => words[index];
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -39,7 +41,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
         "expired-callback": () => setCaptchaToken(""),
         "error-callback": () => {
           setCaptchaToken("");
-          setMessage("CAPTCHA could not load. Please refresh the page and try again.");
+          setMessage(authText("CAPTCHA could not load. Please refresh the page and try again."));
         }
       });
       setCaptchaReady(true);
@@ -93,12 +95,12 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       if (recoveryMode) {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
-        setMessage("Your password has been updated. You are now signed in.");
+        setMessage(authText("Your password has been updated. You are now signed in."));
         window.history.replaceState({}, document.title, window.location.pathname);
         onLogin?.();
       } else {
-        if (!captchaConfigured) throw new Error("CAPTCHA is not configured yet. Please try again later.");
-        if (!captchaToken) throw new Error("Please complete the CAPTCHA verification.");
+        if (!captchaConfigured) throw new Error(authText("CAPTCHA is not configured yet. Please try again later."));
+        if (!captchaToken) throw new Error(authText("Please complete the CAPTCHA verification."));
 
         if (isForgotPassword) {
           const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -106,7 +108,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
             captchaToken
           });
           if (error) throw error;
-          setMessage("Password reset email sent. Check your inbox and follow the link to choose a new password.");
+          setMessage(authText("Password reset email sent. Check your inbox and follow the link to choose a new password."));
         } else if (isSignUp) {
           const { data, error } = await supabase.auth.signUp({
             email,
@@ -119,7 +121,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
           });
           if (error) throw error;
           if (data.session) onLogin?.();
-          else setMessage("Account created. Check your email to confirm your account.");
+          else setMessage(authText("Account created. Check your email to confirm your account."));
         } else {
           const { error } = await supabase.auth.signInWithPassword({
             email,
@@ -131,7 +133,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
         }
       }
     } catch (error) {
-      setMessage(error.message || "Something went wrong. Please try again.");
+      setMessage(error.message || authText("Something went wrong. Please try again."));
     } finally {
       if (!recoveryMode) resetCaptcha();
       setLoading(false);
@@ -200,7 +202,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       {message && <p role="status" className="auth-message">{message}</p>}
       {!recoveryMode && (
         <p className="auth-switch">
-          {isForgotPassword ? "Remembered your password?" : isSignUp ? "Already registered?" : "Don't have an account?"}{" "}
+          {isForgotPassword ? "{authText("Remembered your password?")}" : isSignUp ? "{authText("Already registered?")}" : "{authText("Don't have an account?")}"}{" "}
           <button type="button" className="text-button" onClick={() => {
             setIsForgotPassword(false);
             setIsSignUp(!isSignUp);
