@@ -577,6 +577,7 @@ export default function App() {
         <section className="listings-section">
           <div className="section-heading listing-heading"><div><span className="eyebrow">JUST LISTED</span><h2>{t.featured}</h2></div><span className="result-count">{filteredListings.length} listings</span></div>
           <div className="market-filter-bar">
+            <label>Category<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">All categories</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}</select></label>
             <label>City<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">All Georgia</option>{cities.map((city) => <option key={city} value={city}>{city}</option>)}</select></label>
             <label>Condition<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">Any condition</option><option value="New">New</option><option value="Used">Used</option></select></label>
             <label>Min price (₾)<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Any" /></label>
