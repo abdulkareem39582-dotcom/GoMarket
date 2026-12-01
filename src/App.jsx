@@ -615,6 +615,14 @@ export default function App() {
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
+      <nav className="mobile-bottom-nav" aria-label={ui("Mobile navigation")}>
+        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span aria-hidden="true">⌂</span><small>{ui("Home")}</small></button>
+        <button type="button" onClick={() => document.querySelector(".category-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}><span aria-hidden="true">▦</span><small>{ui("Categories")}</small></button>
+        <button type="button" onClick={() => { setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small></button>
+        <button type="button" className="mobile-nav-sell" onClick={openPostForm}><span aria-hidden="true">＋</span><small>{ui("Sell")}</small></button>
+        <button type="button" onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}><span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>
+      </nav>
+
       <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}>{ui("Customer care & Help")}</button><span className="footer-contact-label">{ui("Contact us at")}</span><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
