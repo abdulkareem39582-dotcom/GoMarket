@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { translate as tr } from "./i18n";
 
 
 async function convertAudioToWav(blob) {
@@ -50,7 +51,6 @@ async function loadChatAudio(path) {
   return data.signedUrl;
 }
 
-import { translate as tr } from "./i18n";
 
 export default function Messages({ language = "EN", user, initialConversationId, onClose }) {
   const t = (value) => tr(language, value);
@@ -446,8 +446,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if(blockError)setError(blockError.message);else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError("User blocked. Messaging is disabled for this conversation.");}
   }
 
-  return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label="GoMarket messages">
-    <header className="messages-header"><div><span className="eyebrow">GOMARKET INBOX</span><h2>{t("Messages")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></header>
+  return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
+    <header className="messages-header"><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></header>
     <div className="messages-layout"><aside className="conversation-list">
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/>
       {loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
@@ -467,11 +467,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
-      {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt="Shared chat attachment"/></a>}
+      {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></a>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError("Audio downloaded but the browser could not decode this voice message.")}>Your browser does not support audio playback.</audio>:<small>{m.audioLoadError||"Loading voice message…"}</small>}<small>{t("Voice message")}</small></div>}
       {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?" · Seen":" · Sent"):""}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>
-      <label className="chat-photo-picker" title="Attach photo">＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
+      <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Choose emoji")} aria-label={t("Open emoji picker")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>☻</button>
       <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
       <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
