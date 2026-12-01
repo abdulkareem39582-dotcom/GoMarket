@@ -3483,25 +3483,22 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 
 
-/* Wider marketplace hero image on desktop and laptop-sized Windows screens. */
-@media (min-width: 681px) {
+/* Desktop hero: enlarge the photo by changing the actual grid track, not item width. */
+@media (min-width: 801px) {
   .hero {
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
     min-height: 460px;
-    gap: clamp(12px, 2vw, 28px);
-    padding-left: clamp(18px, 3vw, 52px);
-    padding-right: clamp(18px, 3vw, 52px);
+    gap: clamp(18px, 3vw, 42px);
   }
   .hero-copy {
-    width: 40%;
-    flex: 0 0 40%;
+    width: 100%;
     min-width: 0;
   }
   .hero-photo-wrap {
     display: block;
-    width: 56%;
-    flex: 0 0 56%;
-    height: clamp(260px, 34vw, 430px);
+    width: 100%;
     min-width: 0;
+    height: clamp(320px, 37vw, 480px);
   }
   .hero-photo {
     display: block;
