@@ -6,6 +6,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
   const [reports, setReports] = useState([]);
   const [listingReports, setListingReports] = useState([]);
+  const [listings, setListings] = useState([]);
   const [supportTickets, setSupportTickets] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [profiles, setProfiles] = useState([]);
@@ -25,18 +26,20 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       if (!quiet) setLoading(false);
       return;
     }
-    const [reportResult, listingReportResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
+      supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at").order("created_at", { ascending: false }).limit(300),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,display_name,created_at"),
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200)
     ]);
-    const failure = reportResult.error || listingReportResult.error || blockResult.error || profileResult.error || logResult.error || supportResult.error;
+    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || logResult.error || supportResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
+    setListings(listingResult.data || []);
     setBlocks(blockResult.data || []);
     setProfiles(profileResult.data || []);
     setLogs(logResult.data || []);
@@ -124,6 +127,30 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     await loadDashboard();
   }
 
+  async function moderateListing(listing, status) {
+    const actionLabel = status === "hidden" ? t("hide this listing") : t("restore this listing");
+    if (!window.confirm(`${t("Are you sure you want to")} ${actionLabel}?\n\n${listing.title}`)) return;
+    setError("");
+    setNotice("");
+    const { error: updateError } = await supabase.from("listings")
+      .update({ status })
+      .eq("id", listing.id);
+    if (updateError) {
+      setError(t("Could not update this listing. Please try again."));
+      return;
+    }
+    const action = status === "hidden" ? "listing_hidden" : "listing_restored";
+    const { error: logError } = await supabase.from("admin_audit_logs").insert({
+      admin_id: user.id,
+      target_user_id: listing.user_id,
+      action,
+      notes: `Listing "${listing.title}" (${listing.id}) was ${status} by an administrator.`
+    });
+    if (logError) setError(t("Listing updated, but the audit log could not be saved."));
+    else setNotice(status === "hidden" ? t("Listing hidden from the public marketplace.") : t("Listing restored to the public marketplace."));
+    await loadDashboard();
+  }
+
   async function updateSupportTicket(ticket, updates) {
     setError("");
     setNotice("");
@@ -174,7 +201,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       </div>
       <nav className="admin-tabs">
         <button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("User reports")} ({reports.length})</button>
-        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>
+        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>\n        <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
@@ -191,13 +218,21 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
           <p><b>{t("Reason:")}</b> {listingReasonLabel(report.reason)}</p>{report.details && <p>{report.details}</p>}<small>{t("Listing owner:")} {profileMap[report.listings?.user_id]?.display_name || t("Unknown seller")} · {t("Reported")} {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => updateListingReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateListingReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>
       </article>) : <p className="messages-muted">{t("No listing reports found.")}</p>}</div>}
+      {tab === "listings" && <div className="admin-list">{listings.filter(item => `${item.title} ${item.category} ${item.city} ${item.status} ${item.user_id}`.toLowerCase().includes(search.toLowerCase())).map(listing => <article className="admin-row admin-listing-row" key={listing.id}>
+        <div className="admin-listing-thumb">{listing.photo_urls?.[0] ? <img src={listing.photo_urls[0]} alt="" /> : <span>📦</span>}</div>
+        <div className="admin-row-main"><div className="admin-row-top"><strong>{listing.title}</strong><span className={`admin-status ${listing.status === "active" ? "resolved" : listing.status === "hidden" ? "dismissed" : "pending"}`}>{t(listing.status || "active")}</span></div>
+          <p>{listing.category} · {listing.city} · {Number(listing.price || 0).toLocaleString()} ₾</p>
+          <small>{t("Seller:")} {profileMap[listing.user_id]?.display_name || listing.user_id} · {new Date(listing.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small>
+        </div>
+        <div className="admin-row-actions">{listing.status === "active" ? <button className="danger-button" onClick={() => moderateListing(listing,"hidden")}>{t("Hide listing")}</button> : listing.status === "hidden" ? <button className="primary-button" onClick={() => moderateListing(listing,"active")}>{t("Restore listing")}</button> : <span className="admin-footnote">{t("Sold listing")}</span>}</div>
+      </article>)}{!listings.length && <p className="messages-muted">{t("No listings found.")}</p>}</div>}
       {tab === "blocks" && <div className="admin-list">{blocks.length ? blocks.map((block,index) => <article className="admin-row" key={index}><div className="admin-row-main"><strong>{profileMap[block.blocked_id]?.display_name || block.blocked_id}</strong><p>{t("Blocked by")} {profileMap[block.blocker_id]?.display_name || block.blocker_id}</p><small>{new Date(block.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No user blocks recorded.")}</p>}</div>}
       {tab === "users" && <div className="admin-list">{profiles.filter(p => `${p.display_name} ${p.id}`.toLowerCase().includes(search.toLowerCase())).map(p => <article className="admin-row" key={p.id}><div className="admin-row-main"><strong>{p.display_name || t("GoMarket user")}</strong><small>{p.id}</small><small>{t("Reports received:")} {reports.filter(r => r.reported_user_id === p.id).length} · {t("Blocks received:")} {blocks.filter(b => b.blocked_id === p.id).length}</small></div></article>)}</div>}
       {tab === "support" && <div className="admin-list">{supportTickets.length ? supportTickets.filter(t => `${t.subject} ${t.email} ${t.message} ${t.category} ${t.status}`.toLowerCase().includes(search.toLowerCase())).map(ticket => <article className="admin-row" key={ticket.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{t(ticket.status === "in_progress" ? "In progress" : ticket.status === "resolved" ? "Resolved" : "Open")}</span></div><p><b>{t("From:")}</b> {ticket.email || ticket.user_id}</p><p><b>{t("Topic:")}</b> {t(ticket.category)}</p><p>{ticket.message}</p>{ticket.admin_reply && <div className="support-reply"><b>{t("Previous reply")}</b><p>{ticket.admin_reply}</p></div>}<small>{new Date(ticket.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div><div className="admin-row-actions"><button className="secondary-button" onClick={() => respondToSupportTicket(ticket)}>{t("Reply")}</button><button className="primary-button" onClick={() => updateSupportTicket(ticket,{status:"resolved"})} disabled={ticket.status === "resolved"}>{t("Resolve")}</button><button className="secondary-button" onClick={() => updateSupportTicket(ticket,{status:"open"})} disabled={ticket.status === "open"}>{t("Reopen")}</button></div></article>) : <p className="messages-muted">{t("No customer care requests yet.")}</p>}</div>}
       {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>{t("Target:")} {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No moderation actions yet.")}</p>}</div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">✓ {notice}</p>}
-      <p className="admin-footnote">{t("Listing reports can be reviewed and resolved here.")} {t("Account suspension and permanent bans still require a separate secure server-side moderation action.")}</p>
+      <p className="admin-footnote">{t("Admins can hide or restore listings. These actions are recorded in the audit log.")} {t("Account suspension and permanent bans still require a separate secure server-side moderation action.")}</p>
     </>}
   </section></div>;
 }
