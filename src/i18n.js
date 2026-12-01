@@ -37,6 +37,11 @@ const words = {
     "new photo(s) selected":"ახალი ფოტო არჩეულია",
     "existing photo(s) will be kept.":"არსებული ფოტოები შენარჩუნდება.",
     "GoMarket home":"GoMarket-ის მთავარი გვერდი",
+    "Could not load your support requests. Please try again.":"თქვენი მხარდაჭერის მოთხოვნების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+    "Could not send your support request. Please try again.":"მხარდაჭერის მოთხოვნის გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+    "Could not load this seller profile. Please try again.":"გამყიდველის პროფილის ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+    "Could not save your seller profile. Please try again.":"გამყიდველის პროფილის შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+    "Could not submit your report. Please try again.":"თქვენი საჩივრის გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.",
   },
   RU: {
     "Messages":"Сообщения","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","Start the conversation":"Начать переписку","typing…":"печатает…","online":"в сети","offline":"не в сети","Theme":"Тема","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Тема личного чата","Apply this theme to all chats":"Применить тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контакты","View contact details":"Посмотреть контакты","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Эл. почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная эл. почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Voice message":"Голосовое сообщение","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть выбор эмодзи","Messaging blocked":"Обмен сообщениями заблокирован","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Recording…":"Идёт запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить голосовое","Photo selected:":"Выбрано фото:","Remove":"Удалить","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная",
@@ -74,6 +79,11 @@ const words = {
     "new photo(s) selected":"новых фото выбрано",
     "existing photo(s) will be kept.":"существующих фото будут сохранены.",
     "GoMarket home":"Главная страница GoMarket",
+    "Could not load your support requests. Please try again.":"Не удалось загрузить ваши обращения в поддержку. Попробуйте ещё раз.",
+    "Could not send your support request. Please try again.":"Не удалось отправить обращение в поддержку. Попробуйте ещё раз.",
+    "Could not load this seller profile. Please try again.":"Не удалось загрузить профиль продавца. Попробуйте ещё раз.",
+    "Could not save your seller profile. Please try again.":"Не удалось сохранить профиль продавца. Попробуйте ещё раз.",
+    "Could not submit your report. Please try again.":"Не удалось отправить жалобу. Попробуйте ещё раз.",
   }
 };
 
