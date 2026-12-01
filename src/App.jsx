@@ -595,7 +595,7 @@ export default function App() {
         </section>
 
         <section className="listings-section">
-          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><span className="result-count">{filteredListings.length} {ui("listings")}</span></div>
+          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           <div className="market-filter-bar">
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
