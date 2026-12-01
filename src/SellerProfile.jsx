@@ -79,14 +79,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         <div><span className="eyebrow">{isOwn ? t("YOUR SELLER ACCOUNT") : t("SELLER INFORMATION")}</span><h2 id="seller-profile-title">{isOwn ? t("My profile") : t("Seller profile")}</h2></div>
         <button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button>
       </div>
-      {loading ? <p>Loading seller profile…</p> : !profile ? <p className="auth-message">This seller profile is unavailable.</p> : <>
+      {loading ? <p>{t("Loading seller profile…")}</p> : !profile ? <p className="auth-message">{t("This seller profile is unavailable.")}</p> : <>
         <div className="seller-profile-hero">
           {profile.avatar_url ? <img className="seller-avatar" src={profile.avatar_url} alt="" /> : <div className="seller-avatar seller-avatar-fallback">{initials(profile.display_name)}</div>}
           <div className="seller-profile-summary">
-            <h3>{profile.display_name || "GoMarket seller"}</h3>
+            <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.phone_verified && <span className="verification-badge">✓ Phone verified</span>}
-              <span className="seller-member-since">Member since {joined}</span>
+              {profile.phone_verified && <span className="verification-badge">✓ {t("Phone verified")}</span>}
+              <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
             {profile.location && <p>📍 {profile.location}</p>}
           </div>
@@ -94,26 +94,26 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
         {isOwn && <>
           <form className="seller-profile-form" onSubmit={saveProfile}>
-            <h3>Edit public profile</h3>
-            <label>Display name<input maxLength="60" value={form.display_name} onChange={e => setForm(current => ({ ...current, display_name: e.target.value }))} required /></label>
-            <label>Profile photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+            <h3>{t("Edit public profile")}</h3>
+            <label>{t("Display name")}<input maxLength="60" value={form.display_name} onChange={e => setForm(current => ({ ...current, display_name: e.target.value }))} required /></label>
+            <label>{t("Profile photo")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
               const file = event.target.files?.[0];
               if (!file) return;
               if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-                setMessage("Choose a JPG, PNG or WebP image up to 5 MB.");
+                setMessage(t("Choose a JPG, PNG or WebP image up to 5 MB."));
                 event.target.value = "";
                 return;
               }
               setAvatarFile(file);
               setForm(current => ({ ...current, avatar_url: "" }));
-            }} /><small>JPG, PNG or WebP · maximum 5 MB. {avatarFile ? avatarFile.name : "Choose a clear profile photo."}</small></label>
-            <label>City / area<input maxLength="80" placeholder={t("Batumi")} value={form.location} onChange={e => setForm(current => ({ ...current, location: e.target.value }))} /></label>
-            <label>About you<textarea rows="3" maxLength="500" placeholder={t("Tell buyers a little about yourself…")} value={form.bio} onChange={e => setForm(current => ({ ...current, bio: e.target.value }))} /></label>
+            }} /><small>{t("JPG, PNG or WebP · maximum 5 MB.")} {avatarFile ? avatarFile.name : t("Choose a clear profile photo.")}</small></label>
+            <label>{t("City / area")}<input maxLength="80" placeholder={t("Batumi")} value={form.location} onChange={e => setForm(current => ({ ...current, location: e.target.value }))} /></label>
+            <label>{t("About you")}<textarea rows="3" maxLength="500" placeholder={t("Tell buyers a little about yourself…")} value={form.bio} onChange={e => setForm(current => ({ ...current, bio: e.target.value }))} /></label>
             <button className="primary-button" type="submit" disabled={saving}>{saving ? t("Saving…") : t("Save profile")}</button>
           </form>
           <div className="phone-verification-panel">
-            <h3>Phone verification (optional)</h3>
-            <p>Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.</p>
+            <h3>{t("Phone verification (optional)")}</h3>
+            <p>{t("Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.")}</p>
           </div>
         </>}
         {message && <p className="auth-message" role="status">{message}</p>}
