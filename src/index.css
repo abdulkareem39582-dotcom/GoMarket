@@ -3583,3 +3583,16 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .photo-viewer-arrow.next { right:8px; }
   .detail-photo-arrow { width:34px; height:34px; }
 }
+
+
+/* Buyer safety reminder shown on every listing detail. */
+.detail-safety-notice {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(8, 127, 69, 0.22);
+  border-radius: 14px;
+  background: #f1faf4;
+  color: #172b21;
+}
+.detail-safety-notice strong { display: block; margin-bottom: 6px; }
+.detail-safety-notice p { margin: 0; line-height: 1.55; font-size: 0.92rem; }
