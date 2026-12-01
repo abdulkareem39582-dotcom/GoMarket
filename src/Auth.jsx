@@ -3,7 +3,14 @@ import { supabase } from "./lib/supabase";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-export default function Auth({ onLogin, recoveryMode = false }) {
+const authWords = {
+EN: [{tr(0)},{tr(1)},{tr(2)},{tr(3)},tr(4),tr(5),tr(6),tr(7),tr(8),tr(9),tr(10),tr(11),tr(12),tr(13),tr(14),tr(15),tr(16),tr(17),tr(18),tr(19),tr(20)],
+KA: ["აირჩიეთ ახალი პაროლი","პაროლის აღდგენა","შექმენით GoMarket ანგარიში","კეთილი იყოს თქვენი დაბრუნება","ელფოსტა","თქვენი სახელი","ახალი პაროლი","პაროლი","დამალვა","ჩვენება","გამოიყენეთ მინიმუმ 8 სიმბოლო.","უსაფრთხოების შემოწმება იტვირთება…","უსაფრთხოების შემოწმება დროებით მიუწვდომელია.","გთხოვთ დაელოდოთ...","ახალი პაროლის შენახვა","აღდგენის წერილის გაგზავნა","ანგარიშის შექმნა","შესვლა","რეგისტრაცია","დაგავიწყდათ პაროლი?","შესვლაზე დაბრუნება"],
+RU: ["Создайте новый пароль","Сбросить пароль","Создать аккаунт GoMarket","С возвращением","Электронная почта","Ваше имя","Новый пароль","Пароль","Скрыть","Показать","Используйте не менее 8 символов.","Загрузка проверки безопасности…","Проверка безопасности временно недоступна.","Подождите...","Сохранить новый пароль","Отправить письмо для сброса","Создать аккаунт","Войти","Регистрация","Забыли пароль?","Вернуться ко входу"]
+};
+export default function Auth({ language = "EN", onLogin, recoveryMode = false }) {
+  const words = authWords[language] || authWords.EN;
+  const tr = (index) => words[index];
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -131,7 +138,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
     }
   }
 
-  const heading = recoveryMode ? "Choose a new password" : isForgotPassword ? "Reset your password" : isSignUp ? "Create your GoMarket account" : "Welcome back";
+  const heading = recoveryMode ? {tr(0)} : isForgotPassword ? {tr(1)} : isSignUp ? {tr(2)} : {tr(3)};
 
   return (
     <section className="auth-panel">
@@ -151,7 +158,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
         )}
         {!isForgotPassword && (
           <label>
-            {recoveryMode ? "New password" : "Password"}
+            {recoveryMode ? tr(6) : tr(7)}
             <span className="password-field">
               <input
                 type={showPassword ? "text" : "password"}
@@ -168,7 +175,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? tr(8) : tr(9)}
               </button>
             </span>
             {(recoveryMode || isSignUp) && <small className="password-hint">Use at least 8 characters.</small>}
@@ -187,7 +194,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
           </div>
         )}
         <button className="primary-button full-button" type="submit" disabled={loading || (needsCaptcha && (!captchaConfigured || !captchaToken))}>
-          {loading ? "Please wait..." : recoveryMode ? "Save new password" : isForgotPassword ? "Send reset email" : isSignUp ? "Create account" : "Log in"}
+          {loading ? tr(13) : recoveryMode ? tr(14) : isForgotPassword ? tr(15) : isSignUp ? tr(16) : tr(17)}
         </button>
       </form>
       {message && <p role="status" className="auth-message">{message}</p>}
@@ -202,7 +209,7 @@ export default function Auth({ onLogin, recoveryMode = false }) {
             setShowPassword(false);
             resetCaptcha();
           }}>
-            {isForgotPassword || isSignUp ? "Log in" : "Sign up"}
+            {isForgotPassword || isSignUp ? tr(17) : tr(18)}
           </button>
         </p>
       )}
