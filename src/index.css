@@ -233,7 +233,7 @@ a { color: inherit; text-decoration: none; }
 
 
 /* Seller dashboard */
-.seller-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 2px 0 18px; }
+.seller-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 2px 0 18px; }
 .seller-stat-card { min-width: 0; display: grid; gap: 5px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: #f8fbf8; }
 .seller-stat-card > span { font-size: 17px; }
 .seller-stat-card strong { color: var(--ink); font: 800 23px Manrope, sans-serif; }
