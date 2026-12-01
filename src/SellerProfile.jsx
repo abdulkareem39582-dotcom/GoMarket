@@ -15,6 +15,12 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
   const [avatarFile, setAvatarFile] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [eligibleChats, setEligibleChats] = useState([]);
+  const [reviewConversation, setReviewConversation] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
 
   async function loadProfile() {
     setLoading(true);
@@ -32,7 +38,57 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setLoading(false);
   }
 
+
+  async function loadReviews() {
+    const { data, error } = await supabase.from("seller_reviews")
+      .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
+      .eq("seller_id", sellerId).order("created_at", { ascending: false });
+    if (error) { setReviews([]); return; }
+    const rows = data || [];
+    const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
+    let reviewerMap = {};
+    if (reviewerIds.length) {
+      const { data: people } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url").in("id", reviewerIds);
+      reviewerMap = Object.fromEntries((people || []).map(person => [person.id, person]));
+    }
+    setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
+  }
+
+  async function loadEligibleChats() {
+    if (!user?.id || isOwn) { setEligibleChats([]); return; }
+    const { data, error } = await supabase.from("conversations")
+      .select("id,listing_id,listings!inner(id,title,status)")
+      .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
+    if (error) { setEligibleChats([]); return; }
+    const reviewed = new Set(reviews.map(review => review.conversation_id));
+    setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
+  }
+
+  async function submitReview(event) {
+    event.preventDefault();
+    if (!user?.id || !reviewConversation || reviewSaving) return;
+    const chat = eligibleChats.find(item => item.id === reviewConversation);
+    if (!chat) return;
+    setReviewSaving(true);
+    setMessage("");
+    const { error } = await supabase.from("seller_reviews").insert({
+      seller_id: sellerId, reviewer_id: user.id, listing_id: chat.listing_id,
+      conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
+    });
+    if (error) {
+      setMessage(t("Could not submit your review. Make sure the listing is sold and you have not reviewed it already."));
+    } else {
+      setMessage(t("Thank you for reviewing this seller."));
+      setReviewConversation(""); setReviewRating(5); setReviewComment("");
+      await loadReviews();
+    }
+    setReviewSaving(false);
+  }
+
   useEffect(() => { loadProfile(); }, [sellerId]);
+  useEffect(() => { loadReviews(); }, [sellerId]);
+  useEffect(() => { loadEligibleChats(); }, [sellerId, user?.id, reviews.length]);
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -92,6 +148,44 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           </div>
         </div>
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
+        <section className="seller-reviews-section">
+          <div className="seller-reviews-heading">
+            <h3>{t("Seller ratings & reviews")}</h3>
+            <span className="seller-rating-summary">
+              {reviews.length ? <><strong>★ {(reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)}</strong> · {reviews.length} {t("reviews")}</> : t("No seller reviews yet.")}
+            </span>
+          </div>
+          {reviews.length > 0 && <div className="seller-reviews-list">
+            {reviews.map(review => <article className="seller-review-card" key={review.id}>
+              <div className="seller-review-topline">
+                <strong>{review.reviewer?.display_name || t("Buyer")}</strong>
+                <span className="seller-review-stars" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span>
+                <time>{new Date(review.created_at).toLocaleDateString()}</time>
+              </div>
+              {review.comment && <p>{review.comment}</p>}
+            </article>)}
+          </div>}
+          {user?.id && !isOwn && <div className="seller-review-form-wrap">
+            <h4>{t("Review this seller")}</h4>
+            {eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+              <label>{t("Sold listing")}
+                <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
+                  <option value="">{t("Select a listing")}</option>
+                  {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
+                </select>
+              </label>
+              <label>{t("Your rating")}
+                <select value={reviewRating} onChange={event => setReviewRating(Number(event.target.value))}>
+                  {[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5 ★</option>)}
+                </select>
+              </label>
+              <label>{t("Comment (optional)")}
+                <textarea rows="3" maxLength="1000" value={reviewComment} onChange={event => setReviewComment(event.target.value)} placeholder={t("Share your experience with this seller…")} />
+              </label>
+              <button className="primary-button" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Submit review")}</button>
+            </form> : <p className="seller-review-hint">{t("You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+          </div>}
+        </section>
         {isOwn && <>
           <form className="seller-profile-form" onSubmit={saveProfile}>
             <h3>{t("Edit public profile")}</h3>
