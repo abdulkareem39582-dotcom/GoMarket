@@ -30,7 +30,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   async function loadProfile() {
     setLoading(true);
     const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,created_at")
+      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
       .eq("id", sellerId).maybeSingle();
     if (error) setMessage(t("Could not load this seller profile. Please try again."));
     setProfile(data || null);
@@ -159,7 +159,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           location: form.location.trim()
         })
         .eq("id", user.id)
-        .select("id,display_name,avatar_url,bio,location,phone_verified,created_at")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
         .single();
       if (error) throw error;
       setProfile(data);
@@ -193,7 +193,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
+              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
               {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
