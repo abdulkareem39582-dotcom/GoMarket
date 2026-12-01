@@ -33,24 +33,34 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
     if (!needsCaptcha || !captchaConfigured || !captchaContainer.current) return undefined;
 
     let cancelled = false;
+    let script = null;
+
+    const showCaptchaError = () => {
+      if (cancelled) return;
+      setCaptchaReady(false);
+      setCaptchaToken("");
+      setMessage(authText("Security check is temporarily unavailable. Please refresh the page and try again."));
+    };
+
     const renderWidget = () => {
       if (cancelled || !window.turnstile || !captchaContainer.current || captchaWidgetId.current !== null) return;
-      captchaWidgetId.current = window.turnstile.render(captchaContainer.current, {
-        sitekey: TURNSTILE_SITE_KEY,
-        callback: (token) => setCaptchaToken(token),
-        "expired-callback": () => setCaptchaToken(""),
-        "error-callback": () => {
-          setCaptchaToken("");
-          setMessage(authText("CAPTCHA could not load. Please refresh the page and try again."));
-        }
-      });
-      setCaptchaReady(true);
+      try {
+        captchaWidgetId.current = window.turnstile.render(captchaContainer.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          callback: (token) => setCaptchaToken(token),
+          "expired-callback": () => setCaptchaToken(""),
+          "error-callback": showCaptchaError
+        });
+        setCaptchaReady(true);
+      } catch {
+        showCaptchaError();
+      }
     };
 
     if (window.turnstile) {
       renderWidget();
     } else {
-      let script = document.querySelector('script[data-gomarket-turnstile="true"]');
+      script = document.querySelector('script[data-gomarket-turnstile="true"]');
       if (!script) {
         script = document.createElement("script");
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -60,22 +70,21 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
         document.head.appendChild(script);
       }
       script.addEventListener("load", renderWidget);
-      return () => {
-        cancelled = true;
-        script.removeEventListener("load", renderWidget);
-        if (captchaWidgetId.current !== null && window.turnstile) {
-          window.turnstile.remove(captchaWidgetId.current);
-          captchaWidgetId.current = null;
-        }
-      };
+      script.addEventListener("error", showCaptchaError);
     }
 
     return () => {
       cancelled = true;
+      if (script) {
+        script.removeEventListener("load", renderWidget);
+        script.removeEventListener("error", showCaptchaError);
+      }
       if (captchaWidgetId.current !== null && window.turnstile) {
         window.turnstile.remove(captchaWidgetId.current);
         captchaWidgetId.current = null;
       }
+      setCaptchaToken("");
+      setCaptchaReady(false);
     };
   }, [needsCaptcha, captchaConfigured]);
 
