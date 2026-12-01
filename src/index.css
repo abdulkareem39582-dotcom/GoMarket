@@ -2740,3 +2740,101 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   .seller-reviews-section, .seller-profile-form { padding: 15px; }
   .seller-review-topline time { width: 100%; margin-left: 0; }
 }
+
+
+/* Public seller inventory */
+.seller-public-listings {
+  margin: 19px 0 4px;
+  padding: 19px;
+  border: 1px solid #e4ece6;
+  border-radius: 17px;
+  background: #fbfdfb;
+}
+.seller-public-listings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.seller-public-listings-heading h3 {
+  margin: 0;
+  color: var(--brand-navy);
+  font: 800 16px Manrope, sans-serif;
+}
+.seller-public-listings-heading p {
+  margin: 5px 0 0;
+  color: #78867e;
+  font-size: 11px;
+}
+.seller-public-listings-heading > span {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 20px;
+  background: #eaf3ee;
+  color: #176451;
+  font-size: 12px;
+  font-weight: 800;
+}
+.seller-listings-grid { display: grid; gap: 9px; }
+.seller-listing-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0,1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #edf1ee;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.seller-listing-card:hover {
+  border-color: #9bc4b1;
+  box-shadow: 0 5px 16px #173b2b0d;
+  transform: translateY(-1px);
+}
+.seller-listing-image {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 68px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f0f4f1;
+  color: #789187;
+  font-size: 27px;
+}
+.seller-listing-image img { width: 100%; height: 100%; object-fit: cover; }
+.seller-listing-info { display: grid; min-width: 0; gap: 4px; }
+.seller-listing-info strong {
+  overflow: hidden;
+  color: var(--brand-navy);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seller-listing-info b { color: #176451; font-size: 13px; }
+.seller-listing-info small { overflow: hidden; color: #859189; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.seller-listing-arrow { color: #789187; font-size: 24px; }
+.seller-listings-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border-radius: 11px;
+  background: #f5f8f5;
+  color: #748178;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .seller-public-listings { padding: 14px; }
+  .seller-listing-card { grid-template-columns: 66px minmax(0,1fr) 14px; gap: 9px; }
+  .seller-listing-image { width: 66px; height: 62px; }
+}
