@@ -36,7 +36,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("profiles").select("id,display_name,created_at"),
       supabase.from("admin_users").select("user_id,role"),
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
-      supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200)
+      supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.functions.invoke("moderate-user", { body: { action: "list" } })
     ]);
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
@@ -48,7 +49,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setAdminIds((adminResult.data || []).map(row => row.user_id));
     setLogs(logResult.data || []);
     setSupportTickets(supportResult.data || []);
-    setModeration(moderationResult.data || []);
+    setModeration(moderationResult.data?.moderation || []);
     setLoading(false);
   }
 
