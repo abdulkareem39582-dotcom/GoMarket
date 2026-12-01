@@ -192,6 +192,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
       <div className="admin-stats">
+        <article><span>{t("Total listings")}</span><strong>{listings.length}</strong></article>
+        <article><span>{t("Active listings")}</span><strong>{listings.filter(item => item.status === "active").length}</strong></article>
+        <article><span>{t("Hidden listings")}</span><strong>{listings.filter(item => item.status === "hidden").length}</strong></article>
         <article><span>{t("User reports")}</span><strong>{reports.length}</strong></article>
         <article><span>{t("Listing reports")}</span><strong>{listingReports.filter(r => r.status === "open").length}</strong></article>
         <article><span>{t("Pending")}</span><strong>{pending}</strong></article>
