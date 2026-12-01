@@ -3020,7 +3020,10 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 .notification-popover { position:absolute;z-index:120;top:calc(100% + 10px);right:0;width:min(390px,calc(100vw - 28px));max-height: min(520px,70vh);overflow:auto;background:#fff;border:1px solid #e5ece7;border-radius:16px;box-shadow:0 18px 55px rgba(22,42,31,.18);padding:12px; }
 .notification-popover-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 3px 10px;border-bottom:1px solid #edf1ee; }
 .notification-popover-heading strong { color:#1e3327;font-size:14px; }
+.notification-heading-actions { display:flex;align-items:center;gap:7px; }
 .notification-popover-heading button { border:0;background:#edf6ef;color:#24623b;border-radius:8px;padding:7px 9px;font-size:10px;font-weight:750;cursor:pointer; }
+.notification-popover-heading .notification-close { display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #e2e9e3;border-radius:50%;background:#fff;color:#526158;font-size:20px;line-height:1; }
+.notification-popover-heading .notification-close:hover { background:#f2f5f2;color:#1e3327; }
 .notification-empty { padding:22px 8px;text-align:center;color:#758178;font-size:13px; }
 .notification-item { display:flex;width:100%;align-items:flex-start;gap:10px;padding:11px 5px;border:0;border-bottom:1px solid #f0f3f1;background:#fff;text-align:left;cursor:pointer; }
 .notification-item:hover { background:#f7faf8; }
@@ -3038,4 +3041,11 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 }
 @media(max-width:480px) {
   .category-specific-grid { grid-template-columns:1fr; }
+}
+
+
+/* Keep mobile navigation available above the inbox so users can switch sections. */
+@media (max-width: 600px) {
+  .mobile-bottom-nav { z-index: 90; }
+  .notification-popover-heading .notification-close { flex:0 0 30px; }
 }
