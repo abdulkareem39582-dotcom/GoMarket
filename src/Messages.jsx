@@ -5,7 +5,7 @@ import { translate as tr } from "./i18n";
 
 async function convertAudioToWav(blob) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) throw new Error(t("This browser cannot prepare voice playback. Please update Chrome or Edge."));
+  if (!AudioContextClass) throw new Error("This browser cannot prepare voice playback. Please update Chrome or Edge.");
   const context = new AudioContextClass();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
@@ -47,7 +47,7 @@ async function loadChatAudio(path) {
     .from("chat-audio")
     .createSignedUrl(path, 60 * 60);
   if (error) throw error;
-  if (!data?.signedUrl) throw new Error(t("Could not create a secure voice playback link."));
+  if (!data?.signedUrl) throw new Error("Could not create a secure voice playback link.");
   return data.signedUrl;
 }
 
