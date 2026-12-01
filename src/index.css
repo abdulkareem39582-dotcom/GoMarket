@@ -3110,3 +3110,16 @@ body, .app-shell { background: var(--brand-soft); color: var(--brand-charcoal); 
 .category-tile.active, .filter-reset { border-color: #b8e9c8; background: #eaf8ee; color: var(--brand-deep); }
 .install-app-button { border-color: #b8e9c8; color: var(--brand-deep); }
 .footer { background: #edf7ef; }
+
+
+/* Admin listing moderation */
+.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-listing-row{align-items:center}
+.admin-listing-thumb{width:64px;height:64px;flex:0 0 64px;border-radius:10px;overflow:hidden;background:#f1f5f2;display:grid;place-items:center;font-size:25px}
+.admin-listing-thumb img{width:100%;height:100%;object-fit:cover}
+.admin-listing-row .admin-row-actions{flex:0 0 auto}
+@media(max-width:680px){
+  .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-listing-row{align-items:flex-start}
+  .admin-listing-thumb{width:56px;height:56px;flex-basis:56px}
+}
