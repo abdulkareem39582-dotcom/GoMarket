@@ -14,6 +14,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function loadDashboard() {
     setLoading(true);
@@ -82,8 +83,21 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function updateSupportTicket(ticket, updates) {
+    setError("");
+    setNotice("");
     const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);
     if (updateError) { setError(t("Could not update this support ticket. Please try again.")); return; }
+    const action = Object.prototype.hasOwnProperty.call(updates, "admin_reply")
+      ? "support_ticket_replied"
+      : updates.status === "resolved" ? "support_ticket_resolved" : "support_ticket_reopened";
+    const { error: logError } = await supabase.from("admin_audit_logs").insert({
+      admin_id: user.id,
+      target_user_id: ticket.user_id,
+      action,
+      notes: `Support ticket ${ticket.id}: ${action.replaceAll("_", " ")}.`
+    });
+    if (logError) setError(t("Ticket updated, but its audit log could not be saved."));
+    else setNotice(t("Support action saved to the audit log."));
     await loadDashboard();
   }
 
@@ -99,7 +113,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       action: "warning_recorded", notes
     });
     if (logError) setError(logError.message);
-    else setError(t("Warning action recorded in the moderation audit log. No automatic message was sent to the user."));
+    else setNotice(t("Warning action recorded in the moderation audit log. No automatic message was sent to the user."));
     await loadDashboard();
   }
 
@@ -140,6 +154,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       {tab === "support" && <div className="admin-list">{supportTickets.length ? supportTickets.filter(t => `${t.subject} ${t.email} ${t.message} ${t.category} ${t.status}`.toLowerCase().includes(search.toLowerCase())).map(ticket => <article className="admin-row" key={ticket.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{t(ticket.status === "in_progress" ? "In progress" : ticket.status === "resolved" ? "Resolved" : "Open")}</span></div><p><b>{t("From:")}</b> {ticket.email || ticket.user_id}</p><p><b>{t("Topic:")}</b> {t(ticket.category)}</p><p>{ticket.message}</p>{ticket.admin_reply && <div className="support-reply"><b>{t("Previous reply")}</b><p>{ticket.admin_reply}</p></div>}<small>{new Date(ticket.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div><div className="admin-row-actions"><button className="secondary-button" onClick={() => respondToSupportTicket(ticket)}>{t("Reply")}</button><button className="primary-button" onClick={() => updateSupportTicket(ticket,{status:"resolved"})} disabled={ticket.status === "resolved"}>{t("Resolve")}</button><button className="secondary-button" onClick={() => updateSupportTicket(ticket,{status:"open"})} disabled={ticket.status === "open"}>{t("Reopen")}</button></div></article>) : <p className="messages-muted">{t("No customer care requests yet.")}</p>}</div>}
       {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>{t("Target:")} {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No moderation actions yet.")}</p>}</div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
+      {notice && <p className="admin-notice" role="status">✓ {notice}</p>}
       <p className="admin-footnote">{t("Listing reports can be reviewed and resolved here.")} {t("Account suspension and permanent bans still require a separate secure server-side moderation action.")}</p>
     </>}
   </section></div>;
