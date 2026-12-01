@@ -174,6 +174,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   const averageRating = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length : 0;
+  const ratingBreakdown = [5, 4, 3, 2, 1].map(stars => ({
+    stars,
+    count: reviews.filter(review => Number(review.rating) === stars).length
+  }));
   const isTopSeller = reviews.length >= 3 && averageRating >= 4.5 && soldListingsCount >= 3;
   const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
 
@@ -221,6 +225,19 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
               {reviews.length ? <><strong>★ {averageRating.toFixed(1)}</strong> · {reviews.length} {t("reviews")}</> : t("No seller reviews yet.")}
             </span>
           </div>
+          <div className="seller-reputation-stats" aria-label={t("Seller performance summary")}>
+            <div className="seller-reputation-stat"><strong>{soldListingsCount}</strong><span>{t("Completed sales")}</span></div>
+            <div className="seller-reputation-stat"><strong>{reviews.length}</strong><span>{t("Buyer reviews")}</span></div>
+            <div className="seller-reputation-stat"><strong>{reviews.length ? averageRating.toFixed(1) : "—"}</strong><span>{t("Average rating")}</span></div>
+          </div>
+          {reviews.length > 0 && <div className="seller-rating-breakdown" aria-label={t("Rating breakdown")}>
+            {ratingBreakdown.map(item => <div className="seller-rating-breakdown-row" key={item.stars}>
+              <span>{item.stars} ★</span>
+              <span className="seller-rating-track"><span style={{ width: `${reviews.length ? item.count / reviews.length * 100 : 0}%` }} /></span>
+              <small>{item.count}</small>
+            </div>)}
+          </div>}
+          {isTopSeller ? <p className="seller-top-criteria seller-top-criteria-earned">★ {t("Top Seller: criteria achieved")}</p> : <p className="seller-top-criteria">{t("Top Seller criteria")}: {t("At least 3 completed sales, 3 buyer reviews and a 4.5+ average rating.")}</p>}
           {reviews.length > 0 && <div className="seller-reviews-list">
             {reviews.map(review => <article className="seller-review-card" key={review.id}>
               <div className="seller-review-topline">
