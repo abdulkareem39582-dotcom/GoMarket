@@ -59,3 +59,21 @@ export function translate(language, value) {
   const locale = words[language] || words.EN;
   return locale[value] || value;
 }
+
+
+Object.assign(words.KA, {
+  "Seller reputation":"რეპუტაცია",
+  "Verified":"დადასტურებული",
+  "View seller reputation":"გამყიდველის რეპუტაციის ნახვა",
+  "No reviews yet":"შეფასებები ჯერ არ არის",
+  "Phone verified":"ტელეფონი დადასტურებულია",
+  "reviews":"შეფასება"
+});
+Object.assign(words.RU, {
+  "Seller reputation":"Репутация продавца",
+  "Verified":"Проверен",
+  "View seller reputation":"Посмотреть репутацию продавца",
+  "No reviews yet":"Отзывов пока нет",
+  "Phone verified":"Телефон подтверждён",
+  "reviews":"отзывов"
+});
