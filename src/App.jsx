@@ -88,6 +88,12 @@ function normalizeSearchText(value) {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
+
+function normalizeCityName(value) {
+  // Older listings may store a city together with a region/country suffix.
+  // Compare the city portion only, while keeping the match exact.
+  return normalizeSearchText(String(value || "").split(/[,–—-]/)[0]);
+}
 export default function App() {
   const [listings, setListings] = useState([]);
   const [search, setSearch] = useState("");
@@ -235,7 +241,7 @@ export default function App() {
       const price = Number(item.price || 0);
       return (!term || searchWords.every((word) => searchableText.includes(word)))
         && (selectedCategory === "All" || item.category === selectedCategory)
-        && (filterCity === "All" || normalizeSearchText(item.city) === normalizeSearchText(filterCity))
+        && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
         && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
         && (!minPrice || price >= Number(minPrice))
         && (!maxPrice || price <= Number(maxPrice))
