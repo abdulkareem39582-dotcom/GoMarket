@@ -1532,3 +1532,47 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 800px) {
   .hero { border-radius: 19px; }
 }
+
+
+/* Mobile hero search: keep Search inside its own row, above the action buttons. */
+@media (max-width: 520px) {
+  .hero .search-panel {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+    height: 58px;
+    min-height: 58px;
+    gap: 9px;
+    padding: 0 9px 0 13px;
+    box-sizing: border-box;
+  }
+  .hero .search-panel .search-icon {
+    flex: 0 0 auto;
+  }
+  .hero .search-panel input {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+  }
+  .hero .search-panel .search-submit {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .hero .hero-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 9px;
+    margin-top: 14px;
+  }
+  .hero .hero-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 9px;
+    white-space: nowrap;
+  }
+}
