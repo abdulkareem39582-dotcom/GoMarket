@@ -12,6 +12,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [profiles, setProfiles] = useState([]);
   const [adminIds, setAdminIds] = useState([]);
   const [moderation, setModeration] = useState([]);
+  const [evidenceByReport, setEvidenceByReport] = useState({});
+  const [expandedEvidence, setExpandedEvidence] = useState("");
+  const [evidenceLoading, setEvidenceLoading] = useState("");
   const [logs, setLogs] = useState([]);
   const [tab, setTab] = useState("reports");
   const [search, setSearch] = useState("");
@@ -100,7 +103,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
   const moderationMap = useMemo(() => Object.fromEntries(moderation.map(row => [row.user_id, row])), [moderation]);
-  const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending").length;
+  const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending" || r.status === "reviewing").length;
   const resolved = reports.filter(r => r.status === "resolved").length;
   const dismissed = reports.filter(r => r.status === "dismissed").length;
   const filteredReports = reports.filter(r => {
@@ -112,7 +115,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function updateReport(report, status) {
     const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
     if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "report_resolved" : "report_dismissed";
+    const action = status === "resolved" ? "report_resolved" : status === "dismissed" ? "report_dismissed" : "report_marked_reviewing";
     const { error: logError } = await supabase.from("admin_audit_logs").insert({
       admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
       action, notes: `Report marked ${status}`
@@ -124,7 +127,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function updateListingReport(report, status) {
     const { error: updateError } = await supabase.from("listing_reports").update({ status }).eq("id", report.id);
     if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "listing_report_resolved" : "listing_report_dismissed";
+    const action = status === "resolved" ? "listing_report_resolved" : status === "dismissed" ? "listing_report_dismissed" : "listing_report_marked_reviewing";
     const { error: logError } = await supabase.from("admin_audit_logs").insert({
       admin_id: user.id,
       target_user_id: report.listings?.user_id || null,
@@ -133,6 +136,40 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     });
     if (logError) setError(t("Could not save the moderation audit log."));
     await loadDashboard();
+  }
+
+  async function viewReportEvidence(report) {
+    if (expandedEvidence === report.id) { setExpandedEvidence(""); return; }
+    setExpandedEvidence(report.id);
+    if (evidenceByReport[report.id]) return;
+    if (!report.conversation_id) {
+      setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("No linked conversation is available for this report.") } }));
+      return;
+    }
+    setEvidenceLoading(report.id);
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations").select("id,listing_id,buyer_id,seller_id,created_at")
+      .eq("id", report.conversation_id).maybeSingle();
+    if (conversationError || !conversation) {
+      setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load the reported conversation.") } }));
+      setEvidenceLoading("");
+      return;
+    }
+    const { data: messages, error: messagesError } = await supabase
+      .from("messages").select("id,sender_id,body,image_url,audio_url,created_at")
+      .eq("conversation_id", report.conversation_id).order("created_at", { ascending: true }).limit(200);
+    if (messagesError) {
+      setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load chat evidence.") } }));
+    } else {
+      setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }));
+      const { error: auditError } = await supabase.from("admin_audit_logs").insert({
+        admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
+        action: "report_evidence_viewed",
+        notes: `Admin opened chat evidence for report ${report.id}.`
+      });
+      if (auditError) setError(t("Evidence loaded, but the audit log could not be saved."));
+    }
+    setEvidenceLoading("");
   }
 
   async function moderateListing(listing, status) {
@@ -243,13 +280,13 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : "Search reports or users…")} />
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : "Pending")}</span></div>
-          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
-        <div className="admin-row-actions"><button className="secondary-button" onClick={() => recordWarning(report)}>{t("Record warning")}</button><button className="secondary-button" onClick={() => updateReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>
+          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
+        <div className="admin-row-actions"><button className="secondary-button" onClick={() => viewReportEvidence(report)} disabled={!report.conversation_id || evidenceLoading === report.id}>{evidenceLoading === report.id ? t("Loading evidence…") : expandedEvidence === report.id ? t("Hide chat evidence") : t("View chat evidence")}</button><button className="secondary-button" onClick={() => recordWarning(report)}>{t("Record warning")}</button><button className="secondary-button" onClick={() => updateReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>{expandedEvidence === report.id && <div className="admin-evidence">{evidenceByReport[report.id]?.error ? <p>{evidenceByReport[report.id].error}</p> : evidenceByReport[report.id]?.messages ? <><p><b>{t("Chat evidence")}</b> · {evidenceByReport[report.id].messages.length} {t("messages loaded (maximum 200)")}</p>{evidenceByReport[report.id].messages.map(message => <div className="admin-evidence-message" key={message.id}><small>{profileMap[message.sender_id]?.display_name || message.sender_id} · {new Date(message.created_at).toLocaleString()}</small><p>{message.body || (message.image_url ? t("Image attachment") : message.audio_url ? t("Voice message attachment") : t("Attachment"))}</p></div>)}</> : <p>{t("Loading evidence…")}</p>}</div>}
       </article>) : <p className="messages-muted">{t("No reports found.")}</p>}</div>}
       {tab === "listingReports" && <div className="admin-list">{listingReports.length ? listingReports.filter(r => `${r.listings?.title || ""} ${r.reason} ${r.status} ${r.details || ""}`.toLowerCase().includes(search.toLowerCase())).map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{report.listings?.title || t("Listing no longer available")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : report.status}`}>{t(report.status === "open" ? "Open" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : "Pending")}</span></div>
-          <p><b>{t("Reason:")}</b> {listingReasonLabel(report.reason)}</p>{report.details && <p>{report.details}</p>}<small>{t("Listing owner:")} {profileMap[report.listings?.user_id]?.display_name || t("Unknown seller")} · {t("Reported")} {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
-        <div className="admin-row-actions"><button className="secondary-button" onClick={() => updateListingReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateListingReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>
+          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {listingReasonLabel(report.reason)}</p>{report.details && <p>{report.details}</p>}<small>{t("Listing owner:")} {profileMap[report.listings?.user_id]?.display_name || t("Unknown seller")} · {t("Listing ID:")} {report.listing_id} · {t("Reported")} {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
+        <div className="admin-row-actions"><button className="secondary-button" onClick={() => updateListingReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateListingReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateListingReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>
       </article>) : <p className="messages-muted">{t("No listing reports found.")}</p>}</div>}
       {tab === "listings" && <div className="admin-list">{listings.filter(item => `${item.title} ${item.category} ${item.city} ${item.status} ${item.user_id}`.toLowerCase().includes(search.toLowerCase())).map(listing => <article className="admin-row admin-listing-row" key={listing.id}>
         <div className="admin-listing-thumb">{listing.photo_urls?.[0] ? <img src={listing.photo_urls[0]} alt="" /> : <span>📦</span>}</div>
