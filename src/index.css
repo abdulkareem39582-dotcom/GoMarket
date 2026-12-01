@@ -2978,3 +2978,37 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 .seller-summary-reputation { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 3px; }
 .seller-summary-reputation .verification-badge { padding: 4px 7px; font-size: 9px; }
 .seller-no-reviews { color: #7a887f; font-size: 10px; }
+
+
+/* Seller reputation dashboard: sales summary and rating distribution */
+.seller-reputation-stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  margin:14px 0;
+}
+.seller-reputation-stat {
+  display:grid;
+  gap:4px;
+  padding:12px 10px;
+  border:1px solid #e8eee9;
+  border-radius:12px;
+  background:#f8fbf9;
+  text-align:center;
+}
+.seller-reputation-stat strong { color:var(--brand-navy);font:800 20px Manrope,sans-serif; }
+.seller-reputation-stat span { color:#738078;font-size:10px;font-weight:700; }
+.seller-rating-breakdown { display:grid;gap:7px;margin:14px 0; }
+.seller-rating-breakdown-row { display:grid;grid-template-columns:34px minmax(0,1fr) 22px;align-items:center;gap:9px;color:#68766d;font-size:11px; }
+.seller-rating-breakdown-row > span:first-child { color:#8a641e;font-weight:750; }
+.seller-rating-breakdown-row small { color:#7b887f;text-align:right;font-size:10px; }
+.seller-rating-track { display:block;height:8px;overflow:hidden;border-radius:99px;background:#edf1ee; }
+.seller-rating-track > span { display:block;height:100%;border-radius:99px;background:#e5a12c; }
+.seller-top-criteria { margin:12px 0 2px;padding:10px 12px;border-radius:10px;background:#f5f8f6;color:#66766c;font-size:11px;line-height:1.55; }
+.seller-top-criteria-earned { background:#edf7f0;color:#236a43;font-weight:750; }
+@media(max-width:420px) {
+  .seller-reputation-stats { gap:6px; }
+  .seller-reputation-stat { padding:10px 5px; }
+  .seller-reputation-stat strong { font-size:18px; }
+  .seller-reputation-stat span { font-size:9px; }
+}
