@@ -159,7 +159,7 @@ export default function App() {
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
-  const [sellerStats, setSellerStats] = useState({ active: 0, sold: 0, conversations: 0, messages: 0 });
+  const [sellerStats, setSellerStats] = useState({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
@@ -192,6 +192,26 @@ export default function App() {
     setPhotoPreviews(urls);
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [selectedPhotos]);
+
+  useEffect(() => {
+    if (!selectedListing?.id || selectedListing.status !== "active" || selectedListing.user_id === user?.id) return;
+    try {
+      let visitorKey = sessionStorage.getItem("gomarket-viewer-key");
+      if (!visitorKey) {
+        visitorKey = crypto.randomUUID();
+        sessionStorage.setItem("gomarket-viewer-key", visitorKey);
+      }
+      supabase.from("listing_views").insert({
+        listing_id: selectedListing.id,
+        visitor_key: visitorKey
+      }).then(({ error }) => {
+        // A duplicate means this browser session already counted this listing.
+        if (error && error.code !== "23505") console.warn("Could not record listing view:", error.message);
+      });
+    } catch (error) {
+      console.warn("Listing view tracking unavailable in this browser session.", error);
+    }
+  }, [selectedListing?.id, selectedListing?.status, selectedListing?.user_id, user?.id]);
 
   useEffect(() => {
     // INITIAL_SESSION supplies the persisted session; using it as the single
@@ -587,10 +607,26 @@ export default function App() {
       return;
     }
     const ownAds = data || [];
-    setMyAds(ownAds.map((item) => ({
+    const ownIds = ownAds.map((item) => item.id);
+    let viewCounts = new Map();
+    if (ownIds.length) {
+      const { data: viewRows, error: viewsError } = await supabase
+        .from("listing_views").select("listing_id").in("listing_id", ownIds);
+      if (!viewsError) {
+        viewCounts = (viewRows || []).reduce((counts, row) => {
+          counts.set(row.listing_id, (counts.get(row.listing_id) || 0) + 1);
+          return counts;
+        }, new Map());
+      } else {
+        console.warn("Could not load listing view counts:", viewsError.message);
+      }
+    }
+    const adsWithViews = ownAds.map((item) => ({
       ...item,
+      viewCount: viewCounts.get(item.id) || 0,
       emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
-    })));
+    }));
+    setMyAds(adsWithViews);
 
     const { data: sellerChats, error: chatsError } = await supabase
       .from("conversations").select("id").eq("seller_id", user.id);
@@ -606,7 +642,8 @@ export default function App() {
       active: ownAds.filter((item) => item.status === "active").length,
       sold: ownAds.filter((item) => item.status === "sold").length,
       conversations: chatsError ? 0 : chatIds.length,
-      messages: receivedMessages
+      messages: receivedMessages,
+      views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
     setShowMyAds(true);
   }
@@ -804,7 +841,7 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.status || "active"}</small></div><div className="my-ad-actions"><button className="secondary-button" onClick={() => setAdStatus(item, item.status === "sold" ? "active" : "sold")}>{item.status === "sold" ? ui("Relist") : ui("Mark sold")}</button><button className="secondary-button" onClick={() => startEditingAd(item)}>{ui("Edit")}</button><button className="danger-button" onClick={() => deleteAd(item)}>{ui("Delete")}</button></div></article>)}</div>}</section></div>}
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.status || "active"} · 👁 {item.viewCount || 0} {ui("views")}</small></div><div className="my-ad-actions"><button className="secondary-button" onClick={() => setAdStatus(item, item.status === "sold" ? "active" : "sold")}>{item.status === "sold" ? ui("Relist") : ui("Mark sold")}</button><button className="secondary-button" onClick={() => startEditingAd(item)}>{ui("Edit")}</button><button className="danger-button" onClick={() => deleteAd(item)}>{ui("Delete")}</button></div></article>)}</div>}</section></div>}
 
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder={ui("e.g. Samsung Galaxy S24")} /></label>
