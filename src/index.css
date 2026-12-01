@@ -2863,3 +2863,33 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   .mobile-bottom-nav i { top: 0; right: 8%; }
   .app-shell { padding-bottom: calc(53px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Trust and reputation badges on seller cards */
+.seller-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.top-seller-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #f1d69c;
+  border-radius: 999px;
+  background: #fff6df;
+  color: #895b12;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.verification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #cce8d5;
+  border-radius: 999px;
+  background: #e8f7ed;
+  color: #176344;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
