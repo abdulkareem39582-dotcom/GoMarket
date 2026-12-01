@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
-export default function SupportCenter({ language = "EN", user, onClose }) {\n  const t = (value) => tr(language, value);
+export default function SupportCenter({ language = "EN", user, onClose }) {
+  const t = (value) => tr(language, value);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState(t("General question");
   const [message, setMessage] = useState("");
