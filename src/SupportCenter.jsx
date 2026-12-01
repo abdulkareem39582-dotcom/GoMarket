@@ -5,7 +5,7 @@ import { translate as tr } from "./i18n";
 export default function SupportCenter({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
   const [subject, setSubject] = useState("");
-  const [category, setCategory] = useState(t("General question");
+  const [category, setCategory] = useState("General question");
   const [message, setMessage] = useState("");
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
     if (submitError) { setError(submitError.message); return; }
     setSubject("");
     setMessage("");
-    setSuccess(t("Your request has been sent. Our customer care team will review it.");
+    setSuccess(t("Your request has been sent. Our customer care team will review it."));
     await loadTickets();
   }
 
