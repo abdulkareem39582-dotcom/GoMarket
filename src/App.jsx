@@ -139,34 +139,29 @@ export default function App() {
   }, [selectedPhotos]);
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted) {
-        setUser(session?.user ?? null);
-        const recoveryRedirect = new URLSearchParams(window.location.search).get("flow") === "recovery";
-        if (recoveryRedirect && session) {
-          setPasswordRecovery(true);
-          setShowAuth(true);
-        }
-      }
-    });
-
+    // INITIAL_SESSION supplies the persisted session; using it as the single
+    // source avoids a getSession() race overwriting a newer auth event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      if (event === "PASSWORD_RECOVERY" || (session && new URLSearchParams(window.location.search).get("flow") === "recovery")) {
+
+      const recoveryRedirect = new URLSearchParams(window.location.search).get("flow") === "recovery";
+      if (event === "PASSWORD_RECOVERY" || (recoveryRedirect && session?.user)) {
         setPasswordRecovery(true);
         setShowAuth(true);
-      } else if (session?.user && event !== "INITIAL_SESSION") {
+      } else if (event === "SIGNED_IN" && session?.user) {
         setPasswordRecovery(false);
         setShowAuth(false);
+      } else if (event === "SIGNED_OUT") {
+        setPasswordRecovery(false);
+        setShowAuth(false);
+        setShowMessages(false);
+        setShowAdmin(false);
+        setShowSupport(false);
+        setActiveConversationId(null);
       }
     });
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
