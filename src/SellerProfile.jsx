@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { translate as tr } from "./i18n";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
 }
 
-export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
+export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated }) {
+  const t = (value) => tr(language, value);
   const isOwn = Boolean(user?.id && user.id === sellerId);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -61,10 +63,10 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
       setProfile(data);
       setForm(current => ({ ...current, avatar_url: data.avatar_url || "" }));
       setAvatarFile(null);
-      setMessage("Your seller profile has been saved.");
+      setMessage(t("Your seller profile has been saved."));
       onUpdated?.(data);
     } catch (error) {
-      setMessage(error.message || "Could not save your seller profile.");
+      setMessage(error.message || t("Could not save your seller profile."));
     }
     setSaving(false);
   }
@@ -74,8 +76,8 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
       <div className="modal-heading">
-        <div><span className="eyebrow">{isOwn ? "YOUR SELLER ACCOUNT" : "SELLER INFORMATION"}</span><h2 id="seller-profile-title">{isOwn ? "My profile" : "Seller profile"}</h2></div>
-        <button className="close-button" onClick={onClose} aria-label="Close">×</button>
+        <div><span className="eyebrow">{isOwn ? t("YOUR SELLER ACCOUNT") : t("SELLER INFORMATION")}</span><h2 id="seller-profile-title">{isOwn ? t("My profile") : t("Seller profile")}</h2></div>
+        <button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button>
       </div>
       {loading ? <p>Loading seller profile…</p> : !profile ? <p className="auth-message">This seller profile is unavailable.</p> : <>
         <div className="seller-profile-hero">
@@ -105,9 +107,9 @@ export default function SellerProfile({ sellerId, user, onClose, onUpdated }) {
               setAvatarFile(file);
               setForm(current => ({ ...current, avatar_url: "" }));
             }} /><small>JPG, PNG or WebP · maximum 5 MB. {avatarFile ? avatarFile.name : "Choose a clear profile photo."}</small></label>
-            <label>City / area<input maxLength="80" placeholder="Batumi" value={form.location} onChange={e => setForm(current => ({ ...current, location: e.target.value }))} /></label>
-            <label>About you<textarea rows="3" maxLength="500" placeholder="Tell buyers a little about yourself…" value={form.bio} onChange={e => setForm(current => ({ ...current, bio: e.target.value }))} /></label>
-            <button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+            <label>City / area<input maxLength="80" placeholder={t("Batumi")} value={form.location} onChange={e => setForm(current => ({ ...current, location: e.target.value }))} /></label>
+            <label>About you<textarea rows="3" maxLength="500" placeholder={t("Tell buyers a little about yourself…")} value={form.bio} onChange={e => setForm(current => ({ ...current, bio: e.target.value }))} /></label>
+            <button className="primary-button" type="submit" disabled={saving}>{saving ? t("Saving…") : t("Save profile")}</button>
           </form>
           <div className="phone-verification-panel">
             <h3>Phone verification (optional)</h3>
