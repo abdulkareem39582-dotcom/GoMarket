@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -20,3 +24,7 @@ jobs:
         run: npm install
       - name: Build production app
         run: npm run build
+        env:
+          # Build-only placeholders; real Supabase credentials are not needed to compile.
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
