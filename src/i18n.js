@@ -18,6 +18,40 @@ Object.assign(words.RU, {"Use at least 8 characters.":"Используйте н
 Object.assign(words.KA, {"All":"ყველა","Tbilisi":"თბილისი","Kutaisi":"ქუთაისი","Rustavi":"რუსთავი","Zugdidi":"ზუგდიდი","Gori":"გორი","Poti":"ფოთი","Telavi":"თელავი","Other":"სხვა","Vehicles":"ავტომობილები","Real Estate":"უძრავი ქონება","Electronics":"ელექტრონიკა","Home & Garden":"სახლი და ბაღი","Fashion":"მოდა","Sports":"სპორტი","Jobs":"სამუშაო","Services":"მომსახურება","iPhone":"iPhone","Apartments":"ბინები","Cars":"მანქანები","All categories":"ყველა კატეგორია","All conditions":"ყველა მდგომარეობა","Apartment":"ბინა","House":"სახლი","Land":"მიწის ნაკვეთი","Commercial":"კომერციული","Office":"ოფისი","Hotel":"სასტუმრო","Studio":"სტუდიო","Furnished":"ავეჯით","Unfurnished":"ავეჯის გარეშე","Partly furnished":"ნაწილობრივ ავეჯით","Remote":"დისტანციური","Hybrid":"ჰიბრიდული","On-site":"ადგილზე","Full-time":"სრული განაკვეთი","Part-time":"ნახევარი განაკვეთი","Contract":"კონტრაქტი","Internship":"სტაჟირება","Temporary":"დროებითი","No experience":"გამოცდილების გარეშე","1–3 years":"1–3 წელი","3–5 years":"3–5 წელი","5+ years":"5+ წელი","Day shift":"დღის ცვლა","Night shift":"ღამის ცვლა","Flexible":"მოქნილი","Rotating shifts":"ცვლადი გრაფიკი","Hourly":"საათობრივი","Daily":"დღიური","Weekly":"კვირეული","Monthly":"თვიური","Yearly":"წლიური","Negotiable":"შეთანხმებით","New":"ახალი","Used":"მეორადი"});
 Object.assign(words.RU, {"All":"Все","Tbilisi":"Тбилиси","Kutaisi":"Кутаиси","Rustavi":"Рустави","Zugdidi":"Зугдиди","Gori":"Гори","Poti":"Поти","Telavi":"Телави","Other":"Другое","Vehicles":"Транспорт","Real Estate":"Недвижимость","Electronics":"Электроника","Home & Garden":"Дом и сад","Fashion":"Мода","Sports":"Спорт","Jobs":"Работа","Services":"Услуги","iPhone":"iPhone","Apartments":"Квартиры","Cars":"Автомобили","All categories":"Все категории","All conditions":"Любое состояние","Apartment":"Квартира","House":"Дом","Land":"Земельный участок","Commercial":"Коммерческая недвижимость","Office":"Офис","Hotel":"Отель","Studio":"Студия","Furnished":"С мебелью","Unfurnished":"Без мебели","Partly furnished":"Частично меблирована","Remote":"Удалённо","Hybrid":"Гибридный","On-site":"На месте","Full-time":"Полная занятость","Part-time":"Частичная занятость","Contract":"Контракт","Internship":"Стажировка","Temporary":"Временная работа","No experience":"Без опыта","1–3 years":"1–3 года","3–5 years":"3–5 лет","5+ years":"Более 5 лет","Day shift":"Дневная смена","Night shift":"Ночная смена","Flexible":"Гибкий график","Rotating shifts":"Сменный график","Hourly":"Почасовая","Daily":"Ежедневная","Weekly":"Еженедельная","Monthly":"Ежемесячная","Yearly":"Ежегодная","Negotiable":"По договорённости","New":"Новое","Used":"Б/у"});
 
+
+Object.assign(words.KA, {
+  "Your feedback helps other buyers shop with confidence.":"თქვენი შეფასება სხვა მყიდველებს თავდაჯერებულად არჩევაში დაეხმარება.",
+  "Verified purchase":"დადასტურებული შენაძენი",
+  "We couldn't check your completed purchases. Please refresh and try again.":"დასრულებული შენაძენების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Select a completed purchase":"აირჩიეთ დასრულებული შენაძენი",
+  "How was your experience?":"როგორი იყო თქვენი გამოცდილება?",
+  "Choose a rating from 1 to 5 stars":"აირჩიეთ შეფასება 1-დან 5 ვარსკვლავამდე",
+  "Poor":"ცუდი","Fair":"საშუალო","Good":"კარგი","Very good":"ძალიან კარგი","Excellent":"შესანიშნავი",
+  "{count} stars":"{count} ვარსკვლავი",
+  "Publish review":"შეფასების გამოქვეყნება",
+  "You've reviewed all eligible completed purchases with this seller.":"ამ გამყიდველთან ყველა შესაბამის დასრულებულ შენაძენს უკვე შეაფასეთ.",
+  "You have already reviewed this completed conversation.":"ამ დასრულებულ მიმოწერაზე შეფასება უკვე დატოვებული გაქვთ.",
+  "Review permission was denied. Please refresh and try again.":"შეფასების გამოქვეყნების უფლება არ გაქვთ. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Your review could not be saved. Please check your connection and try again.":"შეფასების შენახვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.",
+  "Your review has been published. Thank you!":"თქვენი შეფასება გამოქვეყნდა. გმადლობთ!"
+});
+Object.assign(words.RU, {
+  "Your feedback helps other buyers shop with confidence.":"Ваш отзыв поможет другим покупателям увереннее выбирать товары.",
+  "Verified purchase":"Подтверждённая покупка",
+  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
+  "Select a completed purchase":"Выберите завершённую покупку",
+  "How was your experience?":"Как вам понравилась покупка?",
+  "Choose a rating from 1 to 5 stars":"Выберите оценку от 1 до 5 звёзд",
+  "Poor":"Плохо","Fair":"Удовлетворительно","Good":"Хорошо","Very good":"Очень хорошо","Excellent":"Отлично",
+  "{count} stars":"{count} звёзд",
+  "Publish review":"Опубликовать отзыв",
+  "You've reviewed all eligible completed purchases with this seller.":"Вы уже оставили отзывы обо всех подходящих завершённых покупках у этого продавца.",
+  "You have already reviewed this completed conversation.":"Вы уже оставили отзыв об этой завершённой переписке.",
+  "Review permission was denied. Please refresh and try again.":"Нет разрешения на публикацию отзыва. Обновите страницу и попробуйте снова.",
+  "Your review could not be saved. Please check your connection and try again.":"Не удалось сохранить отзыв. Проверьте подключение и попробуйте снова.",
+  "Your review has been published. Thank you!":"Ваш отзыв опубликован. Спасибо!"
+});
+
 export function translate(language, value) {
   const locale = words[language] || words.EN;
   return locale[value] || value;
