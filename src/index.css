@@ -2936,3 +2936,45 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 .seller-review-status { margin:12px 0 0; padding:10px 12px; border-radius:9px; background:#edf7f0; color:#236a43; font-size:12px; line-height:1.5; }
 .seller-review-hint[role="status"] { padding:10px 12px; border-radius:9px; background:#fff8e9; color:#80601d; }
 @media(max-width:520px) { .seller-review-form-heading { flex-direction:column; } .seller-star-buttons button { width:38px; height:38px; } }
+
+
+/* Seller trust indicators on marketplace cards and ad details */
+.listing-seller-trust {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px 0 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.listing-seller-trust-name {
+  color: #718078;
+  font-size: 10px;
+  font-weight: 700;
+}
+.listing-seller-trust .verification-badge {
+  padding: 4px 7px;
+  font-size: 9px;
+}
+.listing-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #9a6818;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.listing-rating small { color: #78867e; font-size: 10px; font-weight: 600; }
+.listing-seller-trust:hover .listing-seller-trust-name { color: #176451; text-decoration: underline; }
+.seller-summary-content { display: grid; gap: 5px; min-width: 0; }
+.seller-summary-reputation { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 3px; }
+.seller-summary-reputation .verification-badge { padding: 4px 7px; font-size: 9px; }
+.seller-no-reviews { color: #7a887f; font-size: 10px; }
