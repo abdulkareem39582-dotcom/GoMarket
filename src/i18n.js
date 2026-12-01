@@ -109,3 +109,40 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Notifications":"Уведомления","Enable desktop alerts":"Включить уведомления на компьютере","Desktop alerts on":"Уведомления на компьютере включены","You are all caught up.":"Новых уведомлений нет.","New GoMarket message":"Новое сообщение GoMarket","Voice message":"Голосовое сообщение","Photo message":"Фото","About":"Объявление","Specific product details":"Характеристики товара","Add accurate details so buyers can find and compare your listing.":"Укажите точные характеристики, чтобы покупатели могли найти и сравнить объявление.","Subcategory":"Подкатегория","Choose a subcategory":"Выберите подкатегорию","Select":"Выбрать","Vehicle type":"Тип транспорта","Make / brand":"Марка / бренд","Model":"Модель","Year":"Год","Mileage (km)":"Пробег (км)","Fuel type":"Тип топлива","Petrol":"Бензин","Diesel":"Дизель","Hybrid":"Гибрид","Electric":"Электро","Transmission":"Коробка передач","Automatic":"Автомат","Manual":"Механика","Drive type":"Привод","Engine (L)":"Объём двигателя (л)","Customs status":"Таможенный статус","Cleared":"Растаможен","Not cleared":"Не растаможен","In transit":"В пути","Product type":"Тип товара","Mobile phone":"Мобильный телефон","Laptop":"Ноутбук","Desktop computer":"Настольный компьютер","Tablet":"Планшет","TV":"Телевизор","Gaming console":"Игровая приставка","Camera":"Камера","Headphones":"Наушники","Smart watch":"Смарт-часы","Home appliance":"Бытовая техника","Other":"Другое","Brand":"Бренд","Storage":"Память","Color":"Цвет","Warranty":"Гарантия","Material":"Материал","Dimensions":"Размеры","Collection":"Коллекция","Men":"Мужское","Women":"Женское","Unisex":"Унисекс","Kids":"Детское","Size":"Размер","Equipment type":"Тип оборудования","Fitness equipment":"Фитнес-оборудование","Bicycle":"Велосипед","Camping":"Кемпинг","Outdoor":"Для улицы","Team sports":"Командный спорт","Water sports":"Водный спорт","Service category":"Категория услуги","Home repair":"Ремонт дома","Cleaning":"Уборка","Moving":"Переезд","Beauty":"Красота","Education / tutoring":"Образование / репетиторство","IT / web":"IT / веб","Transport":"Транспорт","Events":"Мероприятия","Experience":"Опыт","Beginner":"Начинающий","Service area":"Зона обслуживания","Availability":"Доступность","Weekdays":"Будни","Weekends":"Выходные","Flexible":"Гибкий график","By appointment":"По записи"
 });
+
+Object.assign(words.EN, {
+  "Well reviewed":"Well reviewed",
+  "Listings marked sold":"Listings marked sold",
+  "Buyer safety":"Buyer safety",
+  "Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.":"Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.",
+  "Keep your conversations on GoMarket and report suspicious listings or messages.":"Keep your conversations on GoMarket and report suspicious listings or messages.",
+  "Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.":"Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.",
+  "Well reviewed: at least 3 buyer reviews and a 4.5+ average rating.":"Well reviewed: at least 3 buyer reviews and a 4.5+ average rating.",
+  "Well reviewed badge criteria":"Well reviewed badge criteria",
+  "At least 3 buyer reviews and a 4.5+ average rating.":"At least 3 buyer reviews and a 4.5+ average rating.",
+  "Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition.":"Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition."
+});
+Object.assign(words.KA, {
+  "Well reviewed":"კარგად შეფასებული",
+  "Listings marked sold":"გაყიდულად მონიშნული განცხადებები",
+  "Buyer safety":"მყიდველის უსაფრთხოება",
+  "Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.":"შეხვდით საჯარო ადგილას, გადახდამდე შეამოწმეთ ნივთი და არასოდეს გააზიაროთ პაროლი ან ერთჯერადი კოდი. მოერიდეთ უცნობი პირებისთვის წინასწარ გადახდას.",
+  "Keep your conversations on GoMarket and report suspicious listings or messages.":"მიმოწერა აწარმოეთ GoMarket-ზე და საეჭვო განცხადებები ან შეტყობინებები დაარეპორტეთ.",
+  "Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.":"ნიშანი ეფუძნება მინიმუმ 3 მყიდველის შეფასებას, საშუალოდ 4.5 ან მეტ ვარსკვლავს. შეფასებისთვის საჭიროა GoMarket-ის მიმოწერა გაყიდულად მონიშნულ განცხადებაზე; გადახდა და მიწოდება დამოუკიდებლად არ მოწმდება.",
+  "Well reviewed: at least 3 buyer reviews and a 4.5+ average rating.":"კარგად შეფასებული: მინიმუმ 3 მყიდველის შეფასება და საშუალო 4.5+ რეიტინგი.",
+  "Well reviewed badge criteria":"კარგად შეფასებული ნიშნის კრიტერიუმები",
+  "At least 3 buyer reviews and a 4.5+ average rating.":"მინიმუმ 3 მყიდველის შეფასება და საშუალო 4.5+ რეიტინგი.",
+  "Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition.":"შეფასებები დაკავშირებულია GoMarket-ის მიმოწერასთან გაყიდულად მონიშნულ განცხადებაზე. GoMarket დამოუკიდებლად არ ამოწმებს გადახდას, მიწოდებას ან ნივთის მდგომარეობას."
+});
+Object.assign(words.RU, {
+  "Well reviewed":"Хорошие отзывы",
+  "Listings marked sold":"Объявления, отмеченные как проданные",
+  "Buyer safety":"Безопасность покупателя",
+  "Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.":"Встречайтесь в общественном месте, проверяйте товар до оплаты и никогда не сообщайте пароли или одноразовые коды. Не переводите предоплату незнакомым людям.",
+  "Keep your conversations on GoMarket and report suspicious listings or messages.":"Общайтесь через GoMarket и сообщайте о подозрительных объявлениях или сообщениях.",
+  "Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.":"Основано как минимум на 3 отзывах покупателей со средней оценкой 4,5 звезды или выше. Для отзыва требуется переписка в GoMarket по объявлению, отмеченному как проданное; оплата и доставка отдельно не проверяются.",
+  "Well reviewed: at least 3 buyer reviews and a 4.5+ average rating.":"Хорошие отзывы: не менее 3 отзывов покупателей и средняя оценка 4,5+.",
+  "Well reviewed badge criteria":"Критерии отметки «Хорошие отзывы»",
+  "At least 3 buyer reviews and a 4.5+ average rating.":"Не менее 3 отзывов покупателей и средняя оценка 4,5+.",
+  "Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition.":"Отзывы связаны с перепиской GoMarket по объявлению, отмеченному как проданное. GoMarket отдельно не проверяет оплату, доставку или состояние товара."
+});
