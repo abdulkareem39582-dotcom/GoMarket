@@ -87,7 +87,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "user_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "listing_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, refreshQuietly)
-         .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "seller_verification_requests" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_moderation" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "admin_audit_logs" }, refreshQuietly)
@@ -226,6 +226,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, admin_note: note.trim() || null
     }).eq("id", request.id).eq("status", "pending");
     if (updateError) { setError(t("Could not update this verification request.")); return; }
+    let documentCleanupFailed = false;
+    if (request.document_path) {
+      const { error: removeError } = await supabase.storage.from("seller-verification").remove([request.document_path]);
+      if (removeError) documentCleanupFailed = true;
+      else await supabase.from("seller_verification_requests").update({ document_path: null }).eq("id", request.id);
+    }
     const approved = status === "approved";
     const [{ error: logError }, { error: notificationError }] = await Promise.all([
       supabase.from("admin_audit_logs").insert({ admin_id: user.id, target_user_id: request.user_id, action: approved ? "seller_identity_verified" : "seller_identity_verification_rejected", notes: note.trim() || (approved ? "Seller identity verification approved." : "Seller identity verification rejected.") }),
@@ -233,6 +239,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     ]);
     await loadDashboard({ quiet: true });
     if (logError || notificationError) setError(t("The verification decision was saved, but an audit entry or notification could not be saved."));
+    else if (documentCleanupFailed) setError(t("Decision saved, but the identity document could not be deleted. Please remove it from private storage."));
     else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
   }
 
@@ -342,7 +349,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       {tab === "verification" && <div className="admin-list">{verificationRequests.filter(r => (r.status === "pending" || tab === "verification") && `${profileMap[r.user_id]?.display_name || ""} ${r.document_type} ${r.status} ${r.user_id}`.toLowerCase().includes(search.toLowerCase())).map(request => <article className="admin-row" key={request.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[request.user_id]?.display_name || t("GoMarket seller")}</strong><span className={`admin-status ${request.status === "pending" ? "pending" : request.status === "approved" ? "resolved" : "dismissed"}`}>{t(request.status === "pending" ? "Pending" : request.status === "approved" ? "Approved" : "Rejected")}</span></div>
           <p>{t("Document type")}: {t(request.document_type === "national_id" ? "National identity card" : request.document_type === "residence_permit" ? "Residence permit" : "Passport")}</p><small>{t("Submitted")}: {new Date(request.submitted_at).toLocaleString()} · {request.user_id}</small></div>
-        <div className="admin-row-actions"><button className="secondary-button" onClick={() => openVerificationDocument(request)}>{t("View private document")}</button>{request.status === "pending" && <><button className="primary-button" onClick={() => reviewVerificationRequest(request,"approved")}>{t("Approve")}</button><button className="danger-button" onClick={() => reviewVerificationRequest(request,"rejected")}>{t("Reject")}</button></>}</div>
+        <div className="admin-row-actions">{request.document_path ? <button className="secondary-button" onClick={() => openVerificationDocument(request)}>{t("View private document")}</button> : <span className="admin-footnote">{t("Document deleted after review")}</span>}{request.status === "pending" && <><button className="primary-button" onClick={() => reviewVerificationRequest(request,"approved")}>{t("Approve")}</button><button className="danger-button" onClick={() => reviewVerificationRequest(request,"rejected")}>{t("Reject")}</button></>}</div>
       </article>)}{!verificationRequests.length && <p className="messages-muted">{t("No identity verification requests yet.")}</p>}</div>}
       {tab === "support" && <div className="admin-list">{supportTickets.length ? supportTickets.filter(t => `${t.subject} ${t.email} ${t.message} ${t.category} ${t.status}`.toLowerCase().includes(search.toLowerCase())).map(ticket => <article className="admin-row" key={ticket.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{t(ticket.status === "in_progress" ? "In progress" : ticket.status === "resolved" ? "Resolved" : "Open")}</span></div><p><b>{t("From:")}</b> {ticket.email || ticket.user_id}</p><p><b>{t("Topic:")}</b> {t(ticket.category)}</p><p>{ticket.message}</p>{ticket.admin_reply && <div className="support-reply"><b>{t("Previous reply")}</b><p>{ticket.admin_reply}</p></div>}<small>{new Date(ticket.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div><div className="admin-row-actions"><button className="secondary-button" onClick={() => respondToSupportTicket(ticket)}>{t("Reply")}</button><button className="primary-button" onClick={() => updateSupportTicket(ticket,{status:"resolved"})} disabled={ticket.status === "resolved"}>{t("Resolve")}</button><button className="secondary-button" onClick={() => updateSupportTicket(ticket,{status:"open"})} disabled={ticket.status === "open"}>{t("Reopen")}</button></div></article>) : <p className="messages-muted">{t("No customer care requests yet.")}</p>}</div>}
       {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>{t("Target:")} {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No moderation actions yet.")}</p>}</div>}
