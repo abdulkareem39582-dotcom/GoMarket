@@ -1173,6 +1173,12 @@ button, input, select, textarea { font-family: inherit; }
 
 
 /* Customer care */
+.footer-service-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.help-center-modal { width: min(100%, 650px); }
+.help-center-content { display: grid; gap: 12px; }
+.help-center-content article { padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
+.help-center-content h3 { margin: 0 0 6px; color: var(--ink); font-size: 14px; }
+.help-center-content p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .footer-support-link {
   border: 0;
   background: transparent;
