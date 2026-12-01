@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "./lib/supabase";
+import { translate as tr } from "./i18n";
 
 const reasons = [
   ["scam", "Scam or suspicious activity"],
@@ -11,8 +12,8 @@ const reasons = [
   ["other", "Other"]
 ];
 
-export default function ReportListing({ listing, user, onClose, onSubmitted }) {
-  const [reason, setReason] = useState("scam");
+export default function ReportListing({ language = "EN", listing, user, onClose, onSubmitted }) {\n  const t = (value) => tr(language, value);
+  const [reason, setReason] = useState("scam");\n  const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -29,7 +30,7 @@ export default function ReportListing({ listing, user, onClose, onSubmitted }) {
       details: details.trim()
     });
     if (error) {
-      setMessage(error.code === "23505" ? "You already have an open report for this listing." : error.message);
+      setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : error.message);
       setLoading(false);
       return;
     }
@@ -39,15 +40,15 @@ export default function ReportListing({ listing, user, onClose, onSubmitted }) {
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-listing-title">
-      <div className="modal-heading"><div><span className="eyebrow">HELP KEEP GOMARKET SAFE</span><h2 id="report-listing-title">Report this listing</h2></div><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>
+      <div className="modal-heading"><div><span className="eyebrow">HELP KEEP GOMARKET SAFE</span><h2 id="report-listing-title">Report this listing</h2></div><button className="close-button" onClick={onClose} aria-label=t("Close")>×</button></div>
       <p className="reporting-listing-title">{listing.title}</p>
       <form onSubmit={submit}>
-        <label>Why are you reporting this listing?
-          <select value={reason} onChange={event => setReason(event.target.value)}>{reasons.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <label>{t("Why are you reporting this listing?")}
+          <select value={reason} onChange={event => setReason(event.target.value)}>{reasons.map(([value]) => <option key={value} value={value}>{t(reasonLabels[value])}</option>)}</select>
         </label>
-        <label>Additional information (optional)<textarea rows="4" maxLength="1000" value={details} onChange={event => setDetails(event.target.value)} placeholder="Tell our moderation team what happened…" /></label>
+        <label>{t("Additional information (optional)")}<textarea rows="4" maxLength="1000" value={details} onChange={event => setDetails(event.target.value)} placeholder={t("Tell our moderation team what happened…")} /></label>
         {message && <p className="auth-message" role="alert">{message}</p>}
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" type="submit" disabled={loading}>{loading ? "Submitting…" : "Submit report"}</button></div>
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>{t("Cancel")}</button><button className="primary-button" type="submit" disabled={loading}>{loading ? t("Submitting…") : t("Submit report")}</button></div>
       </form>
     </section>
   </div>;
