@@ -5,7 +5,7 @@ import { translate as tr } from "./i18n";
 
 async function convertAudioToWav(blob) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) throw new Error("This browser cannot prepare voice playback. Please update Chrome or Edge.");
+  if (!AudioContextClass) throw new Error(t("This browser cannot prepare voice playback. Please update Chrome or Edge."));
   const context = new AudioContextClass();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
@@ -47,7 +47,7 @@ async function loadChatAudio(path) {
     .from("chat-audio")
     .createSignedUrl(path, 60 * 60);
   if (error) throw error;
-  if (!data?.signedUrl) throw new Error("Could not create a secure voice playback link.");
+  if (!data?.signedUrl) throw new Error(t("Could not create a secure voice playback link."));
   return data.signedUrl;
 }
 
@@ -285,15 +285,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function enableNotifications() {
-    if (!("Notification" in window)) { setError("This browser does not support desktop notifications."); return; }
+    if (!("Notification" in window)) { setError(t("This browser does not support desktop notifications.")); return; }
     const permission = await Notification.requestPermission();
     setNotificationsEnabled(permission === "granted");
-    if (permission !== "granted") setError("Notifications are blocked by your browser. You can enable them in site settings.");
+    if (permission !== "granted") setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
   }
 
   async function startVoiceRecording() {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setError("Voice recording is not supported. Please use an updated Chrome or Edge browser over HTTPS.");
+      setError(t("Voice recording is not supported. Please use an updated Chrome or Edge browser over HTTPS."));
       return;
     }
     try {
@@ -310,7 +310,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         stream.getTracks().forEach(track => track.stop());
         setRecording(false);
         if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        setError(event.error?.message || "Microphone recording failed. Check microphone permissions.");
+        setError(event.error?.message || t("Microphone recording failed. Check microphone permissions."));
       };
       recorder.onstop = () => {
         stream.getTracks().forEach(track => track.stop());
@@ -318,7 +318,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         setRecording(false);
         const type = recorder.mimeType || audioChunksRef.current[0]?.type || "audio/webm";
         const blob = new Blob(audioChunksRef.current, { type });
-        if (!blob.size) { setError("No audio was captured. Please check your microphone and try again."); return; }
+        if (!blob.size) { setError(t("No audio was captured. Please check your microphone and try again.")); return; }
         const previewUrl = URL.createObjectURL(blob);
         setVoicePreview({ blob, url: previewUrl, type, seconds: recordingSeconds, preparing: true });
         convertAudioToWav(blob).then(wav => {
@@ -327,7 +327,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             URL.revokeObjectURL(previewUrl);
             return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds: recordingSeconds, preparing: false };
           });
-        }).catch(() => setVoicePreview(current => current?.url === previewUrl ? { ...current, preparing: false, conversionError: "Could not prepare this recording for playback. Please record again." } : current));
+        }).catch(() => setVoicePreview(current => current?.url === previewUrl ? { ...current, preparing: false, conversionError: t("Could not prepare this recording for playback. Please record again.") } : current));
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
@@ -336,7 +336,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setRecording(true);
     } catch (e) {
       setRecording(false);
-      setError(e.name === "NotAllowedError" ? "Please allow microphone access in your browser to record a voice message." : (e.message || "Could not access your microphone."));
+      setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : (e.message || t("Could not access your microphone.")));
     }
   }
 
@@ -352,7 +352,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setError("");
     let audioPath = null;
     try {
-      if (voicePreview.preparing) throw new Error("Please wait until the voice preview is ready.");
+      if (voicePreview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
       const extension = "wav";
       audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
@@ -375,7 +375,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       loadConversations();
     } catch (e) {
       if (audioPath) await supabase.storage.from("chat-audio").remove([audioPath]);
-      setError(e.message || "Could not send voice message.");
+      setError(e.message || t("Could not send voice message."));
     } finally { setVoiceBusy(false); }
   }
 
@@ -411,7 +411,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     let imagePath=null;
     try {
       if(photo){
-        if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024) throw new Error("Choose a JPG, PNG or WebP image under 5 MB.");
+        if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
         const path=`${user.id}/${selectedId}/${Date.now()}-${photo.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
         const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photo,{contentType:photo.type,upsert:false});
         if(uploadError) throw uploadError;
@@ -422,7 +422,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);loadConversations();
-    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(e.message||"Could not send message.");}
+    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(e.message||t("Could not send message."));}
     finally{setSending(false);}
   }
 
@@ -434,16 +434,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function reportUser(){
-    const reason=window.prompt("Tell us why you are reporting this user (spam, scam, harassment, etc.):");
+    const reason=window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
     if(!reason?.trim())return;
     const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:reason.trim()});
-    setError(reportError?reportError.message:"Report submitted. Thank you for helping keep GoMarket safe.");
+    setError(reportError?reportError.message:t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
     if(!window.confirm(`Block ${selected.otherName}? You will no longer be able to exchange messages in this conversation.`))return;
     const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(blockError.message);else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError("User blocked. Messaging is disabled for this conversation.");}
+    if(blockError)setError(blockError.message);else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
   }
 
   return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
@@ -468,8 +468,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></a>}
-      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError("Audio downloaded but the browser could not decode this voice message.")}>Your browser does not support audio playback.</audio>:<small>{m.audioLoadError||"Loading voice message…"}</small>}<small>{t("Voice message")}</small></div>}
-      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?" · Seen":" · Sent"):""}</time>
+      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError(t("Audio downloaded but the browser could not decode this voice message."))}>Your browser does not support audio playback.</audio>:<small>{m.audioLoadError||t("Loading voice message…")}</small>}<small>{t("Voice message")}</small></div>}
+      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?` · ${t("Seen")}`:` · ${t("Sent")}`):""}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Choose emoji")} aria-label={t("Open emoji picker")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>☻</button>
