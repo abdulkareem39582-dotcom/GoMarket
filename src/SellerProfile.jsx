@@ -186,7 +186,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           location: form.location.trim()
         })
         .eq("id", user.id)
-        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
         .single();
       if (error) throw error;
       setProfile(data);
@@ -206,7 +206,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     count: reviews.filter(review => Number(review.rating) === stars).length
   }));
   const isWellReviewed = reviews.length >= 3 && averageRating >= 4.5;
-  const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
+  const joinedDate = profile?.created_at ? new Date(profile.created_at) : null;
+  const joined = joinedDate ? joinedDate.toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
+  const accountAgeDays = joinedDate ? Math.max(0, Math.floor((Date.now() - joinedDate.getTime()) / 86400000)) : null;
+  const accountAgeLabel = accountAgeDays === null ? "—" : accountAgeDays < 30 ? t("New account") : accountAgeDays < 365 ? t("{count} months").replace("{count}", String(Math.max(1, Math.floor(accountAgeDays / 30)))) : t("{count} years").replace("{count}", String(Math.floor(accountAgeDays / 365)));
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
@@ -228,6 +231,15 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           </div>
         </div>
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
+        <section className="seller-trust-overview" aria-label={t("Seller trust overview")}>
+          <h3>{t("Seller trust overview")}</h3>
+          <div className="seller-trust-indicators">
+            <div className="seller-trust-indicator"><span>{t("Identity check")}</span><strong className={profile.identity_verified ? "is-confirmed" : ""}>{profile.identity_verified ? "✓ " + t("Verified") : t("Not verified")}</strong></div>
+            <div className="seller-trust-indicator"><span>{t("Account age")}</span><strong>{accountAgeLabel}</strong><small>{t("Member since")} {joined}</small></div>
+            <div className="seller-trust-indicator"><span>{t("Buyer feedback")}</span><strong>{reviews.length ? "★ " + averageRating.toFixed(1) + " / 5" : t("No reviews yet")}</strong><small>{reviews.length} {t("reviews")}</small></div>
+          </div>
+          <p>{t("These are separate trust indicators, not a guarantee. Reviews relate to chats about listings marked sold; GoMarket cannot independently confirm payment or delivery.")}</p>
+        </section>
         <aside className="seller-safety-note"><strong>🛡️ {t("Buyer safety")}</strong><p>{t("Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.")}</p><small>{t("Keep your conversations on GoMarket and report suspicious listings or messages.")}</small></aside>
         <section className="seller-public-listings">
           <div className="seller-public-listings-heading">
