@@ -337,13 +337,13 @@ export default function App() {
       setSelectedPhotos([]);
       setCategoryDetails({});
       setForm({ title: "", price: "", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
-      setNotice(editingListing ? "Your ad has been updated." : t.success);
+      setNotice(editingListing ? ui("Your ad has been updated.") : t.success);
       window.setTimeout(() => setNotice(""), 3500);
     } catch (error) {
       if (uploadedPaths.length) {
         await supabase.storage.from("listing-photos").remove(uploadedPaths);
       }
-      setNotice(error.message || "Could not save your ad. Please try again.");
+      setNotice(ui("Could not save your ad. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
     } finally {
       setSavingListing(false);
@@ -357,7 +357,7 @@ export default function App() {
     }
 
     if (!listing.user_id || listing.user_id === user.id) {
-      setNotice(listing.user_id === user?.id ? "This is your own listing." : "Messaging is available on seller-published ads.");
+      setNotice(listing.user_id === user?.id ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
       window.setTimeout(() => setNotice(""), 3500);
       return;
     }
@@ -370,7 +370,7 @@ export default function App() {
       .maybeSingle();
 
     if (lookupError) {
-      setNotice(lookupError.message);
+      setNotice(ui("Could not start this conversation. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
       return;
     }
@@ -388,7 +388,7 @@ export default function App() {
         .single();
 
       if (createError) {
-        setNotice(createError.message);
+        setNotice(ui("Could not start this conversation. Please try again."));
         window.setTimeout(() => setNotice(""), 5000);
         return;
       }
@@ -425,7 +425,7 @@ export default function App() {
     }
     const { data, error } = await supabase.from("listings").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
     if (error) {
-      setNotice(error.message || "Could not load your ads.");
+      setNotice(ui("Could not load your ads."));
       return;
     }
     setMyAds((data || []).map((item) => ({
@@ -453,7 +453,7 @@ export default function App() {
 
   async function setAdStatus(item, status) {
     const label = status === "sold" ? "mark this ad as sold" : "relist this ad";
-    if (!window.confirm(`Are you sure you want to ${label}?`)) return;
+    if (!window.confirm(`${ui("Are you sure you want to")} ${ui(label)}?`)) return;
 
     const { data, error } = await supabase
       .from("listings")
@@ -464,7 +464,7 @@ export default function App() {
       .single();
 
     if (error) {
-      setNotice(error.message || "Could not update this ad.");
+      setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
       return;
     }
@@ -480,15 +480,15 @@ export default function App() {
       ? [updatedAd, ...current.filter((listing) => String(listing.id) !== String(item.id))]
       : current.filter((listing) => String(listing.id) !== String(item.id))
     );
-    setNotice(status === "sold" ? "Your ad is marked as sold." : "Your ad is active again.");
+    setNotice(status === "sold" ? ui("Your ad is marked as sold.") : ui("Your ad is active again."));
     window.setTimeout(() => setNotice(""), 3500);
   }
 
   async function deleteAd(item) {
-    if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
     const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
     if (error) {
-      setNotice(error.message || "Could not delete this ad.");
+      setNotice(ui("Could not delete this ad."));
       return;
     }
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
@@ -518,15 +518,15 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="GoMarket home"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
+        <a className="brand" href="#" aria-label={ui("GoMarket home")}><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h24l-2 20H10L8 14Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M14 14V9.5a6 6 0 0 1 12 0V14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/><path d="M20 20.5c-3.4 0-6.2 2.7-6.2 6.1 0 3.5 2.8 6.2 6.2 6.2s6.2-2.7 6.2-6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round"/><path d="M20 20.5v6.2h6.2" fill="none" stroke="#ffad4d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="9" r="3.1" fill="#ffad4d"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
-          <button type="submit" aria-label="Search">{t.searchButton}</button>
+          <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
         </form>
         <div className="top-actions">
           <label className="city-label" htmlFor="header-city">{ui("City")}</label>
           <select id="header-city" className="city-select" value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-            <option value="All">{language === "KA" ? "მთელი საქართველო" : language === "RU" ? "Вся Грузия" : "All Georgia"}</option>
+            <option value="All">{ui("All Georgia")}</option>
             {cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}
           </select>
           <label className="language-label" htmlFor="language">{ui("Language")}</label>
@@ -654,7 +654,7 @@ export default function App() {
             setSelectedPhotos(valid.slice(0, slots));
             if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
           }} />
-          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} new photo(s) selected` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} existing photo(s) will be kept.` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
+          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
           <div className="photo-preview-grid">{(editingListing?.photo_urls || []).map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{ui("Saved")}</span></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button></div>)}</div>
         </label>
         <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
