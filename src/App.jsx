@@ -503,12 +503,12 @@ export default function App() {
     const isSaved = favoriteIds.includes(id);
     if (isSaved) {
       const { error } = await supabase.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listing.id);
-      if (error) { setNotice(error.message || "Could not remove saved ad."); return; }
+      if (error) { setNotice(error.message || ui("Could not remove saved ad.")); return; }
       setFavoriteIds((current) => current.filter((value) => value !== id));
       setNotice(ui("Removed from saved ads."));
     } else {
       const { error } = await supabase.from("favorites").insert({ user_id: user.id, listing_id: listing.id });
-      if (error) { setNotice(error.message || "Could not save this ad."); return; }
+      if (error) { setNotice(error.message || ui("Could not save this ad.")); return; }
       setFavoriteIds((current) => [...current, id]);
       setNotice(ui("Saved to your favourites."));
     }
