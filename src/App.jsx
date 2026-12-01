@@ -230,6 +230,9 @@ export default function App() {
   }, [user?.id]);
 
   useEffect(() => { try { localStorage.setItem("gomarket-language", language); } catch {} }, [language]);
+  useEffect(() => {
+    document.documentElement.lang = language === "KA" ? "ka" : language === "RU" ? "ru" : "en";
+  }, [language]);
 
   const t = translations[language];
   const ui = (value) => tr(language, value);
