@@ -15,7 +15,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
   const [avatarFile, setAvatarFile] = useState(null);
-  const [reviews, setReviews] = useState([]);\n  const [sellerListings, setSellerListings] = useState([]);\n  const [listingsLoading, setListingsLoading] = useState(true);
+  const [reviews, setReviews] = useState([]);
+  const [sellerListings, setSellerListings] = useState([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
   const [eligibleChats, setEligibleChats] = useState([]);
   const [reviewConversation, setReviewConversation] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
@@ -105,7 +107,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   useEffect(() => { loadProfile(); }, [sellerId]);
-  useEffect(() => { loadReviews(); }, [sellerId]);\n  useEffect(() => { loadSellerListings(); }, [sellerId]);
+  useEffect(() => { loadReviews(); }, [sellerId]);
+  useEffect(() => { loadSellerListings(); }, [sellerId]);
   useEffect(() => { loadEligibleChats(); }, [sellerId, user?.id, reviews.length]);
 
   async function saveProfile(event) {
