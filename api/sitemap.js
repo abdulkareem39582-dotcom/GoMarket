@@ -57,13 +57,13 @@ export default async function handler(req, res) {
       offset += 1000;
     }
 
-    const body = '<?xml version="1.0" encoding="UTF-8"?>\\n' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n' +
+    const body = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(function (entry) {
         return "  <url><loc>" + xmlEscape(entry.loc) + "</loc>" +
           (entry.lastmod ? "<lastmod>" + xmlEscape(entry.lastmod) + "</lastmod>" : "") +
           "<changefreq>" + entry.changefreq + "</changefreq><priority>" + entry.priority + "</priority></url>";
-      }).join("\\n") + "\\n</urlset>";
+      }).join("\n") + "\n</urlset>";
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=900");
