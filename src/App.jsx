@@ -306,16 +306,17 @@ export default function App() {
     if (!user?.id) { setNotifications([]); return; }
     let active = true;
     async function loadNotifications() {
-      const { data: chats, error: chatsError } = await supabase.from("conversations").select("id,listing_id")
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
-      if (chatsError || !active) return;
+      const [{ data: chats, error: chatsError }, { data: systemRows, error: systemError }] = await Promise.all([
+        supabase.from("conversations").select("id,listing_id").or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`),
+        supabase.from("user_notifications").select("*").eq("user_id", user.id).is("read_at", null).order("created_at", { ascending: false }).limit(30)
+      ]);
+      if (chatsError || systemError || !active) return;
       const chatRows = chats || [];
       const ids = chatRows.map(row => row.id);
-      if (!ids.length) { setNotifications([]); return; }
-      const { data: messageRows, error: messagesError } = await supabase.from("messages")
+      const { data: messageRows, error: messagesError } = ids.length ? await supabase.from("messages")
         .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
         .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null)
-        .order("created_at", { ascending: false }).limit(20);
+        .order("created_at", { ascending: false }).limit(20) : { data: [], error: null };
       if (messagesError || !active) return;
       const rows = messageRows || [];
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
@@ -328,12 +329,14 @@ export default function App() {
       const profileMap = new Map((profiles.data || []).map(row => [row.id, row]));
       const listingMap = new Map((listingResult.data || []).map(row => [row.id, row.title]));
       const chatMap = new Map(chatRows.map(row => [row.id, row]));
-      setNotifications(rows.map(row => ({
-        ...row,
+      const messageNotifications = rows.map(row => ({
+        ...row, type: "message",
         senderName: profileMap.get(row.sender_id)?.display_name || ui("GoMarket user"),
         senderAvatar: profileMap.get(row.sender_id)?.avatar_url || "",
         listingTitle: listingMap.get(chatMap.get(row.conversation_id)?.listing_id) || ui("Your listing")
-      })));
+      }));
+      const listingNotifications = (systemRows || []).map(row => ({ ...row, senderName: row.title, listingTitle: ui("Listing update") }));
+      setNotifications([...messageNotifications, ...listingNotifications].sort((a,b) => new Date(b.created_at)-new Date(a.created_at)));
     }
     loadNotifications();
     const channel = supabase.channel(`gomarket-notifications-${user.id}`)
@@ -341,11 +344,14 @@ export default function App() {
         if (payload.new?.sender_id !== user.id) {
           loadNotifications();
           if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-            new Notification(ui("New GoMarket message"), {
-              body: payload.new?.body || (payload.new?.audio_url ? ui("Voice message") : ui("Photo message")),
-              icon: "/favicon.ico"
-            });
+            new Notification(ui("New GoMarket message"), { body: payload.new?.body || (payload.new?.audio_url ? ui("Voice message") : ui("Photo message")), icon: "/favicon.ico" });
           }
+        }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${user.id}` }, payload => {
+        loadNotifications();
+        if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+          new Notification(payload.new?.title || ui("GoMarket update"), { body: payload.new?.body || "", icon: "/favicon.ico" });
         }
       }).subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
@@ -919,7 +925,7 @@ export default function App() {
           {user && <button className="secondary-button" onClick={() => setSellerProfileId(user.id)}>{ui("My profile")}</button>}
           {user && <button className="secondary-button" onClick={openMyAds}>{ui("My Ads")}</button>}
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>{ui("Admin")}</button>}
-          {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><div className="notification-heading-actions"><button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button><button type="button" className="notification-close" onClick={() => setShowNotifications(false)} aria-label={ui("Close")}>×</button></div></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={() => { setActiveConversationId(item.conversation_id); setShowMessages(true); setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))}</small><small>{ui("About")}: {item.listingTitle}</small></span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
+          {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><div className="notification-heading-actions"><button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button><button type="button" className="notification-close" onClick={() => setShowNotifications(false)} aria-label={ui("Close")}>×</button></div></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={async () => { if (item.type === "message") { setActiveConversationId(item.conversation_id); setShowMessages(true); } else { await supabase.from("user_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); setNotifications(current => current.filter(n => n.id !== item.id)); if (item.listing_id) { const { data } = await supabase.from("listings").select("*").eq("id", item.listing_id).maybeSingle(); if (data) setSelectedListing(data); } } setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.type === "message" ? (item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))) : item.body}</small>{item.type === "message" && <small>{ui("About")}: {item.listingTitle}</small>}</span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>{ui("Messages")}{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
