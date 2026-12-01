@@ -3483,19 +3483,19 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 
 
-/* Desktop hero photo: give the marketplace image a larger, more balanced presence. */
+/* Desktop hero photo: make the image noticeably wider as well as taller. */
 @media (min-width: 1151px) {
   .hero {
-    min-height: 460px;
-    gap: clamp(28px, 3vw, 48px);
+    min-height: 480px;
+    gap: clamp(24px, 2.5vw, 40px);
   }
   .hero-copy {
-    width: 50%;
-    flex: 1 1 50%;
+    width: 42%;
+    flex: 0 0 42%;
   }
   .hero-photo-wrap {
-    width: 47%;
-    flex: 0 0 47%;
-    height: clamp(320px, 32vw, 410px);
+    width: 56%;
+    flex: 0 0 56%;
+    height: clamp(340px, 34vw, 430px);
   }
 }
