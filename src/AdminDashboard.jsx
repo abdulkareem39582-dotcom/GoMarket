@@ -10,6 +10,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [supportTickets, setSupportTickets] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [profiles, setProfiles] = useState([]);
+  const [verificationRequests, setVerificationRequests] = useState([]);
   const [adminIds, setAdminIds] = useState([]);
   const [moderation, setModeration] = useState([]);
   const [evidenceByReport, setEvidenceByReport] = useState({});
@@ -31,7 +32,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       if (!quiet) setLoading(false);
       return;
     }
-    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult] = await Promise.all([
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
       supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at").order("created_at", { ascending: false }).limit(300),
@@ -40,9 +41,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("admin_users").select("user_id,role"),
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
-      supabase.functions.invoke("moderate-user", { body: { action: "list" } })
+      supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
+      supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200)
     ]);
-    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error;
+    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
@@ -53,6 +55,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setLogs(logResult.data || []);
     setSupportTickets(supportResult.data || []);
     setModeration(moderationResult.data?.moderation || []);
+    setVerificationRequests(verificationResult.data || []);
     setLoading(false);
   }
 
@@ -84,7 +87,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "user_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "listing_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, refreshQuietly)
-        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
+         .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "seller_verification_requests" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_moderation" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "admin_audit_logs" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "support_tickets" }, refreshQuietly)
@@ -208,6 +212,30 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     await loadDashboard();
   }
 
+  async function openVerificationDocument(request) {
+    const { data, error: signedError } = await supabase.storage.from("seller-verification").createSignedUrl(request.document_path, 60);
+    if (signedError || !data?.signedUrl) { setError(t("Could not securely open this document.")); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function reviewVerificationRequest(request, status) {
+    const note = window.prompt(t(status === "approved" ? "Optional note for the seller:" : "Explain why this document was not approved:"));
+    if (note === null) return;
+    if (status === "rejected" && !note.trim()) { setError(t("Please provide a reason when rejecting a verification request.")); return; }
+    const { error: updateError } = await supabase.from("seller_verification_requests").update({
+      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, admin_note: note.trim() || null
+    }).eq("id", request.id).eq("status", "pending");
+    if (updateError) { setError(t("Could not update this verification request.")); return; }
+    const approved = status === "approved";
+    const [{ error: logError }, { error: notificationError }] = await Promise.all([
+      supabase.from("admin_audit_logs").insert({ admin_id: user.id, target_user_id: request.user_id, action: approved ? "seller_identity_verified" : "seller_identity_verification_rejected", notes: note.trim() || (approved ? "Seller identity verification approved." : "Seller identity verification rejected.") }),
+      supabase.from("user_notifications").insert({ user_id: request.user_id, type: approved ? "identity_verified" : "identity_verification_rejected", title: approved ? "Your identity is verified" : "Identity verification needs attention", body: approved ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge." : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile.") })
+    ]);
+    await loadDashboard({ quiet: true });
+    if (logError || notificationError) setError(t("The verification decision was saved, but an audit entry or notification could not be saved."));
+    else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
+  }
+
   async function moderateAccount(target, action, durationHours = null) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
     if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
@@ -286,6 +314,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
+        <button className={tab === "verification" ? "active" : ""} onClick={() => setTab("verification")}>{t("Identity checks")} ({verificationRequests.filter(r => r.status === "pending").length})</button>
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
@@ -310,6 +339,11 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       </article>)}{!listings.length && <p className="messages-muted">{t("No listings found.")}</p>}</div>}
       {tab === "blocks" && <div className="admin-list">{blocks.length ? blocks.map((block,index) => <article className="admin-row" key={index}><div className="admin-row-main"><strong>{profileMap[block.blocked_id]?.display_name || block.blocked_id}</strong><p>{t("Blocked by")} {profileMap[block.blocker_id]?.display_name || block.blocker_id}</p><small>{new Date(block.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No user blocks recorded.")}</p>}</div>}
       {tab === "users" && <><div className="admin-stats"><article><span>{t("Registered users")}</span><strong>{profiles.length}</strong></article><article><span>{t("Admins")}</span><strong>{adminIds.length}</strong></article><article><span>{t("Users with reports")}</span><strong>{new Set(reports.map(r => r.reported_user_id)).size}</strong></article></div><div className="admin-list">{profiles.filter(p => `${p.display_name || ""} ${p.id}`.toLowerCase().includes(search.toLowerCase())).map(p => { const userListings = listings.filter(item => item.user_id === p.id); const userReports = reports.filter(r => r.reported_user_id === p.id); const userBlocks = blocks.filter(b => b.blocked_id === p.id); const record = moderationMap[p.id]; const expired = record?.status === "suspended" && record.suspended_until && new Date(record.suspended_until) <= new Date(); const restricted = !!record && !expired; const statusLabel = !restricted ? t("Active") : record.status === "permanently_banned" ? t("Permanently banned") : t("Suspended until") + " " + new Date(record.suspended_until).toLocaleString(); return <article className="admin-row" key={p.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{p.display_name || t("GoMarket user")}</strong><span className={`admin-status ${restricted ? "dismissed" : "resolved"}`}>{adminIds.includes(p.id) ? t("Administrator") : statusLabel}</span></div><small>{t("User ID:")} {p.id}</small><p>{t("Listings:")} {userListings.length} ({userListings.filter(item => item.status === "active").length} {t("active")}) · {t("Reports received:")} {userReports.length} · {t("Blocks received:")} {userBlocks.length}</p>{restricted && <p><b>{t("Moderation reason:")}</b> {record.reason}</p>}<small>{t("Joined:")} {p.created_at ? new Date(p.created_at).toLocaleDateString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB") : "—"}</small></div>{!adminIds.includes(p.id) && <div className="admin-row-actions">{restricted ? <button className="primary-button" onClick={() => moderateAccount(p,"restore")}>{t("Restore account")}</button> : <><button className="secondary-button" onClick={() => moderateAccount(p,"suspend",24)}>{t("Suspend 24h")}</button><button className="secondary-button" onClick={() => moderateAccount(p,"suspend",168)}>{t("Suspend 7d")}</button><button className="secondary-button" onClick={() => moderateAccount(p,"suspend",720)}>{t("Suspend 30d")}</button><button className="danger-button" onClick={() => moderateAccount(p,"ban")}>{t("Ban permanently")}</button></>}</div>}</article>; })}{!profiles.length && <p className="messages-muted">{t("No users found.")}</p>}</div></>}
+      {tab === "verification" && <div className="admin-list">{verificationRequests.filter(r => (r.status === "pending" || tab === "verification") && `${profileMap[r.user_id]?.display_name || ""} ${r.document_type} ${r.status} ${r.user_id}`.toLowerCase().includes(search.toLowerCase())).map(request => <article className="admin-row" key={request.id}>
+        <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[request.user_id]?.display_name || t("GoMarket seller")}</strong><span className={`admin-status ${request.status === "pending" ? "pending" : request.status === "approved" ? "resolved" : "dismissed"}`}>{t(request.status === "pending" ? "Pending" : request.status === "approved" ? "Approved" : "Rejected")}</span></div>
+          <p>{t("Document type")}: {t(request.document_type === "national_id" ? "National identity card" : request.document_type === "residence_permit" ? "Residence permit" : "Passport")}</p><small>{t("Submitted")}: {new Date(request.submitted_at).toLocaleString()} · {request.user_id}</small></div>
+        <div className="admin-row-actions"><button className="secondary-button" onClick={() => openVerificationDocument(request)}>{t("View private document")}</button>{request.status === "pending" && <><button className="primary-button" onClick={() => reviewVerificationRequest(request,"approved")}>{t("Approve")}</button><button className="danger-button" onClick={() => reviewVerificationRequest(request,"rejected")}>{t("Reject")}</button></>}</div>
+      </article>)}{!verificationRequests.length && <p className="messages-muted">{t("No identity verification requests yet.")}</p>}</div>}
       {tab === "support" && <div className="admin-list">{supportTickets.length ? supportTickets.filter(t => `${t.subject} ${t.email} ${t.message} ${t.category} ${t.status}`.toLowerCase().includes(search.toLowerCase())).map(ticket => <article className="admin-row" key={ticket.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{t(ticket.status === "in_progress" ? "In progress" : ticket.status === "resolved" ? "Resolved" : "Open")}</span></div><p><b>{t("From:")}</b> {ticket.email || ticket.user_id}</p><p><b>{t("Topic:")}</b> {t(ticket.category)}</p><p>{ticket.message}</p>{ticket.admin_reply && <div className="support-reply"><b>{t("Previous reply")}</b><p>{ticket.admin_reply}</p></div>}<small>{new Date(ticket.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div><div className="admin-row-actions"><button className="secondary-button" onClick={() => respondToSupportTicket(ticket)}>{t("Reply")}</button><button className="primary-button" onClick={() => updateSupportTicket(ticket,{status:"resolved"})} disabled={ticket.status === "resolved"}>{t("Resolve")}</button><button className="secondary-button" onClick={() => updateSupportTicket(ticket,{status:"open"})} disabled={ticket.status === "open"}>{t("Reopen")}</button></div></article>) : <p className="messages-muted">{t("No customer care requests yet.")}</p>}</div>}
       {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>{t("Target:")} {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div></article>) : <p className="messages-muted">{t("No moderation actions yet.")}</p>}</div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
