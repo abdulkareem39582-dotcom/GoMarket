@@ -201,7 +201,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       </div>
       <nav className="admin-tabs">
         <button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("User reports")} ({reports.length})</button>
-        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>\n        <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
+        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>
+        <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
