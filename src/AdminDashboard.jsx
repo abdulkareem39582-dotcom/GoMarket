@@ -96,9 +96,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       action,
       notes: `Support ticket ${ticket.id}: ${action.replaceAll("_", " ")}.`
     });
+    await loadDashboard();
     if (logError) setError(t("Ticket updated, but its audit log could not be saved."));
     else setNotice(t("Support action saved to the audit log."));
-    await loadDashboard();
   }
 
   async function respondToSupportTicket(ticket) {
