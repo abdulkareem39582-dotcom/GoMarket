@@ -3661,3 +3661,34 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .chat-image-lightbox img{max-width:min(100%,1100px);max-height:90vh;object-fit:contain;border-radius:8px}
 .chat-image-lightbox>button{position:absolute;top:18px;right:22px;width:42px;height:42px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:30px}
 @media(max-width:600px){.chat-reaction-quick{opacity:1}.chat-image-lightbox{padding:12px}.chat-reply-quote span{max-width:190px}}
+
+
+/* Clear close control for the conversation options popover. */
+.chat-menu-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:4px 5px 8px 8px;
+  margin-bottom:2px;
+  border-bottom:1px solid #e8eee9;
+  color:#263b31;
+  font-size:12px;
+}
+.chat-menu .chat-menu-close {
+  display:grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  padding:0;
+  border:1px solid #e1e9e4;
+  border-radius:50%;
+  background:#f7faf8;
+  color:#405448;
+  text-align:center;
+  font-size:23px;
+  line-height:1;
+  cursor:pointer;
+}
+.chat-menu .chat-menu-close:hover { background:#eaf5ed; color:#087f45; }
