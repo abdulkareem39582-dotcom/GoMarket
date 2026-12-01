@@ -66,6 +66,55 @@ const categoryTiles = [
 
 const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "Poti", "Telavi", "Other"];
 
+const categorySpecificFields = {
+  Vehicles: [
+    { name: "vehicleType", label: "Vehicle type", options: ["Car", "SUV", "Motorcycle", "Truck", "Van", "Bus", "Special machinery"] },
+    { name: "make", label: "Make / brand", placeholder: "e.g. Toyota", required: true },
+    { name: "model", label: "Model", placeholder: "e.g. Prius", required: true },
+    { name: "year", label: "Year", type: "number", placeholder: "e.g. 2018", required: true },
+    { name: "mileage", label: "Mileage (km)", type: "number", placeholder: "e.g. 85000" },
+    { name: "fuelType", label: "Fuel type", options: ["Petrol", "Diesel", "Hybrid", "Electric", "LPG", "CNG"] },
+    { name: "transmission", label: "Transmission", options: ["Automatic", "Manual", "CVT", "Semi-automatic"] },
+    { name: "driveType", label: "Drive type", options: ["FWD", "RWD", "AWD", "4WD"] },
+    { name: "engine", label: "Engine (L)", placeholder: "e.g. 1.8" },
+    { name: "customsStatus", label: "Customs status", options: ["Cleared", "Not cleared", "In transit"] }
+  ],
+  Electronics: [
+    { name: "itemType", label: "Product type", options: ["Mobile phone", "Laptop", "Desktop computer", "Tablet", "TV", "Gaming console", "Camera", "Headphones", "Smart watch", "Home appliance", "Other"], required: true },
+    { name: "brand", label: "Brand", placeholder: "e.g. Apple, Samsung, Sony" },
+    { name: "model", label: "Model", placeholder: "e.g. iPhone 15 Pro" },
+    { name: "storage", label: "Storage", options: ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB", "2 TB", "Not applicable"] },
+    { name: "color", label: "Color", placeholder: "e.g. Black" },
+    { name: "warranty", label: "Warranty", options: ["Valid warranty", "No warranty", "Unknown"] }
+  ],
+  "Home & Garden": [
+    { name: "itemType", label: "Product type", options: ["Furniture", "Kitchenware", "Home decor", "Garden tools", "Appliance", "Lighting", "Other"], required: true },
+    { name: "brand", label: "Brand", placeholder: "Brand (optional)" },
+    { name: "material", label: "Material", placeholder: "e.g. Wood, metal" },
+    { name: "dimensions", label: "Dimensions", placeholder: "e.g. 120 × 60 × 75 cm" },
+    { name: "color", label: "Color", placeholder: "e.g. White" }
+  ],
+  Fashion: [
+    { name: "itemType", label: "Product type", options: ["Clothing", "Shoes", "Bags", "Accessories", "Watches", "Jewellery", "Other"], required: true },
+    { name: "gender", label: "Collection", options: ["Men", "Women", "Unisex", "Kids"] },
+    { name: "size", label: "Size", placeholder: "e.g. M, EU 42" },
+    { name: "brand", label: "Brand", placeholder: "Brand (optional)" },
+    { name: "color", label: "Color", placeholder: "e.g. Black" }
+  ],
+  Sports: [
+    { name: "itemType", label: "Equipment type", options: ["Fitness equipment", "Bicycle", "Camping", "Outdoor", "Team sports", "Water sports", "Other"], required: true },
+    { name: "brand", label: "Brand", placeholder: "Brand (optional)" },
+    { name: "size", label: "Size / specification", placeholder: "e.g. L, 27.5 inch" }
+  ],
+  Services: [
+    { name: "itemType", label: "Service category", options: ["Home repair", "Cleaning", "Moving", "Beauty", "Education / tutoring", "IT / web", "Transport", "Events", "Other"], required: true },
+    { name: "experience", label: "Experience", options: ["Beginner", "1–3 years", "3–5 years", "5+ years"] },
+    { name: "serviceArea", label: "Service area", placeholder: "e.g. Batumi and nearby areas" },
+    { name: "availability", label: "Availability", options: ["Weekdays", "Weekends", "Flexible", "By appointment"] }
+  ]
+};
+
+
 function formatTimeAgo(dateValue, language = "EN") {
   if (!dateValue) return "";
   const timestamp = new Date(dateValue).getTime();
@@ -105,6 +154,9 @@ export default function App() {
   const [activeCategoryTile, setActiveCategoryTile] = useState("All");
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
   const [showForm, setShowForm] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
   const [editingListing, setEditingListing] = useState(null);
@@ -193,6 +245,66 @@ export default function App() {
       .subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
   }, [user?.id]);
+
+
+  useEffect(() => {
+    if (!user?.id) { setNotifications([]); return; }
+    let active = true;
+    async function loadNotifications() {
+      const { data: chats, error: chatsError } = await supabase.from("conversations").select("id,listing_id")
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
+      if (chatsError || !active) return;
+      const chatRows = chats || [];
+      const ids = chatRows.map(row => row.id);
+      if (!ids.length) { setNotifications([]); return; }
+      const { data: messageRows, error: messagesError } = await supabase.from("messages")
+        .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
+        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null)
+        .order("created_at", { ascending: false }).limit(20);
+      if (messagesError || !active) return;
+      const rows = messageRows || [];
+      const senderIds = [...new Set(rows.map(row => row.sender_id))];
+      const listingIds = [...new Set(chatRows.map(row => row.listing_id).filter(Boolean))];
+      const [profiles, listingResult] = await Promise.all([
+        senderIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", senderIds) : Promise.resolve({ data: [] }),
+        listingIds.length ? supabase.from("listings").select("id,title").in("id", listingIds) : Promise.resolve({ data: [] })
+      ]);
+      if (!active) return;
+      const profileMap = new Map((profiles.data || []).map(row => [row.id, row]));
+      const listingMap = new Map((listingResult.data || []).map(row => [row.id, row.title]));
+      const chatMap = new Map(chatRows.map(row => [row.id, row]));
+      setNotifications(rows.map(row => ({
+        ...row,
+        senderName: profileMap.get(row.sender_id)?.display_name || ui("GoMarket user"),
+        senderAvatar: profileMap.get(row.sender_id)?.avatar_url || "",
+        listingTitle: listingMap.get(chatMap.get(row.conversation_id)?.listing_id) || ui("Your listing")
+      })));
+    }
+    loadNotifications();
+    const channel = supabase.channel(`gomarket-notifications-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
+        if (payload.new?.sender_id !== user.id) {
+          loadNotifications();
+          if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+            new Notification(ui("New GoMarket message"), {
+              body: payload.new?.body || (payload.new?.audio_url ? ui("Voice message") : ui("Photo message")),
+              icon: "/favicon.ico"
+            });
+          }
+        }
+      }).subscribe();
+    return () => { active = false; supabase.removeChannel(channel); };
+  }, [user?.id, language]);
+
+  async function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+      setNotice(ui("This browser does not support desktop notifications."));
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+    if (permission !== "granted") setNotice(ui("Notifications are blocked by your browser. You can enable them in site settings."));
+  }
 
   useEffect(() => {
     let active = true;
@@ -349,7 +461,7 @@ export default function App() {
         condition: form.condition,
         description: form.description.trim(),
         photo_urls: [...(editingListing?.photo_urls || []), ...photoUrls],
-        details: ["Jobs", "Real Estate"].includes(form.category) ? categoryDetails : {}
+        details: categoryDetails
       };
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
@@ -584,6 +696,7 @@ export default function App() {
           {user && <button className="secondary-button" onClick={() => setSellerProfileId(user.id)}>{ui("My profile")}</button>}
           {user && <button className="secondary-button" onClick={openMyAds}>{ui("My Ads")}</button>}
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>{ui("Admin")}</button>}
+          {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={() => { setActiveConversationId(item.conversation_id); setShowMessages(true); setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))}</small><small>{ui("About")}: {item.listingTitle}</small></span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>{ui("Messages")}{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
@@ -690,6 +803,7 @@ export default function App() {
           <div className="form-row"><label>{ui("District / neighbourhood")}<input name="district" value={categoryDetails.district || ""} onChange={updateCategoryDetails} placeholder={ui("e.g. Old Boulevard")} /></label><label>{ui("Street / address")}<input name="address" value={categoryDetails.address || ""} onChange={updateCategoryDetails} placeholder={ui("Street or nearby landmark")} /></label></div>
           <label>{ui("Features")}<textarea name="amenities" value={categoryDetails.amenities || ""} onChange={updateCategoryDetails} rows="2" placeholder={ui("Balcony, parking, elevator, heating...")} /></label>
         </div>}
+        {categorySpecificFields[form.category] && <div className="category-fields"><h3>{ui("Specific product details")}</h3><p className="category-fields-hint">{ui("Add accurate details so buyers can find and compare your listing.")}</p><div className="form-row"><label>{ui("Subcategory")}<select name="subcategory" value={categoryDetails.subcategory || ""} onChange={updateCategoryDetails} required><option value="">{ui("Choose a subcategory")}</option>{categorySpecificFields[form.category].find(field => field.name === "itemType" || field.name === "vehicleType")?.options?.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select></label></div><div className="form-row category-specific-grid">{categorySpecificFields[form.category].filter(field => field.name !== "itemType" && field.name !== "vehicleType").map(field => <label key={field.name}>{ui(field.label)}{field.options ? <select name={field.name} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails}><option value="">{ui("Select")}</option>{field.options.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select> : <input name={field.name} type={field.type || "text"} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails} placeholder={ui(field.placeholder || "")} required={Boolean(field.required)} min={field.type === "number" ? "0" : undefined} />}</label>)}</div></div>}
         <label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" placeholder={form.category === "Jobs" ? ui("Describe the role and responsibilities...") : form.category === "Real Estate" ? ui("Describe the property...") : ui("Tell buyers about your item...")} /></label>
         <label>{ui("Photos (up to 5, max 5 MB each)")}
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
