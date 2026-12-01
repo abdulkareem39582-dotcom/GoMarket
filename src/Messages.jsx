@@ -118,7 +118,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setLoading(true);
     const { data, error: conversationError } = await supabase.from("conversations").select("*")
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
-    if (conversationError) { setError(conversationError.message); setLoading(false); return; }
+    if (conversationError) { setError(t("Could not load conversations. Please try again.")); setLoading(false); return; }
     const rows = data || [];
     const ids = rows.map((row) => row.id);
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
@@ -181,7 +181,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
     if (!unseen.length) return;
     const {error: readError} = await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unseen);
-    if (readError) setError(readError.message);
+    if (readError) setError(t("Could not update message status. Please try again."));
     else {
       setMessages(current=>current.map(m=>unseen.includes(m.id)?{...m,read_at:new Date().toISOString()}:m));
       setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
@@ -194,7 +194,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     async function fetchMessages() {
       const {data,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:true});
       if (!alive) return;
-      if (fetchError) {setError(fetchError.message);return;}
+      if (fetchError) {setError(t("Could not load messages. Please try again."));return;}
       const hydrated=await Promise.all((data||[]).map(async m=>{
         const next = {...m};
         if (m.image_url) {
@@ -395,7 +395,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .eq("user_id", otherParticipantId)
         .maybeSingle();
       if (!active) return;
-      if (contactError) setError(contactError.message);
+      if (contactError) setError(t("Could not load contact details. Please try again."));
       setOtherContact(data && data.user_id !== user.id ? data : null);
     }
     loadOtherContact();
@@ -422,7 +422,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);loadConversations();
-    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(e.message||t("Could not send message."));}
+    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(t("Could not send message. Please try again."));}
     finally{setSending(false);}
   }
 
@@ -430,20 +430,20 @@ export default function Messages({ language = "EN", user, initialConversationId,
     event.preventDefault();
     const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
     const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(saveError.message);else{setContacts(current=>({...current,[user.id]:payload}));setShowContactEditor(false);}
+    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setContacts(current=>({...current,[user.id]:payload}));setShowContactEditor(false);}
   }
 
   async function reportUser(){
     const reason=window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
     if(!reason?.trim())return;
     const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:reason.trim()});
-    setError(reportError?reportError.message:t("Report submitted. Thank you for helping keep GoMarket safe."));
+    setError(reportError?t("Could not submit your report. Please try again."):t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
-    if(!window.confirm(`Block ${selected.otherName}? You will no longer be able to exchange messages in this conversation.`))return;
+    if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
     const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(blockError.message);else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
+    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
   }
 
   return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
