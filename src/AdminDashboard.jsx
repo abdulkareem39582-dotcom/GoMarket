@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 export default function AdminDashboard({ user, onClose }) {
   const [reports, setReports] = useState([]);
   const [listingReports, setListingReports] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [profiles, setProfiles] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -21,20 +22,22 @@ export default function AdminDashboard({ user, onClose }) {
       setLoading(false);
       return;
     }
-    const [reportResult, listingReportResult, blockResult, profileResult, logResult] = await Promise.all([
+    const [reportResult, listingReportResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,display_name,created_at"),
-      supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100)
+      supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200)
     ]);
-    const failure = reportResult.error || listingReportResult.error || blockResult.error || profileResult.error || logResult.error;
+    const [reportResult, listingReportResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
     if (failure) setError(failure.message);
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
     setBlocks(blockResult.data || []);
     setProfiles(profileResult.data || []);
     setLogs(logResult.data || []);
+    setSupportTickets(supportResult.data || []);
     setLoading(false);
   }
 
@@ -76,7 +79,7 @@ export default function AdminDashboard({ user, onClose }) {
     await loadDashboard();
   }
 
-  async function recordWarning(report) {
+  async function updateSupportTicket(ticket, updates) {\n    const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);\n    if (updateError) { setError(updateError.message); return; }\n    await loadDashboard();\n  }\n\n  async function respondToSupportTicket(ticket) {\n    const reply = window.prompt("Write your reply to this customer:", ticket.admin_reply || "");\n    if (reply === null) return;\n    await updateSupportTicket(ticket, { admin_reply: reply.trim(), status: reply.trim() ? "in_progress" : ticket.status });\n  }\n\n  async function recordWarning(report) {
     const notes = window.prompt("Add an internal note about this warning (optional):") || "Warning recorded for review";
     const { error: logError } = await supabase.from("admin_audit_logs").insert({
       admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
@@ -103,7 +106,7 @@ export default function AdminDashboard({ user, onClose }) {
         <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>Listing reports ({listingReports.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>Blocked users ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>Users ({profiles.length})</button>
-        <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>Audit log</button>
+        <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>Audit log</button>\n        <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>Customer care ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
       <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reports or users…" />
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
@@ -118,7 +121,7 @@ export default function AdminDashboard({ user, onClose }) {
       </article>) : <p className="messages-muted">No listing reports found.</p>}</div>}
       {tab === "blocks" && <div className="admin-list">{blocks.length ? blocks.map((block,index) => <article className="admin-row" key={index}><div className="admin-row-main"><strong>{profileMap[block.blocked_id]?.display_name || block.blocked_id}</strong><p>Blocked by {profileMap[block.blocker_id]?.display_name || block.blocker_id}</p><small>{new Date(block.created_at).toLocaleString()}</small></div></article>) : <p className="messages-muted">No user blocks recorded.</p>}</div>}
       {tab === "users" && <div className="admin-list">{profiles.filter(p => `${p.display_name} ${p.id}`.toLowerCase().includes(search.toLowerCase())).map(p => <article className="admin-row" key={p.id}><div className="admin-row-main"><strong>{p.display_name || "GoMarket user"}</strong><small>{p.id}</small><small>Reports received: {reports.filter(r => r.reported_user_id === p.id).length} · Blocks received: {blocks.filter(b => b.blocked_id === p.id).length}</small></div></article>)}</div>}
-      {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>Target: {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString()}</small></div></article>) : <p className="messages-muted">No moderation actions yet.</p>}</div>}
+      {tab === "support" && <div className="admin-list">{supportTickets.length ? supportTickets.filter(t => `${t.subject} ${t.email} ${t.message} ${t.category} ${t.status}`.toLowerCase().includes(search.toLowerCase())).map(ticket => <article className="admin-row" key={ticket.id}><div className="admin-row-main"><div className="admin-row-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{ticket.status.replace("_", " ")}</span></div><p><b>From:</b> {ticket.email || ticket.user_id}</p><p><b>Topic:</b> {ticket.category}</p><p>{ticket.message}</p>{ticket.admin_reply && <div className="support-reply"><b>Previous reply</b><p>{ticket.admin_reply}</p></div>}<small>{new Date(ticket.created_at).toLocaleString()}</small></div><div className="admin-row-actions"><button className="secondary-button" onClick={() => respondToSupportTicket(ticket)}>Reply</button><button className="primary-button" onClick={() => updateSupportTicket(ticket,{status:"resolved"})} disabled={ticket.status === "resolved"}>Resolve</button><button className="secondary-button" onClick={() => updateSupportTicket(ticket,{status:"open"})} disabled={ticket.status === "open"}>Reopen</button></div></article>) : <p className="messages-muted">No customer care requests yet.</p>}</div>}\n      {tab === "logs" && <div className="admin-list">{logs.length ? logs.map(log => <article className="admin-row" key={log.id}><div className="admin-row-main"><strong>{log.action.replaceAll("_"," ")}</strong><p>{log.notes || "—"}</p><small>Target: {profileMap[log.target_user_id]?.display_name || log.target_user_id || "—"} · {new Date(log.created_at).toLocaleString()}</small></div></article>) : <p className="messages-muted">No moderation actions yet.</p>}</div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       <p className="admin-footnote">Listing reports can be reviewed and resolved here. Account suspension and permanent bans still require a separate secure server-side moderation action.</p>
     </>}
