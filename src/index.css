@@ -3486,7 +3486,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 /* Desktop hero: enlarge the photo by changing the actual grid track, not item width. */
 @media (min-width: 801px) {
   .hero {
-    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
     min-height: 460px;
     gap: clamp(18px, 3vw, 42px);
   }
@@ -3498,7 +3498,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     display: block;
     width: 100%;
     min-width: 0;
-    height: clamp(320px, 37vw, 480px);
+    height: clamp(300px, 34vw, 450px);
   }
   .hero-photo {
     display: block;
