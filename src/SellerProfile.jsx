@@ -24,6 +24,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewLoadError, setReviewLoadError] = useState(false);
 
   async function loadProfile() {
     setLoading(true);
@@ -89,7 +90,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     const { data, error } = await supabase.from("conversations")
       .select("id,listing_id,listings!inner(id,title,status)")
       .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
-    if (error) { setEligibleChats([]); return; }
+    if (error) { setEligibleChats([]); setReviewLoadError(true); return; }
+    setReviewLoadError(false);
     const reviewed = new Set(reviews.map(review => review.conversation_id));
     setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
   }
@@ -101,15 +103,25 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     if (!chat) return;
     setReviewSaving(true);
     setMessage("");
-    const { error } = await supabase.from("seller_reviews").insert({
+    const { data, error } = await supabase.from("seller_reviews").insert({
       seller_id: sellerId, reviewer_id: user.id, listing_id: chat.listing_id,
       conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
-    });
+    }).select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at").single();
     if (error) {
-      setMessage(t("Could not submit your review. Make sure the listing is sold and you have not reviewed it already."));
+      if (error.code === "23505") {
+        setMessage(t("You have already reviewed this completed conversation."));
+        setEligibleChats(current => current.filter(item => item.id !== chat.id));
+      } else if (error.code === "42501") {
+        setMessage(t("Review permission was denied. Please refresh and try again."));
+      } else {
+        setMessage(t("Your review could not be saved. Please check your connection and try again."));
+      }
     } else {
-      setMessage(t("Thank you for reviewing this seller."));
-      setReviewConversation(""); setReviewRating(5); setReviewComment("");
+      setMessage(t("Your review has been published. Thank you!"));
+      setEligibleChats(current => current.filter(item => item.id !== chat.id));
+      setReviewConversation("");
+      setReviewRating(5);
+      setReviewComment("");
       await loadReviews();
     }
     setReviewSaving(false);
@@ -217,24 +229,28 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <h4>{t("Review this seller")}</h4>
-            {eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
+            {reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
-                  <option value="">{t("Select a listing")}</option>
+                  <option value="">{t("Select a completed purchase")}</option>
                   {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
                 </select>
               </label>
-              <label>{t("Your rating")}
-                <select value={reviewRating} onChange={event => setReviewRating(Number(event.target.value))}>
-                  {[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5 ★</option>)}
-                </select>
-              </label>
+              <fieldset className="seller-star-picker">
+                <legend>{t("How was your experience?")}</legend>
+                <div className="seller-star-buttons" role="group" aria-label={t("Choose a rating from 1 to 5 stars")}>
+                  {[1,2,3,4,5].map(value => <button key={value} type="button" className={value <= reviewRating ? "selected" : ""} onClick={() => setReviewRating(value)} aria-label={t("{count} stars").replace("{count}", String(value))} aria-pressed={reviewRating === value}>★</button>)}
+                </div>
+                <span className="seller-rating-caption">{t(["","Poor","Fair","Good","Very good","Excellent"][reviewRating])}</span>
+              </fieldset>
               <label>{t("Comment (optional)")}
                 <textarea rows="3" maxLength="1000" value={reviewComment} onChange={event => setReviewComment(event.target.value)} placeholder={t("Share your experience with this seller…")} />
+                <small>{reviewComment.length}/1000</small>
               </label>
-              <button className="primary-button" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Submit review")}</button>
-            </form> : <p className="seller-review-hint">{t("You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+              <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>
         {isOwn && <>
@@ -261,7 +277,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <p>{t("Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.")}</p>
           </div>
         </>}
-        {message && <p className="auth-message" role="status">{message}</p>}
+        {isOwn && message && <p className="auth-message" role="status">{message}</p>}
       </>}
     </section>
   </div>;
