@@ -4,7 +4,7 @@ import { supabase } from "./lib/supabase";
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 const authWords = {
-EN: [{tr(0)},{tr(1)},{tr(2)},{tr(3)},tr(4),tr(5),tr(6),tr(7),tr(8),tr(9),tr(10),tr(11),tr(12),tr(13),tr(14),tr(15),tr(16),tr(17),tr(18),tr(19),tr(20)],
+EN: ["Choose a new password","Reset your password","Create your GoMarket account","Welcome back","Email","Your name","New password","Password","Hide","Show","Use at least 8 characters.","Loading security check…","Security check is temporarily unavailable.","Please wait...","Save new password","Send reset email","Create account","Log in","Sign up","Forgot password?","Back to login"],
 KA: ["აირჩიეთ ახალი პაროლი","პაროლის აღდგენა","შექმენით GoMarket ანგარიში","კეთილი იყოს თქვენი დაბრუნება","ელფოსტა","თქვენი სახელი","ახალი პაროლი","პაროლი","დამალვა","ჩვენება","გამოიყენეთ მინიმუმ 8 სიმბოლო.","უსაფრთხოების შემოწმება იტვირთება…","უსაფრთხოების შემოწმება დროებით მიუწვდომელია.","გთხოვთ დაელოდოთ...","ახალი პაროლის შენახვა","აღდგენის წერილის გაგზავნა","ანგარიშის შექმნა","შესვლა","რეგისტრაცია","დაგავიწყდათ პაროლი?","შესვლაზე დაბრუნება"],
 RU: ["Создайте новый пароль","Сбросить пароль","Создать аккаунт GoMarket","С возвращением","Электронная почта","Ваше имя","Новый пароль","Пароль","Скрыть","Показать","Используйте не менее 8 символов.","Загрузка проверки безопасности…","Проверка безопасности временно недоступна.","Подождите...","Сохранить новый пароль","Отправить письмо для сброса","Создать аккаунт","Войти","Регистрация","Забыли пароль?","Вернуться ко входу"]
 };
