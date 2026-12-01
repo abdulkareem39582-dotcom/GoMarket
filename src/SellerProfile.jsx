@@ -26,11 +26,37 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewLoadError, setReviewLoadError] = useState(false);
   const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
+  const [verificationRequest, setVerificationRequest] = useState(null);
+  const [verificationFile, setVerificationFile] = useState(null);
+  const [verificationType, setVerificationType] = useState("passport");
+  const [verificationSubmitting, setVerificationSubmitting] = useState(false);
+
+  async function loadVerificationRequest() {
+    if (!isOwn) return;
+    const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+    setVerificationRequest(data || null);
+  }
+
+  async function submitVerificationRequest(event) {
+    event.preventDefault();
+    if (!isOwn || !verificationFile || verificationSubmitting) return;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    if (!allowed.includes(verificationFile.type) || verificationFile.size > 5 * 1024 * 1024) { setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB.")); return; }
+    setVerificationSubmitting(true); setMessage("");
+    const extension = verificationFile.type === "application/pdf" ? "pdf" : verificationFile.type === "image/png" ? "png" : verificationFile.type === "image/webp" ? "webp" : "jpg";
+    const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
+    if (uploadError) { setMessage(t("Could not upload your document. Please try again.")); setVerificationSubmitting(false); return; }
+    const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
+    if (insertError) { await supabase.storage.from("seller-verification").remove([path]); setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again.")); }
+    else { setVerificationFile(null); setMessage(t("Your identity verification request was submitted securely for review.")); await loadVerificationRequest(); }
+    setVerificationSubmitting(false);
+  }
 
   async function loadProfile() {
     setLoading(true);
     const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
+      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
       .eq("id", sellerId).maybeSingle();
     if (error) setMessage(t("Could not load this seller profile. Please try again."));
     setProfile(data || null);
@@ -131,6 +157,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   useEffect(() => { loadProfile(); }, [sellerId]);
+  useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
   useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
   useEffect(() => { loadSellerListings(); }, [sellerId]);
@@ -298,6 +325,18 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <h3>{t("Phone verification (optional)")}</h3>
             <p>{t("Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.")}</p>
           </div>
+
+          <section className="phone-verification-panel seller-identity-verification">
+            <h3>{t("Identity verification")}</h3>
+            <p>{t("Optional identity checks help buyers build trust. Your document is stored privately and can only be viewed by you and authorised GoMarket administrators.")}</p>
+            {verificationRequest && <p className="seller-review-hint">{t("Request status")}: <strong>{t(verificationRequest.status === "approved" ? "Approved" : verificationRequest.status === "rejected" ? "Not approved" : "Under review")}</strong>{verificationRequest.admin_note ? <> · {verificationRequest.admin_note}</> : null}</p>}
+            {profile.identity_verified ? <p className="seller-review-hint">✓ {t("Your identity has been verified.")}</p> : verificationRequest?.status === "pending" ? <p className="seller-review-hint">{t("Your document is waiting for administrator review.")}</p> : <form onSubmit={submitVerificationRequest}>
+              <label>{t("Document type")}<select value={verificationType} onChange={event => setVerificationType(event.target.value)}><option value="passport">{t("Passport")}</option><option value="national_id">{t("National identity card")}</option><option value="residence_permit">{t("Residence permit")}</option></select></label>
+              <label>{t("Upload identity document")}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setVerificationFile(event.target.files?.[0] || null)} required /><small>{t("JPG, PNG, WebP or PDF · maximum 5 MB.")}</small></label>
+              <p className="seller-review-hint">{t("By submitting, you consent to GoMarket administrators reviewing this document for identity verification. Do not submit if you do not agree.")}</p>
+              <button className="primary-button" type="submit" disabled={verificationSubmitting || !verificationFile}>{verificationSubmitting ? t("Submitting…") : t("Submit for verification")}</button>
+            </form>}
+          </section>
         </>}
         {isOwn && message && <p className="auth-message" role="status">{message}</p>}
       </>}
