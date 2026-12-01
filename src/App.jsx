@@ -235,7 +235,7 @@ export default function App() {
       const price = Number(item.price || 0);
       return (!term || searchWords.every((word) => searchableText.includes(word)))
         && (selectedCategory === "All" || item.category === selectedCategory)
-        && (filterCity === "All" || item.city === filterCity)
+        && (filterCity === "All" || normalizeSearchText(item.city) === normalizeSearchText(filterCity))
         && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
         && (!minPrice || price >= Number(minPrice))
         && (!maxPrice || price <= Number(maxPrice))
@@ -515,7 +515,7 @@ export default function App() {
           <label className="city-label" htmlFor="header-city">City</label>
           <select id="header-city" className="city-select" value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
             <option value="All">{language === "KA" ? "მთელი საქართველო" : language === "RU" ? "Вся Грузия" : "All Georgia"}</option>
-            {cities.slice(0, 3).map((city) => <option key={city} value={city}>{city}</option>)}
+            {cities.map((city) => <option key={city} value={city}>{city}</option>)}
           </select>
           <label className="language-label" htmlFor="language">Language</label>
           <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
