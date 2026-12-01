@@ -178,7 +178,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     stars,
     count: reviews.filter(review => Number(review.rating) === stars).length
   }));
-  const isTopSeller = reviews.length >= 3 && averageRating >= 4.5 && soldListingsCount >= 3;
+  const isWellReviewed = reviews.length >= 3 && averageRating >= 4.5;
   const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -194,13 +194,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
               {profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
-              {isTopSeller && <span className="top-seller-badge" title={t("Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.")}>★ {t("Top Seller")}</span>}
+              {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
             {profile.location && <p>📍 {profile.location}</p>}
           </div>
         </div>
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
+        <aside className="seller-safety-note"><strong>🛡️ {t("Buyer safety")}</strong><p>{t("Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.")}</p><small>{t("Keep your conversations on GoMarket and report suspicious listings or messages.")}</small></aside>
         <section className="seller-public-listings">
           <div className="seller-public-listings-heading">
             <div><h3>{t("Active listings")}</h3><p>{t("Items this seller currently has for sale.")}</p></div>
@@ -226,7 +227,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </span>
           </div>
           <div className="seller-reputation-stats" aria-label={t("Seller performance summary")}>
-            <div className="seller-reputation-stat"><strong>{soldListingsCount}</strong><span>{t("Completed sales")}</span></div>
+            <div className="seller-reputation-stat"><strong>{soldListingsCount}</strong><span>{t("Listings marked sold")}</span></div>
             <div className="seller-reputation-stat"><strong>{reviews.length}</strong><span>{t("Buyer reviews")}</span></div>
             <div className="seller-reputation-stat"><strong>{reviews.length ? averageRating.toFixed(1) : "—"}</strong><span>{t("Average rating")}</span></div>
           </div>
@@ -237,7 +238,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
               <small>{item.count}</small>
             </div>)}
           </div>}
-          {isTopSeller ? <p className="seller-top-criteria seller-top-criteria-earned">★ {t("Top Seller: criteria achieved")}</p> : <p className="seller-top-criteria">{t("Top Seller criteria")}: {t("At least 3 completed sales, 3 buyer reviews and a 4.5+ average rating.")}</p>}
+          {isWellReviewed ? <p className="seller-top-criteria seller-top-criteria-earned">★ {t("Well reviewed: at least 3 buyer reviews and a 4.5+ average rating.")}</p> : <p className="seller-top-criteria">{t("Well reviewed badge criteria")}: {t("At least 3 buyer reviews and a 4.5+ average rating.")}</p>}
+          <p className="seller-review-disclaimer">{t("Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition.")}</p>
           {reviews.length > 0 && <div className="seller-reviews-list">
             {reviews.map(review => <article className="seller-review-card" key={review.id}>
               <div className="seller-review-topline">
