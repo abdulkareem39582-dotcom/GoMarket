@@ -138,7 +138,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
     }
   }
 
-  const heading = recoveryMode ? {tr(0)} : isForgotPassword ? {tr(1)} : isSignUp ? {tr(2)} : {tr(3)};
+  const heading = recoveryMode ? tr(0) : isForgotPassword ? tr(1) : isSignUp ? tr(2) : tr(3);
 
   return (
     <section className="auth-panel">
@@ -146,13 +146,13 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       <form onSubmit={handleSubmit}>
         {!recoveryMode && (
           <label>
-            Email
+            {tr(4)}
             <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
         )}
         {isSignUp && !recoveryMode && !isForgotPassword && (
           <label>
-            Your name
+            {tr(5)}
             <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required />
           </label>
         )}
