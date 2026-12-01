@@ -3481,3 +3481,21 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     line-height: 1.4;
   }
 }
+
+
+/* Desktop hero photo: give the marketplace image a larger, more balanced presence. */
+@media (min-width: 1151px) {
+  .hero {
+    min-height: 460px;
+    gap: clamp(28px, 3vw, 48px);
+  }
+  .hero-copy {
+    width: 50%;
+    flex: 1 1 50%;
+  }
+  .hero-photo-wrap {
+    width: 47%;
+    flex: 0 0 47%;
+    height: clamp(320px, 32vw, 410px);
+  }
+}
