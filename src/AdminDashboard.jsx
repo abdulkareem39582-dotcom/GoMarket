@@ -81,6 +81,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "listing_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "user_moderation" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "admin_audit_logs" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "support_tickets" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, refreshQuietly)
