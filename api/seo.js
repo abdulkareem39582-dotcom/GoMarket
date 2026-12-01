@@ -53,7 +53,7 @@ async function queryListings(params) {
 }
 
 function replaceMeta(html, attribute, key, value) {
-  const escaped = String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  const escaped = String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const pattern = new RegExp("<meta\\s+" + attribute + "=[\"']" + key + "[\"'][^>]*>", "i");
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escaped + '" />';
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
@@ -71,7 +71,9 @@ function buildPage(template, options) {
   html = replaceMeta(html, "property", "og:image", options.image || SITE_URL + "/gomarket-logo.svg");
   html = replaceMeta(html, "name", "twitter:title", options.title);
   html = replaceMeta(html, "name", "twitter:description", options.description);
-  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(options.url) + '" />');
+  const canonicalTag = '<link rel="canonical" href="' + escapeHtml(options.url) + '" />';
+  const canonicalPattern = /<link\s+rel=["']canonical["'][^>]*>/i;
+  html = canonicalPattern.test(html) ? html.replace(canonicalPattern, canonicalTag) : html.replace("</head>", "    " + canonicalTag + "\n  </head>");
   html = html.replace(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i, "");
   html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(options.schema).replace(/</g, String.fromCharCode(92) + "u003c") + "</script>\n  </head>");
   html = html.replace('<div id="root"></div>', '<div id="root">' + options.body + "</div>");
