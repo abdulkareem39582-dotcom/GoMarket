@@ -75,7 +75,8 @@ const words = {
     "Buyer":"მყიდველი",
     "Could not submit your review. Make sure the listing is sold and you have not reviewed it already.":"შეფასების გაგზავნა ვერ მოხერხდა. დარწმუნდი, რომ განცხადება გაყიდულია და ის უკვე არ შეგიფასებია.",
     "Thank you for reviewing this seller.":"მადლობა გამყიდველის შეფასებისთვის.",
-    "You can review this seller after chatting about a listing that is marked as sold.":"გამყიდველის შეფასება შეგიძლია მას შემდეგ, რაც განცხადებაზე მიმოწერა გექნება და ის გაყიდულად მოინიშნება."
+    "You can review this seller after chatting about a listing that is marked as sold.":"გამყიდველის შეფასება შეგიძლია მას შემდეგ, რაც განცხადებაზე მიმოწერა გექნება და ის გაყიდულად მოინიშნება.",
+    "Loading listings…":"განცხადებები იტვირთება…"
   },
   RU: {
     "Messages":"Сообщения","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","Start the conversation":"Начать переписку","typing…":"печатает…","online":"в сети","offline":"не в сети","Theme":"Тема","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Тема личного чата","Apply this theme to all chats":"Применить тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контакты","View contact details":"Посмотреть контакты","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Эл. почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная эл. почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Voice message":"Голосовое сообщение","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть выбор эмодзи","Messaging blocked":"Обмен сообщениями заблокирован","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Recording…":"Идёт запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить голосовое","Photo selected:":"Выбрано фото:","Remove":"Удалить","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная",
@@ -151,7 +152,8 @@ const words = {
     "Buyer":"Покупатель",
     "Could not submit your review. Make sure the listing is sold and you have not reviewed it already.":"Не удалось отправить отзыв. Убедитесь, что объявление продано и вы ещё не оставляли отзыв.",
     "Thank you for reviewing this seller.":"Спасибо за отзыв о продавце.",
-    "You can review this seller after chatting about a listing that is marked as sold.":"Вы сможете оценить продавца после переписки по объявлению, которое отмечено как проданное."
+    "You can review this seller after chatting about a listing that is marked as sold.":"Вы сможете оценить продавца после переписки по объявлению, которое отмечено как проданное.",
+    "Loading listings…":"Загрузка объявлений…"
   }
 };
 
