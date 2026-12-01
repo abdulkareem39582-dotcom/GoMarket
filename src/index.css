@@ -1459,79 +1459,75 @@ body { background: #f7f9f7; color: var(--ink); }
 }
 
 
-/* GoMarket professional blue identity — brand refresh */
+
+/* GoMarket professional green identity — polished marketplace refresh */
 :root {
-  --green: #1769d2;
-  --green-dark: #124fa8;
-  --ink: #17243a;
-  --muted: #69778b;
-  --line: #e4eaf2;
-  --blue: #1769d2;
-  --blue-dark: #124fa8;
-  --blue-soft: #edf4ff;
+  --green: #16734c;
+  --green-dark: #10583b;
+  --ink: #172a22;
+  --muted: #687970;
+  --line: #e3ebe5;
+  --green-soft: #edf7f0;
   --surface: #ffffff;
-  background: #f5f8fc;
+  background: #f6f9f7;
   color: var(--ink);
 }
-body { background: #f5f8fc; color: var(--ink); }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: #8ab8f5; }
-.brand-mark { background: linear-gradient(145deg,#287ee8,#1457b8); box-shadow: 0 5px 12px #1769d226; }
-.brand-accent, .eyebrow, .listing-category, .details-button, .text-button { color: var(--blue); }
-.primary-button { background: linear-gradient(135deg,#287ee8,#1457b8); box-shadow: 0 5px 14px #1769d226; }
-.primary-button:hover { background: #104b9d; }
+body { background: #f6f9f7; color: var(--ink); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: #8dc7a4; }
+.brand-mark { background: linear-gradient(145deg,#21865b,#10583b); box-shadow: 0 5px 12px #16734c26; }
+.brand-accent, .eyebrow, .listing-category, .details-button, .text-button { color: var(--green); }
+.primary-button { background: linear-gradient(135deg,#21865b,#126342); box-shadow: 0 5px 14px #16734c24; }
+.primary-button:hover { background: #0e5136; }
 .hero {
-  background: radial-gradient(ellipse at 82% 15%,#d9e9ff 0%,transparent 35%), linear-gradient(120deg,#f0f6ff 0%,#e8f1ff 52%,#f8fbff 100%);
-  border: 1px solid #e1ebfa;
+  background: radial-gradient(ellipse at 83% 12%,#dcefe2 0%,transparent 36%), linear-gradient(120deg,#f0f8f2 0%,#e8f4eb 52%,#f9fcfa 100%);
+  border: 1px solid #e0ece3;
   border-radius: 0 0 26px 26px;
 }
-.hero-dot { color: var(--blue); }
-.hero-copy > p { color: #5d6f87; }
-.search-panel { border-color: #dce7f6; box-shadow: 0 14px 34px #174b8714; }
-.search-icon { color: var(--blue); }
-.search-panel:focus-within { border-color: #83b2f0; box-shadow: 0 0 0 4px #1769d212,0 14px 34px #174b8714; }
-.circle-one { background: #d8e8ff; }
-.circle-two { background: #bfd8fb; }
-.card-back { box-shadow: 0 22px 45px #164a8424; }
-.category-tile { border-color: #e5ebf3; box-shadow: 0 3px 12px #172f4a08; }
-.category-tile span { color: #246bc4; }
-.category-tile:hover, .category-tile.active { border-color: #9bbff0; background: #eff6ff; color: #1457b8; }
-.listing-card { border-color: #e5ebf3; box-shadow: 0 4px 15px #1d355008; }
-.listing-card:hover { box-shadow: 0 16px 36px #164a8418; }
-.listing-image, .detail-art, .my-ad-thumb { background: #edf3fb; }
-.listing-card:nth-child(3n+2) .listing-image, .listing-card:nth-child(3n) .listing-image { background: #edf3fb; }
-.listing-info h3 { color: #1d2c43; }
-.listing-price { color: #124fa8; }
-.image-tag { color: #34506f; border: 1px solid #e5edf8; }
-.listing-bottom { border-color: #edf1f6; color: #728097; }
-.market-filter-bar { border-color: #e2eaf4; box-shadow: 0 5px 18px #17385c0a; }
-.market-filter-bar input, .market-filter-bar select, .modal input, .modal select, .modal textarea, .auth-panel input, .chat-compose input {
-  border-color: #dce5f0;
-}
-.market-filter-bar input:focus, .market-filter-bar select:focus { border-color: #83b2f0; outline: 3px solid #1769d212; }
-.filter-reset, .secondary-button { color: #245b9d; background: #edf4fd; border-color: #dce9fa; }
-.sell-banner { background: linear-gradient(115deg,#104b9d,#1769d2 58%,#3988e8); box-shadow: 0 16px 34px #1769d226; }
-.sell-banner .eyebrow { color: #c9e0ff; }
-.sell-banner p { color: #e0edff; }
-.light-button { color: #124fa8; }
-.light-button:hover { background: #edf4ff; }
-.footer { border-color: #e4eaf2; }
-.footer-support-link { color: #1457b8; }
-.floating-messages-launcher { background: #1769d2; box-shadow: 0 9px 28px #1457b844; }
-.floating-messages-launcher:hover { background: #124fa8; }
-.modal { box-shadow: 0 25px 80px #102b4a30; }
-.close-button { background: #eef3f9; color: #53657c; }
-.toast { background: #123e78; }
-.auth-panel label { color: #40536d; }
-.password-toggle { background: #edf4fd; color: #124fa8; }
-.password-toggle:hover { background: #dfebfb; }
-.category-fields { border-color: #dce8f8; background: #f6f9fe; }
-.category-fields h3 { color: #124fa8; }
-.detail-category-meta { background: #f7f9fc; border-color: #e3eaf3; }
-.messages-window { box-shadow: 0 25px 80px #102b4a35; }
-.conversation-item:hover, .conversation-item.selected { background: #edf4ff; }
-.chat-messages { background: #f4f7fb; }
-.chat-bubble { border-color: #e2e9f2; }
-.chat-bubble.mine { background: #e8f1ff; border-color: #d2e3fb; }
+.hero-dot { color: var(--green); }
+.hero-copy > p { color: #617369; }
+.search-panel { border-color: #dce9df; box-shadow: 0 14px 34px #174b3014; }
+.search-icon { color: var(--green); }
+.search-panel:focus-within { border-color: #8cbea0; box-shadow: 0 0 0 4px #16734c12,0 14px 34px #174b3014; }
+.circle-one { background: #dcefe1; }
+.circle-two { background: #c7e3cf; }
+.category-tile { border-color: #e3ebe5; box-shadow: 0 3px 12px #173b2708; }
+.category-tile span { color: #21865b; }
+.category-tile:hover, .category-tile.active { border-color: #91c2a1; background: #eff8f1; color: #10583b; }
+.listing-card { border-color: #e3ebe5; box-shadow: 0 4px 15px #1d3d2a08; }
+.listing-card:hover { box-shadow: 0 16px 36px #164a2c18; }
+.listing-image, .detail-art, .my-ad-thumb { background: #eef5ef; }
+.listing-card:nth-child(3n+2) .listing-image, .listing-card:nth-child(3n) .listing-image { background: #eef5ef; }
+.listing-info h3 { color: #20372a; }
+.listing-price { color: #10583b; }
+.image-tag { color: #456151; border: 1px solid #e5eee7; }
+.listing-bottom { border-color: #edf2ee; color: #718078; }
+.market-filter-bar { border-color: #e2ebe4; box-shadow: 0 5px 18px #173b2709; }
+.market-filter-bar input, .market-filter-bar select, .modal input, .modal select, .modal textarea, .auth-panel input, .chat-compose input { border-color: #dce7df; }
+.market-filter-bar input:focus, .market-filter-bar select:focus { border-color: #8cbea0; outline: 3px solid #16734c12; }
+.filter-reset, .secondary-button { color: #245b3d; background: #edf6ef; border-color: #dceadd; }
+.sell-banner { background: linear-gradient(115deg,#10583b,#16734c 58%,#279565); box-shadow: 0 16px 34px #176b4926; }
+.sell-banner .eyebrow { color: #c8e8d2; }
+.sell-banner p { color: #e0f0e5; }
+.light-button { color: #10583b; }
+.light-button:hover { background: #edf7f0; }
+.footer { border-color: #e3ebe5; }
+.footer-support-link { color: #10583b; }
+.floating-messages-launcher { background: #16734c; box-shadow: 0 9px 28px #145f3e40; }
+.floating-messages-launcher:hover { background: #10583b; }
+.modal { box-shadow: 0 25px 80px #102b1d30; }
+.close-button { background: #eef4ef; color: #53665a; }
+.toast { background: #153e2b; }
+.auth-panel label { color: #40594a; }
+.password-toggle { background: #edf6ef; color: #10583b; }
+.password-toggle:hover { background: #e0eee3; }
+.category-fields { border-color: #dce9df; background: #f7fbf8; }
+.category-fields h3 { color: #10583b; }
+.detail-category-meta { background: #f7faf8; border-color: #e3ebe5; }
+.messages-window { box-shadow: 0 25px 80px #102b1d35; }
+.conversation-item:hover, .conversation-item.selected { background: #edf6ef; }
+.chat-messages { background: #f5f9f6; }
+.chat-bubble { border-color: #e2ebe4; }
+.chat-bubble.mine { background: #e8f4eb; border-color: #d4e9d9; }
 .messages-error { background: #fff3ef; }
 @media (max-width: 800px) {
   .hero { border-radius: 19px; }
