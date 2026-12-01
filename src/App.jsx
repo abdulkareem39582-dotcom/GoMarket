@@ -415,7 +415,7 @@ export default function App() {
     if (loadingListings) return;
     const syncRoute = () => {
       const path = window.location.pathname;
-      const adMatch = path.match(/^\/ad\\/([^/]+)/);
+      const adMatch = path.match(/^\/ad\/([^/]+)/);
       if (adMatch) {
         let id = adMatch[1];
         try { id = decodeURIComponent(id); } catch {}
@@ -425,7 +425,7 @@ export default function App() {
       }
 
       setSelectedListing(null);
-      const categoryMatch = path.match(/^\/category\\/([^/]+)/);
+      const categoryMatch = path.match(/^\/category\/([^/]+)/);
       if (categoryMatch) {
         const category = Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0];
         if (category) {
