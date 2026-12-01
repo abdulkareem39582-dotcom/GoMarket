@@ -22,6 +22,10 @@ const words = {
     "Only {count} additional photo(s) fit this listing.":"ამ განცხადებაში კიდევ მხოლოდ {count} ფოტოს დამატებაა შესაძლებელი.",
     "Could not remove saved ad.":"შენახული განცხადების წაშლა ვერ მოხერხდა.",
     "Could not save this ad.":"განცხადების შენახვა ვერ მოხერხდა.",
+    "Marketplace listing":"განცხადება მარკეტპლეისზე",
+    "This browser cannot prepare voice playback. Please update Chrome or Edge.":"ამ ბრაუზერს ხმოვანი შეტყობინების მოსამზადებლად განახლება სჭირდება. გამოიყენე Chrome ან Edge.",
+    "Could not create a secure voice playback link.":"ხმოვანი შეტყობინების უსაფრთხო ბმულის შექმნა ვერ მოხერხდა.",
+    "Could not load voice recording.":"ხმოვანი ჩანაწერის ჩატვირთვა ვერ მოხერხდა.",
   },
   RU: {
     "Messages":"Сообщения","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","Start the conversation":"Начать переписку","typing…":"печатает…","online":"в сети","offline":"не в сети","Theme":"Тема","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Тема личного чата","Apply this theme to all chats":"Применить тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контакты","View contact details":"Посмотреть контакты","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Эл. почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная эл. почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Voice message":"Голосовое сообщение","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть выбор эмодзи","Messaging blocked":"Обмен сообщениями заблокирован","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Recording…":"Идёт запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить голосовое","Photo selected:":"Выбрано фото:","Remove":"Удалить","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная",
@@ -44,6 +48,10 @@ const words = {
     "Only {count} additional photo(s) fit this listing.":"Для этого объявления можно добавить ещё только {count} фото.",
     "Could not remove saved ad.":"Не удалось удалить сохранённое объявление.",
     "Could not save this ad.":"Не удалось сохранить это объявление.",
+    "Marketplace listing":"Объявление на маркетплейсе",
+    "This browser cannot prepare voice playback. Please update Chrome or Edge.":"Этот браузер не может подготовить воспроизведение голосового сообщения. Обновите Chrome или Edge.",
+    "Could not create a secure voice playback link.":"Не удалось создать безопасную ссылку для воспроизведения голосового сообщения.",
+    "Could not load voice recording.":"Не удалось загрузить голосовую запись.",
   }
 };
 
