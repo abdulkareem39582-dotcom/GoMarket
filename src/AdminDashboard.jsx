@@ -16,13 +16,13 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function loadDashboard() {
-    setLoading(true);
+  async function loadDashboard({ quiet = false } = {}) {
+    if (!quiet) setLoading(true);
     setError("");
     const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", user.id).maybeSingle();
     if (grantError || !grant) {
       setError(grantError?.message || t("This account does not have administrator access."));
-      setLoading(false);
+      if (!quiet) setLoading(false);
       return;
     }
     const [reportResult, listingReportResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
@@ -44,7 +44,49 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setLoading(false);
   }
 
-  useEffect(() => { loadDashboard(); }, [user.id]);
+  useEffect(() => {
+    let active = true;
+    let refreshTimer;
+    let channel;
+
+    loadDashboard();
+
+    const startRealtime = async () => {
+      // Only subscribe after confirming this signed-in user has an admin grant.
+      const { data: grant, error: grantError } = await supabase
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!active || grantError || !grant) return;
+
+      const refreshQuietly = () => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          if (active) loadDashboard({ quiet: true });
+        }, 350);
+      };
+
+      channel = supabase
+        .channel(`admin-dashboard-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "user_reports" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "listing_reports" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "admin_audit_logs" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "support_tickets" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, refreshQuietly)
+        .subscribe();
+    };
+
+    startRealtime();
+
+    return () => {
+      active = false;
+      clearTimeout(refreshTimer);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [user.id]);
 
   const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
   const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending").length;
