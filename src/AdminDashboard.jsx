@@ -30,7 +30,7 @@ export default function AdminDashboard({ user, onClose }) {
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200)
     ]);
-    const [reportResult, listingReportResult, blockResult, profileResult, logResult, supportResult] = await Promise.all([
+    const failure = reportResult.error || listingReportResult.error || blockResult.error || profileResult.error || logResult.error || supportResult.error;
     if (failure) setError(failure.message);
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
