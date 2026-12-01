@@ -218,14 +218,14 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       {!recoveryMode && !isSignUp && !isForgotPassword && (
         <p className="auth-switch">
           <button type="button" className="text-button" onClick={() => { setIsForgotPassword(true); setMessage(""); setPassword(""); setShowPassword(false); resetCaptcha(); }}>
-            Forgot password?
+            {tr(19)}
           </button>
         </p>
       )}
       {isForgotPassword && (
         <p className="auth-switch">
           <button type="button" className="text-button" onClick={() => { setIsForgotPassword(false); setMessage(""); resetCaptcha(); }}>
-            Back to login
+            {tr(20)}
           </button>
         </p>
       )}
