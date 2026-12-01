@@ -3483,19 +3483,30 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 
 
-/* Desktop hero photo: make the image noticeably wider as well as taller. */
-@media (min-width: 1151px) {
+/* Wider marketplace hero image on desktop and laptop-sized Windows screens. */
+@media (min-width: 681px) {
   .hero {
-    min-height: 480px;
-    gap: clamp(24px, 2.5vw, 40px);
+    min-height: 460px;
+    gap: clamp(12px, 2vw, 28px);
+    padding-left: clamp(18px, 3vw, 52px);
+    padding-right: clamp(18px, 3vw, 52px);
   }
   .hero-copy {
-    width: 42%;
-    flex: 0 0 42%;
+    width: 40%;
+    flex: 0 0 40%;
+    min-width: 0;
   }
   .hero-photo-wrap {
+    display: block;
     width: 56%;
     flex: 0 0 56%;
-    height: clamp(340px, 34vw, 430px);
+    height: clamp(260px, 34vw, 430px);
+    min-width: 0;
+  }
+  .hero-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
