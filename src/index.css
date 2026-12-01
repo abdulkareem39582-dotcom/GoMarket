@@ -3507,3 +3507,13 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     object-fit: cover;
   }
 }
+
+
+/* Admin report investigation evidence */
+.admin-status.reviewing{background:#dbeafe;color:#1d4ed8}
+.admin-evidence{flex:1 0 100%;width:100%;max-height:320px;overflow:auto;margin-top:12px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:#f8fafc}
+.admin-evidence-message{padding:8px 0;border-bottom:1px solid #e2e8f0}
+.admin-evidence-message:last-child{border-bottom:0}
+.admin-evidence-message small{color:#64748b}
+.admin-evidence-message p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-row:has(.admin-evidence){flex-wrap:wrap}
