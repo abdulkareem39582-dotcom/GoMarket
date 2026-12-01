@@ -146,3 +146,29 @@ Object.assign(words.RU, {
   "At least 3 buyer reviews and a 4.5+ average rating.":"Не менее 3 отзывов покупателей и средняя оценка 4,5+.",
   "Reviews are linked to a GoMarket conversation about a listing marked sold. GoMarket does not independently verify payment, delivery or item condition.":"Отзывы связаны с перепиской GoMarket по объявлению, отмеченному как проданное. GoMarket отдельно не проверяет оплату, доставку или состояние товара."
 });
+
+// Final UI coverage for seller metrics, chat profile navigation and support states.
+Object.assign(words.KA, {
+  "Active ads":"აქტიური განცხადებები",
+  "Items sold":"გაყიდული ნივთები",
+  "Buyer conversations":"მყიდველებთან საუბრები",
+  "Messages received":"მიღებული შეტყობინებები",
+  "Total listing views":"განცხადებების ნახვების ჯამი",
+  "views":"ნახვები",
+  "Open seller profile":"გამყიდველის პროფილის გახსნა",
+  "We couldn't check your completed purchases. Please refresh and try again.":"შეძენილი ნივთების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "WE'RE HERE TO HELP":"ჩვენ მზად ვართ დასახმარებლად",
+  "You haven't sent a support request yet.":"მხარდაჭერის მოთხოვნა ჯერ არ გამოგიგზავნიათ."
+});
+Object.assign(words.RU, {
+  "Active ads":"Активные объявления",
+  "Items sold":"Проданные товары",
+  "Buyer conversations":"Диалоги с покупателями",
+  "Messages received":"Полученные сообщения",
+  "Total listing views":"Всего просмотров объявлений",
+  "views":"просмотров",
+  "Open seller profile":"Открыть профиль продавца",
+  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
+  "WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ",
+  "You haven't sent a support request yet.":"Вы ещё не отправляли запрос в поддержку."
+});
