@@ -2197,3 +2197,74 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   .detail-modal .detail-art { min-height: 145px; }
   .detail-modal > h2 { font-size: 19px; }
 }
+
+/* Thumb-friendly mobile navigation */
+.mobile-bottom-nav { display: none; }
+@media (max-width: 600px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 80;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4ebe5;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 -5px 22px rgba(23,45,31,.09);
+    backdrop-filter: blur(14px);
+  }
+  .mobile-bottom-nav button {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #52645a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mobile-bottom-nav button > span { font-size: 21px; line-height: 1.1; }
+  .mobile-bottom-nav button small {
+    overflow: hidden;
+    max-width: 100%;
+    color: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-bottom-nav button:focus-visible { outline: 2px solid #16734c; outline-offset: -2px; }
+  .mobile-bottom-nav .mobile-nav-sell {
+    margin-top: -13px;
+    border: 1px solid #e7a35f;
+    background: #f28c38;
+    color: #17283f;
+    box-shadow: 0 4px 12px #f28c3838;
+  }
+  .mobile-bottom-nav .mobile-nav-sell > span { font-size: 25px; font-weight: 800; }
+  .mobile-bottom-nav i {
+    position: absolute;
+    top: 1px;
+    right: 13%;
+    min-width: 16px;
+    padding: 2px 4px;
+    border-radius: 12px;
+    background: #d83b52;
+    color: #fff;
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 800;
+  }
+  .app-shell { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .floating-messages-launcher { display: none; }
+}
