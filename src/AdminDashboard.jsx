@@ -117,7 +117,8 @@ export default function AdminDashboard({ user, onClose }) {
         <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>Listing reports ({listingReports.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>Blocked users ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>Users ({profiles.length})</button>
-        <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>Audit log</button>\n        <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>Customer care ({supportTickets.filter(t => t.status !== "resolved").length})</button>
+        <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>Audit log</button>
+        <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>Customer care ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
       <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search reports or users…" />
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
