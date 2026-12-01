@@ -2576,3 +2576,167 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   .detail-modal .detail-price { font-size: 21px; }
   .detail-modal > p:not(.detail-location) { padding: 12px; }
 }
+
+
+/* Seller profile refresh: clearer identity, reputation and review hierarchy */
+.seller-profile-modal {
+  width: min(100% - 24px, 680px);
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid #e3ebe6;
+  border-radius: 22px;
+  box-shadow: 0 28px 80px #102a3226;
+}
+.seller-profile-modal .modal-heading { margin-bottom: 20px; }
+.seller-profile-modal .eyebrow { color: var(--brand-teal); letter-spacing: 1.2px; }
+.seller-profile-hero {
+  position: relative;
+  gap: 19px;
+  padding: 22px;
+  border: 1px solid #e1ebe5;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #f5faf6 0%, #edf5f2 100%);
+}
+.seller-avatar {
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+  border: 4px solid #fff;
+  box-shadow: 0 5px 18px #173b2b18;
+}
+.seller-avatar-fallback {
+  background: linear-gradient(145deg, #dceee3, #c7e0d2);
+  color: #145c4c;
+}
+.seller-profile-summary h3 {
+  margin-bottom: 10px;
+  color: var(--brand-navy);
+  font-size: 22px;
+  letter-spacing: -.35px;
+}
+.seller-badges { gap: 9px; }
+.verification-badge {
+  padding: 6px 10px;
+  border: 1px solid #cce8d5;
+  background: #e8f7ed;
+  font-size: 11px;
+}
+.seller-member-since { font-size: 11px; }
+.seller-profile-summary p { font-size: 13px; }
+.seller-bio {
+  margin: 16px 2px 20px;
+  padding: 15px 17px;
+  border-left: 3px solid #83b8a0;
+  border-radius: 0 12px 12px 0;
+  background: #f7faf8;
+  color: #465c52;
+  font-size: 13px;
+}
+.seller-reviews-section {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #e5ece7;
+  border-radius: 17px;
+  background: #fff;
+}
+.seller-reviews-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #edf1ee;
+}
+.seller-reviews-heading h3 {
+  margin: 0;
+  color: var(--brand-navy);
+  font: 800 16px Manrope, sans-serif;
+}
+.seller-rating-summary {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #fff7e8;
+  color: #8a5a13;
+  font-size: 11px;
+  font-weight: 700;
+}
+.seller-rating-summary strong { color: #b77716; font-size: 14px; }
+.seller-reviews-list { display: grid; gap: 10px; margin-top: 14px; }
+.seller-review-card {
+  padding: 14px 15px;
+  border: 1px solid #edf1ee;
+  border-radius: 12px;
+  background: #fbfcfb;
+}
+.seller-review-topline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.seller-review-topline strong { color: var(--brand-navy); font-size: 12px; }
+.seller-review-stars { color: #e5a12c; font-size: 13px; letter-spacing: 1px; }
+.seller-review-topline time { margin-left: auto; color: #87928b; font-size: 10px; }
+.seller-review-card p { margin: 9px 0 0; color: #53645a; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.seller-review-form-wrap {
+  margin-top: 17px;
+  padding-top: 17px;
+  border-top: 1px solid #edf1ee;
+}
+.seller-review-form-wrap h4 { margin: 0 0 12px; color: var(--brand-navy); font-size: 13px; }
+.seller-review-form { gap: 12px; }
+.seller-review-form label { color: #46574d; font-size: 11px; }
+.seller-review-form select, .seller-review-form textarea {
+  width: 100%;
+  border: 1px solid #dfe8e2;
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.seller-review-form select:focus, .seller-review-form textarea:focus,
+.seller-profile-form input:focus, .seller-profile-form textarea:focus {
+  outline: 0;
+  border-color: #78aaa0;
+  box-shadow: 0 0 0 3px #0f596114;
+}
+.seller-review-hint {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f6f8f6;
+  color: #68766e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.seller-profile-form {
+  padding: 20px;
+  border: 1px solid #e5ece7;
+  border-radius: 17px;
+  background: #fbfcfb;
+}
+.seller-profile-form h3 { color: var(--brand-navy); }
+.seller-profile-form label { gap: 8px; }
+.seller-profile-form input, .seller-profile-form textarea {
+  border-color: #dfe8e2;
+  border-radius: 10px;
+  padding: 12px 13px;
+}
+.seller-profile-form small { color: #87928b; font-size: 10px; line-height: 1.5; }
+.phone-verification-panel {
+  padding: 17px;
+  border: 1px solid #e8eee9;
+  border-radius: 14px;
+  background: #f8faf8;
+}
+@media (max-width: 600px) {
+  .seller-profile-modal { width: calc(100% - 16px); max-height: 92vh; padding: 15px; border-radius: 17px; }
+  .seller-profile-hero { gap: 13px; padding: 15px; }
+  .seller-avatar { width: 66px; height: 66px; flex-basis: 66px; }
+  .seller-profile-summary h3 { font-size: 18px; }
+  .seller-reviews-section, .seller-profile-form { padding: 15px; }
+  .seller-review-topline time { width: 100%; margin-left: 0; }
+}
