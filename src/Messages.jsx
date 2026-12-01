@@ -140,7 +140,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const enriched = rows.map(row => {
       const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
       return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
-        otherName:profileMap.get(other)?.display_name || "GoMarket user",
+        otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
         otherAvatar:profileMap.get(other)?.avatar_url || "",
         lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
     }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
@@ -203,7 +203,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
         if (m.audio_url) {
           try { next.signedAudio = await loadChatAudio(m.audio_url); }
-          catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }
+          catch (audioError) { next.audioLoadError = t(audioError.message || t("Could not load voice recording.")); }
         }
         return next;
       }));
@@ -336,7 +336,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setRecording(true);
     } catch (e) {
       setRecording(false);
-      setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : (e.message || t("Could not access your microphone.")));
+      setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : t(e.message || t("Could not access your microphone.")));
     }
   }
 
@@ -454,14 +454,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside><section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}>{selected?<><div className="chat-title">
-      <div className="chat-titlebar"><div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||"Marketplace listing"}</span></div></div>
+      <div className="chat-titlebar"><div className="chat-person"><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><div className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span></div></div>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu">
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{theme.label}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{setChatThemes(current=>{const next={...current};delete next[selectedId];return next;});setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{setChatThemes(current=>{const next={...current};delete next[selectedId];return next;});setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
