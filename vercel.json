@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/ad/:id/:slug",
+      "destination": "/api/seo?type=ad&id=:id"
+    },
+    {
+      "source": "/ad/:id",
+      "destination": "/api/seo?type=ad&id=:id"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/api/seo?type=category&slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    }
+  ]
+}
