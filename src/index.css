@@ -1170,3 +1170,39 @@ button, input, select, textarea { font-family: inherit; }
   .top-actions .header-post { margin-left: auto; }
   .hero h1 { font-size: 34px; }
 }
+
+
+/* Customer care */
+.footer-support-link {
+  border: 0;
+  background: transparent;
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 9px 12px;
+  border-radius: 9px;
+}
+.footer-support-link:hover { background: #edf5ef; }
+.support-modal { width: min(100%, 620px); }
+.support-intro { margin: 8px 0 0; max-width: 440px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.support-form { display: grid; gap: 13px; }
+.support-form label { display: grid; gap: 7px; font-size: 12px; font-weight: 700; color: #46534b; }
+.support-form input, .support-form select, .support-form textarea { width: 100%; border: 1px solid #dfe6e0; border-radius: 9px; padding: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+.support-form textarea { resize: vertical; }
+.support-form button { justify-self: start; }
+.support-success { padding: 10px 12px; border-radius: 9px; background: #edf7ef; color: #17623a; font-size: 12px; }
+.support-history { margin-top: 25px; border-top: 1px solid var(--line); padding-top: 17px; }
+.support-history-heading, .support-ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.support-history-heading h3 { margin: 0; font-size: 15px; }
+.support-ticket { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.support-ticket-top strong { font-size: 13px; }
+.support-ticket > small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+.support-ticket > p, .support-reply p { margin: 8px 0 0; color: #526057; font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-reply { margin-top: 10px; padding: 10px; border-radius: 9px; background: #f0f6f1; }
+.support-reply b { color: var(--green-dark); font-size: 11px; }
+@media (max-width: 680px) {
+  .footer-support-link { padding: 8px 0; }
+  .support-modal { width: 100%; padding: 17px; }
+}
