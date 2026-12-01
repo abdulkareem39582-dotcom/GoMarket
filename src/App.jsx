@@ -699,7 +699,6 @@ export default function App() {
               {ui("Log in / Sign up")}
             </button>
           )}
-          {user && <button className="secondary-button" onClick={() => { setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); }}>♡ {ui("Saved")} ({favoriteIds.length})</button>}
           {user && <button className="secondary-button" onClick={() => setSellerProfileId(user.id)}>{ui("My profile")}</button>}
           {user && <button className="secondary-button" onClick={openMyAds}>{ui("My Ads")}</button>}
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>{ui("Admin")}</button>}
