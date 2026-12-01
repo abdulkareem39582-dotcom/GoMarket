@@ -458,6 +458,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function sendMessage(event) {
     event.preventDefault();
     if ((!draft.trim() && !photo) || !selectedId || sending || blocked) return;
+    const draftRisk = detectChatSafetyRisk(draft);
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
     setSending(true);setError("");
     let imagePath=null;
     try {
