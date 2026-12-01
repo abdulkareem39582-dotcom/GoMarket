@@ -131,7 +131,7 @@ const words = {
     "Delete this message for everyone?":"Удалить это сообщение у всех?",
     "Could not delete this message. Please try again.":"Не удалось удалить сообщение. Попробуйте ещё раз.",
     "Delete message":"Удалить сообщение",
-    "Deleting…":"Удаление…",,
+    "Deleting…":"Удаление…",
     "Seller ratings & reviews":"Оценки и отзывы продавца",
     "reviews":"отзывов",
     "No seller reviews yet.":"У продавца пока нет отзывов.",
