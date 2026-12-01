@@ -1174,6 +1174,9 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Customer care */
 .footer-service-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.footer-support-link { display: inline-flex; align-items: center; gap: 7px; }
+.footer-service-icon { display: inline-grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 8px; background: #edf5ef; color: var(--green-dark); font-size: 15px; line-height: 1; }
+.footer-support-link:hover .footer-service-icon { background: #dcece0; }
 .help-center-modal { width: min(100%, 650px); }
 .help-center-content { display: grid; gap: 12px; }
 .help-center-content article { padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
