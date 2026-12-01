@@ -210,7 +210,13 @@ export default function Messages({ user, initialConversationId, onClose }) {
         let next={...payload.new};
         if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
-        setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
+        setMessages(current=>{
+          if(current.some(m=>m.id===next.id)){
+            if(next.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(next.signedAudio);
+            return current;
+          }
+          return [...current,next];
+        });
         if(next.sender_id!==user.id) {
           await markConversationSeen(selectedId,[next]);
           if (document.hidden && "Notification" in window && Notification.permission === "granted") {
@@ -347,9 +353,16 @@ export default function Messages({ user, initialConversationId, onClose }) {
       if (uploadError) throw uploadError;
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
-      const { data: signed, error: signedError } = await supabase.storage.from("chat-audio").createSignedUrl(audioPath, 3600);
-      if (signedError) throw signedError;
-      setMessages(current => current.some(m => m.id === data.id) ? current : [...current, { ...data, signedAudio: signed?.signedUrl || "" }]);
+      // Use the same authenticated download + local playback URL for the sender
+      // that the receiver uses when loading conversation history.
+      const playbackUrl = await loadChatAudio(audioPath);
+      setMessages(current => {
+        if (current.some(m => m.id === data.id)) {
+          if (playbackUrl.startsWith("blob:")) URL.revokeObjectURL(playbackUrl);
+          return current;
+        }
+        return [...current, { ...data, signedAudio: playbackUrl }];
+      });
       URL.revokeObjectURL(voicePreview.url);
       setVoicePreview(null);
       loadConversations();
