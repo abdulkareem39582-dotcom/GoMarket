@@ -77,3 +77,25 @@ Object.assign(words.RU, {
   "Phone verified":"Телефон подтверждён",
   "reviews":"отзывов"
 });
+
+
+Object.assign(words.KA, {
+  "Seller performance summary":"გამყიდველის შედეგების შეჯამება",
+  "Completed sales":"დასრულებული გაყიდვები",
+  "Buyer reviews":"მყიდველების შეფასებები",
+  "Average rating":"საშუალო შეფასება",
+  "Rating breakdown":"შეფასებების განაწილება",
+  "Top Seller criteria":"ტოპ გამყიდველის კრიტერიუმები",
+  "At least 3 completed sales, 3 buyer reviews and a 4.5+ average rating.":"მინიმუმ 3 დასრულებული გაყიდვა, 3 მყიდველის შეფასება და საშუალო რეიტინგი 4.5 ან მეტი.",
+  "Top Seller: criteria achieved":"ტოპ გამყიდველი: კრიტერიუმები შესრულებულია"
+});
+Object.assign(words.RU, {
+  "Seller performance summary":"Сводка показателей продавца",
+  "Completed sales":"Завершённые продажи",
+  "Buyer reviews":"Отзывы покупателей",
+  "Average rating":"Средняя оценка",
+  "Rating breakdown":"Распределение оценок",
+  "Top Seller criteria":"Критерии топ-продавца",
+  "At least 3 completed sales, 3 buyer reviews and a 4.5+ average rating.":"Не менее 3 завершённых продаж, 3 отзывов покупателей и среднего рейтинга 4,5 или выше.",
+  "Top Seller: criteria achieved":"Топ-продавец: критерии выполнены"
+});
