@@ -91,6 +91,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [photo, setPhoto] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
   const [contacts, setContacts] = useState({});
@@ -231,6 +232,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
             new Notification(chat?.otherName || "New GoMarket message", {body:next.body || (next.audio_url ? "🎤 Voice message" : "📷 Photo"), icon:chat?.otherAvatar || "/favicon.ico", tag:"gomarket-" + selectedId});
           }
         }
+        loadConversations();
+      })
+      .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},payload=>{
+        const deletedId=payload.old?.id;
+        if(deletedId) setMessages(current=>current.filter(message=>message.id!==deletedId));
         loadConversations();
       }).subscribe();
     return ()=>{alive=false;supabase.removeChannel(channel);};
@@ -426,6 +432,31 @@ export default function Messages({ language = "EN", user, initialConversationId,
     finally{setSending(false);}
   }
 
+  async function deleteMessage(message){
+    if(!message || message.sender_id!==user.id || deletingMessageId) return;
+    if(!window.confirm(t("Delete this message for everyone?"))) return;
+    setDeletingMessageId(message.id);
+    setError("");
+    try {
+      if(message.image_url){
+        const {error:storageError}=await supabase.storage.from("chat-photos").remove([message.image_url]);
+        if(storageError) throw storageError;
+      }
+      if(message.audio_url){
+        const {error:storageError}=await supabase.storage.from("chat-audio").remove([message.audio_url]);
+        if(storageError) throw storageError;
+      }
+      const {error:deleteError}=await supabase.from("messages").delete().eq("id",message.id).eq("sender_id",user.id);
+      if(deleteError) throw deleteError;
+      setMessages(current=>current.filter(item=>item.id!==message.id));
+      loadConversations();
+    } catch(deleteError) {
+      setError(t("Could not delete this message. Please try again."));
+    } finally {
+      setDeletingMessageId(null);
+    }
+  }
+
   async function saveContact(event){
     event.preventDefault();
     const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
@@ -469,7 +500,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div><div className="chat-messages" aria-live="polite">{messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={m.sender_id===user.id?"chat-bubble mine":"chat-bubble"}>
       {m.image_url&&m.signedImage&&<a href={m.signedImage} target="_blank" rel="noreferrer"><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></a>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError(t("Audio downloaded but the browser could not decode this voice message."))}>{t("Your browser does not support audio playback.")}</audio>:<small>{m.audioLoadError||t("Loading voice message…")}</small>}<small>{t("Voice message")}</small></div>}
-      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?` · ${t("Seen")}`:` · ${t("Sent")}`):""}</time>
+      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<p>{m.body}</p>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={t("Delete message")}>{deletingMessageId===m.id?t("Deleting…"):t("Delete")}</button>}<time>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}{m.sender_id===user.id?(m.read_at?` · ${t("Seen")}`:` · ${t("Sent")}`):""}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Choose emoji")} aria-label={t("Open emoji picker")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>☻</button>
