@@ -220,7 +220,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
+              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.identity_verified && <span className="verification-badge" title={t("GoMarket reviewed this seller’s identity document.")}>✓ {t("Identity verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
               {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
