@@ -79,7 +79,18 @@ export default function AdminDashboard({ user, onClose }) {
     await loadDashboard();
   }
 
-  async function updateSupportTicket(ticket, updates) {\n    const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);\n    if (updateError) { setError(updateError.message); return; }\n    await loadDashboard();\n  }\n\n  async function respondToSupportTicket(ticket) {\n    const reply = window.prompt("Write your reply to this customer:", ticket.admin_reply || "");\n    if (reply === null) return;\n    await updateSupportTicket(ticket, { admin_reply: reply.trim(), status: reply.trim() ? "in_progress" : ticket.status });\n  }\n\n  async function recordWarning(report) {
+  async function updateSupportTicket(ticket, updates) {
+    const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);
+    if (updateError) { setError(updateError.message); return; }
+    await loadDashboard();
+  }
+
+  async function respondToSupportTicket(ticket) {
+    const reply = window.prompt("Write your reply to this customer:", ticket.admin_reply || "");
+    if (reply === null) return;
+    await updateSupportTicket(ticket, { admin_reply: reply.trim(), status: reply.trim() ? "in_progress" : ticket.status });
+  }
+  async function recordWarning(report) {
     const notes = window.prompt("Add an internal note about this warning (optional):") || "Warning recorded for review";
     const { error: logError } = await supabase.from("admin_audit_logs").insert({
       admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
