@@ -654,7 +654,7 @@ export default function App() {
             setSelectedPhotos(valid.slice(0, slots));
             if (valid.length > slots) setNotice(`Only ${slots} additional photo(s) fit this listing.`);
           }} />
-          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} new photo(s) selected` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} existing photo(s) will be kept.` : "{ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}"}</span>
+          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} new photo(s) selected` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} existing photo(s) will be kept.` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
           <div className="photo-preview-grid">{(editingListing?.photo_urls || []).map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{ui("Saved")}</span></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label="Remove selected photo">×</button></div>)}</div>
         </label>
         <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
