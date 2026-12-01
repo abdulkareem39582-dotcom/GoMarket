@@ -40,7 +40,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-listing-title">
-      <div className="modal-heading"><div><span className="eyebrow">HELP KEEP GOMARKET SAFE</span><h2 id="report-listing-title">Report this listing</h2></div><button className="close-button" onClick={onClose} aria-label=t("Close")>×</button></div>
+      <div className="modal-heading"><div><span className="eyebrow">{t("HELP KEEP GOMARKET SAFE")}</span><h2 id="report-listing-title">{t("Report this listing")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
       <p className="reporting-listing-title">{listing.title}</p>
       <form onSubmit={submit}>
         <label>{t("Why are you reporting this listing?")}
