@@ -19,7 +19,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
     const { data, error: loadError } = await supabase.from("support_tickets")
       .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
-    if (loadError) setError(loadError.message);
+    if (loadError) setError(t("Could not load your support requests. Please try again."));
     setTickets(data || []);
     setLoading(false);
   }
@@ -39,7 +39,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       message: message.trim()
     });
     setSending(false);
-    if (submitError) { setError(submitError.message); return; }
+    if (submitError) { setError(t("Could not send your support request. Please try again.")); return; }
     setSubject("");
     setMessage("");
     setSuccess(t("Your request has been sent. Our customer care team will review it."));
@@ -62,7 +62,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       <div className="support-history"><div className="support-history-heading"><h3>{t("Your support requests")}</h3><button type="button" className="text-button" onClick={loadTickets}>{t("Refresh")}</button></div>
         {loading ? <p className="messages-muted">{t("Loading your requests…")}</p> : tickets.length ? tickets.map(ticket => <article className="support-ticket" key={ticket.id}>
           <div className="support-ticket-top"><strong>{ticket.subject}</strong><span className={`admin-status ${ticket.status === "open" ? "pending" : ticket.status}`}>{statusLabel(ticket.status)}</span></div>
-          <small>{ticket.category} · {new Date(ticket.created_at).toLocaleString()}</small><p>{ticket.message}</p>
+          <small>{t(ticket.category)} · {new Date(ticket.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small><p>{ticket.message}</p>
           {ticket.admin_reply && <div className="support-reply"><b>{t("GoMarket customer care")}</b><p>{ticket.admin_reply}</p></div>}
         </article>) : <p className="messages-muted">{t("You haven't sent a support request yet.")}</p>}
       </div>
