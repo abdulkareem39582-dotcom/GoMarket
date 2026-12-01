@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "GoMarket — Buy and Sell Across Georgia",
+  "short_name": "GoMarket",
+  "description": "Buy and sell cars, electronics, furniture, fashion, jobs and property across Georgia.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0f5961",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "/gomarket-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/gomarket-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
