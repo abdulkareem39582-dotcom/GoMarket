@@ -1103,3 +1103,36 @@ button, input, select, textarea { font-family: inherit; }
 @media (max-width: 680px) {
   .floating-messages-launcher { right: 14px; bottom: 14px; min-height: 44px; padding: 0 15px; }
 }
+
+
+/* Mobile filter layout: prevent the six-column desktop filter row from overflowing phones. */
+@media (max-width: 680px) {
+  .market-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .market-filter-bar label {
+    min-width: 0;
+  }
+  .market-filter-bar input,
+  .market-filter-bar select {
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .market-filter-bar .filter-reset {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .market-filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-filter-bar .filter-reset {
+    grid-column: auto;
+  }
+}
