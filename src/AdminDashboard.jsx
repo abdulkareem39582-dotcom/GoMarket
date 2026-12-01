@@ -185,14 +185,26 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       return;
     }
     const action = status === "hidden" ? "listing_hidden" : "listing_restored";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: listing.user_id,
-      action,
-      notes: `Listing "${listing.title}" (${listing.id}) was ${status} by an administrator.`
-    });
+    const [{ error: logError }, { error: notificationError }] = await Promise.all([
+      supabase.from("admin_audit_logs").insert({
+        admin_id: user.id,
+        target_user_id: listing.user_id,
+        action,
+        notes: `Listing "${listing.title}" (${listing.id}) was ${status} by an administrator.`
+      }),
+      supabase.from("user_notifications").insert({
+        user_id: listing.user_id,
+        type: status === "hidden" ? "listing_hidden" : "listing_restored",
+        title: status === "hidden" ? "Your listing has been hidden" : "Your listing is visible again",
+        body: status === "hidden"
+          ? `"${listing.title}" is no longer visible on GoMarket. Please contact support if you believe this was a mistake.`
+          : `"${listing.title}" has been restored and is visible on GoMarket again.`,
+        listing_id: listing.id
+      })
+    ]);
     if (logError) setError(t("Listing updated, but the audit log could not be saved."));
-    else setNotice(status === "hidden" ? t("Listing hidden from the public marketplace.") : t("Listing restored to the public marketplace."));
+    else if (notificationError) setError(t("Listing updated, but the seller notification could not be sent."));
+    else setNotice(status === "hidden" ? t("Listing hidden from the public marketplace and seller notified.") : t("Listing restored to the public marketplace and seller notified."));
     await loadDashboard();
   }
 
