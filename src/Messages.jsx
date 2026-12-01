@@ -40,10 +40,14 @@ async function convertAudioToWav(blob) {
 }
 
 async function loadChatAudio(path) {
-  const { data, error } = await supabase.storage.from("chat-audio").download(path);
+  // Keep the bucket private while allowing conversation participants to stream
+  // audio directly from Storage using a short-lived signed URL.
+  const { data, error } = await supabase.storage
+    .from("chat-audio")
+    .createSignedUrl(path, 60 * 60);
   if (error) throw error;
-  if (!data || data.size < 44) throw new Error("Voice recording file is empty or invalid.");
-  return URL.createObjectURL(data);
+  if (!data?.signedUrl) throw new Error("Could not create a secure voice playback link.");
+  return data.signedUrl;
 }
 
 export default function Messages({ user, initialConversationId, onClose }) {
