@@ -3067,3 +3067,46 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 .seller-safety-note strong { font-size: 13px; font-weight: 800; }
 .seller-safety-note p, .seller-safety-note small { margin: 0; color: #52665a; font-size: 11px; line-height: 1.55; }
 .seller-review-disclaimer { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+
+/* GoMarket global identity refresh — official green palette */
+:root {
+  --brand-deep: #087F45;
+  --brand-fresh: #19B96B;
+  --brand-mint: #B8F2C8;
+  --brand-soft: #F4FAF5;
+  --brand-charcoal: #172B21;
+  --green: var(--brand-deep);
+  --green-dark: #06683a;
+  --ink: var(--brand-charcoal);
+  --muted: #62756a;
+  --line: #e0ece3;
+  --brand-teal: var(--brand-deep);
+  --brand-navy: var(--brand-charcoal);
+  --brand-orange: var(--brand-fresh);
+  --green-soft: var(--brand-soft);
+  background: var(--brand-soft);
+  color: var(--brand-charcoal);
+}
+body, .app-shell { background: var(--brand-soft); color: var(--brand-charcoal); }
+.brand { color: var(--brand-charcoal); }
+.brand-accent { color: var(--brand-fresh) !important; }
+.brand-mark {
+  background: linear-gradient(135deg, var(--brand-fresh) 0%, var(--brand-deep) 78%) !important;
+  box-shadow: 0 5px 14px #087f452b, inset 0 1px 0 #ffffff55 !important;
+}
+.brand-symbol { color: #fff; }
+.primary-button, .search-submit, .topbar-search button {
+  background: var(--brand-deep);
+}
+.primary-button:hover, .search-submit:hover, .topbar-search button:hover {
+  background: #06683a;
+}
+.hero {
+  background: radial-gradient(ellipse at 83% 12%, #B8F2C866 0%, transparent 36%), linear-gradient(120deg, #F4FAF5 0%, #eaf8ee 52%, #ffffff 100%);
+}
+.hero-kicker, .kicker-dot { color: var(--brand-deep); }
+.kicker-dot { background: var(--brand-fresh); box-shadow: 0 0 0 4px #19b96b20; }
+.category-tile.active, .filter-reset { border-color: #b8e9c8; background: #eaf8ee; color: var(--brand-deep); }
+.install-app-button { border-color: #b8e9c8; color: var(--brand-deep); }
+.footer { background: #edf7ef; }
