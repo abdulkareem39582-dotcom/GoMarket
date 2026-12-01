@@ -4,13 +4,15 @@ import { translate as tr } from "./i18n";
 
 
 function detectChatSafetyRisk(value = "") {
-  const text = String(value).toLowerCase();
-  const patterns = [
-    { type: "code", regex: /\\b(otp|one[- ]time password|verification code|login code|security code|password|парол[ья]|код подтвержден|код из смс|одноразов(?:ый|ого) код|ერთჯერადი კოდი|დადასტურების კოდი|პაროლი)\\b/i },
-    { type: "deposit", regex: /\\b(deposit|advance payment|pay first|send money first|upfront payment| წინასწარ გადახდა|залог|предоплат[ауы]|переведите деньги до|საწყისი გადახდა|წინასწარი გადახდა)\\b/i },
-    { type: "transfer", regex: /\\b(western union|moneygram|crypto(?:currency)?|bitcoin|usdt|bank transfer|wire transfer|перевод на карту|криптовалют[аы]|western union|საბანკო გადარიცხვა|კრიპტო)\\b/i }
-  ];
-  return patterns.find(item => item.regex.test(text))?.type || "";
+  const text = String(value).toLocaleLowerCase();
+  const includesAny = phrases => phrases.some(phrase => text.includes(phrase));
+  if (/\b(otp|one[- ]time password|verification code|login code|security code|password)\b/i.test(text)
+      || includesAny(["пароль", "код подтверждения", "код из смс", "одноразовый код", "ერთჯერადი კოდი", "დადასტურების კოდი", "პაროლი"])) return "code";
+  if (/\b(deposit|advance payment|pay first|send money first|upfront payment)\b/i.test(text)
+      || includesAny(["залог", "предоплата", "переведите деньги до", "წინასწარ გადახდა", "წინასწარი გადახდა", "საწყისი გადახდა"])) return "deposit";
+  if (/\b(western union|moneygram|crypto(?:currency)?|bitcoin|usdt|bank transfer|wire transfer)\b/i.test(text)
+      || includesAny(["перевод на карту", "криптовалюта", "საბანკო გადარიცხვა", "კრიპტო"])) return "transfer";
+  return "";
 }
 
 async function convertAudioToWav(blob) {
@@ -307,6 +309,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const deletedId=payload.old?.id;
         if(deletedId) setMessages(current=>current.filter(message=>message.id!==deletedId));
         loadConversations();
+      })
+      .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},async()=>{
+        const ids = messagesRef.current.map(message => message.id);
+        if (!alive || !ids.length) return;
+        const { data } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id",ids);
+        if (!alive) return;
+        const grouped = {};
+        (data || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
+        setReactions(grouped);
       }).subscribe();
     return ()=>{alive=false;supabase.removeChannel(channel);};
   },[selectedId]);
