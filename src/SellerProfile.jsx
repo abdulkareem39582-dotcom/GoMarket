@@ -21,7 +21,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     const { data, error } = await supabase.from("profiles")
       .select("id,display_name,avatar_url,bio,location,phone_verified,created_at")
       .eq("id", sellerId).maybeSingle();
-    if (error) setMessage(error.message);
+    if (error) setMessage(t("Could not load this seller profile. Please try again."));
     setProfile(data || null);
     if (data) setForm({
       display_name: data.display_name || "",
@@ -66,7 +66,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
       setMessage(t("Your seller profile has been saved."));
       onUpdated?.(data);
     } catch (error) {
-      setMessage(error.message || t("Could not save your seller profile."));
+      setMessage(t("Could not save your seller profile. Please try again."));
     }
     setSaving(false);
   }
