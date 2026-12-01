@@ -15,7 +15,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
   const [avatarFile, setAvatarFile] = useState(null);
-  const [reviews, setReviews] = useState([]);\n  const [soldListingsCount, setSoldListingsCount] = useState(0);
+  const [reviews, setReviews] = useState([]);
+  const [soldListingsCount, setSoldListingsCount] = useState(0);
   const [sellerListings, setSellerListings] = useState([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [eligibleChats, setEligibleChats] = useState([]);
@@ -115,7 +116,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   useEffect(() => { loadProfile(); }, [sellerId]);
-  useEffect(() => { loadReviews(); }, [sellerId]);\n  useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
+  useEffect(() => { loadReviews(); }, [sellerId]);
+  useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
   useEffect(() => { loadSellerListings(); }, [sellerId]);
   useEffect(() => { loadEligibleChats(); }, [sellerId, user?.id, reviews.length]);
 
@@ -156,7 +158,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setSaving(false);
   }
 
-  const averageRating = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length : 0;\n  const isTopSeller = reviews.length >= 3 && averageRating >= 4.5 && soldListingsCount >= 3;\n  const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
+  const averageRating = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length : 0;
+  const isTopSeller = reviews.length >= 3 && averageRating >= 4.5 && soldListingsCount >= 3;
+  const joined = profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
@@ -170,7 +174,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}\n              {isTopSeller && <span className="top-seller-badge" title={t("Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.")}>★ {t("Top Seller")}</span>}
+              {profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
+              {isTopSeller && <span className="top-seller-badge" title={t("Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.")}>★ {t("Top Seller")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
             {profile.location && <p>📍 {profile.location}</p>}
