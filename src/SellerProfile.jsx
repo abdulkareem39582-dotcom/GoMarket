@@ -6,7 +6,7 @@ function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
 }
 
-export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated }) {
+export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
   const t = (value) => tr(language, value);
   const isOwn = Boolean(user?.id && user.id === sellerId);
   const [profile, setProfile] = useState(null);
@@ -15,7 +15,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
   const [avatarFile, setAvatarFile] = useState(null);
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState([]);\n  const [sellerListings, setSellerListings] = useState([]);\n  const [listingsLoading, setListingsLoading] = useState(true);
   const [eligibleChats, setEligibleChats] = useState([]);
   const [reviewConversation, setReviewConversation] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
@@ -38,6 +38,24 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setLoading(false);
   }
 
+
+  async function loadSellerListings() {
+    setListingsLoading(true);
+    const { data, error } = await supabase.from("listings")
+      .select("*")
+      .eq("user_id", sellerId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false });
+    if (error) {
+      setSellerListings([]);
+    } else {
+      setSellerListings((data || []).map(item => ({
+        ...item,
+        emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
+      })));
+    }
+    setListingsLoading(false);
+  }
 
   async function loadReviews() {
     const { data, error } = await supabase.from("seller_reviews")
@@ -87,7 +105,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   useEffect(() => { loadProfile(); }, [sellerId]);
-  useEffect(() => { loadReviews(); }, [sellerId]);
+  useEffect(() => { loadReviews(); }, [sellerId]);\n  useEffect(() => { loadSellerListings(); }, [sellerId]);
   useEffect(() => { loadEligibleChats(); }, [sellerId, user?.id, reviews.length]);
 
   async function saveProfile(event) {
@@ -148,6 +166,23 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           </div>
         </div>
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
+        <section className="seller-public-listings">
+          <div className="seller-public-listings-heading">
+            <div><h3>{t("Active listings")}</h3><p>{t("Items this seller currently has for sale.")}</p></div>
+            <span>{sellerListings.length}</span>
+          </div>
+          {listingsLoading ? <p className="seller-listings-empty">{t("Loading listings…")}</p> : sellerListings.length ? <div className="seller-listings-grid">
+            {sellerListings.map(item => <button type="button" className="seller-listing-card" key={item.id} onClick={() => onListingSelect?.(item)}>
+              <span className="seller-listing-image">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt={item.title} loading="lazy" /> : <span>{item.emoji}</span>}</span>
+              <span className="seller-listing-info">
+                <strong>{item.title}</strong>
+                <b>{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? [item.details.salaryMin, item.details.salaryMax].filter(Boolean).join("–") + " ₾" : t("Salary negotiable")) : Number(item.price || 0).toLocaleString() + " ₾"}</b>
+                <small>📍 {item.city || t("Georgia")} · {new Date(item.created_at).toLocaleDateString()}</small>
+              </span>
+              <span className="seller-listing-arrow" aria-hidden="true">›</span>
+            </button>)}
+          </div> : <p className="seller-listings-empty">{t("This seller has no active listings right now.")}</p>}
+        </section>
         <section className="seller-reviews-section">
           <div className="seller-reviews-heading">
             <h3>{t("Seller ratings & reviews")}</h3>
