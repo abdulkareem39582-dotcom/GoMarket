@@ -153,6 +153,8 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeCategoryTile, setActiveCategoryTile] = useState("All");
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -187,6 +189,24 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  useEffect(() => {
+    const handleInstallPrompt = (event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+    };
+    const handleInstalled = () => {
+      setIsAppInstalled(true);
+      setDeferredInstallPrompt(null);
+      setNotice(language === "KA" ? "GoMarket აპი წარმატებით დაინსტალირდა!" : language === "RU" ? "Приложение GoMarket успешно установлено!" : "GoMarket app installed successfully!");
+    };
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, [language]);
+
   useEffect(() => {
     const urls = selectedPhotos.map((file) => URL.createObjectURL(file));
     setPhotoPreviews(urls);
@@ -728,6 +748,22 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2500);
   }
 
+  async function installGoMarket() {
+    if (isAppInstalled) return;
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") setDeferredInstallPrompt(null);
+      return;
+    }
+    const message = language === "KA"
+      ? "GoMarket-ის დასაყენებლად გახსენი ბრაუზერის მენიუ და აირჩიე Install app ან Add to Home Screen."
+      : language === "RU"
+        ? "Чтобы установить GoMarket, откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран»."
+        : "To install GoMarket, open your browser menu and choose Install app or Add to Home Screen. On iPhone/iPad, use Share → Add to Home Screen.";
+    setNotice(message);
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -746,6 +782,7 @@ export default function App() {
           <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
             <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
           </select>
+          {!isAppInstalled && <button type="button" className="secondary-button install-app-button" onClick={installGoMarket} title={language === "KA" ? "დააინსტალირე GoMarket" : language === "RU" ? "Установить GoMarket" : "Install GoMarket"}>⬇ {language === "KA" ? "აპის დაყენება" : language === "RU" ? "Установить" : "Install app"}</button>}
           {user ? (
             <button className="secondary-button" onClick={async () => { await supabase.auth.signOut(); }}>
               {ui("Log out")}
