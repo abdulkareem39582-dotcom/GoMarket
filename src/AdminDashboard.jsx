@@ -10,7 +10,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [supportTickets, setSupportTickets] = useState([]);
   const [blocks, setBlocks] = useState([]);
   const [profiles, setProfiles] = useState([]);
-  const [adminIds, setAdminIds] = useState([]);\n  const [moderation, setModeration] = useState([]);
+  const [adminIds, setAdminIds] = useState([]);
+  const [moderation, setModeration] = useState([]);
   const [logs, setLogs] = useState([]);
   const [tab, setTab] = useState("reports");
   const [search, setSearch] = useState("");
@@ -46,7 +47,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setProfiles(profileResult.data || []);
     setAdminIds((adminResult.data || []).map(row => row.user_id));
     setLogs(logResult.data || []);
-    setSupportTickets(supportResult.data || []);\n    setModeration(moderationResult.data || []);
+    setSupportTickets(supportResult.data || []);
+    setModeration(moderationResult.data || []);
     setLoading(false);
   }
 
@@ -94,7 +96,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     };
   }, [user.id]);
 
-  const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);\n  const moderationMap = useMemo(() => Object.fromEntries(moderation.map(row => [row.user_id, row])), [moderation]);
+  const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
+  const moderationMap = useMemo(() => Object.fromEntries(moderation.map(row => [row.user_id, row])), [moderation]);
   const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending").length;
   const resolved = reports.filter(r => r.status === "resolved").length;
   const dismissed = reports.filter(r => r.status === "dismissed").length;
@@ -156,7 +159,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   async function moderateAccount(target, action, durationHours = null) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
-    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\\n\\n${target.display_name || target.id}`)) return;
+    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
     const reason = action === "restore" ? "" : (window.prompt(t("Enter the reason for this moderation action:")) || "").trim();
     if (action !== "restore" && !reason) {
       setError(t("A moderation reason is required."));
