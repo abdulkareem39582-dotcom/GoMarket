@@ -54,14 +54,14 @@ async function queryListings(params) {
 
 function replaceMeta(html, attribute, key, value) {
   const escaped = String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const pattern = new RegExp("<meta\\\\s+" + attribute + "=[\\"']" + key + "[\\"'][^>]*>", "i");
+  const pattern = new RegExp("<meta\\s+" + attribute + "=[\"']" + key + "[\"'][^>]*>", "i");
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escaped + '" />';
-  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\\n  </head>");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
 
 function buildPage(template, options) {
   let html = template;
-  html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(options.title) + "</title>");
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(options.title) + "</title>");
   html = replaceMeta(html, "name", "description", options.description);
   html = replaceMeta(html, "name", "robots", options.robots || "index, follow, max-image-preview:large");
   html = replaceMeta(html, "property", "og:type", options.type || "website");
@@ -71,9 +71,9 @@ function buildPage(template, options) {
   html = replaceMeta(html, "property", "og:image", options.image || SITE_URL + "/gomarket-logo.svg");
   html = replaceMeta(html, "name", "twitter:title", options.title);
   html = replaceMeta(html, "name", "twitter:description", options.description);
-  html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(options.url) + '" />');
-  html = html.replace(/<script\\s+type=["']application\\/ld\\+json["'][^>]*>[\\s\\S]*?<\\/script>/i, "");
-  html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(options.schema).replace(/</g, "\\u003c") + "</script>\\n  </head>");
+  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(options.url) + '" />');
+  html = html.replace(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i, "");
+  html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(options.schema).replace(/</g, String.fromCharCode(92) + "u003c") + "</script>\n  </head>");
   html = html.replace('<div id="root"></div>', '<div id="root">' + options.body + "</div>");
   return html;
 }
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
         return;
       }
       const title = (item.title || "Listing") + " in " + (item.city || "Georgia") + " | GoMarket";
-      const description = String(item.description || ("Find " + item.title + " in " + (item.city || "Georgia") + " on GoMarket.")).replace(/\\s+/g, " ").slice(0, 155);
+      const description = String(item.description || ("Find " + item.title + " in " + (item.city || "Georgia") + " on GoMarket.")).replace(/\s+/g, " ").slice(0, 155);
       const url = listingUrl(item);
       const image = safeImage(Array.isArray(item.photo_urls) ? item.photo_urls[0] : "");
       const schema = {
