@@ -25,6 +25,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewLoadError, setReviewLoadError] = useState(false);
+  const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
 
   async function loadProfile() {
     setLoading(true);
@@ -86,14 +87,16 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadEligibleChats() {
-    if (!user?.id || isOwn) { setEligibleChats([]); return; }
+    setReviewEligibilityLoading(true);
+    if (!user?.id || isOwn) { setEligibleChats([]); setReviewEligibilityLoading(false); return; }
     const { data, error } = await supabase.from("conversations")
       .select("id,listing_id,listings!inner(id,title,status)")
       .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
-    if (error) { setEligibleChats([]); setReviewLoadError(true); return; }
+    if (error) { setEligibleChats([]); setReviewLoadError(true); setReviewEligibilityLoading(false); return; }
     setReviewLoadError(false);
     const reviewed = new Set(reviews.map(review => review.conversation_id));
     setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
+    setReviewEligibilityLoading(false);
   }
 
   async function submitReview(event) {
@@ -230,7 +233,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
             <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
-            {reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
                   <option value="">{t("Select a completed purchase")}</option>
