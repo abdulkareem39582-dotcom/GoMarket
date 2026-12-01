@@ -55,6 +55,10 @@ const words = {
     "Could not update this moderation record. Please try again.":"მოდერაციის ჩანაწერის განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
     "Could not update this support ticket. Please try again.":"მხარდაჭერის მოთხოვნის განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
     "Could not save the moderation audit log.":"მოდერაციის აუდიტის ჟურნალის შენახვა ვერ მოხერხდა.",
+    "Delete this message for everyone?":"წავშალოთ ეს შეტყობინება ყველასთვის?",
+    "Could not delete this message. Please try again.":"შეტყობინების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.",
+    "Delete message":"შეტყობინების წაშლა",
+    "Deleting…":"იშლება…",
   },
   RU: {
     "Messages":"Сообщения","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","Start the conversation":"Начать переписку","typing…":"печатает…","online":"в сети","offline":"не в сети","Theme":"Тема","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Тема личного чата","Apply this theme to all chats":"Применить тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контакты","View contact details":"Посмотреть контакты","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Эл. почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная эл. почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Voice message":"Голосовое сообщение","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть выбор эмодзи","Messaging blocked":"Обмен сообщениями заблокирован","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Recording…":"Идёт запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить голосовое","Photo selected:":"Выбрано фото:","Remove":"Удалить","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная",
@@ -110,6 +114,10 @@ const words = {
     "Could not update this moderation record. Please try again.":"Не удалось обновить запись модерации. Попробуйте ещё раз.",
     "Could not update this support ticket. Please try again.":"Не удалось обновить обращение в поддержку. Попробуйте ещё раз.",
     "Could not save the moderation audit log.":"Не удалось сохранить журнал аудита модерации.",
+    "Delete this message for everyone?":"Удалить это сообщение у всех?",
+    "Could not delete this message. Please try again.":"Не удалось удалить сообщение. Попробуйте ещё раз.",
+    "Delete message":"Удалить сообщение",
+    "Deleting…":"Удаление…",
   }
 };
 
