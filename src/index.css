@@ -4087,3 +4087,42 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .chat-reaction-quick { gap: 1px; padding: 2px 4px; }
   .chat-reaction-quick button { width: 25px; height: 25px; min-width: 25px; min-height: 25px; font-size: 15px; }
 }
+
+
+/* Sticker packs: category tabs and expressive sticker tiles in the chat composer. */
+.sticker-picker {
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid #dce9df;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 38px rgba(22,48,31,.18);
+}
+.sticker-picker .sticker-picker-heading { display:flex; flex-direction:column; gap:3px; margin:0 2px 10px; }
+.sticker-picker .sticker-picker-heading strong { color:#203b2b; font-size:13px; }
+.sticker-picker .sticker-picker-heading span { color:#758279; font-size:10px; }
+.sticker-pack-tabs { display:flex; gap:6px; overflow-x:auto; padding:2px 1px 9px; scrollbar-width:thin; }
+.sticker-pack-tabs button {
+  flex:0 0 auto; padding:7px 10px; border:1px solid #e0e9e2; border-radius:18px;
+  background:#f7faf7; color:#52665a; font-size:10px; font-weight:750; cursor:pointer;
+}
+.sticker-pack-tabs button.active { border-color:#087f45; background:#e8f6ec; color:#075c35; }
+.sticker-pack-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.sticker-pack-grid .sticker-tile {
+  display:grid; place-items:center; aspect-ratio:1; min-width:0; padding:5px;
+  border:1px solid #e7eee8; border-radius:15px; background:linear-gradient(145deg,#fff,#f2f8f3);
+  cursor:pointer; transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.sticker-pack-grid .sticker-tile span { font-size:34px; line-height:1.15; filter:drop-shadow(0 2px 1px rgba(0,0,0,.08)); }
+.sticker-pack-grid .sticker-tile:hover { transform:translateY(-3px) scale(1.04); border-color:#9bc9a8; box-shadow:0 5px 12px rgba(26,80,43,.12); }
+.sticker-pack-grid .sticker-tile:active { transform:scale(.94); }
+.chat-bubble.sticker-message { width:fit-content; min-width:76px; padding:7px 12px; background:transparent!important; box-shadow:none; }
+.chat-bubble.sticker-message p { margin:0; font-size:48px; line-height:1.2; filter:drop-shadow(0 2px 1px rgba(0,0,0,.08)); }
+.chat-bubble.sticker-message .chat-message-actions,
+.chat-bubble.sticker-message .chat-message-meta { margin-top:4px; }
+@media(max-width:600px) {
+  .sticker-picker { left:8px; right:8px; width:auto; }
+  .sticker-pack-grid { gap:6px; }
+  .sticker-pack-grid .sticker-tile span { font-size:30px; }
+  .chat-bubble.sticker-message p { font-size:43px; }
+}
