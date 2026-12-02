@@ -189,7 +189,10 @@ a { color: inherit; text-decoration: none; }
 .chat-bubble { max-width: min(78%, 480px); padding: 11px 13px; background: white; border: 1px solid var(--line); border-radius: 13px 13px 13px 3px; }
 .chat-bubble.mine { align-self: flex-end; background: #e8f4eb; border-color: #d4e9d9; border-radius: 13px 13px 3px 13px; }
 .chat-bubble p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-bubble time { display: block; margin-top: 6px; color: var(--muted); font-size: 9px; text-align: right; }
+.chat-bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 6px; color: var(--muted); font-size: 9px; text-align: right; }
+.chat-message-meta { white-space: nowrap; }
+.chat-read-status { color: #7b8790; font-size: 13px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+.chat-read-status.seen { color: #1687d9; }
 .chat-compose { display: flex; gap: 9px; padding: 13px; border-top: 1px solid var(--line); }
 .chat-compose input { flex: 1; min-width: 0; border: 1px solid #dfe6e0; border-radius: 10px; padding: 12px; font-size: 13px; }
 .chat-compose button { white-space: nowrap; }
