@@ -449,6 +449,16 @@ body { background: #f5f7f5; }
   border: 0; border-radius: 50%; background: #fff; color: #a21b35;
   font-size: 17px; line-height: 1;
 }
+.photo-preview-order {
+  position: absolute; left: 4px; right: 4px; bottom: 4px;
+  display: flex; justify-content: space-between; pointer-events: none;
+}
+.photo-preview-order button {
+  width: 25px; height: 25px; border: 0; border-radius: 50%;
+  background: #17231fd9; color: #fff; font-size: 20px; line-height: 1;
+  cursor: pointer; pointer-events: auto;
+}
+.photo-preview-order button:disabled { opacity: .35; cursor: not-allowed; }
 .listing-image { position: relative; }
 .listing-image:has(.listing-emoji) { background: linear-gradient(135deg, #eef3ee, #e3ece4); }
 .listing-emoji { color: #6d8974; }
