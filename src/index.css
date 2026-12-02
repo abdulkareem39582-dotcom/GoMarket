@@ -4033,3 +4033,47 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     overflow-y: auto;
   }
 }
+
+
+/* Keep each message clean; open reactions only when the user asks for them. */
+.chat-message-actions { align-items: center; }
+.chat-reaction-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #dce5df;
+  border-radius: 50%;
+  background: rgba(255,255,255,.88);
+  color: #52645a;
+  font-size: 17px;
+  cursor: pointer;
+}
+.chat-reaction-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border: 1px solid #e1e9e3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(20,40,28,.08);
+}
+.chat-reaction-quick button {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  min-height: 29px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 17px;
+}
+@media (max-width: 680px) {
+  .chat-message-actions { gap: 6px; }
+  .chat-reaction-toggle { width: 27px; height: 27px; font-size: 16px; }
+  .chat-reaction-quick { gap: 1px; padding: 2px 4px; }
+  .chat-reaction-quick button { width: 25px; height: 25px; min-width: 25px; min-height: 25px; font-size: 15px; }
+}
