@@ -198,6 +198,19 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  const [showAccessibility, setShowAccessibility] = useState(false);
+  const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
+  const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
+  const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("gomarket-accessibility-text", accessibilityText);
+      localStorage.setItem("gomarket-accessibility-contrast", String(accessibilityContrast));
+      localStorage.setItem("gomarket-accessibility-motion", String(accessibilityMotion));
+    } catch {}
+  }, [accessibilityText, accessibilityContrast, accessibilityMotion]);
+
 
   useEffect(() => {
     setSelectedPhotoIndex(0);
@@ -933,7 +946,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
       <header className="topbar">
         <a className="brand" href="#" aria-label={ui("GoMarket home")}><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
@@ -1095,6 +1108,29 @@ export default function App() {
       {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
       
       {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
+
+      <div className="gm-accessibility">
+        {showAccessibility && <section className="gm-accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="gm-accessibility-title">
+          <div className="gm-accessibility-heading">
+            <strong id="gm-accessibility-title">{language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Специальные возможности" : "Accessibility"}</strong>
+            <button type="button" onClick={() => setShowAccessibility(false)} aria-label={language === "KA" ? "დახურვა" : language === "RU" ? "Закрыть" : "Close"}>×</button>
+          </div>
+          <div className="gm-accessibility-group">
+            <span>{language === "KA" ? "ტექსტის ზომა" : language === "RU" ? "Размер текста" : "Text size"}</span>
+            <div className="gm-accessibility-options">
+              <button type="button" aria-pressed={accessibilityText === "normal"} className={accessibilityText === "normal" ? "active" : ""} onClick={() => setAccessibilityText("normal")}>A</button>
+              <button type="button" aria-pressed={accessibilityText === "large"} className={accessibilityText === "large" ? "active" : ""} onClick={() => setAccessibilityText("large")}>A+</button>
+              <button type="button" aria-pressed={accessibilityText === "xlarge"} className={accessibilityText === "xlarge" ? "active" : ""} onClick={() => setAccessibilityText("xlarge")}>A++</button>
+            </div>
+          </div>
+          <label className="gm-accessibility-toggle"><input type="checkbox" checked={accessibilityContrast} onChange={(event) => setAccessibilityContrast(event.target.checked)} /><span>{language === "KA" ? "მაღალი კონტრასტი" : language === "RU" ? "Высокая контрастность" : "High contrast"}</span></label>
+          <label className="gm-accessibility-toggle"><input type="checkbox" checked={accessibilityMotion} onChange={(event) => setAccessibilityMotion(event.target.checked)} /><span>{language === "KA" ? "მოძრაობის შემცირება" : language === "RU" ? "Уменьшить анимацию" : "Reduce motion"}</span></label>
+          <p>{language === "KA" ? "პარამეტრები შეინახება ამ მოწყობილობაზე." : language === "RU" ? "Настройки сохраняются на этом устройстве." : "Your settings are saved on this device."}</p>
+        </section>}
+        <button type="button" className="gm-accessibility-launcher" aria-expanded={showAccessibility} aria-controls="gm-accessibility-title" onClick={() => setShowAccessibility((value) => !value)}>
+          <span aria-hidden="true">◉</span> {language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Доступность" : "Accessibility"}
+        </button>
+      </div>
       {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label={ui("Messages")}>💬 <span>{ui("Messages")}</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
         <Messages
