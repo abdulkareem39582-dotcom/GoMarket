@@ -266,6 +266,12 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
 
+      if (event === "INITIAL_SESSION" && !session?.user) {
+        let dismissedForSession = false;
+        try { dismissedForSession = sessionStorage.getItem("gomarket-welcome-dismissed") === "true"; } catch {}
+        if (!dismissedForSession) setShowAuth(true);
+      }
+
       const recoveryRedirect = new URLSearchParams(window.location.search).get("flow") === "recovery";
       if (event === "PASSWORD_RECOVERY" || (recoveryRedirect && session?.user)) {
         setPasswordRecovery(true);
@@ -1060,10 +1066,12 @@ export default function App() {
       <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><div className="footer-service-links"><button type="button" className="footer-support-link" onClick={() => setShowHelp(true)}><span className="footer-service-icon" aria-hidden="true">ⓘ</span>{ui("Help center")}</button><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}><span className="footer-service-icon" aria-hidden="true">🎧</span>{ui("Customer care")}</button><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com"><span className="footer-service-icon" aria-hidden="true">✉</span>{ui("Contact us")}</a></div><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAuth(false); }}>
-          <section className="modal" role="dialog" aria-modal="true" aria-label={ui("Account")}>
-            <button className="close-button" onClick={() => setShowAuth(false)} aria-label={ui("Close")}>×</button>
+        <div className="modal-backdrop welcome-auth-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !passwordRecovery) { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} setShowAuth(false); } }}>
+          <section className="modal welcome-auth-modal" role="dialog" aria-modal="true" aria-label={ui("Account")}>
+            <button className="close-button welcome-auth-close" onClick={() => { if (!passwordRecovery) { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} } setShowAuth(false); }} aria-label={ui("Continue as guest")}>×</button>
+            {!passwordRecovery && <div className="welcome-auth-intro"><span className="welcome-auth-mark">G</span><span className="eyebrow">{ui("WELCOME TO GOMARKET")}</span><h2>{ui("Find it. Buy it. Sell it.")}</h2><p>{ui("Create a free account to message sellers, save favourites and post your own ads.")}</p></div>}
             <Auth language={language} recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
+            {!passwordRecovery && <button type="button" className="welcome-guest-button" onClick={() => { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} setShowAuth(false); }}>{ui("Continue as guest")}</button>}
           </section>
         </div>
       )}
