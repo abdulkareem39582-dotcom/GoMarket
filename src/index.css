@@ -3778,3 +3778,29 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   grid-column: 1 / -1;
   border-right: 0;
 }
+
+
+/* Force the inbox list to occupy the complete content area when no chat is open. */
+.messages-backdrop .messages-window {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+.messages-backdrop .messages-layout.conversation-only {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+}
+.messages-backdrop .messages-layout.conversation-only > .conversation-list {
+  display: block !important;
+  grid-column: 1 / 2 !important;
+  width: 100% !important;
+  max-width: none !important;
+  border-right: 0 !important;
+}
+.messages-backdrop .messages-layout.conversation-only > .chat-panel {
+  display: none !important;
+}
