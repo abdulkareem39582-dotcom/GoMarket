@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       const response = await fetch(endpoint, {
         headers: {
           apikey: publishableKey,
-          Authorization: `Bearer ${publishableKey}`,
+
           Range: `${offset}-${offset + PAGE_SIZE - 1}`,
           "Range-Unit": "items"
         }
