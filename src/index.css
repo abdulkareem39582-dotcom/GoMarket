@@ -4209,3 +4209,21 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   width: 100%;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+
+/* First-visit account welcome */
+.welcome-auth-modal { position: relative; width: min(100%, 510px); padding: 30px 34px 25px; }
+.welcome-auth-close { position: absolute; top: 18px; right: 18px; z-index: 1; }
+.welcome-auth-intro { text-align: center; padding: 4px 24px 0; }
+.welcome-auth-mark { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 15px; background: var(--green); color: #fff; font: 800 28px Manrope, sans-serif; }
+.welcome-auth-intro .eyebrow { margin-bottom: 8px; }
+.welcome-auth-intro h2 { margin: 0 0 8px; color: var(--ink); font: 800 25px Manrope, sans-serif; letter-spacing: -.7px; }
+.welcome-auth-intro p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.welcome-auth-modal .auth-panel { margin-top: 18px; padding-top: 0; }
+.welcome-auth-modal .auth-panel h2 { font-size: 19px; margin-bottom: 15px; }
+.welcome-guest-button { display: block; width: 100%; margin-top: 15px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #56645b; font-size: 13px; font-weight: 700; }
+.welcome-guest-button:hover { background: #f5f8f5; }
+@media (max-width: 520px) {
+  .welcome-auth-modal { padding: 26px 20px 20px; }
+  .welcome-auth-intro { padding-left: 10px; padding-right: 10px; }
+}
