@@ -4126,3 +4126,31 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .sticker-pack-grid .sticker-tile span { font-size:30px; }
   .chat-bubble.sticker-message p { font-size:43px; }
 }
+
+
+.sticker-picker .sticker-picker-heading {
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.sticker-picker .sticker-picker-heading > div {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.sticker-picker .sticker-picker-close {
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:#edf3ee;
+  color:#345340;
+  font-size:22px;
+  line-height:1;
+  cursor:pointer;
+}
+.sticker-picker .sticker-picker-close:hover { background:#dcebe0; }
