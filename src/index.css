@@ -4211,6 +4211,9 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 
 
+/* Keep account prompts above any open listing or profile modal. */
+.welcome-auth-backdrop { z-index: 40; }
+
 /* First-visit account welcome */
 .welcome-auth-modal { position: relative; width: min(100%, 510px); padding: 30px 34px 25px; }
 .welcome-auth-close { position: absolute; top: 18px; right: 18px; z-index: 1; }
