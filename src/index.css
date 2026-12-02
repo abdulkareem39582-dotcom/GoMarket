@@ -3727,3 +3727,35 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .app-shell.gm-reduced-motion *, .app-shell.gm-reduced-motion *::before, .app-shell.gm-reduced-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 @media(max-width:600px){.gm-accessibility{left:10px;bottom:82px}.gm-accessibility-launcher{min-height:44px;padding:0 12px;font-size:12px}.gm-accessibility-panel{width:min(300px,calc(100vw - 20px))}}
 @media(prefers-reduced-motion:reduce){.app-shell:not(.gm-reduced-motion) *,.app-shell:not(.gm-reduced-motion) *::before,.app-shell:not(.gm-reduced-motion) *::after{scroll-behavior:auto}}
+
+
+/* WhatsApp-style inbox navigation: show either the chat list or one conversation. */
+.messages-layout.conversation-only,
+.messages-layout.chat-only { grid-template-columns: minmax(0, 1fr); }
+.messages-layout.conversation-only .chat-panel,
+.messages-layout.chat-only .conversation-list { display: none; }
+.messages-layout.chat-only .chat-panel { display: flex; }
+.chat-titlebar { display: flex; align-items: center; gap: 12px; }
+.chat-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid #dce7e2;
+  border-radius: 10px;
+  background: #fff;
+  color: #315347;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-back-button:hover { background: #edf6ef; }
+.chat-titlebar > .chat-person { flex: 1; min-width: 0; }
+@media (max-width: 680px) {
+  .messages-layout.conversation-only,
+  .messages-layout.chat-only { grid-template-columns: minmax(0, 1fr); }
+  .messages-layout.conversation-only .conversation-list { display: block; padding: 10px; }
+  .messages-layout.chat-only .chat-panel { display: flex; }
+  .chat-back-button { padding: 7px 8px; }
+}
