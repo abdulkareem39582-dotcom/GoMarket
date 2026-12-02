@@ -4154,3 +4154,58 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   cursor:pointer;
 }
 .sticker-picker .sticker-picker-close:hover { background:#dcebe0; }
+
+/* Keep the sticker picker as a normal stacked panel; do not inherit the
+   legacy emoji picker's 8-column grid/button sizing. */
+.chat-emoji-picker.sticker-picker {
+  display: block !important;
+  grid-template-columns: none !important;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(320px, 55vh);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.chat-emoji-picker.sticker-picker .sticker-picker-heading {
+  display: flex !important;
+  width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chat-emoji-picker.sticker-picker .sticker-picker-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chat-emoji-picker.sticker-picker .sticker-picker-close {
+  display: grid !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  position: relative;
+  z-index: 2;
+  border: 0;
+  border-radius: 50%;
+  background: #edf3ee;
+  color: #345340;
+  font-size: 23px;
+  line-height: 1;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.chat-emoji-picker.sticker-picker .sticker-pack-tabs {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+}
+.chat-emoji-picker.sticker-picker .sticker-pack-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
