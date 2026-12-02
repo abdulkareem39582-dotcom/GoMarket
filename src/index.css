@@ -3759,3 +3759,22 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .messages-layout.chat-only .chat-panel { display: flex; }
   .chat-back-button { padding: 7px 8px; }
 }
+
+
+/* Full-screen inbox: the chat list uses the entire available page width. */
+.messages-backdrop { padding: 0; }
+.messages-window {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.messages-layout.conversation-only { width: 100%; }
+.messages-layout.conversation-only .conversation-list {
+  width: 100%;
+  min-width: 0;
+  grid-column: 1 / -1;
+  border-right: 0;
+}
