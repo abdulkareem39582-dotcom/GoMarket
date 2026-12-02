@@ -1110,7 +1110,7 @@ export default function App() {
       {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
 
       <div className="gm-accessibility">
-        {showAccessibility && <section className="gm-accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="gm-accessibility-title">
+        {showAccessibility && <section id="gm-accessibility-panel" className="gm-accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="gm-accessibility-title">
           <div className="gm-accessibility-heading">
             <strong id="gm-accessibility-title">{language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Специальные возможности" : "Accessibility"}</strong>
             <button type="button" onClick={() => setShowAccessibility(false)} aria-label={language === "KA" ? "დახურვა" : language === "RU" ? "Закрыть" : "Close"}>×</button>
@@ -1127,7 +1127,7 @@ export default function App() {
           <label className="gm-accessibility-toggle"><input type="checkbox" checked={accessibilityMotion} onChange={(event) => setAccessibilityMotion(event.target.checked)} /><span>{language === "KA" ? "მოძრაობის შემცირება" : language === "RU" ? "Уменьшить анимацию" : "Reduce motion"}</span></label>
           <p>{language === "KA" ? "პარამეტრები შეინახება ამ მოწყობილობაზე." : language === "RU" ? "Настройки сохраняются на этом устройстве." : "Your settings are saved on this device."}</p>
         </section>}
-        <button type="button" className="gm-accessibility-launcher" aria-expanded={showAccessibility} aria-controls="gm-accessibility-title" onClick={() => setShowAccessibility((value) => !value)}>
+        <button type="button" className="gm-accessibility-launcher" aria-expanded={showAccessibility} aria-controls="gm-accessibility-panel" onClick={() => setShowAccessibility((value) => !value)}>
           <span aria-hidden="true">◉</span> {language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Доступность" : "Accessibility"}
         </button>
       </div>
