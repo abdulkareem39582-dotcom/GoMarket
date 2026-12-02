@@ -718,7 +718,7 @@ export default function App() {
       ? clean([listing.title, listing.category, listing.city, listing.price != null ? `${listing.price} ${listing.currency || "GEL"}` : "", listing.description].filter(Boolean).join(" · ")).slice(0, 300)
       : homeDescription;
     const pageUrl = listing ? `${siteUrl}/?listing=${encodeURIComponent(listing.id)}` : `${siteUrl}/`;
-    const image = listing?.photo_urls?.find((url) => typeof url === "string" && /^https?:\\/\\//i.test(url)) || `${siteUrl}/gomarket-logo.svg`;
+    const image = listing?.photo_urls?.find((url) => typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://"))) || `${siteUrl}/gomarket-logo.svg`;
     document.title = title;
     const setMeta = (selector, attribute, value) => {
       let element = document.head.querySelector(selector);
