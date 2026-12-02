@@ -191,7 +191,7 @@ a { color: inherit; text-decoration: none; }
 .chat-bubble p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 6px; color: var(--muted); font-size: 9px; text-align: right; }
 .chat-message-meta { white-space: nowrap; }
-.chat-read-status { color: #7b8790; font-size: 13px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+.chat-read-status { color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: normal; line-height: 1; }
 .chat-read-status.seen { color: #1687d9; }
 .chat-compose { display: flex; gap: 9px; padding: 13px; border-top: 1px solid var(--line); }
 .chat-compose input { flex: 1; min-width: 0; border: 1px solid #dfe6e0; border-radius: 10px; padding: 12px; font-size: 13px; }
