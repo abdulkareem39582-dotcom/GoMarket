@@ -708,6 +708,44 @@ export default function App() {
   }
 
   useEffect(() => {
+    const siteUrl = window.location.origin;
+    const homeTitle = "GoMarket — Buy and Sell Across Georgia";
+    const homeDescription = "Buy and sell across Georgia with GoMarket. Find local deals on cars, electronics, furniture, fashion, jobs and property in Batumi, Tbilisi and beyond.";
+    const listing = selectedListing;
+    const clean = (value) => String(value || "").replace(/\\s+/g, " ").trim();
+    const title = listing ? `${clean(listing.title) || "Local listing"} | GoMarket Georgia` : homeTitle;
+    const description = listing
+      ? clean([listing.title, listing.category, listing.city, listing.price != null ? `${listing.price} ${listing.currency || "GEL"}` : "", listing.description].filter(Boolean).join(" · ")).slice(0, 300)
+      : homeDescription;
+    const pageUrl = listing ? `${siteUrl}/?listing=${encodeURIComponent(listing.id)}` : `${siteUrl}/`;
+    const image = listing?.photo_urls?.find((url) => typeof url === "string" && /^https?:\\/\\//i.test(url)) || `${siteUrl}/gomarket-logo.svg`;
+    document.title = title;
+    const setMeta = (selector, attribute, value) => {
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement("meta");
+        const [key, name] = selector.match(/(name|property)="([^"]+)"/).slice(1);
+        element.setAttribute(key, name);
+        document.head.appendChild(element);
+      }
+      element.setAttribute("content", value);
+    };
+    const canonical = document.head.querySelector('link[rel="canonical"]') || document.head.appendChild(Object.assign(document.createElement("link"), { rel: "canonical" }));
+    canonical.href = pageUrl;
+    setMeta('meta[name="description"]', "name", description);
+    setMeta('meta[property="og:title"]', "property", title);
+    setMeta('meta[property="og:description"]', "property", description);
+    setMeta('meta[property="og:url"]', "property", pageUrl);
+    setMeta('meta[property="og:image"]', "property", image);
+    setMeta('meta[name="twitter:title"]', "name", title);
+    setMeta('meta[name="twitter:description"]', "name", description);
+    return () => {
+      document.title = homeTitle;
+      canonical.href = `${siteUrl}/`;
+    };
+  }, [selectedListing]);
+
+  useEffect(() => {
     const listingId = new URLSearchParams(window.location.search).get("listing");
     if (!listingId || !listings.length) return;
     const sharedListing = listings.find((item) => String(item.id) === listingId);
