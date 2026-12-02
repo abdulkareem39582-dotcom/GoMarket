@@ -27,8 +27,10 @@ create table if not exists public.listings (
   photo_urls text[] not null default '{}',
   status text not null default 'active' check (status in ('active', 'sold', 'hidden')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  expires_at timestamptz
 );
+alter table public.listings add column if not exists expires_at timestamptz;
 
 create index if not exists listings_created_at_idx on public.listings (created_at desc);
 create index if not exists listings_category_city_idx on public.listings (category, city);
@@ -202,11 +204,36 @@ grant update (display_name, avatar_url, bio, location) on public.profiles to aut
 grant select on public.profiles to anon, authenticated;
 
 
--- Listings: active ads are public; owners can manage their own ads.
+-- Listings: active, unexpired ads are public; owners and buyers in their
+-- own conversations can still view relevant listings when they are no longer active.
+drop policy if exists "Active listings and buyer conversation listings are visible" on public.listings;
 drop policy if exists "Active listings are public" on public.listings;
+drop policy if exists "Owners can view own listings" on public.listings;
+drop policy if exists "Buyers can view listings in their conversations" on public.listings;
+
 create policy "Active listings are public"
   on public.listings for select
-  using (status = 'active' or user_id = (select auth.uid()));
+  to anon, authenticated
+  using (
+    status = 'active'
+    and (expires_at is null or expires_at > now())
+  );
+
+create policy "Owners can view own listings"
+  on public.listings for select to authenticated
+  using (user_id = (select auth.uid()));
+
+create policy "Buyers can view listings in their conversations"
+  on public.listings for select to authenticated
+  using (
+    exists (
+      select 1 from public.conversations c
+      where c.listing_id = listings.id
+        and c.buyer_id = (select auth.uid())
+    )
+  );
+
+grant select on public.listings to anon, authenticated;
 
 drop policy if exists "Authenticated users can create listings" on public.listings;
 create policy "Authenticated users can create listings"
