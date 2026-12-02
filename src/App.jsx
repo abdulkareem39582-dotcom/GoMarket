@@ -712,7 +712,7 @@ export default function App() {
     const homeTitle = "GoMarket — Buy and Sell Across Georgia";
     const homeDescription = "Buy and sell across Georgia with GoMarket. Find local deals on cars, electronics, furniture, fashion, jobs and property in Batumi, Tbilisi and beyond.";
     const listing = selectedListing;
-    const clean = (value) => String(value || "").replace(/\\s+/g, " ").trim();
+    const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
     const title = listing ? `${clean(listing.title) || "Local listing"} | GoMarket Georgia` : homeTitle;
     const description = listing
       ? clean([listing.title, listing.category, listing.city, listing.price != null ? `${listing.price} ${listing.currency || "GEL"}` : "", listing.description].filter(Boolean).join(" · ")).slice(0, 300)
