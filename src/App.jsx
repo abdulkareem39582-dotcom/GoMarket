@@ -635,6 +635,9 @@ export default function App() {
 
   async function startConversation(listing) {
     if (!user) {
+      // Close the listing details first so the sign-in dialog is never hidden
+      // behind it on browsers with unusual modal stacking behavior.
+      setSelectedListing(null);
       setShowAuth(true);
       return;
     }
