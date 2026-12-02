@@ -619,7 +619,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
     {showEmojiPicker&&<div className="chat-emoji-picker sticker-picker" role="group" aria-label={t("Sticker packs")}>
-      <div className="sticker-picker-heading"><strong>{t("Sticker packs")}</strong><span>{t("Tap a sticker to add it to your message")}</span></div>
+      <div className="sticker-picker-heading"><div><strong>{t("Sticker packs")}</strong><span>{t("Tap a sticker to add it to your message")}</span></div><button type="button" className="sticker-picker-close" onClick={()=>setShowEmojiPicker(false)} aria-label={t("Close stickers")} title={t("Close")}>×</button></div>
       <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
       <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraft(value=>value+emoji)}><span>{emoji}</span></button>)}</div>
     </div>}
