@@ -3692,3 +3692,28 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   cursor:pointer;
 }
 .chat-menu .chat-menu-close:hover { background:#eaf5ed; color:#087f45; }
+
+
+/* Accessibility controls: persistent text sizing, contrast and motion preferences. */
+.gm-accessibility{position:fixed;z-index:150;left:18px;bottom:18px;display:grid;justify-items:start;gap:9px;font-family:inherit}
+.gm-accessibility-launcher{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 15px;border:2px solid #075c35;border-radius:24px;background:#087f45;color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.18);cursor:pointer}
+.gm-accessibility-launcher span{font-size:20px;line-height:1}
+.gm-accessibility-panel{width:min(310px,calc(100vw - 32px));padding:16px;border:2px solid #087f45;border-radius:16px;background:#fff;color:#203329;box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.gm-accessibility-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;font-size:16px}
+.gm-accessibility-heading button{width:32px;height:32px;border:1px solid #d5e1d8;border-radius:50%;background:#f7faf8;color:#203329;font-size:23px;cursor:pointer}
+.gm-accessibility-group{display:grid;gap:8px;margin-bottom:13px;font-size:13px;font-weight:750}
+.gm-accessibility-options{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.gm-accessibility-options button{min-height:42px;border:1px solid #b9cbbf;border-radius:9px;background:#f7faf8;color:#203329;font-size:16px;font-weight:800;cursor:pointer}
+.gm-accessibility-options button.active{border:2px solid #087f45;background:#e8f6ec;color:#075c35}
+.gm-accessibility-toggle{display:flex;align-items:center;gap:10px;min-height:43px;border-top:1px solid #e5ece7;font-size:13px;font-weight:700;cursor:pointer}
+.gm-accessibility-toggle input{width:20px;height:20px;accent-color:#087f45}
+.gm-accessibility-panel>p{margin:8px 0 0;color:#52665a;font-size:11px;line-height:1.45}
+.app-shell.gm-text-large :is(p,label,input,textarea,select,button,li,small,a){font-size:1.12em}
+.app-shell.gm-text-xlarge :is(p,label,input,textarea,select,button,li,small,a){font-size:1.24em}
+.app-shell.gm-high-contrast{--text:#101810;--muted:#26352b;--border:#68776d;--surface:#fff;--surface-soft:#f0f3f0;color:#101810}
+.app-shell.gm-high-contrast :is(p,span,label,small,strong,h1,h2,h3,a){color:inherit}
+.app-shell.gm-high-contrast :is(button,input,select,textarea){border-color:#35483b}
+.app-shell.gm-high-contrast :focus-visible{outline:3px solid #111!important;outline-offset:3px}
+.app-shell.gm-reduced-motion *, .app-shell.gm-reduced-motion *::before, .app-shell.gm-reduced-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:600px){.gm-accessibility{left:10px;bottom:82px}.gm-accessibility-launcher{min-height:44px;padding:0 12px;font-size:12px}.gm-accessibility-panel{width:min(300px,calc(100vw - 20px))}}
+@media(prefers-reduced-motion:reduce){.app-shell:not(.gm-reduced-motion) *,.app-shell:not(.gm-reduced-motion) *::before,.app-shell:not(.gm-reduced-motion) *::after{scroll-behavior:auto}}
