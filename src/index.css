@@ -908,23 +908,30 @@ button, input, select, textarea { font-family: inherit; }
 .chat-emoji-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  padding: 10px;
+  gap: 7px;
+  padding: 12px;
   border: 1px solid #e1e9e4;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 24px #17283f12;
 }
 .chat-emoji-picker button {
-  width: 35px;
-  height: 35px;
-  border: 0;
-  border-radius: 8px;
-  background: #f5f8f6;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #edf1ed;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#ffffff,#f4f8f5);
   cursor: pointer;
-  font-size: 20px;
+  font-size: 25px;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
 }
-.chat-emoji-picker button:hover { background: #e8f2ed; }
+.chat-emoji-picker button:hover { background: #e8f2ed; transform: translateY(-2px) scale(1.06); box-shadow: 0 3px 9px #17283f12; }
+.sticker-picker { max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+.chat-message-delete { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; margin: 5px 5px 0 0; border: 1px solid #f1d5d2; border-radius: 9px; background: #fff; color: #b42318; font-size: 13px; cursor: pointer; opacity: .72; transition: opacity .15s ease, background .15s ease, transform .15s ease; }
+.chat-message-delete:hover { opacity: 1; background: #fff1f0; transform: scale(1.06); }
+.chat-message-delete:disabled { opacity: .5; cursor: wait; }
 .chat-audio { display: block; width: min(260px, 100%); max-width: 100%; margin: 5px 0; }
 .chat-compose { gap: 7px; }
 @media (max-width: 520px) {
