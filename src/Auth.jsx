@@ -35,8 +35,12 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
     let cancelled = false;
     let script = null;
 
-    const showCaptchaError = () => {
+    const showCaptchaError = (errorCode) => {
       if (cancelled) return;
+      if (errorCode) {
+        // Keep the diagnostic code visible in DevTools without exposing any secrets.
+        console.error("GoMarket Turnstile error:", errorCode);
+      }
       setCaptchaReady(false);
       setCaptchaToken("");
       setMessage(authText("Security check is temporarily unavailable. Please refresh the page and try again."));
@@ -49,7 +53,10 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
           sitekey: TURNSTILE_SITE_KEY,
           callback: (token) => setCaptchaToken(token),
           "expired-callback": () => setCaptchaToken(""),
-          "error-callback": showCaptchaError
+          "error-callback": (errorCode) => {
+            showCaptchaError(errorCode);
+            return false;
+          }
         });
         setCaptchaReady(true);
       } catch {
@@ -67,10 +74,15 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
         script.async = true;
         script.defer = true;
         script.dataset.gomarketTurnstile = "true";
-        document.head.appendChild(script);
       }
+
+      // Attach listeners before appending, then re-check the global. This
+      // covers a script that finishes loading between the initial check
+      // and listener registration, as well as an existing shared script.
       script.addEventListener("load", renderWidget);
       script.addEventListener("error", showCaptchaError);
+      if (!script.isConnected) document.head.appendChild(script);
+      if (window.turnstile) renderWidget();
     }
 
     return () => {
