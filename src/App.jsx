@@ -160,6 +160,7 @@ export default function App() {
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeCategoryTile, setActiveCategoryTile] = useState("All");
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
@@ -425,38 +426,50 @@ export default function App() {
   }, [listings]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     let active = true;
     async function loadListings() {
+      setLoadingListings(true);
       try {
-        const { data, error } = await supabase
-          .from("listings")
-          .select("*")
-          .eq("status", "active")
-          .gt("expires_at", new Date().toISOString())
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(0, LISTING_PAGE_SIZE - 1);
-
+        if (showFavorites && favoriteIds.length === 0) {
+          setListings([]);
+          setHasMoreListings(false);
+          return;
+        }
+        let query = supabase.from("listings").select("*").eq("status", "active").gt("expires_at", new Date().toISOString());
+        if (selectedCategory !== "All") query = query.eq("category", selectedCategory);
+        if (filterCity !== "All") query = query.ilike("city", filterCity);
+        if (filterCondition !== "All") query = query.eq("condition", filterCondition);
+        if (filterCurrency !== "All") query = query.eq("currency", filterCurrency);
+        if (filterCurrency !== "All" && minPrice) query = query.gte("price", Number(minPrice));
+        if (filterCurrency !== "All" && maxPrice) query = query.lte("price", Number(maxPrice));
+        if (showFavorites) query = query.in("id", favoriteIds);
+        const searchTerm = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").trim();
+        if (searchTerm) {
+          const pattern = "%" + searchTerm + "%";
+          const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+          query = query.or(searchableFields.map((field) => field + ".ilike." + pattern).join(","));
+        }
+        if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
+        else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
+        query = query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, LISTING_PAGE_SIZE - 1);
+        const { data, error } = await query;
         if (error) throw error;
         const rows = data || [];
-        const savedListings = rows.map((item) => ({
-          ...item,
-          emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
-        }));
-        if (active) {
-          setListings(savedListings);
-          setHasMoreListings(rows.length === LISTING_PAGE_SIZE);
-        }
+        const savedListings = rows.map((item) => ({ ...item, emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦" }));
+        if (active) { setListings(savedListings); setHasMoreListings(rows.length === LISTING_PAGE_SIZE); }
       } catch (error) {
         console.error("Could not load GoMarket listings:", error.message);
-      } finally {
-        if (active) setLoadingListings(false);
-      }
+        if (active) { setListings([]); setHasMoreListings(false); }
+      } finally { if (active) setLoadingListings(false); }
     }
-
     loadListings();
     return () => { active = false; };
-  }, []);
+  }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
 
   useEffect(() => {
     let active = true;
@@ -508,7 +521,7 @@ export default function App() {
       if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
 
   function updateForm(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -533,14 +546,25 @@ export default function App() {
     setLoadingMoreListings(true);
     try {
       const start = listings.length;
-      const { data, error } = await supabase
-        .from("listings")
-        .select("*")
-        .eq("status", "active")
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(start, start + LISTING_PAGE_SIZE - 1);
+      if (showFavorites && favoriteIds.length === 0) return;
+      let query = supabase.from("listings").select("*").eq("status", "active").gt("expires_at", new Date().toISOString());
+      if (selectedCategory !== "All") query = query.eq("category", selectedCategory);
+      if (filterCity !== "All") query = query.ilike("city", filterCity);
+      if (filterCondition !== "All") query = query.eq("condition", filterCondition);
+      if (filterCurrency !== "All") query = query.eq("currency", filterCurrency);
+      if (filterCurrency !== "All" && minPrice) query = query.gte("price", Number(minPrice));
+      if (filterCurrency !== "All" && maxPrice) query = query.lte("price", Number(maxPrice));
+      if (showFavorites) query = query.in("id", favoriteIds);
+      const searchTerm = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").trim();
+      if (searchTerm) {
+        const pattern = "%" + searchTerm + "%";
+        const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+        query = query.or(searchableFields.map((field) => field + ".ilike." + pattern).join(","));
+      }
+      if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
+      else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
+      query = query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(start, start + LISTING_PAGE_SIZE - 1);
+      const { data, error } = await query;
 
       if (error) throw error;
       const rows = data || [];
