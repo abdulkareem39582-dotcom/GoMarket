@@ -146,7 +146,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const recordingTimerRef = useRef(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
-  const [hideNotificationPreviews, setHideNotificationPreviews] = useState(true);
+  const [hideNotificationPreviews, setHideNotificationPreviews] = useState(user.user_metadata?.gomarket_privacy?.hide_notification_previews !== false);
   const [privacySaving, setPrivacySaving] = useState(false);
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -159,7 +159,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
     if (conversationError) { setError(t("Could not load conversations. Please try again.")); setLoading(false); return; }
     const rows = data || [];
-    setHideNotificationPreviews(user.user_metadata?.gomarket_privacy?.hide_notification_previews !== false);
     const ids = rows.map((row) => row.id);
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
