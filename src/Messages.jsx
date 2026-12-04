@@ -583,7 +583,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function blockUser(){
     if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
     const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
+    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setConversations(current=>current.filter(conversation=>conversation.id!==selected.id));setSelectedId(null);setMessages([]);setOtherContact(null);setError(t("User blocked. Messaging is disabled for this conversation."));}
   }
 
   return <div className="messages-backdrop" style={{position:"fixed",inset:0,padding:0,display:"block",width:"100vw",height:"100dvh",zIndex:999}}><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")} style={{display:"flex",flexDirection:"column",width:"100vw",maxWidth:"100vw",height:"100dvh",maxHeight:"100dvh",margin:0,borderRadius:0,boxSizing:"border-box"}}>
