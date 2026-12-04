@@ -430,13 +430,17 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  // Bring search results into view after the debounced query has finished loading.
+  // Scroll to the results area with a sticky-header offset, including on mobile.
+  const scrollToListingResults = () => {
+    const section = document.querySelector(".listings-section");
+    if (!section) return;
+    const top = section.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  };
+
   useEffect(() => {
-    if (!debouncedSearch) return;
-    if (loadingListings) return;
-    const timer = window.setTimeout(() => {
-      document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
+    if (!debouncedSearch || loadingListings) return;
+    const timer = window.setTimeout(scrollToListingResults, 180);
     return () => window.clearTimeout(timer);
   }, [debouncedSearch, loadingListings]);
 
@@ -1068,7 +1072,7 @@ export default function App() {
     <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
       <header className="topbar">
         <a className="brand" href="#" aria-label={ui("GoMarket home")}><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
-        <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); const term = search.trim(); setSearch(term); setDebouncedSearch(term); window.setTimeout(scrollToListingResults, 0); }}>
           <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
           <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
         </form>
@@ -1107,7 +1111,7 @@ export default function App() {
             <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> {ui("YOUR GEORGIA MARKETPLACE")}</span>
             <h1>{t.heroTitle}<span className="hero-dot">.</span></h1>
             <p>{t.heroDescription}</p>
-            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); const term = search.trim(); setSearch(term); setDebouncedSearch(term); window.setTimeout(scrollToListingResults, 0); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label={ui("Search listings")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label={ui("Clear search")}>×</button>}
@@ -1118,7 +1122,7 @@ export default function App() {
               <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
               <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
-            <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{ui(term)}</button>)}</div>
+            <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); setDebouncedSearch(term); window.setTimeout(scrollToListingResults, 0); }}>{ui(term)}</button>)}</div>
           </div>
           <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1100&q=90" alt="A bright local shop with products ready to discover on GoMarket" fetchPriority="high" /></div>
         </section>
