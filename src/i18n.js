@@ -207,3 +207,16 @@ Object.assign(words.RU, {
   "No buyer ratings yet":"Пока нет оценок покупателей",
   "Completed-sale review":"Отзыв о завершённой продаже"
 });
+
+Object.assign(words.KA, {
+  "Email verified":"ელფოსტა დადასტურებულია",
+  "Identity verified":"პირადობა დადასტურებულია",
+  "GoMarket seller":"GoMarket-ის გამყიდველი",
+  "No reviews yet":"შეფასებები ჯერ არ არის"
+});
+Object.assign(words.RU, {
+  "Email verified":"Почта подтверждена",
+  "Identity verified":"Личность подтверждена",
+  "GoMarket seller":"Продавец GoMarket",
+  "No reviews yet":"Пока нет отзывов"
+});
