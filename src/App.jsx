@@ -764,6 +764,7 @@ export default function App() {
       setShowForm(false);
       setEditingListing(null);
       setSelectedCategory("All");
+      setCategorySearchFilters({});
       setSearch("");
       setSelectedPhotos([]);
       setCategoryDetails({});
@@ -1163,7 +1164,7 @@ export default function App() {
               <button className="search-submit" type="submit">{ui("Search")} <span aria-hidden="true">→</span></button>
             </form>
             <div className="hero-actions">
-              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setCategorySearchFilters({}); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
               <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); setDebouncedSearch(term); window.setTimeout(scrollToListingResults, 0); }}>{ui(term)}</button>)}</div>
@@ -1179,15 +1180,15 @@ export default function App() {
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setCategorySearchFilters({}); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
+            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setCategorySearchFilters({}); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
 
         <section className="listings-section">
           <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           <div className="market-filter-bar">
-            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
+            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCategorySearchFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
             {(categorySearchFields[selectedCategory] || []).map((field) => <label key={field.name}>{ui(field.label)}{field.type === "text" ? <input type="search" value={categorySearchFilters[field.name] || ""} placeholder={ui(field.placeholder)} onChange={(event) => setCategorySearchFilters((current) => ({ ...current, [field.name]: event.target.value }))} /> : <select value={categorySearchFilters[field.name] || ""} onChange={(event) => setCategorySearchFilters((current) => ({ ...current, [field.name]: event.target.value }))}><option value="">{ui("Any")}</option>{field.options.map((option) => <option key={option} value={option}>{ui(option)}</option>)}</select>}</label>)}
@@ -1205,7 +1206,7 @@ export default function App() {
               </div>
               <div className="active-filter-chips">
                 {debouncedSearch && <button type="button" className="active-filter-chip" onClick={() => { setSearch(""); setDebouncedSearch(""); }}>⌕ {debouncedSearch} <span aria-hidden="true">×</span></button>}
-                {selectedCategory !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}>{ui(selectedCategory)} <span aria-hidden="true">×</span></button>}
+                {selectedCategory !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setSelectedCategory("All"); setCategorySearchFilters({}); setActiveCategoryTile("All"); }}>{ui(selectedCategory)} <span aria-hidden="true">×</span></button>}
                 {filterCity !== "All" && <button type="button" className="active-filter-chip" onClick={() => setFilterCity("All")}>{ui(filterCity)} <span aria-hidden="true">×</span></button>}
                 {filterCondition !== "All" && <button type="button" className="active-filter-chip" onClick={() => setFilterCondition("All")}>{ui(filterCondition)} <span aria-hidden="true">×</span></button>}
                 {filterCurrency !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setFilterCurrency("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{filterCurrency} <span aria-hidden="true">×</span></button>}
@@ -1229,7 +1230,7 @@ export default function App() {
       <nav className="mobile-bottom-nav" aria-label={ui("Mobile navigation")}>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}><span aria-hidden="true">⌂</span><small>{ui("Home")}</small></button>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.setTimeout(() => document.querySelector(".category-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">▦</span><small>{ui("Categories")}</small></button>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
+        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setCategorySearchFilters({}); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
         <button type="button" className="mobile-nav-sell" onClick={() => { setShowMessages(false); openPostForm(); }}><span aria-hidden="true">＋</span><small>{ui("Sell")}</small></button>
         <button type="button" onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}><span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>
       </nav>
