@@ -579,8 +579,8 @@ export default function App() {
   function submitListingSearch(value) {
     const term = String(value || "").trim();
     setSearch(term);
-    setLoadingListings(true);
     setShouldScrollToResults(true);
+    if (term !== debouncedSearch) setLoadingListings(true);
     setDebouncedSearch(term);
   }
 
