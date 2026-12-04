@@ -14,6 +14,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ display_name: "", avatar_url: "", bio: "", location: "" });
+  const [privacySettings, setPrivacySettings] = useState({ show_bio: true, show_location: true, hide_notification_previews: true });
+  const [privacySaving, setPrivacySaving] = useState(false);
   const [avatarFile, setAvatarFile] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [soldListingsCount, setSoldListingsCount] = useState(0);
@@ -55,9 +57,19 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function loadProfile() {
     setLoading(true);
-    const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
-      .eq("id", sellerId).maybeSingle();
+    const profileQuery = isOwn
+      ? supabase.from("profiles").select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+      : supabase.from("public_profiles").select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at");
+    const { data, error } = await profileQuery.eq("id", sellerId).maybeSingle();
+    if (isOwn) {
+      const { data: privacyRow } = await supabase.from("user_privacy_settings")
+        .select("show_bio,show_location,hide_notification_previews").eq("user_id", user.id).maybeSingle();
+      setPrivacySettings({
+        show_bio: privacyRow?.show_bio ?? true,
+        show_location: privacyRow?.show_location ?? true,
+        hide_notification_previews: privacyRow?.hide_notification_previews ?? true
+      });
+    }
     if (error) setMessage(t("Could not load this seller profile. Please try again."));
     setProfile(data || null);
     if (data) setForm({
@@ -105,7 +117,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
     let reviewerMap = {};
     if (reviewerIds.length) {
-      const { data: people } = await supabase.from("profiles")
+      const { data: people } = await supabase.from("public_profiles")
         .select("id,display_name,avatar_url").in("id", reviewerIds);
       reviewerMap = Object.fromEntries((people || []).map(person => [person.id, person]));
     }
@@ -162,6 +174,22 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
   useEffect(() => { loadSellerListings(); }, [sellerId]);
   useEffect(() => { loadEligibleChats(); }, [sellerId, user?.id, reviews.length]);
+
+  async function savePrivacySettings(event) {
+    event.preventDefault();
+    if (!isOwn || privacySaving) return;
+    setPrivacySaving(true);
+    setMessage("");
+    const { error } = await supabase.from("user_privacy_settings").upsert({
+      user_id: user.id,
+      show_bio: privacySettings.show_bio,
+      show_location: privacySettings.show_location,
+      hide_notification_previews: privacySettings.hide_notification_previews
+    }, { onConflict: "user_id" });
+    if (error) setMessage(t("Could not save your privacy settings. Please try again."));
+    else setMessage(t("Your privacy settings have been saved."));
+    setPrivacySaving(false);
+  }
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -335,6 +363,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <label>{t("City / area")}<input maxLength="80" placeholder={t("Batumi")} value={form.location} onChange={e => setForm(current => ({ ...current, location: e.target.value }))} /></label>
             <label>{t("About you")}<textarea rows="3" maxLength="500" placeholder={t("Tell buyers a little about yourself…")} value={form.bio} onChange={e => setForm(current => ({ ...current, bio: e.target.value }))} /></label>
             <button className="primary-button" type="submit" disabled={saving}>{saving ? t("Saving…") : t("Save profile")}</button>
+          </form>
+          <form className="seller-profile-form" onSubmit={savePrivacySettings}>
+            <h3>{t("Account privacy")}</h3>
+            <p>{t("Choose which optional details appear on your public seller profile. Your name, profile photo and verification status remain visible to help buyers identify sellers.")}</p>
+            <label className="privacy-setting-row"><input type="checkbox" checked={privacySettings.show_bio} onChange={event => setPrivacySettings(current => ({ ...current, show_bio: event.target.checked }))} /> {t("Show my About you text on my public profile")}</label>
+            <label className="privacy-setting-row"><input type="checkbox" checked={privacySettings.show_location} onChange={event => setPrivacySettings(current => ({ ...current, show_location: event.target.checked }))} /> {t("Show my city or area on my public profile")}</label>
+            <label className="privacy-setting-row"><input type="checkbox" checked={privacySettings.hide_notification_previews} onChange={event => setPrivacySettings(current => ({ ...current, hide_notification_previews: event.target.checked }))} /> {t("Hide message text in desktop notifications")}</label>
+            <button className="primary-button" type="submit" disabled={privacySaving}>{privacySaving ? t("Saving…") : t("Save privacy settings")}</button>
           </form>
           <div className="phone-verification-panel">
             <h3>{t("Phone verification (optional)")}</h3>
