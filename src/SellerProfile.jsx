@@ -57,27 +57,36 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function loadProfile() {
     setLoading(true);
-    const profileQuery = isOwn
-      ? supabase.from("profiles").select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
-      : supabase.from("public_profiles").select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at");
-    const { data, error } = await profileQuery.eq("id", sellerId).maybeSingle();
+    const profileColumns = "id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at";
+    let profileResult = isOwn
+      ? await supabase.from("profiles").select(profileColumns).eq("id", sellerId).maybeSingle()
+      : await supabase.from("public_profiles").select(profileColumns).eq("id", sellerId).maybeSingle();
+    if (!isOwn && profileResult.error) {
+      profileResult = await supabase.from("profiles").select(profileColumns).eq("id", sellerId).maybeSingle();
+    }
+    const { data, error } = profileResult;
     if (isOwn) {
-      const { data: privacyRow } = await supabase.from("user_privacy_settings")
-        .select("show_bio,show_location,hide_notification_previews").eq("user_id", user.id).maybeSingle();
+      const privacy = user.user_metadata?.gomarket_privacy || {};
       setPrivacySettings({
-        show_bio: privacyRow?.show_bio ?? true,
-        show_location: privacyRow?.show_location ?? true,
-        hide_notification_previews: privacyRow?.hide_notification_previews ?? true
+        show_bio: privacy.show_bio !== false,
+        show_location: privacy.show_location !== false,
+        hide_notification_previews: privacy.hide_notification_previews !== false
       });
     }
     if (error) setMessage(t("Could not load this seller profile. Please try again."));
     setProfile(data || null);
-    if (data) setForm({
-      display_name: data.display_name || "",
-      avatar_url: data.avatar_url || "",
-      bio: data.bio || "",
-      location: data.location || ""
-    });
+    if (data) {
+      const ownPrivacy = user?.user_metadata?.gomarket_privacy || {};
+      const visibleBio = isOwn && ownPrivacy.show_bio === false ? "" : (data.bio || "");
+      const visibleLocation = isOwn && ownPrivacy.show_location === false ? "" : (data.location || "");
+      setProfile(current => isOwn ? { ...data, bio: visibleBio, location: visibleLocation } : data);
+      setForm({
+        display_name: data.display_name || "",
+        avatar_url: data.avatar_url || "",
+        bio: data.bio || "",
+        location: data.location || ""
+      });
+    }
     setLoading(false);
   }
 
@@ -117,9 +126,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
     let reviewerMap = {};
     if (reviewerIds.length) {
-      const { data: people } = await supabase.from("public_profiles")
-        .select("id,display_name,avatar_url").in("id", reviewerIds);
-      reviewerMap = Object.fromEntries((people || []).map(person => [person.id, person]));
+      let peopleResult = await supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", reviewerIds);
+      if (peopleResult.error) peopleResult = await supabase.from("profiles").select("id,display_name,avatar_url").in("id", reviewerIds);
+      reviewerMap = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]));
     }
     setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
   }
@@ -180,12 +189,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     if (!isOwn || privacySaving) return;
     setPrivacySaving(true);
     setMessage("");
-    const { error } = await supabase.from("user_privacy_settings").upsert({
-      user_id: user.id,
-      show_bio: privacySettings.show_bio,
-      show_location: privacySettings.show_location,
-      hide_notification_previews: privacySettings.hide_notification_previews
-    }, { onConflict: "user_id" });
+    const { error } = await supabase.auth.updateUser({
+      data: { gomarket_privacy: { ...user.user_metadata?.gomarket_privacy, ...privacySettings } }
+    });
     if (error) setMessage(t("Could not save your privacy settings. Please try again."));
     else setMessage(t("Your privacy settings have been saved."));
     setPrivacySaving(false);
