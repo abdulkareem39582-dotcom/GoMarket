@@ -1101,6 +1101,30 @@ export default function App() {
       setNotice(ui("Could not delete this ad."));
       return;
     }
+
+    // Remove this listing's own public images and generated thumbnails after
+    // the listing row is safely deleted. Ignore external or non-owned URLs.
+    const photoPaths = [...new Set((item.photo_urls || []).flatMap(photoUrl => {
+      try {
+        const url = new URL(photoUrl);
+        const marker = "/storage/v1/object/public/listing-photos/";
+        const markerIndex = url.pathname.indexOf(marker);
+        if (markerIndex < 0) return [];
+        const path = decodeURIComponent(url.pathname.slice(markerIndex + marker.length));
+        if (!path.startsWith(`${user.id}/`)) return [];
+        const paths = [path];
+        const fullMarkerIndex = path.lastIndexOf("-full-");
+        if (fullMarkerIndex >= 0) paths.push(`${path.slice(0, fullMarkerIndex)}-thumb.webp`);
+        return paths;
+      } catch {
+        return [];
+      }
+    }))];
+    if (photoPaths.length) {
+      const { error: storageError } = await supabase.storage.from("listing-photos").remove(photoPaths);
+      if (storageError) console.warn("Listing deleted but some photos could not be removed from Storage:", storageError);
+    }
+
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setNotice(ui("Your ad has been deleted."));
