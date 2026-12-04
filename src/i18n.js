@@ -172,3 +172,38 @@ Object.assign(words.RU, {
   "WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ",
   "You haven't sent a support request yet.":"Вы ещё не отправляли запрос в поддержку."
 });
+
+Object.assign(words.KA, {
+  "Check each signal separately before you decide to buy.":"შეძენამდე თითოეული მაჩვენებელი ცალ-ცალკე შეამოწმეთ.",
+  "{count} trust signals":"ნდობის {count} მაჩვენებელი",
+  "Email verification":"ელფოსტის დადასტურება",
+  "Phone verification":"ტელეფონის დადასტურება",
+  "Identity verification":"პირადობის დადასტურება",
+  "Email access confirmed":"ელფოსტაზე წვდომა დადასტურებულია",
+  "Phone number confirmed":"ტელეფონის ნომერი დადასტურებულია",
+  "Document reviewed by GoMarket":"დოკუმენტი GoMarket-მა შეამოწმა",
+  "Buyer feedback":"მყიდველების შეფასებები",
+  "No reviews yet":"შეფასებები ჯერ არ არის",
+  "Verification confirms only the specific check shown. Reviews are linked to conversations about listings marked sold; GoMarket cannot independently confirm payment, delivery or item condition.":"ვერიფიკაცია ადასტურებს მხოლოდ მითითებულ შემოწმებას. შეფასებები უკავშირდება გაყიდულად მონიშნულ განცხადებებზე მიმოწერას; GoMarket დამოუკიდებლად არ ადასტურებს გადახდას, მიწოდებას ან ნივთის მდგომარეობას.",
+  "Seller rating":"გამყიდველის რეიტინგი",
+  "buyer reviews":"მყიდველის შეფასება",
+  "No buyer ratings yet":"მყიდველების შეფასებები ჯერ არ არის",
+  "Completed-sale review":"გაყიდულ განცხადებაზე შეფასება"
+});
+Object.assign(words.RU, {
+  "Check each signal separately before you decide to buy.":"Перед покупкой проверьте каждый показатель отдельно.",
+  "{count} trust signals":"Показателей доверия: {count}",
+  "Email verification":"Подтверждение электронной почты",
+  "Phone verification":"Подтверждение телефона",
+  "Identity verification":"Проверка личности",
+  "Email access confirmed":"Доступ к почте подтверждён",
+  "Phone number confirmed":"Номер телефона подтверждён",
+  "Document reviewed by GoMarket":"Документ проверен GoMarket",
+  "Buyer feedback":"Отзывы покупателей",
+  "No reviews yet":"Пока нет отзывов",
+  "Verification confirms only the specific check shown. Reviews are linked to conversations about listings marked sold; GoMarket cannot independently confirm payment, delivery or item condition.":"Проверка подтверждает только указанный пункт. Отзывы связаны с переписками об объявлениях, отмеченных как проданные; GoMarket не может независимо подтвердить оплату, доставку или состояние товара.",
+  "Seller rating":"Рейтинг продавца",
+  "buyer reviews":"отзывов покупателей",
+  "No buyer ratings yet":"Пока нет оценок покупателей",
+  "Completed-sale review":"Отзыв о завершённой продаже"
+});
