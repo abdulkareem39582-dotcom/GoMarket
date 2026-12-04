@@ -4230,3 +4230,104 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .welcome-auth-modal { padding: 26px 20px 20px; }
   .welcome-auth-intro { padding-left: 10px; padding-right: 10px; }
 }
+
+
+/* Mobile marketplace polish: comfortable cards, spacing and thumb-friendly controls. */
+@media (max-width: 600px) {
+  .hero {
+    margin: 0 10px;
+    border-radius: 18px;
+    padding: 30px 15px;
+  }
+  .hero-photo-wrap { display: none; }
+  .hero-copy { width: 100%; }
+  .search-panel {
+    width: 100%;
+    box-sizing: border-box;
+    gap: 7px;
+    padding: 8px;
+  }
+  .search-panel input {
+    flex: 1 1 calc(100% - 48px);
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .search-submit {
+    flex: 1 1 100%;
+    min-height: 46px;
+    border-radius: 10px;
+  }
+  .category-section,
+  .listings-section {
+    padding-left: 12px;
+    padding-right: 12px;
+    scroll-margin-top: 14px;
+  }
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .category-tile {
+    min-height: 92px;
+    padding: 9px 5px;
+  }
+  .category-tile span {
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+  }
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .listing-image {
+    height: auto;
+    aspect-ratio: 1.12;
+    min-height: 0;
+  }
+  .listing-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px;
+  }
+  .listing-info h3 {
+    display: -webkit-box;
+    min-height: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.35;
+  }
+  .listing-price { margin-top: 2px; }
+  .listing-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    margin-top: 7px;
+  }
+  .listing-bottom .details-button {
+    margin-left: auto;
+    min-height: 36px;
+    padding: 7px 9px;
+  }
+  .listing-favorite {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .market-filter-bar {
+    gap: 8px;
+    padding: 10px;
+  }
+  .market-filter-bar input,
+  .market-filter-bar select {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .mobile-bottom-nav {
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+}
