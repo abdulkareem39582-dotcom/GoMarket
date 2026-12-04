@@ -4331,3 +4331,61 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     padding-bottom: calc(5px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Active filter chips make the current search easy to understand and adjust. */
+.active-filter-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #e4eae5);
+  border-radius: 13px;
+  background: #fbfdfb;
+}
+.active-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted, #68756b);
+  font-size: 12px;
+  font-weight: 750;
+}
+.active-filter-heading button {
+  border: 0;
+  background: transparent;
+  color: var(--green, #16845b);
+  font: inherit;
+  cursor: pointer;
+}
+.active-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #cfe2d5;
+  border-radius: 999px;
+  background: #eef7f0;
+  color: #245b3a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.active-filter-chip span {
+  font-size: 16px;
+  line-height: 1;
+  color: #65836e;
+}
+.active-filter-chip:hover { background: #e2f1e6; border-color: #a9cfb4; }
+@media(max-width:600px) {
+  .active-filter-summary { margin: 0 0 14px; padding: 10px; }
+  .active-filter-chip { min-height: 34px; max-width: 100%; }
+}
