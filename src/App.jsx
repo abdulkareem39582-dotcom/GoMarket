@@ -9,6 +9,8 @@ import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import { optimizeListingImage, createListingThumbnail, getListingThumbnailUrl } from "./utils/imageOptimization";
 
+const LISTING_PAGE_SIZE = 24;
+
 const translations = {
   EN: {
     tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
@@ -154,6 +156,8 @@ function normalizeCityName(value) {
 export default function App() {
   const [listings, setListings] = useState([]);
   const [loadingListings, setLoadingListings] = useState(true);
+  const [loadingMoreListings, setLoadingMoreListings] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(false);
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -429,14 +433,20 @@ export default function App() {
           .select("*")
           .eq("status", "active")
           .gt("expires_at", new Date().toISOString())
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(0, LISTING_PAGE_SIZE - 1);
 
         if (error) throw error;
-        const savedListings = (data || []).map((item) => ({
+        const rows = data || [];
+        const savedListings = rows.map((item) => ({
           ...item,
           emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
         }));
-        if (active) setListings(savedListings);
+        if (active) {
+          setListings(savedListings);
+          setHasMoreListings(rows.length === LISTING_PAGE_SIZE);
+        }
       } catch (error) {
         console.error("Could not load GoMarket listings:", error.message);
       } finally {
@@ -516,6 +526,40 @@ export default function App() {
       [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
       return reordered;
     });
+  }
+
+  async function loadMoreListings() {
+    if (loadingMoreListings || !hasMoreListings) return;
+    setLoadingMoreListings(true);
+    try {
+      const start = listings.length;
+      const { data, error } = await supabase
+        .from("listings")
+        .select("*")
+        .eq("status", "active")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(start, start + LISTING_PAGE_SIZE - 1);
+
+      if (error) throw error;
+      const rows = data || [];
+      const nextListings = rows.map((item) => ({
+        ...item,
+        emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
+      }));
+      setListings((current) => {
+        const existingIds = new Set(current.map((item) => String(item.id)));
+        return [...current, ...nextListings.filter((item) => !existingIds.has(String(item.id)))];
+      });
+      setHasMoreListings(rows.length === LISTING_PAGE_SIZE);
+    } catch (error) {
+      console.error("Could not load more GoMarket listings:", error.message);
+      setNotice(ui("Could not load more listings. Please try again."));
+      window.setTimeout(() => setNotice(""), 3500);
+    } finally {
+      setLoadingMoreListings(false);
+    }
   }
 
   async function publishListing(event) {
@@ -1076,6 +1120,7 @@ export default function App() {
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod ? ui(item.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}</button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
+          {hasMoreListings && <div className="load-more-wrap"><button type="button" className="secondary-button load-more-button" onClick={loadMoreListings} disabled={loadingMoreListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button></div>}
         </section>
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
