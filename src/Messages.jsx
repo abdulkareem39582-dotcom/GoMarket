@@ -57,7 +57,7 @@ async function loadChatAudio(path) {
   // audio directly from Storage using a short-lived signed URL.
   const { data, error } = await supabase.storage
     .from("chat-audio")
-    .createSignedUrl(path, 60 * 60);
+    .createSignedUrl(path, 60);
   if (error) throw error;
   if (!data?.signedUrl) throw new Error("Could not create a secure voice playback link.");
   return data.signedUrl;
@@ -128,6 +128,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
+  const [blockedUsers, setBlockedUsers] = useState([]);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -155,7 +156,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
+      supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`)
     ]);
     const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
     const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
@@ -175,7 +176,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setConversations(enriched);
     setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
     setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    setBlockedPairs(blockResult.data || []);
+    const userBlocks = blockResult.data || [];
+    setBlockedPairs(userBlocks);
+    const blockedIds = [...new Set(userBlocks.filter(row => row.blocker_id === user.id).map(row => row.blocked_id))];
+    if (blockedIds.length) {
+      const { data: blockedProfiles } = await supabase.from("profiles").select("id,display_name,avatar_url").in("id", blockedIds);
+      setBlockedUsers(blockedIds.map(id => ({ id, display_name: blockedProfiles?.find(profile => profile.id === id)?.display_name || t("GoMarket user"), avatar_url: blockedProfiles?.find(profile => profile.id === id)?.avatar_url || "" })));
+    } else setBlockedUsers([]);
     setLoading(false);
     if (initialConversationId) setSelectedId(initialConversationId);
   }
@@ -203,6 +210,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const { data: conversation } = await supabase.from("conversations")
           .select("id,buyer_id,seller_id").eq("id", message.conversation_id).maybeSingle();
         if (!active || !conversation || ![conversation.buyer_id, conversation.seller_id].includes(user.id)) return;
+        const { data: blockRows } = await supabase.from("user_blocks").select("blocker_id,blocked_id").or(`and(blocker_id.eq.${user.id},blocked_id.eq.${message.sender_id}),and(blocker_id.eq.${message.sender_id},blocked_id.eq.${user.id})`);
+        if (!active || (blockRows || []).length) return;
         const { data: sender } = await supabase.from("profiles")
           .select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle();
         if (!active) return;
@@ -271,7 +280,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const hydrated=await Promise.all((data||[]).map(async m=>{
         const next = {...m};
         if (m.image_url) {
-          const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
+          const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,60);
           next.signedImage = signed?.signedUrl || "";
         }
         if (m.audio_url) {
@@ -298,7 +307,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const channel=supabase.channel(`gomarket-chat-${selectedId}`)
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},async payload=>{
         let next={...payload.new};
-        if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
+        if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,60);next.signedImage=signed?.signedUrl||"";}
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
         setMessages(current=>{
           if(current.some(m=>m.id===next.id)){
@@ -580,6 +589,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setError(reportError?t("Could not submit your report. Please try again."):t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
+  async function unblockUser(blockedUser){
+    if (!blockedUser?.id || !window.confirm(`${t("Unblock")} ${blockedUser.display_name}?`)) return;
+    const { error: unblockError } = await supabase.from("user_blocks").delete().eq("blocker_id", user.id).eq("blocked_id", blockedUser.id);
+    if (unblockError) { setError(t("Could not unblock this user. Please try again.")); return; }
+    setBlockedUsers(current => current.filter(item => item.id !== blockedUser.id));
+    setBlockedPairs(current => current.filter(item => !(item.blocker_id === user.id && item.blocked_id === blockedUser.id)));
+    setError(t("User unblocked. You can message each other again."));
+    await loadConversations();
+  }
+
   async function blockUser(){
     if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
     const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
@@ -590,6 +609,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></header>
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"} style={selected ? undefined : {display:"block",width:"100%",maxWidth:"100%",minWidth:0,flex:1,minHeight:0,overflowY:"auto",boxSizing:"border-box"}}><aside className="conversation-list" style={selected ? undefined : {display:"block",width:"100%",maxWidth:"100%",minWidth:0,height:"100%",boxSizing:"border-box",borderRight:0}}>
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
+      {blockedUsers.length > 0 && <section className="blocked-users-panel" style={{padding:"10px 14px",borderBottom:"1px solid var(--border-color,#e5e7eb)"}}><strong>{t("Blocked users")}</strong>{blockedUsers.map(blockedUser=><div key={blockedUser.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 0"}}><span className="conversation-avatar">{blockedUser.avatar_url?<img src={blockedUser.avatar_url} alt="" />:(blockedUser.display_name||"G").trim().charAt(0).toUpperCase()}</span><span style={{flex:1,minWidth:0}}>{blockedUser.display_name}</span><button type="button" className="chat-theme-button" onClick={()=>unblockUser(blockedUser)}>{t("Unblock")}</button></div>)}</section>}
       {loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
