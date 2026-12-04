@@ -138,6 +138,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const recordingTimerRef = useRef(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
+  const [hideNotificationPreviews, setHideNotificationPreviews] = useState(true);
+  const [privacySaving, setPrivacySaving] = useState(false);
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -149,11 +151,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
     if (conversationError) { setError(t("Could not load conversations. Please try again.")); setLoading(false); return; }
     const rows = data || [];
+    const { data: privacyRow } = await supabase.from("user_privacy_settings")
+      .select("hide_notification_previews").eq("user_id", user.id).maybeSingle();
+    setHideNotificationPreviews(privacyRow?.hide_notification_previews ?? true);
     const ids = rows.map((row) => row.id);
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
+      userIds.length ? supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`)
@@ -180,7 +185,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setBlockedPairs(userBlocks);
     const blockedIds = [...new Set(userBlocks.filter(row => row.blocker_id === user.id).map(row => row.blocked_id))];
     if (blockedIds.length) {
-      const { data: blockedProfiles } = await supabase.from("profiles").select("id,display_name,avatar_url").in("id", blockedIds);
+      const { data: blockedProfiles } = await supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", blockedIds);
       setBlockedUsers(blockedIds.map(id => ({ id, display_name: blockedProfiles?.find(profile => profile.id === id)?.display_name || t("GoMarket user"), avatar_url: blockedProfiles?.find(profile => profile.id === id)?.avatar_url || "" })));
     } else setBlockedUsers([]);
     setLoading(false);
@@ -212,11 +217,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (!active || !conversation || ![conversation.buyer_id, conversation.seller_id].includes(user.id)) return;
         const { data: blockRows } = await supabase.from("user_blocks").select("blocker_id,blocked_id").or(`and(blocker_id.eq.${user.id},blocked_id.eq.${message.sender_id}),and(blocker_id.eq.${message.sender_id},blocked_id.eq.${user.id})`);
         if (!active || (blockRows || []).length) return;
-        const { data: sender } = await supabase.from("profiles")
+        const { data: sender } = await supabase.from("public_profiles")
           .select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle();
         if (!active) return;
         const title = sender?.display_name || "New GoMarket message";
-        const body = message.body || (message.audio_url ? "🎤 Voice message" : message.image_url ? "📷 Photo" : "You received a message");
+        const body = hideNotificationPreviews
+          ? "You received a new GoMarket message."
+          : (message.body || (message.audio_url ? "🎤 Voice message" : message.image_url ? "📷 Photo" : "You received a message"));
         try {
           const notification = new Notification(title, {
             body,
@@ -234,7 +241,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [user?.id]);
+  }, [user?.id, hideNotificationPreviews]);
 
 
   // Keep the page behind the inbox still; only the chat panes may scroll.
@@ -391,6 +398,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const permission = await Notification.requestPermission();
     setNotificationsEnabled(permission === "granted");
     if (permission !== "granted") setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
+  }
+
+  async function toggleNotificationPreviews() {
+    const next = !hideNotificationPreviews;
+    setPrivacySaving(true);
+    const { error: saveError } = await supabase.from("user_privacy_settings")
+      .upsert({ user_id: user.id, hide_notification_previews: next }, { onConflict: "user_id" });
+    if (saveError) setError(t("Could not save your notification privacy setting. Please try again."));
+    else setHideNotificationPreviews(next);
+    setPrivacySaving(false);
   }
 
   async function startVoiceRecording() {
@@ -556,20 +573,25 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setDeletingMessageId(message.id);
     setError("");
     try {
-      if(message.image_url){
-        const {error:storageError}=await supabase.storage.from("chat-photos").remove([message.image_url]);
-        if(storageError) throw storageError;
+      const { data: reportOpen, error: reportCheckError } = await supabase.rpc("gomarket_conversation_has_open_report", { conversation_id_input: message.conversation_id });
+      if (reportCheckError) throw reportCheckError;
+      if (reportOpen) {
+        setError(t("This message is protected while a report about this conversation is being reviewed."));
+        return;
       }
-      if(message.audio_url){
-        const {error:storageError}=await supabase.storage.from("chat-audio").remove([message.audio_url]);
-        if(storageError) throw storageError;
+      const { error: deleteError, data: deletedRows } = await supabase.from("messages")
+        .delete().eq("id", message.id).eq("sender_id", user.id).select("id");
+      if (deleteError) throw deleteError;
+      if (!deletedRows?.length) {
+        setError(t("This message could not be deleted. It may be protected by a safety report."));
+        return;
       }
-      const {error:deleteError}=await supabase.from("messages").delete().eq("id",message.id).eq("sender_id",user.id);
-      if(deleteError) throw deleteError;
-      setMessages(current=>current.filter(item=>item.id!==message.id));
+      setMessages(current => current.filter(item => item.id !== message.id));
       loadConversations();
+      if (message.image_url) await supabase.storage.from("chat-photos").remove([message.image_url]);
+      if (message.audio_url) await supabase.storage.from("chat-audio").remove([message.audio_url]);
     } catch(deleteError) {
-      setError(t("Could not delete this message. Please try again."));
+      setError(t("Could not delete this message. It may be protected while a safety report is reviewed."));
     } finally {
       setDeletingMessageId(null);
     }
@@ -600,9 +622,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function blockUser(){
-    if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
-    const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setConversations(current=>current.filter(conversation=>conversation.id!==selected.id));setSelectedId(null);setMessages([]);setOtherContact(null);setError(t("User blocked. Messaging is disabled for this conversation."));}
+    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
+    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+    const { error: blockError } = await supabase.from("user_blocks")
+      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
+    if (blockError) { setError(t("Could not block this user. Please try again.")); return; }
+    setBlockedPairs(current => [...current.filter(row => !(row.blocker_id === user.id && row.blocked_id === selected.otherUserId)), { blocker_id: user.id, blocked_id: selected.otherUserId }]);
+    setBlockedUsers(current => current.some(row => row.id === selected.otherUserId) ? current : [...current, { id: selected.otherUserId, display_name: selected.otherName, avatar_url: selected.otherAvatar }]);
+    setConversations(current => current.filter(conversation => conversation.id !== selected.id));
+    setSelectedId(null); setMessages([]); setOtherContact(null); setShowChatMenu(false);
+    setError(t("User blocked. Messaging is disabled for this conversation."));
   }
 
   return <div className="messages-backdrop" style={{position:"fixed",inset:0,padding:0,display:"block",width:"100vw",height:"100dvh",zIndex:999}}><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")} style={{display:"flex",flexDirection:"column",width:"100vw",maxWidth:"100vw",height:"100dvh",maxHeight:"100dvh",margin:0,borderRadius:0,boxSizing:"border-box"}}>
@@ -617,6 +646,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
+        <button type="button" role="switch" aria-checked={hideNotificationPreviews} disabled={privacySaving} onClick={toggleNotificationPreviews}>{hideNotificationPreviews ? t("Message previews hidden") : t("Show message previews")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
