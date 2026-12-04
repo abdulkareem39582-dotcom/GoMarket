@@ -370,7 +370,7 @@ export default function App() {
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
       const listingIds = [...new Set(chatRows.map(row => row.listing_id).filter(Boolean))];
       const [profiles, listingResult] = await Promise.all([
-        senderIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", senderIds) : Promise.resolve({ data: [] }),
+        senderIds.length ? supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", senderIds) : Promise.resolve({ data: [] }),
         listingIds.length ? supabase.from("listings").select("id,title").in("id", listingIds) : Promise.resolve({ data: [] })
       ]);
       if (!active) return;
@@ -421,7 +421,7 @@ export default function App() {
     if (!sellerIds.length) { setSellerTrust({}); return () => { active = false; }; }
     async function loadSellerTrust() {
       const [profilesResult, reviewsResult] = await Promise.all([
-        supabase.from("profiles").select("id,display_name,avatar_url,email_verified,phone_verified,identity_verified").in("id", sellerIds),
+        supabase.from("public_profiles").select("id,display_name,avatar_url,email_verified,phone_verified,identity_verified").in("id", sellerIds),
         supabase.from("seller_reviews").select("seller_id,rating").in("seller_id", sellerIds)
       ]);
       if (!active) return;
