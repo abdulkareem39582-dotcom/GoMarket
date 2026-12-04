@@ -7,7 +7,7 @@ import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
-import { optimizeListingImage } from "./utils/imageOptimization";
+import { optimizeListingImage, createListingThumbnail, getListingThumbnailUrl } from "./utils/imageOptimization";
 
 const translations = {
   EN: {
@@ -575,7 +575,8 @@ export default function App() {
         const originalFile = selectedPhotos[index];
         const file = await optimizeListingImage(originalFile);
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
+        const fileKey = `${Date.now()}-${index}`;
+        const path = `${user.id}/${fileKey}-full-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("listing-photos")
           .upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
@@ -585,6 +586,25 @@ export default function App() {
 
         const { data: publicData } = supabase.storage.from("listing-photos").getPublicUrl(path);
         photoUrls.push(publicData.publicUrl);
+
+        // Thumbnails are optional: a thumbnail failure must not prevent an ad from publishing.
+        try {
+          const thumbnailFile = await createListingThumbnail(file);
+          if (thumbnailFile) {
+            const thumbnailPath = `${user.id}/${fileKey}-thumb.webp`;
+            const { error: thumbnailError } = await supabase.storage
+              .from("listing-photos")
+              .upload(thumbnailPath, thumbnailFile, {
+                cacheControl: "31536000",
+                upsert: false,
+                contentType: "image/webp"
+              });
+            if (thumbnailError) throw thumbnailError;
+            uploadedPaths.push(thumbnailPath);
+          }
+        } catch (thumbnailError) {
+          console.warn("Listing thumbnail upload skipped:", thumbnailError);
+        }
       }
 
       const listingPayload = {
@@ -1051,8 +1071,8 @@ export default function App() {
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
-            <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
-              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
+            <div className="listing-grid">{filteredListings.map((item, index) => <article className="listing-card" key={item.id}>
+              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={getListingThumbnailUrl(item.photo_urls[0])} onError={(event) => { const image = event.currentTarget; if (image.src !== item.photo_urls[0]) image.src = item.photo_urls[0]; }} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod ? ui(item.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}</button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
