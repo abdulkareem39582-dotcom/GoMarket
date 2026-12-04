@@ -448,12 +448,12 @@ export default function App() {
         if (filterCurrency !== "All" && minPrice) query = query.gte("price", Number(minPrice));
         if (filterCurrency !== "All" && maxPrice) query = query.lte("price", Number(maxPrice));
         if (showFavorites) query = query.in("id", favoriteIds);
-        const searchTerm = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").trim();
-        if (searchTerm) {
-          const pattern = "%" + searchTerm + "%";
-          const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+        const searchWords = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").split(/\s+/).filter(Boolean);
+        const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+        searchWords.forEach((word) => {
+          const pattern = "%" + word + "%";
           query = query.or(searchableFields.map((field) => field + ".ilike." + pattern).join(","));
-        }
+        });
         if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
         else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
         query = query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, LISTING_PAGE_SIZE - 1);
@@ -555,12 +555,12 @@ export default function App() {
       if (filterCurrency !== "All" && minPrice) query = query.gte("price", Number(minPrice));
       if (filterCurrency !== "All" && maxPrice) query = query.lte("price", Number(maxPrice));
       if (showFavorites) query = query.in("id", favoriteIds);
-      const searchTerm = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").trim();
-      if (searchTerm) {
-        const pattern = "%" + searchTerm + "%";
-        const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+      const searchWords = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").split(/\s+/).filter(Boolean);
+      const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
+      searchWords.forEach((word) => {
+        const pattern = "%" + word + "%";
         query = query.or(searchableFields.map((field) => field + ".ilike." + pattern).join(","));
-      }
+      });
       if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
       else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
       query = query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(start, start + LISTING_PAGE_SIZE - 1);
