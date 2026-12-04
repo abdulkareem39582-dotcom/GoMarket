@@ -4394,3 +4394,22 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 /* Category-specific search filters */
 .market-filter-bar label { min-width: 0; }
 .market-filter-bar label input[type="search"] { width: 100%; min-width: 0; box-sizing: border-box; }
+
+
+/* Clear, evidence-based seller trust signals */
+.seller-trust-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.seller-trust-heading h3{margin:0;color:var(--brand-navy);font:800 16px Manrope,sans-serif}
+.seller-trust-heading p{margin:5px 0 0;color:#718077;font-size:11px;line-height:1.5}
+.seller-trust-count{flex:0 0 auto;padding:6px 9px;border:1px solid #dcebe2;border-radius:99px;background:#f2f8f4;color:#27654d;font-size:10px;font-weight:800}
+.seller-trust-indicators{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.seller-trust-indicator{display:grid;align-content:start;gap:6px;min-width:0;padding:12px;border:1px solid #e7ede9;border-radius:12px;background:#fbfdfb}
+.seller-trust-indicator>span{color:#66766d;font-size:10px;font-weight:750}
+.seller-trust-indicator strong{color:#69766e;font-size:12px;overflow-wrap:anywhere}
+.seller-trust-indicator strong.is-confirmed{color:#20734a}
+.seller-trust-indicator strong.is-unconfirmed{color:#8b6b35}
+.seller-trust-indicator small{color:#849087;font-size:9px;line-height:1.4}
+.seller-trust-overview>p{margin:12px 0 0;color:#748178;font-size:10px;line-height:1.6}
+.seller-hero-rating{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-3px 0 10px;color:#748178;font-size:11px}
+.seller-hero-rating strong{color:#96661b;font-size:13px}
+.seller-hero-rating span{font-weight:650}
+@media(max-width:560px){.seller-trust-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}.seller-trust-heading{flex-direction:column}.seller-trust-count{align-self:flex-start}}
