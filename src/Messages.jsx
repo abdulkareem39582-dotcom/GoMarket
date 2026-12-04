@@ -525,7 +525,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:selectedId,sender_id:user.id,body:draft.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyingTo?.id||null}).select().single();
       if(sendError) throw sendError;
       let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
+      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,60);next={...data,signedImage:signed?.signedUrl||""};}
       setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
     } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(t("Could not send message. Please try again."));}
     finally{setSending(false);}
