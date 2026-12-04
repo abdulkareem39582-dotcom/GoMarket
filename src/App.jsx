@@ -7,6 +7,7 @@ import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
+import { optimizeListingImage } from "./utils/imageOptimization";
 
 const translations = {
   EN: {
@@ -571,12 +572,13 @@ export default function App() {
 
     try {
       for (let index = 0; index < selectedPhotos.length; index += 1) {
-        const file = selectedPhotos[index];
+        const originalFile = selectedPhotos[index];
+        const file = await optimizeListingImage(originalFile);
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("listing-photos")
-          .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+          .upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
 
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
