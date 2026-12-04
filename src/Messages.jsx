@@ -52,6 +52,14 @@ async function convertAudioToWav(blob) {
   }
 }
 
+async function loadPublicChatProfiles(ids) {
+  if (!ids?.length) return { data: [] };
+  const viewResult = await supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", ids);
+  return viewResult.error
+    ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", ids)
+    : viewResult;
+}
+
 async function loadChatAudio(path) {
   // Keep the bucket private while allowing conversation participants to stream
   // audio directly from Storage using a short-lived signed URL.
@@ -151,14 +159,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
     if (conversationError) { setError(t("Could not load conversations. Please try again.")); setLoading(false); return; }
     const rows = data || [];
-    const { data: privacyRow } = await supabase.from("user_privacy_settings")
-      .select("hide_notification_previews").eq("user_id", user.id).maybeSingle();
-    setHideNotificationPreviews(privacyRow?.hide_notification_previews ?? true);
+    setHideNotificationPreviews(user.user_metadata?.gomarket_privacy?.hide_notification_previews !== false);
     const ids = rows.map((row) => row.id);
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
+      userIds.length ? loadPublicChatProfiles(userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`)
@@ -185,7 +191,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setBlockedPairs(userBlocks);
     const blockedIds = [...new Set(userBlocks.filter(row => row.blocker_id === user.id).map(row => row.blocked_id))];
     if (blockedIds.length) {
-      const { data: blockedProfiles } = await supabase.from("public_profiles").select("id,display_name,avatar_url").in("id", blockedIds);
+      const { data: blockedProfiles } = await loadPublicChatProfiles(blockedIds);
       setBlockedUsers(blockedIds.map(id => ({ id, display_name: blockedProfiles?.find(profile => profile.id === id)?.display_name || t("GoMarket user"), avatar_url: blockedProfiles?.find(profile => profile.id === id)?.avatar_url || "" })));
     } else setBlockedUsers([]);
     setLoading(false);
@@ -217,8 +223,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (!active || !conversation || ![conversation.buyer_id, conversation.seller_id].includes(user.id)) return;
         const { data: blockRows } = await supabase.from("user_blocks").select("blocker_id,blocked_id").or(`and(blocker_id.eq.${user.id},blocked_id.eq.${message.sender_id}),and(blocker_id.eq.${message.sender_id},blocked_id.eq.${user.id})`);
         if (!active || (blockRows || []).length) return;
-        const { data: sender } = await supabase.from("public_profiles")
+        let senderResult = await supabase.from("public_profiles")
           .select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle();
+        if (senderResult.error) senderResult = await supabase.from("profiles")
+          .select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle();
+        const { data: sender } = senderResult;
         if (!active) return;
         const title = sender?.display_name || "New GoMarket message";
         const body = hideNotificationPreviews
@@ -403,8 +412,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function toggleNotificationPreviews() {
     const next = !hideNotificationPreviews;
     setPrivacySaving(true);
-    const { error: saveError } = await supabase.from("user_privacy_settings")
-      .upsert({ user_id: user.id, hide_notification_previews: next }, { onConflict: "user_id" });
+    const currentPrivacy = user.user_metadata?.gomarket_privacy || {};
+    const { error: saveError } = await supabase.auth.updateUser({
+      data: { gomarket_privacy: { ...currentPrivacy, hide_notification_previews: next } }
+    });
     if (saveError) setError(t("Could not save your notification privacy setting. Please try again."));
     else setHideNotificationPreviews(next);
     setPrivacySaving(false);
