@@ -1166,6 +1166,23 @@ export default function App() {
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
             <button type="button" className="filter-reset" onClick={clearListingFilters}>{ui("Reset filters")}</button>
           </div>
+          {(debouncedSearch || selectedCategory !== "All" || filterCity !== "All" || filterCondition !== "All" || filterCurrency !== "All" || minPrice || maxPrice || showFavorites) && (
+            <div className="active-filter-summary" aria-label={ui("Active filters")}>
+              <div className="active-filter-heading">
+                <span>{ui("Active filters")}</span>
+                <button type="button" onClick={clearListingFilters}>{ui("Clear all")}</button>
+              </div>
+              <div className="active-filter-chips">
+                {debouncedSearch && <button type="button" className="active-filter-chip" onClick={() => { setSearch(""); setDebouncedSearch(""); }}>⌕ {debouncedSearch} <span aria-hidden="true">×</span></button>}
+                {selectedCategory !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}>{ui(selectedCategory)} <span aria-hidden="true">×</span></button>}
+                {filterCity !== "All" && <button type="button" className="active-filter-chip" onClick={() => setFilterCity("All")}>{ui(filterCity)} <span aria-hidden="true">×</span></button>}
+                {filterCondition !== "All" && <button type="button" className="active-filter-chip" onClick={() => setFilterCondition("All")}>{ui(filterCondition)} <span aria-hidden="true">×</span></button>}
+                {filterCurrency !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setFilterCurrency("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{filterCurrency} <span aria-hidden="true">×</span></button>}
+                {(minPrice || maxPrice) && <button type="button" className="active-filter-chip" onClick={() => { setMinPrice(""); setMaxPrice(""); }}>{minPrice || "0"} – {maxPrice || "∞"} {filterCurrency} <span aria-hidden="true">×</span></button>}
+                {showFavorites && <button type="button" className="active-filter-chip" onClick={() => setShowFavorites(false)}>♥ {ui("Saved listings")} <span aria-hidden="true">×</span></button>}
+              </div>
+            </div>
+          )}
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button type="button" className="text-button" onClick={clearListingFilters}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item, index) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={getListingThumbnailUrl(item.photo_urls[0])} onError={(event) => { const image = event.currentTarget; if (image.src !== item.photo_urls[0]) image.src = item.photo_urls[0]; }} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
