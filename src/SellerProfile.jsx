@@ -193,7 +193,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
       data: { gomarket_privacy: { ...user.user_metadata?.gomarket_privacy, ...privacySettings } }
     });
     if (error) setMessage(t("Could not save your privacy settings. Please try again."));
-    else setMessage(t("Your privacy settings have been saved."));
+    else {
+      setProfile(current => current ? {
+        ...current,
+        bio: privacySettings.show_bio ? form.bio : "",
+        location: privacySettings.show_location ? form.location : ""
+      } : current);
+      setMessage(t("Your privacy settings have been saved."));
+    }
     setPrivacySaving(false);
   }
 
