@@ -11,6 +11,27 @@ import { optimizeListingImage, createListingThumbnail, getListingThumbnailUrl } 
 
 const LISTING_PAGE_SIZE = 24;
 
+const categorySearchFields = {
+  Vehicles: [
+    { name: "vehicleType", label: "Vehicle type", options: ["Car", "SUV", "Motorcycle", "Truck", "Van", "Bus", "Special machinery"] },
+    { name: "make", label: "Make / brand", placeholder: "e.g. Toyota", type: "text" },
+    { name: "year", label: "Year", options: Array.from({ length: 37 }, (_, index) => String(2026 - index)) },
+    { name: "fuelType", label: "Fuel type", options: ["Petrol", "Diesel", "Hybrid", "Electric", "LPG", "CNG"] },
+    { name: "transmission", label: "Transmission", options: ["Automatic", "Manual", "CVT", "Semi-automatic"] }
+  ],
+  "Real Estate": [
+    { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
+    { name: "propertyType", label: "Property type", options: ["Apartment", "House", "Land", "Commercial", "Office", "Hotel"] },
+    { name: "bedrooms", label: "Bedrooms", options: ["Studio", "1", "2", "3", "4+"] },
+    { name: "furnishing", label: "Furnishing", options: ["Furnished", "Unfurnished", "Partly furnished"] }
+  ],
+  Jobs: [
+    { name: "employmentType", label: "Employment type", options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"] },
+    { name: "workMode", label: "Work arrangement", options: ["On-site", "Remote", "Hybrid"] },
+    { name: "experience", label: "Experience", options: ["No experience", "1–3 years", "3–5 years", "5+ years"] }
+  ]
+};
+
 const translations = {
   EN: {
     tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
@@ -204,6 +225,7 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  const [categorySearchFilters, setCategorySearchFilters] = useState({});
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
@@ -462,6 +484,12 @@ export default function App() {
         if (filterCurrency !== "All" && minPrice) query = query.gte("price", Number(minPrice));
         if (filterCurrency !== "All" && maxPrice) query = query.lte("price", Number(maxPrice));
         if (showFavorites) query = query.in("id", favoriteIds);
+      Object.entries(categorySearchFilters).forEach(([field, value]) => {
+        if (!value) return;
+        query = field === "make"
+          ? query.ilike("details->>make", `%${value.replace(/[%,()]/g, " ")}%`)
+          : query.eq(`details->>${field}`, value);
+      });
         const searchWords = normalizeSearchText(debouncedSearch).replace(/[%,()]/g, " ").split(/\s+/).filter(Boolean);
         const searchableFields = ["title", "description", "city", "category", "details->>companyName", "details->>propertyType", "details->>employmentType", "details->>district", "details->>address", "details->>requirements", "details->>amenities"];
         searchWords.forEach((word) => {
@@ -483,7 +511,7 @@ export default function App() {
     }
     loadListings();
     return () => { active = false; };
-  }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy, categorySearchFilters]);
 
   useEffect(() => {
     let active = true;
@@ -528,6 +556,7 @@ export default function App() {
         && (filterCurrency === "All" || (item.currency || "GEL") === filterCurrency)
         && (filterCurrency === "All" || !minPrice || price >= Number(minPrice))
         && (filterCurrency === "All" || !maxPrice || price <= Number(maxPrice))
+        && Object.entries(categorySearchFilters).every(([field, value]) => !value || (field === "make" ? normalizeSearchText(item.details?.[field]).includes(normalizeSearchText(value)) : String(item.details?.[field] ?? "") === value))
         && (!showFavorites || favoriteIds.includes(String(item.id)));
     });
     return results.sort((left, right) => {
@@ -535,7 +564,7 @@ export default function App() {
       if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy, categorySearchFilters]);
 
   function clearListingFilters() {
     setSearch("");
@@ -548,6 +577,7 @@ export default function App() {
     setMinPrice("");
     setMaxPrice("");
     setSortBy("newest");
+    setCategorySearchFilters({});
     setShowFavorites(false);
   }
 
@@ -1160,13 +1190,14 @@ export default function App() {
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
+            {(categorySearchFields[selectedCategory] || []).map((field) => <label key={field.name}>{ui(field.label)}{field.type === "text" ? <input type="search" value={categorySearchFilters[field.name] || ""} placeholder={ui(field.placeholder)} onChange={(event) => setCategorySearchFilters((current) => ({ ...current, [field.name]: event.target.value }))} /> : <select value={categorySearchFilters[field.name] || ""} onChange={(event) => setCategorySearchFilters((current) => ({ ...current, [field.name]: event.target.value }))}><option value="">{ui("Any")}</option>{field.options.map((option) => <option key={option} value={option}>{ui(option)}</option>)}</select>}</label>)}
             <label>{ui("Currency")}<select value={filterCurrency} onChange={(event) => { const currency = event.target.value; setFilterCurrency(currency); setMinPrice(""); setMaxPrice(""); if (currency === "All") setSortBy("newest"); }}><option value="All">{ui("All currencies")}</option><option value="GEL">GEL (₾)</option><option value="USD">USD ($)</option></select></label>
             <label>{ui("Min price")}<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Max price")}<input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
             <button type="button" className="filter-reset" onClick={clearListingFilters}>{ui("Reset filters")}</button>
           </div>
-          {(debouncedSearch || selectedCategory !== "All" || filterCity !== "All" || filterCondition !== "All" || filterCurrency !== "All" || minPrice || maxPrice || showFavorites) && (
+          {(debouncedSearch || selectedCategory !== "All" || filterCity !== "All" || filterCondition !== "All" || filterCurrency !== "All" || minPrice || maxPrice || showFavorites || Object.values(categorySearchFilters).some(Boolean)) && (
             <div className="active-filter-summary" aria-label={ui("Active filters")}>
               <div className="active-filter-heading">
                 <span>{ui("Active filters")}</span>
@@ -1179,6 +1210,7 @@ export default function App() {
                 {filterCondition !== "All" && <button type="button" className="active-filter-chip" onClick={() => setFilterCondition("All")}>{ui(filterCondition)} <span aria-hidden="true">×</span></button>}
                 {filterCurrency !== "All" && <button type="button" className="active-filter-chip" onClick={() => { setFilterCurrency("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{filterCurrency} <span aria-hidden="true">×</span></button>}
                 {(minPrice || maxPrice) && <button type="button" className="active-filter-chip" onClick={() => { setMinPrice(""); setMaxPrice(""); }}>{minPrice || "0"} – {maxPrice || "∞"} {filterCurrency} <span aria-hidden="true">×</span></button>}
+                {Object.entries(categorySearchFilters).filter(([, value]) => value).map(([field, value]) => <button key={field} type="button" className="active-filter-chip" onClick={() => setCategorySearchFilters((current) => ({ ...current, [field]: "" }))}>{ui(categorySearchFields[selectedCategory]?.find((item) => item.name === field)?.label || field)}: {value} <span aria-hidden="true">×</span></button>)}
                 {showFavorites && <button type="button" className="active-filter-chip" onClick={() => setShowFavorites(false)}>♥ {ui("Saved listings")} <span aria-hidden="true">×</span></button>}
               </div>
             </div>
