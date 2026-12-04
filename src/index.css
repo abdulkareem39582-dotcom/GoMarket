@@ -4389,3 +4389,8 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .active-filter-summary { margin: 0 0 14px; padding: 10px; }
   .active-filter-chip { min-height: 34px; max-width: 100%; }
 }
+
+
+/* Category-specific search filters */
+.market-filter-bar label { min-width: 0; }
+.market-filter-bar label input[type="search"] { width: 100%; min-width: 0; box-sizing: border-box; }
