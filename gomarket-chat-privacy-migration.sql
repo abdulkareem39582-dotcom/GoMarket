@@ -31,6 +31,7 @@ create policy "Users and admins can view profiles"
     or exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()))
   );
 grant select on public.profiles to authenticated;
+revoke all on public.profiles from public;
 revoke all on public.profiles from anon;
 
 -- A server-side guard is used by both the UI and DELETE RLS policy, so a client
