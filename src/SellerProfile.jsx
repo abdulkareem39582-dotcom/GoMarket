@@ -222,6 +222,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           {profile.avatar_url ? <img className="seller-avatar" src={profile.avatar_url} alt="" /> : <div className="seller-avatar seller-avatar-fallback">{initials(profile.display_name)}</div>}
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
+            <div className="seller-hero-rating" aria-label={t("Seller rating")}>{reviews.length ? <><strong>★ {averageRating.toFixed(1)} / 5</strong><span>{reviews.length} {t("buyer reviews")}</span></> : <span>{t("No buyer ratings yet")}</span>}</div>
             <div className="seller-badges">
               {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.identity_verified && <span className="verification-badge" title={t("GoMarket reviewed this seller’s identity document.")}>✓ {t("Identity verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
               {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
@@ -232,13 +233,15 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         </div>
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
         <section className="seller-trust-overview" aria-label={t("Seller trust overview")}>
-          <h3>{t("Seller trust overview")}</h3>
+          <div className="seller-trust-heading"><div><h3>{t("Seller trust overview")}</h3><p>{t("Check each signal separately before you decide to buy.")}</p></div><span className="seller-trust-count">{t("{count} trust signals").replace("{count}", String([profile.email_verified, profile.phone_verified, profile.identity_verified].filter(Boolean).length))}</span></div>
           <div className="seller-trust-indicators">
-            <div className="seller-trust-indicator"><span>{t("Identity check")}</span><strong className={profile.identity_verified ? "is-confirmed" : ""}>{profile.identity_verified ? "✓ " + t("Verified") : t("Not verified")}</strong></div>
-            <div className="seller-trust-indicator"><span>{t("Account age")}</span><strong>{accountAgeLabel}</strong><small>{t("Member since")} {joined}</small></div>
-            <div className="seller-trust-indicator"><span>{t("Buyer feedback")}</span><strong>{reviews.length ? "★ " + averageRating.toFixed(1) + " / 5" : t("No reviews yet")}</strong><small>{reviews.length} {t("reviews")}</small></div>
+            <div className="seller-trust-indicator"><span>✉ {t("Email verification")}</span><strong className={profile.email_verified ? "is-confirmed" : "is-unconfirmed"}>{profile.email_verified ? "✓ " + t("Verified") : t("Not verified")}</strong><small>{t("Email access confirmed")}</small></div>
+            <div className="seller-trust-indicator"><span>☎ {t("Phone verification")}</span><strong className={profile.phone_verified ? "is-confirmed" : "is-unconfirmed"}>{profile.phone_verified ? "✓ " + t("Verified") : t("Not verified")}</strong><small>{t("Phone number confirmed")}</small></div>
+            <div className="seller-trust-indicator"><span>▣ {t("Identity verification")}</span><strong className={profile.identity_verified ? "is-confirmed" : "is-unconfirmed"}>{profile.identity_verified ? "✓ " + t("Verified") : t("Not verified")}</strong><small>{t("Document reviewed by GoMarket")}</small></div>
+            <div className="seller-trust-indicator"><span>◷ {t("Account age")}</span><strong>{accountAgeLabel}</strong><small>{t("Member since")} {joined}</small></div>
+            <div className="seller-trust-indicator"><span>★ {t("Buyer feedback")}</span><strong>{reviews.length ? averageRating.toFixed(1) + " / 5" : t("No reviews yet")}</strong><small>{reviews.length} {t("reviews")}</small></div>
           </div>
-          <p>{t("These are separate trust indicators, not a guarantee. Reviews relate to chats about listings marked sold; GoMarket cannot independently confirm payment or delivery.")}</p>
+          <p>{t("Verification confirms only the specific check shown. Reviews are linked to conversations about listings marked sold; GoMarket cannot independently confirm payment, delivery or item condition.")}</p>
         </section>
         <aside className="seller-safety-note"><strong>🛡️ {t("Buyer safety")}</strong><p>{t("Meet in a public place, inspect the item before paying, and never share passwords or one-time codes. Avoid advance payments to people you do not know.")}</p><small>{t("Keep your conversations on GoMarket and report suspicious listings or messages.")}</small></aside>
         <section className="seller-public-listings">
@@ -290,7 +293,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Completed-sale review")}</span></div>
             {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
