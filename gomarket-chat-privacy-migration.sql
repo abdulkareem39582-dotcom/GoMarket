@@ -48,6 +48,11 @@ as $$
     from public.user_reports r
     where r.conversation_id = conversation_id_input
       and r.status in ('open', 'reviewing')
+      and exists (
+        select 1 from public.conversations c
+        where c.id = conversation_id_input
+          and ((select auth.uid()) = c.buyer_id or (select auth.uid()) = c.seller_id)
+      )
   );
 $$;
 revoke all on function public.gomarket_conversation_has_open_report(uuid) from public;
