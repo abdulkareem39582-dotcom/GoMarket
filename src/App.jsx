@@ -430,6 +430,16 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  // Bring search results into view after the debounced query has finished loading.
+  useEffect(() => {
+    if (!debouncedSearch) return;
+    if (loadingListings) return;
+    const timer = window.setTimeout(() => {
+      document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [debouncedSearch, loadingListings]);
+
   useEffect(() => {
     let active = true;
     async function loadListings() {
