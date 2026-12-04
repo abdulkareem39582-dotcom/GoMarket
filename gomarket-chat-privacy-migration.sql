@@ -1,30 +1,6 @@
 -- GoMarket account privacy, chat evidence retention, and message deletion safeguards.
 -- Apply only after reviewing the development preview; this file is not auto-applied.
 
-create table if not exists public.user_privacy_settings (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  show_bio boolean not null default true,
-  show_location boolean not null default true,
-  hide_notification_previews boolean not null default true,
-  updated_at timestamptz not null default now()
-);
-
-alter table public.user_privacy_settings enable row level security;
-drop policy if exists "Users can view their own privacy settings" on public.user_privacy_settings;
-create policy "Users can view their own privacy settings"
-  on public.user_privacy_settings for select to authenticated
-  using (user_id = (select auth.uid()));
-drop policy if exists "Users can create their own privacy settings" on public.user_privacy_settings;
-create policy "Users can create their own privacy settings"
-  on public.user_privacy_settings for insert to authenticated
-  with check (user_id = (select auth.uid()));
-drop policy if exists "Users can update their own privacy settings" on public.user_privacy_settings;
-create policy "Users can update their own privacy settings"
-  on public.user_privacy_settings for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
-grant select, insert, update on public.user_privacy_settings to authenticated;
-
 -- Expose only profile fields intended for public seller pages. Bio and location
 -- respect each user's privacy choices. The view owner reads the underlying
 -- profile table; direct table access is restricted to the owner and admins.
@@ -35,14 +11,14 @@ select
   p.id,
   p.display_name,
   p.avatar_url,
-  case when coalesce(s.show_bio, true) then p.bio else '' end as bio,
-  case when coalesce(s.show_location, true) then p.location else '' end as location,
+  case when coalesce(u.raw_user_meta_data #>> '{gomarket_privacy,show_bio}', 'true') <> 'false' then p.bio else '' end as bio,
+  case when coalesce(u.raw_user_meta_data #>> '{gomarket_privacy,show_location}', 'true') <> 'false' then p.location else '' end as location,
   p.phone_verified,
   p.email_verified,
   p.identity_verified,
   p.created_at
 from public.profiles p
-left join public.user_privacy_settings s on s.user_id = p.id;
+left join auth.users u on u.id = p.id;
 
 grant select on public.public_profiles to anon, authenticated;
 
