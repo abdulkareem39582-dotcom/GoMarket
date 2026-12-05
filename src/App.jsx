@@ -630,6 +630,7 @@ export default function App() {
       setShowForm(false);
       setEditingListing(null);
       setSelectedCategory("All");
+      setCategoryFilters({});
       setSearch("");
       setSelectedPhotos([]);
       setRemainingEditPhotos([]);
@@ -1060,7 +1061,7 @@ export default function App() {
               <button className="search-submit" type="submit">{ui("Search")} <span aria-hidden="true">→</span></button>
             </form>
             <div className="hero-actions">
-              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
+              <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setCategoryFilters({}); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
               <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{ui(term)}</button>)}</div>
@@ -1076,7 +1077,7 @@ export default function App() {
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
+            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setCategoryFilters({}); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
             {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setCategoryFilters({}); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
@@ -1107,7 +1108,7 @@ export default function App() {
       <nav className="mobile-bottom-nav" aria-label={ui("Mobile navigation")}>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}><span aria-hidden="true">⌂</span><small>{ui("Home")}</small></button>
         <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.setTimeout(() => document.querySelector(".category-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">▦</span><small>{ui("Categories")}</small></button>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
+        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setCategoryFilters({}); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
         <button type="button" className="mobile-nav-sell" onClick={() => { setShowMessages(false); openPostForm(); }}><span aria-hidden="true">＋</span><small>{ui("Sell")}</small></button>
         <button type="button" onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}><span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>
       </nav>
