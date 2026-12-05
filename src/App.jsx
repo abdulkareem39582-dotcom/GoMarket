@@ -8,6 +8,8 @@ import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import MyAdRow from "./MyAdRow.js";
+import CategoryFilterFields from "./CategoryFilterFields.js";
+import { matchesCategoryFilters, validateCategoryDetails } from "./lib/category-marketplace.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 
 const translations = {
@@ -193,6 +195,7 @@ export default function App() {
   const [filterCity, setFilterCity] = useState("All");
   const [filterCondition, setFilterCondition] = useState("All");
   const [filterCurrency, setFilterCurrency] = useState("All");
+  const [categoryFilters, setCategoryFilters] = useState({});
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
@@ -485,6 +488,7 @@ export default function App() {
         && (selectedCategory === "All" || item.category === selectedCategory)
         && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
         && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
+        && matchesCategoryFilters(item, categoryFilters, selectedCategory)
         && (filterCurrency === "All" || (item.currency || "GEL") === filterCurrency)
         && (filterCurrency === "All" || !minPrice || price >= Number(minPrice))
         && (filterCurrency === "All" || !maxPrice || price <= Number(maxPrice))
@@ -495,7 +499,11 @@ export default function App() {
       if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [listings, search, selectedCategory, categoryFilters, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+
+  function updateCategoryFilter(name, value) {
+    setCategoryFilters((current) => ({ ...current, [name]: value }));
+  }
 
   function updateForm(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -521,6 +529,12 @@ export default function App() {
     if (!user) {
       setShowForm(false);
       setShowAuth(true);
+      return;
+    }
+
+    const categoryError = validateCategoryDetails(form.category, categoryDetails);
+    if (categoryError) {
+      setNotice(ui(categoryError));
       return;
     }
 
@@ -1063,23 +1077,24 @@ export default function App() {
           <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
             <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setCategoryFilters({}); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
 
         <section className="listings-section">
           <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           <div className="market-filter-bar">
-            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
+            <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setCategoryFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
             <label>{ui("Currency")}<select value={filterCurrency} onChange={(event) => { setFilterCurrency(event.target.value); setMinPrice(""); setMaxPrice(""); }}><option value="All">{ui("All currencies")}</option><option value="GEL">GEL (₾)</option><option value="USD">USD ($)</option></select></label>
             <label>{ui("Min price")}<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Max price")}<input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low">{ui("Price: low to high")}</option><option value="price-high">{ui("Price: high to low")}</option></select></label>
-            {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
+            <CategoryFilterFields category={selectedCategory} filters={categoryFilters} onChange={updateCategoryFilter} ui={ui} />
+            {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setCategoryFilters({}); }}>{ui("Reset filters")}</button>}
           </div>
-          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
+          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setCategoryFilters({}); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod ? ui(item.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}</button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
