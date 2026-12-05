@@ -599,21 +599,20 @@ export default function App() {
       if (error) throw error;
       if (requestKey === listingRequestKey.current) {
         const nextRows = mapListingRows(data);
-        let appendedCount = 0;
+        const existingIds = new Set(listings.map(item => String(item.id)));
+        const uniqueRows = nextRows.filter(item => {
+          const id = String(item.id);
+          if (existingIds.has(id)) return false;
+          existingIds.add(id);
+          return true;
+        });
         setListings(current => {
-          const existingIds = new Set(current.map(item => String(item.id)));
-          const uniqueRows = nextRows.filter(item => {
-            const id = String(item.id);
-            if (existingIds.has(id)) return false;
-            existingIds.add(id);
-            return true;
-          });
-          appendedCount = uniqueRows.length;
-          return [...current, ...uniqueRows];
+          const currentIds = new Set(current.map(item => String(item.id)));
+          return [...current, ...uniqueRows.filter(item => !currentIds.has(String(item.id)))];
         });
         const knownTotal = count ?? totalListings;
         setTotalListings(knownTotal);
-        setHasMoreListings(offset + appendedCount < knownTotal && nextRows.length > 0);
+        setHasMoreListings(offset + uniqueRows.length < knownTotal && nextRows.length > 0);
       }
     } catch (error) {
       console.error("Could not load more GoMarket listings:", error.message);
