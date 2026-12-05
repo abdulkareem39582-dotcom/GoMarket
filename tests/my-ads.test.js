@@ -7,6 +7,7 @@ import { translate } from "../src/i18n.js";
 import MyAdRow from "../src/MyAdRow.js";
 import {
   buildListingPayload,
+  buildAdminModerationUpdate,
   cleanupRemovedListingPhotos,
   formatListingPrice,
   getActivePublicListings,
@@ -72,12 +73,27 @@ test("moderation-hidden and ambiguous legacy hidden ads fail closed", () => {
     assert.equal(getSellerPauseUpdate(item, NOW), null);
   }
 
-  const restoredByAdmin = {
-    status: "active",
-    details: { ordinaryField: "preserved" }
-  };
+  const adminHiddenPaused = buildAdminModerationUpdate(paused, "hidden");
+  assert.equal(adminHiddenPaused.status, "hidden");
+  assert.equal(adminHiddenPaused.details._moderationHidden, true);
+  assert.equal("_sellerPaused" in adminHiddenPaused.details, false);
+  assert.equal("_sellerPauseModerationClear" in adminHiddenPaused.details, false);
+  assert.equal(getSellerPauseUpdate(adminHiddenPaused, NOW), null);
+
+  const adminHiddenActive = buildAdminModerationUpdate({ status: "active", details: {} }, "hidden");
+  assert.equal(adminHiddenActive.details._moderationHidden, true);
+
+  const restoredByAdmin = buildAdminModerationUpdate(adminHiddenPaused, "active");
+  assert.equal(restoredByAdmin.status, "active");
+  assert.equal("_moderationHidden" in restoredByAdmin.details, false);
   assert.equal(getMyAdStatus(restoredByAdmin, NOW), "Active");
   assert.equal(getSellerPauseUpdate(restoredByAdmin, NOW).status, "hidden");
+
+  const hiddenRowHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: adminHiddenPaused, language: "EN", ui: (value) => translate("EN", value),
+    onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.equal(hiddenRowHtml.includes("Reactivate"), false, "seller must not see a Reactivate action for moderation-hidden ads");
 });
 
 test("photo reorder sets first remaining photo as cover and removed URLs are deduplicated", () => {
