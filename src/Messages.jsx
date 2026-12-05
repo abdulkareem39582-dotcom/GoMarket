@@ -53,14 +53,34 @@ async function convertAudioToWav(blob) {
 }
 
 async function loadChatAudio(path) {
-  // Keep the bucket private while allowing conversation participants to stream
-  // audio directly from Storage using a short-lived signed URL.
+  // Download through the signed-in user's session so Storage RLS checks the
+  // conversation participant on every load. A local object URL also avoids
+  // relying on the browser's direct playback of a remote signed URL.
   const { data, error } = await supabase.storage
     .from("chat-audio")
-    .createSignedUrl(path, 60 * 60);
+    .download(path);
   if (error) throw error;
-  if (!data?.signedUrl) throw new Error("Could not create a secure voice playback link.");
-  return data.signedUrl;
+  if (!(data instanceof Blob) || !data.size) {
+    throw new Error("The voice recording could not be downloaded or is empty.");
+  }
+
+  const extension = String(path).split(".").pop()?.toLowerCase();
+  const fallbackType = ({
+    wav: "audio/wav",
+    webm: "audio/webm",
+    ogg: "audio/ogg",
+    mp4: "audio/mp4",
+    m4a: "audio/mp4",
+    mp3: "audio/mpeg"
+  })[extension] || "audio/wav";
+  const contentType = data.type && data.type !== "application/octet-stream"
+    ? data.type
+    : fallbackType;
+  const playableBlob = data.type === contentType
+    ? data
+    : new Blob([data], { type: contentType });
+
+  return URL.createObjectURL(playableBlob);
 }
 
 
@@ -304,7 +324,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
           }
           return next;
         }));
-        if (!alive) return;
+        if (!alive) {
+          hydrated.forEach(message => {
+            if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+          });
+          return;
+        }
         setMessages(hydrated);
         const messageIds = hydrated.map(message => message.id);
         if (messageIds.length) {
@@ -329,6 +354,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
         let next={...payload.new};
         if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
+        if (!alive) {
+          if (next.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(next.signedAudio);
+          return;
+        }
         setMessages(current=>{
           if(current.some(m=>m.id===next.id)){
             if(next.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(next.signedAudio);
