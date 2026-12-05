@@ -183,7 +183,7 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef }) {
         onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime || 0)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => { setPlaying(false); setCurrentTime(0); }}
+        onEnded={() => { setPlaying(false); setCurrentTime(0); if (activeAudioRef?.current === audioRef.current) activeAudioRef.current = null; }}
         onError={() => { setPlaybackError(true); setPlaying(false); }}
       />
       {playbackError && <small className="gomarket-audio-error">Audio could not be played. Please try again.</small>}
@@ -316,6 +316,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voicePreview, setVoicePreview] = useState(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const recordingDurationRef = useRef(0);
   const recordingTimerRef = useRef(null);
   const recordingStreamRef = useRef(null);
   const recordingCancelledRef = useRef(false);
@@ -698,7 +699,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           return;
         }
         const previewUrl = URL.createObjectURL(blob);
-        const seconds = Math.min(120, recordingSeconds);
+        const seconds = Math.min(120, recordingDurationRef.current);
         setVoicePreview({ blob, url: previewUrl, type, seconds, preparing: true });
         convertAudioToWav(blob).then(wav => {
           setVoicePreview(current => {
@@ -712,10 +713,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
+      recordingDurationRef.current = 0;
       setRecordingSeconds(0);
       if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = window.setInterval(() => {
         setRecordingSeconds(value => {
+          recordingDurationRef.current = Math.min(120, value + 1);
           if (value >= 119) {
             if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
             recordingTimerRef.current = null;
@@ -744,8 +747,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (mediaRecorderRef.current?.state === "recording") {
       try { mediaRecorderRef.current.stop(); } catch {}
     }
-    recordingStreamRef.current?.getTracks().forEach(track => track.stop());
-    recordingStreamRef.current = null;
+    // onstop owns track release so the final dataavailable chunk is retained.
     setRecording(false);
   }
 
