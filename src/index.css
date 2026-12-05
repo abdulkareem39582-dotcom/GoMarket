@@ -828,6 +828,28 @@ button, input, select, textarea { font-family: inherit; }
   display: grid;
   gap: 5px;
 }
+
+.gomarket-verified-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #0d9488;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #e7f5f1;
+}
+.chat-person-details .gomarket-verified-badge {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+
 .conversation-preview strong {
   display: flex;
   align-items: center;
