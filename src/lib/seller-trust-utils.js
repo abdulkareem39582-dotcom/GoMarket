@@ -16,7 +16,7 @@ export function formatAccountAge(createdAt, language = "EN", now = Date.now()) {
 }
 
 export const LISTING_REPORT_REASONS = Object.freeze([
-  "spam_duplicate", "scam_fraud", "wrong_category_price", "prohibited_item", "harassment", "other"
+  "scam", "counterfeit", "prohibited_item", "misleading", "duplicate", "wrong_category", "harassment", "other"
 ]);
 
 export const USER_REPORT_REASONS = Object.freeze([
