@@ -172,3 +172,27 @@ Object.assign(words.RU, {
   "WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ",
   "You haven't sent a support request yet.":"Вы ещё не отправляли запрос в поддержку."
 });
+ 
+// My Ads seller dashboard status, expiry and photo-edit labels.
+Object.assign(words.EN, {
+  "Active":"Active","Paused":"Paused","Sold":"Sold","Expired":"Expired","Hidden":"Hidden",
+  "Pause":"Pause","Reactivate":"Reactivate","Mark sold":"Mark sold",
+  "Expires today":"Expires today","Expires in {days} days":"Expires in {days} days",
+  "Cover photo":"Cover photo","Saved":"Saved","existing photo(s) will be kept.":"existing photo(s) will be kept.",
+  "Remove existing photo":"Remove existing photo","Your ad is paused and hidden from public listings.":"Your ad is paused and hidden from public listings."
+});
+Object.assign(words.KA, {
+  "Active":"აქტიური","Paused":"შეჩერებული","Sold":"გაყიდული","Expired":"ვადაგასული","Hidden":"დამალული",
+  "Pause":"შეჩერება","Reactivate":"ხელახლა გააქტიურება","Mark sold":"გაყიდულად მონიშვნა",
+  "Expires today":"დღეს იწურება","Expires in {days} days":"იწურება {days} დღეში",
+  "Cover photo":"გარეკანის ფოტო","Saved":"შენახულია","existing photo(s) will be kept.":"არსებული ფოტო(ები) შენარჩუნდება.",
+  "Remove existing photo":"არსებული ფოტოს წაშლა","Your ad is paused and hidden from public listings.":"განცხადება შეჩერებულია და საჯარო სიიდან დამალულია."
+});
+Object.assign(words.RU, {
+  "Active":"Активно","Paused":"Приостановлено","Sold":"Продано","Expired":"Истекло","Hidden":"Скрыто",
+  "Pause":"Приостановить","Reactivate":"Возобновить","Mark sold":"Отметить как проданное",
+  "Expires today":"Истекает сегодня","Expires in {days} days":"Истекает через {days} дн.",
+  "Cover photo":"Обложка","Saved":"Сохранено","existing photo(s) will be kept.":"существующие фото будут сохранены.",
+  "Remove existing photo":"Удалить существующее фото","Your ad is paused and hidden from public listings.":"Объявление приостановлено и скрыто из общего списка."
+});
+
