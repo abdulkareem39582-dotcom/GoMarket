@@ -1001,6 +1001,46 @@ button, input, select, textarea { font-family: inherit; }
   max-width: 100%;
   min-height: 42px;
 }
+.gomarket-audio-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(300px, 100%);
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #dbe8df;
+  border-radius: 14px;
+  background: #ffffffd9;
+  color: #193d30;
+}
+.gomarket-audio-play {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #087f65;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gomarket-audio-play:disabled { opacity: .5; cursor: not-allowed; }
+.gomarket-audio-track { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.gomarket-audio-track input[type="range"] {
+  width: 100%;
+  height: 5px;
+  margin: 5px 0;
+  accent-color: #087f65;
+  cursor: pointer;
+}
+.gomarket-audio-time { color: #61736a; font-size: 10px; font-variant-numeric: tabular-nums; }
+.gomarket-audio-error { flex-basis: 100%; color: #a33a30; font-size: 10px; }
+.chat-panel[data-chat-theme="dark"] .gomarket-audio-player { border-color: #40515f; background: #263442; color: #f3f6f8; }
+.chat-panel[data-chat-theme="dark"] .gomarket-audio-time { color: #c3d0d8; }
+
 .chat-audio-wrap small {
   color: #61736a;
   font-size: 10px;
