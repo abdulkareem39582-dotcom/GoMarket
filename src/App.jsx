@@ -1126,7 +1126,7 @@ export default function App() {
             onEdit={startEditingAd}
             onDelete={deleteAd}
           />
-        ))}}</section></div>}
+        ))}</div>}</section></div>}
 
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder={ui("e.g. Samsung Galaxy S24")} /></label>
