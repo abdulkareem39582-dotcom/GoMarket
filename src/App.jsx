@@ -635,8 +635,14 @@ export default function App() {
           .map((url) => getListingStoragePath(url, user.id))
           .filter(Boolean);
         if (removedPaths.length) {
-          const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(removedPaths);
-          if (cleanupError) console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+          try {
+            const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(removedPaths);
+            if (cleanupError) console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+          } catch (cleanupError) {
+            // The database update is already committed; never roll back new uploads
+            // just because best-effort cleanup of old files failed.
+            console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+          }
         }
       }
 
