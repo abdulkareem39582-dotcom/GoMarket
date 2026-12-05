@@ -207,6 +207,7 @@ export default function App() {
   const [totalListings, setTotalListings] = useState(0);
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [listingError, setListingError] = useState("");
+  const [listingRetry, setListingRetry] = useState(0);
   const listingRequestKey = useRef(0);
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState("");
@@ -520,7 +521,7 @@ export default function App() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy, listingRetry]);
 
   async function loadMoreListings() {
     if (loadingMoreListings || loadingListings || !hasMoreListings) return;
@@ -1144,18 +1145,18 @@ export default function App() {
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
             <button className="filter-reset" type="button" onClick={resetListingFilters}>{ui("Reset filters")}</button>
           </div>
-          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : listingError && filteredListings.length === 0 ? <div className="empty-state" role="alert"><p>{ui("Could not load listings. Please try again.")}</p><button className="text-button" type="button" onClick={() => { setSearch((value) => value); setListingError(""); setLoadingListings(true); }}> {ui("Retry")} </button></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" type="button" onClick={resetListingFilters}>{t.all}</button></div> :
+          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : listingError && filteredListings.length === 0 ? <div className="empty-state" role="alert"><p>{ui("Could not load listings. Please try again.")}</p><button className="text-button" type="button" onClick={() => { setListingError(""); setListingRetry((count) => count + 1); }}> {ui("Retry")} </button></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" type="button" onClick={resetListingFilters}>{t.all}</button></div> :
             <div className="listing-grid">{visibleListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod ? ui(item.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}</button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
-          {!loadingListings && hasMoreListings && (
+          {!loadingListings && totalListings > 0 && (
             <div className="load-more-wrap">
               <p className="load-more-count">{ui("Showing")} {visibleListings.length} {ui("of")} {totalListings} {ui("listings")}</p>
-              <button type="button" className="load-more-button" onClick={loadMoreListings} disabled={loadingMoreListings}>
+              {hasMoreListings && <button type="button" className="load-more-button" onClick={loadMoreListings} disabled={loadingMoreListings}>
                 {loadingMoreListings ? ui("Loading…") : ui("Load more listings")}
-              </button>
+              </button>}
             </div>
           )}
           {listingError && filteredListings.length > 0 && <p className="load-more-count" role="alert">{ui("Could not load more listings. Please try again.")}</p>}
