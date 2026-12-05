@@ -7,7 +7,8 @@ import {
   CATEGORY_FILTERS,
   matchesCategoryFilters,
   validateCategoryDetails,
-  formatJobSalary
+  formatJobSalary,
+  getVehicleDetailFields
 } from "../src/lib/category-marketplace.js";
 import { buildListingPayload } from "../src/lib/my-ads-utils.js";
 import { translate } from "../src/i18n.js";
@@ -131,4 +132,70 @@ test("Georgia market labels are translated in English, Georgian and Russian", ()
     const keys = ["Customs status", "Steering wheel", "Cleared", "Not cleared", "Left", "Right", "Salary currency", "From", "Up to"];
     keys.forEach((key, index) => assert.equal(translate(language, key), expected[language][index]));
   }
+});
+
+
+test("Vehicle detail specs show customs status and steering wheel, while older listings omit missing values", () => {
+  assert.deepEqual(getVehicleDetailFields({ customsStatus: "Cleared", steeringWheel: "Right" }), [
+    ["customsStatus", "Customs status"],
+    ["steeringWheel", "Steering wheel"]
+  ]);
+  assert.deepEqual(getVehicleDetailFields({ customsStatus: "In transit" }), [
+    ["customsStatus", "Customs status"]
+  ]);
+  assert.deepEqual(getVehicleDetailFields({}), []);
+});
+
+test("Every customs status round-trips through listing details and filters in EN, KA and RU", () => {
+  const statuses = ["Cleared", "Not cleared", "In transit"];
+  const translations = {
+    EN: ["Cleared", "Not cleared", "In transit"],
+    KA: ["განბაჟებული", "განუბაჟებელი", "ტრანზიტში"],
+    RU: ["Растаможен", "Не растаможен", "В пути"]
+  };
+  for (const status of statuses) {
+    const payload = buildListingPayload(
+      { title: "Vehicle", category: "Vehicles", price: "8000", currency: "USD", city: "Batumi", condition: "Used", description: "" },
+      { make: "Toyota", model: "Prius", year: "2018", customsStatus: status, steeringWheel: "Left" },
+      [], []
+    );
+    assert.equal(payload.details.customsStatus, status);
+    assert.equal(matchesCategoryFilters(payload, { customsStatus: status }, "Vehicles"), true);
+    assert.equal(matchesCategoryFilters(payload, { customsStatus: statuses.find(value => value !== status) }, "Vehicles"), false);
+  }
+  for (const language of ["EN", "KA", "RU"]) {
+    statuses.forEach((status, index) => assert.equal(translate(language, status), translations[language][index]));
+    assert.equal(translate(language, "Steering wheel"), language === "EN" ? "Steering wheel" : language === "KA" ? "საჭის მდებარეობა" : "Расположение руля");
+    assert.equal(translate(language, "Left"), language === "EN" ? "Left" : language === "KA" ? "მარცხენა" : "Левый");
+    assert.equal(translate(language, "Right"), language === "EN" ? "Right" : language === "KA" ? "მარჯვენა" : "Правый");
+  }
+});
+
+test("Jobs salary filtering covers equal, minimum-only, maximum-only, negotiable and currency boundaries", () => {
+  const makeJob = (details) => buildListingPayload(
+    { title: "Role", category: "Jobs", city: "Tbilisi", condition: "New", description: "" },
+    { companyName: "Example", employerConfirmed: "yes", ...details },
+    [], []
+  );
+  const equal = makeJob({ salaryCurrency: "GEL", salaryMin: "1500", salaryMax: "1500" });
+  assert.equal(matchesCategoryFilters(equal, { salaryCurrency: "GEL", minSalary: "1500", maxSalary: "1500" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(equal, { minSalary: "1501" }, "Jobs"), false);
+  assert.equal(matchesCategoryFilters(equal, { maxSalary: "1499" }, "Jobs"), false);
+
+  const minimumOnly = makeJob({ salaryCurrency: "USD", salaryMin: "1200", salaryMax: "" });
+  assert.equal(matchesCategoryFilters(minimumOnly, { salaryCurrency: "USD", minSalary: "1200" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(minimumOnly, { salaryCurrency: "USD", maxSalary: "1200" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(minimumOnly, { salaryCurrency: "GEL" }, "Jobs"), false);
+  assert.equal(matchesCategoryFilters(minimumOnly, { salaryCurrency: "USD", maxSalary: "1199" }, "Jobs"), false);
+
+  const maximumOnly = makeJob({ salaryCurrency: "GEL", salaryMin: "", salaryMax: "2000" });
+  assert.equal(matchesCategoryFilters(maximumOnly, { salaryCurrency: "GEL", minSalary: "2000" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(maximumOnly, { salaryCurrency: "GEL", minSalary: "2001" }, "Jobs"), false);
+  assert.equal(matchesCategoryFilters(maximumOnly, { salaryCurrency: "GEL", maxSalary: "2000" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(maximumOnly, { salaryCurrency: "GEL", maxSalary: "1999" }, "Jobs"), false);
+
+  const negotiable = makeJob({ salaryCurrency: "USD", salaryPeriod: "Negotiable", salaryMin: "", salaryMax: "" });
+  assert.equal(matchesCategoryFilters(negotiable, { salaryCurrency: "USD" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(negotiable, { salaryCurrency: "USD", minSalary: "1" }, "Jobs"), false);
+  assert.equal(matchesCategoryFilters(negotiable, { salaryCurrency: "GEL" }, "Jobs"), false);
 });
