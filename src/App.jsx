@@ -7,6 +7,8 @@ import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
+import MyAdRow from "./MyAdRow.js";
+import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 
 const translations = {
   EN: {
@@ -140,11 +142,6 @@ function normalizeSearchText(value) {
     .trim();
 }
 
-function formatListingPrice(value, currency = "GEL") {
-  const code = currency === "USD" ? "USD" : "GEL";
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: code, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(Number(value || 0));
-}
-
 function normalizeCityName(value) {
   // Older listings may store a city together with a region/country suffix.
   // Compare the city portion only, while keeping the match exact.
@@ -189,6 +186,7 @@ export default function App() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
+  const [remainingEditPhotos, setRemainingEditPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [showFavorites, setShowFavorites] = useState(false);
@@ -431,7 +429,7 @@ export default function App() {
           .order("created_at", { ascending: false });
 
         if (error) throw error;
-        const savedListings = (data || []).map((item) => ({
+        const savedListings = getActivePublicListings(data || []).map((item) => ({
           ...item,
           emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
         }));
@@ -526,7 +524,8 @@ export default function App() {
       return;
     }
 
-    if (selectedPhotos.length + (editingListing?.photo_urls?.length || 0) > 5) {
+    const keptPhotoUrls = editingListing ? remainingEditPhotos : [];
+    if (selectedPhotos.length + keptPhotoUrls.length > 5) {
       setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
       return;
     }
@@ -585,23 +584,24 @@ export default function App() {
         photoUrls.push(publicData.publicUrl);
       }
 
-      const listingPayload = {
-        title: form.title.trim(),
-        price: form.category === "Jobs" ? Number(categoryDetails.salaryMin || 0) : Number(form.price),
-        currency: form.category === "Jobs" ? "GEL" : form.currency,
-        city: form.city,
-        category: form.category,
-        condition: form.condition,
-        description: form.description.trim(),
-        photo_urls: [...(editingListing?.photo_urls || []), ...photoUrls],
-        details: categoryDetails
-      };
+      const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
         : supabase.from("listings").insert({ ...listingPayload, user_id: user.id, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
+
+      // Clean up removed objects only after the listing update has succeeded.
+      if (editingListing) {
+        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, user.id);
+        if (removedPaths.length) {
+          const cleanupResult = await cleanupRemovedListingPhotos({
+            supabase, listingId: editingListing.id, updatedDetails: data.details, removedPaths
+          });
+          if (cleanupResult.error) console.warn("Listing updated, but photo cleanup was skipped or incomplete:", cleanupResult.error.message);
+        }
+      }
 
       const newListing = {
         ...data,
@@ -618,6 +618,7 @@ export default function App() {
       setSelectedCategory("All");
       setSearch("");
       setSelectedPhotos([]);
+      setRemainingEditPhotos([]);
       setCategoryDetails({});
       setForm({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
       setNotice(editingListing ? ui("Your ad has been updated.") : t.success);
@@ -796,6 +797,7 @@ export default function App() {
     }
     setEditingListing(null);
     setSelectedPhotos([]);
+    setRemainingEditPhotos([]);
     setCategoryDetails({});
     setForm({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
     setShowForm(true);
@@ -865,9 +867,38 @@ export default function App() {
       condition: item.condition || "Used"
     });
     setCategoryDetails(item.details || {});
+    setRemainingEditPhotos([...(item.photo_urls || [])]);
     setSelectedPhotos([]);
     setShowMyAds(false);
     setShowForm(true);
+  }
+
+  function moveRemainingPhoto(index, direction) {
+    setRemainingEditPhotos((current) => {
+      const target = index + direction;
+      if (target < 0 || target >= current.length) return current;
+      const reordered = [...current];
+      [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+      return reordered;
+    });
+  }
+
+  async function toggleAdPause(item) {
+    const update = getSellerPauseUpdate(item);
+    if (!update) return;
+    const isPaused = isSellerPaused(item);
+    const { data, error } = await supabase.from("listings").update(update)
+      .eq("id", item.id).eq("user_id", user.id).select().single();
+    if (error) {
+      setNotice(ui("Could not update this ad."));
+      window.setTimeout(() => setNotice(""), 4000);
+      return;
+    }
+    const updated = { ...data, emoji: categoryList.find((category) => category.name === data.category)?.icon || "📦" };
+    setMyAds((current) => current.map((ad) => String(ad.id) === String(item.id) ? updated : ad));
+    setListings((current) => isPaused ? [updated, ...current.filter((ad) => String(ad.id) !== String(item.id))] : current.filter((ad) => String(ad.id) !== String(item.id)));
+    setNotice(isPaused ? ui("Your ad is active again.") : ui("Your ad is paused and hidden from public listings."));
+    window.setTimeout(() => setNotice(""), 3500);
   }
 
   async function renewAd(item) {
@@ -1081,7 +1112,21 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => <article className="my-ad-row" key={item.id}><div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div><div className="my-ad-details"><strong>{item.title}</strong><span>{Number(item.price).toLocaleString()} ₾ · {item.city}</span><small>{item.expires_at && new Date(item.expires_at) <= new Date() ? ui("Expired") : item.status || "active"} · 👁 {item.viewCount || 0} {ui("views")}</small>{item.expires_at && <small>{ui("Expires")}: {new Date(item.expires_at).toLocaleDateString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small>}</div><div className="my-ad-actions">{item.status === "active" && <button className="secondary-button" onClick={() => renewAd(item)}>{ui("Renew 30 days")}</button>}<button className="secondary-button" onClick={() => setAdStatus(item, item.status === "sold" ? "active" : "sold")}>{item.status === "sold" ? ui("Relist") : ui("Mark sold")}</button><button className="secondary-button" onClick={() => startEditingAd(item)}>{ui("Edit")}</button><button className="danger-button" onClick={() => deleteAd(item)}>{ui("Delete")}</button></div></article>)}</div>}</section></div>}
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
+          <MyAdRow
+            key={item.id}
+            item={item}
+            language={language}
+            ui={ui}
+            onRenew={renewAd}
+            onPause={toggleAdPause}
+            onReactivate={toggleAdPause}
+            onSold={(ad) => setAdStatus(ad, "sold")}
+            onRelist={(ad) => setAdStatus(ad, "active")}
+            onEdit={startEditingAd}
+            onDelete={deleteAd}
+          />
+        ))}</div>}</section></div>}
 
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder={ui("e.g. Samsung Galaxy S24")} /></label>
@@ -1112,14 +1157,14 @@ export default function App() {
             const files = Array.from(event.target.files || []);
             const valid = files.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
             if (valid.length !== files.length) setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
-            const slots = Math.max(0, 5 - (editingListing?.photo_urls?.length || 0));
+            const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0));
             setSelectedPhotos(valid.slice(0, slots));
             if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
           }} />
-          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : editingListing?.photo_urls?.length ? `${editingListing.photo_urls.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
-          <div className="photo-preview-grid">{(editingListing?.photo_urls || []).map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{ui("Saved")}</span></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
+          <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : remainingEditPhotos.length ? `${remainingEditPhotos.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
+          <div className="photo-preview-grid">{remainingEditPhotos.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{index === 0 ? ui("Cover photo") : ui("Saved")}</span><button type="button" className="photo-remove-button" onClick={() => setRemainingEditPhotos((current) => current.filter((photo) => photo !== url))} aria-label={ui("Remove existing photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveRemainingPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveRemainingPhoto(index, 1)} disabled={index === remainingEditPhotos.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
         </label>
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); }}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
       </form></section></div>}
 
       {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedListing(null); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={() => setSelectedListing(null)} aria-label={ui("Close")}>×</button><div className="detail-art">{selectedListing.photo_urls?.length ? <><button type="button" className="detail-photo-open" onClick={() => setShowPhotoViewer(true)} aria-label={ui("View photo full screen")}><img className="detail-photo" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} /></button>{selectedListing.photo_urls.length > 1 && <><button type="button" className="detail-photo-arrow previous" onClick={() => changeListingPhoto(-1)} aria-label={ui("Previous photo")}>‹</button><button type="button" className="detail-photo-arrow next" onClick={() => changeListingPhoto(1)} aria-label={ui("Next photo")}>›</button></>}<span className="detail-photo-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery" aria-label={ui("Listing photos")}>{selectedListing.photo_urls.map((url, index) => <button type="button" className={`detail-gallery-thumb${selectedPhotoIndex === index ? " active" : ""}`} key={`${url}-${index}`} onClick={() => { setSelectedPhotoIndex(index); setShowPhotoViewer(false); }} aria-label={`${ui("Open photo")} ${index + 1}`} aria-pressed={selectedPhotoIndex === index}><img src={url} alt={`${selectedListing.title} photo ${index + 1}`} /></button>)}</div>}<span className="listing-category">{ui(selectedListing.category)}</span><button className="detail-save-button" onClick={() => toggleFavorite(selectedListing)}>{favoriteIds.includes(String(selectedListing.id)) ? `♥ ${ui("Saved")}` : `♡ ${ui("Save listing")}`}</button><button type="button" className="detail-share-button" onClick={() => shareListing(selectedListing)}>↗ {ui("Share listing")}</button><h2>{selectedListing.title}</h2><div className="detail-price">{selectedListing.category === "Jobs" ? (selectedListing.details?.salaryMin || selectedListing.details?.salaryMax ? (selectedListing.details?.salaryMin || "—") + "–" + (selectedListing.details?.salaryMax || "—") + " ₾ / " + (selectedListing.details?.salaryPeriod ? ui(selectedListing.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(selectedListing.price, selectedListing.currency) + " " + (selectedListing.suffix || "")}</div><p className="detail-location">📍 {selectedListing.city} · {ui(selectedListing.condition || "Used")}</p>{selectedListing.user_id && <button className="seller-summary-card" onClick={() => setSellerProfileId(selectedListing.user_id)}><span className="seller-summary-avatar">👤</span><span className="seller-summary-content"><b>{selectedListing.user_id === user?.id ? ui("Your seller profile") : ui("View seller profile")}</b><small>{ui("Member information and verification status")}</small>{sellerTrust[selectedListing.user_id] && <span className="seller-summary-reputation">{sellerTrust[selectedListing.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[selectedListing.user_id].reviewCount > 0 ? <span className="listing-rating">★ {sellerTrust[selectedListing.user_id].averageRating.toFixed(1)} · {sellerTrust[selectedListing.user_id].reviewCount} {ui("reviews")}</span> : <span className="seller-no-reviews">{ui("No reviews yet")}</span>}</span>}</span><span className="seller-summary-arrow">→</span></button>}{selectedListing.category === "Jobs" && <div className="detail-category-meta"><p><b>{ui("Company:")}</b> {selectedListing.details?.companyName || ui("Not specified")}</p><p><b>{ui("Employment:")}</b> {selectedListing.details?.employmentType ? ui(selectedListing.details.employmentType) : ui("Full-time")} · {selectedListing.details?.workMode ? ui(selectedListing.details.workMode) : ui("On-site")}</p><p><b>{ui("Experience:")}</b> {selectedListing.details?.experience ? ui(selectedListing.details.experience) : ui("Not specified")} · <b>{ui("Schedule:")}</b> {selectedListing.details?.workSchedule ? ui(selectedListing.details.workSchedule) : ui("Not specified")}</p><p><b>{ui("Contact:")}</b> {selectedListing.details?.contactPhone || selectedListing.details?.contactEmail || ui("Message the employer")}</p>{selectedListing.details?.requirements && <p><b>{ui("Requirements:")}</b> {selectedListing.details.requirements}</p>}</div>}{selectedListing.category === "Real Estate" && <div className="detail-category-meta"><p><b>{ui("Offer:")}</b> {selectedListing.details?.listingType ? ui(selectedListing.details.listingType) : ui("For sale")} · {selectedListing.details?.propertyType ? ui(selectedListing.details.propertyType) : ui("Property")}</p><p><b>{ui("Area:")}</b> {selectedListing.details?.areaSqm ? selectedListing.details.areaSqm + " m²" : ui("Not specified")} · <b>{ui("Bedrooms:")}</b> {selectedListing.details?.bedrooms || "—"} · <b>{ui("Bathrooms:")}</b> {selectedListing.details?.bathrooms || "—"}</p><p><b>{ui("Floor:")}</b> {selectedListing.details?.floor || "—"} / {selectedListing.details?.totalFloors || "—"} · <b>{ui("Furnishing:")}</b> {selectedListing.details?.furnishing ? ui(selectedListing.details.furnishing) : ui("Not specified")}</p><p><b>{ui("Location:")}</b> {[selectedListing.details?.district, selectedListing.details?.address].filter(Boolean).join(", ") || selectedListing.city}</p>{selectedListing.details?.amenities && <p><b>{ui("Features:")}</b> {selectedListing.details.amenities}</p>}</div>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(selectedListing.category) && <div className="detail-category-meta"><p><b>{ui("Subcategory")}:</b> {ui(selectedListing.details?.subcategory || "Not specified")}</p>{[["make", "Make / brand"], ["model", "Model"], ["year", "Year"], ["mileage", "Mileage (km)"], ["fuelType", "Fuel type"], ["transmission", "Transmission"], ["driveType", "Drive type"], ["engine", "Engine (L)"], ["customsStatus", "Customs status"], ["brand", "Brand"], ["storage", "Storage"], ["color", "Color"], ["warranty", "Warranty"], ["material", "Material"], ["dimensions", "Dimensions"], ["gender", "Collection"], ["size", "Size"], ["experience", "Experience"], ["serviceArea", "Service area"], ["availability", "Availability"]].filter(([key]) => selectedListing.details?.[key]).map(([key, label]) => <p key={key}><b>{ui(label)}:</b> {ui(String(selectedListing.details[key]))}</p>)}</div>}<p>{selectedListing.description || ui("Contact the seller for more information.")}</p><aside className="detail-safety-notice"><strong>🛡️ {ui("Buy safely on GoMarket")}</strong><p>{ui("Never pay a deposit before seeing the item. Meet in a safe public place, inspect the item before paying, and never share passwords or verification codes.")}</p></aside><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? ui("Your listing") : ui("Message seller")}</button>

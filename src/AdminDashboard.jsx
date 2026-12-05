@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
@@ -36,7 +37,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
-      supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at").order("created_at", { ascending: false }).limit(300),
+      supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,display_name,created_at"),
       supabase.from("admin_users").select("user_id,role"),
@@ -202,8 +203,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     if (!window.confirm(`${t("Are you sure you want to")} ${actionLabel}?\n\n${listing.title}`)) return;
     setError("");
     setNotice("");
+    const moderationUpdate = buildAdminModerationUpdate(listing, status);
     const { error: updateError } = await supabase.from("listings")
-      .update({ status })
+      .update(moderationUpdate)
       .eq("id", listing.id);
     if (updateError) {
       setError(t("Could not update this listing. Please try again."));
