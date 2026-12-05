@@ -172,7 +172,7 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterCo
     query = query.in("id", favoriteIds);
   }
 
-  const searchWords = normalizeSearchText(search).split(/\\s+/).filter(Boolean);
+  const searchWords = normalizeSearchText(search).split(/\s+/).filter(Boolean);
   const searchableFields = [
     "title", "city", "category", "description", "condition",
     "details->>companyName", "details->>propertyType", "details->>employmentType",
