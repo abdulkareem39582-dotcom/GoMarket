@@ -84,34 +84,191 @@ async function loadChatAudio(path) {
 }
 
 
+function VerifiedBadge({ language = "EN" }) {
+  const labels = {
+    EN: "GoMarket identity verified",
+    KA: "GoMarket-ის მიერ პირადობა დადასტურებულია",
+    RU: "Личность подтверждена GoMarket"
+  };
+  const label = labels[language] || labels.EN;
+  return <span className="gomarket-verified-badge" role="img" aria-label={label} title={label}>✓</span>;
+}
+
+function formatAudioTime(value = 0) {
+  const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef }) {
+  const audioRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playbackError, setPlaybackError] = useState(false);
+
+  useEffect(() => {
+    setPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setPlaybackError(false);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.load();
+    }
+  }, [src]);
+
+  async function togglePlayback() {
+    const audio = audioRef.current;
+    if (!audio || playbackError) return;
+    if (audio.paused) {
+      try {
+        const previousAudio = activeAudioRef?.current;
+        if (previousAudio && previousAudio !== audio) {
+          previousAudio.pause();
+          previousAudio.currentTime = 0;
+        }
+        activeAudioRef.current = audio;
+        await audio.play();
+      } catch {
+        if (activeAudioRef?.current === audio) activeAudioRef.current = null;
+        setPlaybackError(true);
+        setPlaying(false);
+      }
+    } else {
+      audio.pause();
+    }
+  }
+
+  function seek(event) {
+    const audio = audioRef.current;
+    const nextTime = Number(event.target.value);
+    if (!audio || !Number.isFinite(nextTime)) return;
+    audio.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  }
+
+  useEffect(() => () => {
+    const audio = audioRef.current;
+    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+    if (activeAudioRef?.current === audio) activeAudioRef.current = null;
+  }, [src, activeAudioRef]);
+
+  return (
+    <div className="gomarket-audio-player" aria-label={label}>
+      <button type="button" className="gomarket-audio-play" onClick={togglePlayback} disabled={playbackError} aria-label={playing ? "Pause voice message" : "Play voice message"}>
+        {playing ? "Ⅱ" : "▶"}
+      </button>
+      <div className="gomarket-audio-track">
+        <input
+          type="range"
+          min="0"
+          max={Math.max(duration, 0.1)}
+          step="0.1"
+          value={Math.min(currentTime, duration || 0)}
+          onChange={seek}
+          aria-label="Voice message playback position"
+          disabled={!duration || playbackError}
+          style={{ "--audio-progress": duration ? (currentTime / duration) * 100 + "%" : "0%" }}
+        />
+        <span className="gomarket-audio-time">{formatAudioTime(currentTime)} / {formatAudioTime(duration)}</span>
+      </div>
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onLoadedMetadata={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onDurationChange={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime || 0)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setCurrentTime(0); if (activeAudioRef?.current === audioRef.current) activeAudioRef.current = null; }}
+        onError={() => { setPlaybackError(true); setPlaying(false); }}
+      />
+      {playbackError && <small className="gomarket-audio-error">Audio could not be played. Please try again.</small>}
+    </div>
+  );
+}
+
+
 export default function Messages({ language = "EN", user, initialConversationId, onClose, onOpenSellerProfile }) {
   const t = (value) => tr(language, value);
   const themeOptions = [
-    { id: "classic", label: t("Default"), bg: "#dce9df", mine: "#a8d2b4", theirs: "#ffffff" },
-    { id: "ocean", label: t("Ocean blue"), bg: "#eaf3fb", mine: "#cde8ff", theirs: "#ffffff" },
-    { id: "lavender", label: t("Lavender"), bg: "#f3effb", mine: "#e5d8ff", theirs: "#ffffff" },
-    { id: "sunset", label: t("Sunset"), bg: "#fff1e8", mine: "#ffdcc7", theirs: "#ffffff" },
-    { id: "dark", label: t("Dark"), bg: "#17212b", mine: "#075e54", theirs: "#263442" }
+    { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
+    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", theirs: "#ffffff" },
+    { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", theirs: "#ffffff" },
+    { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", theirs: "#ffffff" }
   ];
+  const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
-    try { return localStorage.getItem("gomarket-chat-theme") || "classic"; } catch { return "classic"; }
+    try {
+      const cached = localStorage.getItem("gomarket-chat-theme");
+      return validThemeIds.has(cached) ? cached : "teal";
+    } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}"); } catch { return {}; }
+    try {
+      const cached = JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}");
+      return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
+    } catch { return {}; }
   });
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const activeThemeId = chatThemes[selectedId] || globalTheme;
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
+
+  useEffect(() => {
+    const metadata = user?.user_metadata || {};
+    const savedGlobal = metadata.chat_theme;
+    const savedByChat = metadata.chat_themes_by_id;
+    if (validThemeIds.has(savedGlobal)) setGlobalTheme(savedGlobal);
+    if (savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)) {
+      const safeEntries = Object.entries(savedByChat)
+        .filter(([, themeId]) => validThemeIds.has(themeId))
+        .slice(-30);
+      setChatThemes(Object.fromEntries(safeEntries));
+    }
+  }, [user?.id]);
+
+  async function persistChatThemePreferences(nextGlobal, nextByChat) {
+    try {
+      localStorage.setItem("gomarket-chat-theme", nextGlobal);
+      localStorage.setItem("gomarket-chat-themes", JSON.stringify(nextByChat));
+    } catch {}
+    const { error: preferenceError } = await supabase.auth.updateUser({
+      data: {
+        ...(user?.user_metadata || {}),
+        chat_theme: nextGlobal,
+        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+      }
+    });
+    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+  }
+
   function chooseChatTheme(themeId, applyEverywhere = false) {
+    if (!validThemeIds.has(themeId)) return;
     if (applyEverywhere) {
       setGlobalTheme(themeId);
       setChatThemes({});
+      void persistChatThemePreferences(themeId, {});
     } else if (selectedId) {
-      setChatThemes(current => ({ ...current, [selectedId]: themeId }));
+      const next = { ...chatThemes, [selectedId]: themeId };
+      const capped = Object.fromEntries(Object.entries(next).slice(-30));
+      setChatThemes(capped);
+      void persistChatThemePreferences(globalTheme, capped);
     }
   }
+
+  function resetSelectedChatTheme() {
+    if (!selectedId) return;
+    const next = { ...chatThemes };
+    delete next[selectedId];
+    setChatThemes(next);
+    void persistChatThemePreferences(globalTheme, next);
+  }
+
   useEffect(() => {
     try { localStorage.setItem("gomarket-chat-theme", globalTheme); } catch {}
   }, [globalTheme]);
@@ -159,7 +316,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voicePreview, setVoicePreview] = useState(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const recordingDurationRef = useRef(0);
   const recordingTimerRef = useRef(null);
+  const recordingStreamRef = useRef(null);
+  const recordingCancelledRef = useRef(false);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  const componentMountedRef = useRef(true);
+  const activeAudioRef = useRef(null);
+  useEffect(() => {
+    componentMountedRef.current = true;
+    return () => { componentMountedRef.current = false; };
+  }, []);
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -182,7 +350,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
+      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
@@ -200,6 +368,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
         otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
         otherAvatar:profileMap.get(other)?.avatar_url || "",
+        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
         lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
     }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
     setConversations(enriched);
@@ -265,7 +434,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [user?.id]);
 
 
-  // Keep the page behind the inbox still; only the chat panes may scroll.
+  // Keep the page behind the inbox still; restore the exact prior styles on close.
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const previousOverscroll = document.body.style.overscrollBehavior;
@@ -274,10 +443,43 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return () => {
       document.body.style.overflow = previousOverflow;
       document.body.style.overscrollBehavior = previousOverscroll;
-      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-      if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
     };
-  }, [voicePreview?.url]);
+  }, []);
+
+  // A chat switch, hidden tab, or drawer unmount discards any in-progress
+  // recording and releases every microphone track immediately.
+  useEffect(() => {
+    const discardActiveRecording = () => {
+      recordingCancelledRef.current = true;
+      if (recordingTimerRef.current) {
+        window.clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+      const recorder = mediaRecorderRef.current;
+      if (recorder && recorder.state !== "inactive") {
+        try { recorder.stop(); } catch {}
+      }
+      recordingStreamRef.current?.getTracks().forEach(track => track.stop());
+      recordingStreamRef.current = null;
+      mediaRecorderRef.current = null;
+      audioChunksRef.current = [];
+      if (componentMountedRef.current) {
+        setRecording(false);
+        setVoicePreview(current => {
+          if (current?.url) URL.revokeObjectURL(current.url);
+          return null;
+        });
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) discardActiveRecording();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      discardActiveRecording();
+    };
+  }, [selectedId]);
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
@@ -452,56 +654,106 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function startVoiceRecording() {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setError(t("Voice recording is not supported. Please use an updated Chrome or Edge browser over HTTPS."));
+      setError(t("Voice recording is not supported. Please use an updated browser over HTTPS."));
       return;
     }
+    const recordingForChat = selectedId;
+    recordingCancelledRef.current = false;
     try {
       setError("");
       if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
       setVoicePreview(null);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      // Permission prompts can resolve after the user has switched chats or closed the drawer.
+      if (!componentMountedRef.current || selectedIdRef.current !== recordingForChat) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      recordingStreamRef.current = stream;
+      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
       const mimeType = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunksRef.current = [];
-      recorder.ondataavailable = event => { if (event.data?.size) audioChunksRef.current.push(event.data); };
+      recorder.ondataavailable = event => {
+        if (event.data?.size) audioChunksRef.current.push(event.data);
+      };
       recorder.onerror = event => {
+        recordingCancelledRef.current = true;
         stream.getTracks().forEach(track => track.stop());
-        setRecording(false);
+        recordingStreamRef.current = null;
         if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+        mediaRecorderRef.current = null;
+        setRecording(false);
         setError(event.error?.message || t("Microphone recording failed. Check microphone permissions."));
       };
       recorder.onstop = () => {
         stream.getTracks().forEach(track => track.stop());
+        if (recordingStreamRef.current === stream) recordingStreamRef.current = null;
         if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        setRecording(false);
-        const type = recorder.mimeType || audioChunksRef.current[0]?.type || "audio/webm";
-        const blob = new Blob(audioChunksRef.current, { type });
-        if (!blob.size) { setError(t("No audio was captured. Please check your microphone and try again.")); return; }
+        recordingTimerRef.current = null;
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        if (componentMountedRef.current) setRecording(false);
+        const chunks = audioChunksRef.current;
+        audioChunksRef.current = [];
+        if (recordingCancelledRef.current || selectedIdRef.current !== recordingForChat) return;
+        const type = recorder.mimeType || chunks[0]?.type || "audio/webm";
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) {
+          setError(t("No audio was captured. Please check your microphone and try again."));
+          return;
+        }
         const previewUrl = URL.createObjectURL(blob);
-        setVoicePreview({ blob, url: previewUrl, type, seconds: recordingSeconds, preparing: true });
+        const seconds = Math.min(120, recordingDurationRef.current);
+        setVoicePreview({ blob, url: previewUrl, type, seconds, preparing: true });
         convertAudioToWav(blob).then(wav => {
+          if (!componentMountedRef.current) { URL.revokeObjectURL(previewUrl); return; }
           setVoicePreview(current => {
             if (current?.url !== previewUrl) return current;
             URL.revokeObjectURL(previewUrl);
-            return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds: recordingSeconds, preparing: false };
+            return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds, preparing: false };
           });
-        }).catch(() => setVoicePreview(current => current?.url === previewUrl ? { ...current, preparing: false, conversionError: t("Could not prepare this recording for playback. Please record again.") } : current));
+        }).catch(() => setVoicePreview(current => current?.url === previewUrl
+          ? { ...current, preparing: false, conversionError: t("Could not prepare this recording for playback. Please record again.") }
+          : current));
       };
       mediaRecorderRef.current = recorder;
       recorder.start(250);
+      recordingDurationRef.current = 0;
       setRecordingSeconds(0);
-      recordingTimerRef.current = window.setInterval(() => setRecordingSeconds(value => value + 1), 1000);
+      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = window.setInterval(() => {
+        const nextDuration = Math.min(120, recordingDurationRef.current + 1);
+        recordingDurationRef.current = nextDuration;
+        setRecordingSeconds(nextDuration);
+        if (nextDuration >= 120) {
+          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+          if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+        }
+      }, 1000);
       setRecording(true);
     } catch (e) {
+      recordingStreamRef.current?.getTracks().forEach(track => track.stop());
+      recordingStreamRef.current = null;
+      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+      mediaRecorderRef.current = null;
       setRecording(false);
       setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : t(e.message || t("Could not access your microphone.")));
     }
   }
 
   function stopVoiceRecording() {
-    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+    recordingCancelledRef.current = false;
     if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+    recordingTimerRef.current = null;
+    if (mediaRecorderRef.current?.state === "recording") {
+      try { mediaRecorderRef.current.stop(); } catch {}
+    }
+    // onstop owns track release so the final dataavailable chunk is retained.
     setRecording(false);
   }
 
@@ -539,6 +791,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   function discardVoiceMessage() {
+    recordingCancelledRef.current = true;
     if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
     setVoicePreview(null);
   }
@@ -657,17 +910,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
-        <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
+        <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside>{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
-      <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
+      <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{setChatThemes(current=>{const next={...current};delete next[selectedId];return next;});setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
@@ -675,7 +928,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div><div className="chat-messages" aria-live="polite">{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
-      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<audio className="chat-audio" controls preload="auto" src={m.signedAudio} onError={()=>setError(t("Audio downloaded but the browser could not decode this voice message."))}>{t("Your browser does not support audio playback.")}</audio>:<small>{m.audioLoadError||t("Loading voice message…")}</small>}<small>{t("Voice message")}</small></div>}
+      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} />:<small>{m.audioLoadError||t("Loading voice message…")}</small>}<small>{t("Voice message")}</small></div>}
       {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={t("Delete message")} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span aria-hidden="true">{deletingMessageId===m.id?"…":"🗑"}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
@@ -690,7 +943,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraft(value=>value+emoji)}><span>{emoji}</span></button>)}</div>
     </div>}
     {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
-    {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<audio controls preload="auto" src={voicePreview.url}>{t("Your browser does not support audio playback.")}</audio><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
+    {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
     {photo&&<div className="chat-selected-photo"><img src={photoPreviewUrl} alt={t("Photo preview")}/><span>{photo.name}</span><button onClick={()=>setPhoto(null)} type="button">{t("Remove")}</button></div>}</section>}</div>
     {previewImage&&<div className="chat-image-lightbox" role="dialog" aria-modal="true" onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
     {error&&<p className="messages-error" role="alert">{error}</p>}
