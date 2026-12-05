@@ -8,7 +8,7 @@ import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import MyAdRow from "./MyAdRow.js";
-import { formatListingPrice, getMyAdStatus, getListingStoragePath, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused } from "./lib/my-ads-utils.js";
+import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused } from "./lib/my-ads-utils.js";
 
 const translations = {
   EN: {
