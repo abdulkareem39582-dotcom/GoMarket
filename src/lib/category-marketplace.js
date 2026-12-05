@@ -126,3 +126,8 @@ export function validateCategoryDetails(category, details = {}, currentYear = ne
   }
   return null;
 }
+
+export function getVehicleDetailFields(details = {}) {
+  return [["customsStatus", "Customs status"], ["steeringWheel", "Steering wheel"]]
+    .filter(([key]) => details[key]);
+}
