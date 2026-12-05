@@ -7,6 +7,8 @@ import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
+import MyAdRow from "./MyAdRow.js";
+import { formatListingPrice, getMyAdStatus, getListingStoragePath, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused } from "./lib/my-ads-utils.js";
 
 const translations = {
   EN: {
@@ -138,33 +140,6 @@ function normalizeSearchText(value) {
     .toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-}
-
-function formatListingPrice(value, currency = "GEL") {
-  const code = currency === "USD" ? "USD" : "GEL";
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: code, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(Number(value || 0));
-}
-
-function getMyAdStatus(item) {
-  if (item.status === "sold") return "Sold";
-  if (item.status === "hidden" && item.details?._sellerPaused === true && item.details?._sellerPauseModerationClear === true && item.details?._moderationHidden !== true) return "Paused";
-  if (item.status === "hidden") return "Hidden";
-  if (item.status === "expired") return "Expired";
-  if (item.status === "active" && item.expires_at && new Date(item.expires_at).getTime() < Date.now()) return "Expired";
-  return item.status === "active" ? "Active" : "Hidden";
-}
-
-function getListingStoragePath(publicUrl, userId) {
-  try {
-    const pathname = new URL(publicUrl).pathname;
-    const marker = "/storage/v1/object/public/listing-photos/";
-    const markerIndex = pathname.indexOf(marker);
-    if (markerIndex < 0) return null;
-    const path = decodeURIComponent(pathname.slice(markerIndex + marker.length));
-    return path.startsWith(`${userId}/`) ? path : null;
-  } catch {
-    return null;
-  }
 }
 
 function normalizeCityName(value) {
@@ -609,17 +584,7 @@ export default function App() {
         photoUrls.push(publicData.publicUrl);
       }
 
-      const listingPayload = {
-        title: form.title.trim(),
-        price: form.category === "Jobs" ? Number(categoryDetails.salaryMin || 0) : Number(form.price),
-        currency: form.category === "Jobs" ? "GEL" : form.currency,
-        city: form.city,
-        category: form.category,
-        condition: form.condition,
-        description: form.description.trim(),
-        photo_urls: [...keptPhotoUrls, ...photoUrls],
-        details: categoryDetails
-      };
+      const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
         : supabase.from("listings").insert({ ...listingPayload, user_id: user.id, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
@@ -627,52 +592,14 @@ export default function App() {
 
       if (error) throw error;
 
-      // Old images are removed from Storage only after the database has saved
-      // the new photo_urls array successfully. Cancelled/failed edits keep them.
+      // Clean up removed objects only after the listing update has succeeded.
       if (editingListing) {
-        // Deduplicate candidate paths and keep duplicate URLs that still occupy
-        // another slot in this listing. Never delete until the DB update succeeded.
-        const removedPaths = [...new Set((editingListing.photo_urls || [])
-          .filter((url) => !keptPhotoUrls.includes(url))
-          .map((url) => getListingStoragePath(url, user.id))
-          .filter(Boolean))];
+        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, user.id);
         if (removedPaths.length) {
-          try {
-            const referencedPaths = new Set();
-            const collectStrings = (value, output = []) => {
-              if (typeof value === "string") output.push(value);
-              else if (Array.isArray(value)) value.forEach((entry) => collectStrings(entry, output));
-              else if (value && typeof value === "object") Object.values(value).forEach((entry) => collectStrings(entry, output));
-              return output;
-            };
-            // Check the updated row's details too, then all other rows visible
-            // through RLS. Paginate so a large marketplace is not silently cut off.
-            for (const value of collectStrings(data.details)) {
-              removedPaths.forEach((path) => { if (value.includes(path)) referencedPaths.add(path); });
-            }
-            for (let offset = 0; ; offset += 500) {
-              const { data: otherListings, error: referenceError } = await supabase
-                .from("listings")
-                .select("id,photo_urls,details")
-                .neq("id", editingListing.id)
-                .range(offset, offset + 499);
-              if (referenceError) throw referenceError;
-              for (const listing of otherListings || []) {
-                for (const value of collectStrings([listing.photo_urls, listing.details])) {
-                  removedPaths.forEach((path) => { if (value.includes(path)) referencedPaths.add(path); });
-                }
-              }
-              if (!otherListings || otherListings.length < 500) break;
-            }
-            const orphanPaths = removedPaths.filter((path) => !referencedPaths.has(path));
-            if (orphanPaths.length) {
-              const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(orphanPaths);
-              if (cleanupError) console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
-            }
-          } catch (cleanupError) {
-            // If reference lookup fails, fail closed and leave every candidate file.
-            console.warn("Listing updated, but photo cleanup was skipped to protect shared files:", cleanupError.message);
-          }
+          const cleanupResult = await cleanupRemovedListingPhotos({
+            supabase, listingId: editingListing.id, updatedDetails: data.details, removedPaths
+          });
+          if (cleanupResult.error) console.warn("Listing updated, but photo cleanup was skipped or incomplete:", cleanupResult.error.message);
         }
       }
 
@@ -957,21 +884,9 @@ export default function App() {
   }
 
   async function toggleAdPause(item) {
-    const isPaused = item.status === "hidden" && item.details?._sellerPaused === true && item.details?._sellerPauseModerationClear === true && item.details?._moderationHidden !== true;
-    if (!isPaused && item.status !== "active") return;
-    const nextDetails = { ...(item.details || {}) };
-    if (isPaused) {
-      delete nextDetails._sellerPaused;
-      delete nextDetails._sellerPauseModerationClear;
-    } else {
-      nextDetails._sellerPaused = true;
-      // Only rows paused by this version can be reactivated by the seller.
-      // Older hidden rows without this explicit marker fail closed.
-      nextDetails._sellerPauseModerationClear = true;
-    }
-    const update = isPaused
-      ? { status: "active", expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), details: nextDetails }
-      : { status: "hidden", details: nextDetails };
+    const update = getSellerPauseUpdate(item);
+    if (!update) return;
+    const isPaused = isSellerPaused(item);
     const { data, error } = await supabase.from("listings").update(update)
       .eq("id", item.id).eq("user_id", user.id).select().single();
     if (error) {
@@ -1197,38 +1112,21 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => {
-  const statusLabel = getMyAdStatus(item);
-  const daysRemaining = item.status === "active" && item.expires_at
-    ? Math.max(0, Math.ceil((new Date(item.expires_at).getTime() - Date.now()) / 86400000))
-    : null;
-  const priceLabel = item.category === "Jobs"
-    ? (item.details?.salaryMin || item.details?.salaryMax
-      ? `${item.details?.salaryMin || "—"}–${item.details?.salaryMax || "—"} ₾ / ${ui(item.details?.salaryPeriod || "Monthly")}`
-      : ui("Salary negotiable"))
-    : formatListingPrice(item.price, item.currency);
-  const isSellerPaused = statusLabel === "Paused" && item.details?._moderationHidden !== true;
-  const canManageStatus = item.status === "active" || isSellerPaused || item.status === "sold";
-  return <article className="my-ad-row" key={item.id}>
-    <div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div>
-    <div className="my-ad-details">
-      <strong>{item.title}</strong><span>{priceLabel} · {item.city}</span>
-      <span className={`my-ad-status status-${statusLabel.toLowerCase()}`}>{ui(statusLabel)}</span>
-      <small>👁 {item.viewCount || 0} {ui("views")}</small>
-      {item.status === "active" && daysRemaining !== null && <small>{daysRemaining === 0 ? ui("Expires today") : ui("Expires in {days} days").replace("{days}", String(daysRemaining))}</small>}
-      {item.expires_at && <small>{ui("Expires")}: {new Date(item.expires_at).toLocaleDateString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small>}
-    </div>
-    <div className="my-ad-actions">
-      {(statusLabel === "Expired" || statusLabel === "Active") && <button className="secondary-button" onClick={() => renewAd(item)}>{ui("Renew 30 days")}</button>}
-      {item.status === "active" && <button className="secondary-button" onClick={() => toggleAdPause(item)}>{ui("Pause")}</button>}
-      {isSellerPaused && <button className="secondary-button" onClick={() => toggleAdPause(item)}>{ui("Reactivate")}</button>}
-      {(item.status === "active" || isSellerPaused) && <button className="secondary-button" onClick={() => setAdStatus(item, "sold")}>{ui("Mark sold")}</button>}
-      {item.status === "sold" && <button className="secondary-button" onClick={() => setAdStatus(item, "active")}>{ui("Relist")}</button>}
-      {canManageStatus && <button className="secondary-button" onClick={() => startEditingAd(item)}>{ui("Edit")}</button>}
-      <button className="danger-button" onClick={() => deleteAd(item)}>{ui("Delete")}</button>
-    </div>
-  </article>;
-})}</div>}</section></div>}
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
+          <MyAdRow
+            key={item.id}
+            item={item}
+            language={language}
+            ui={ui}
+            onRenew={renewAd}
+            onPause={toggleAdPause}
+            onReactivate={toggleAdPause}
+            onSold={(ad) => setAdStatus(ad, "sold")}
+            onRelist={(ad) => setAdStatus(ad, "active")}
+            onEdit={startEditingAd}
+            onDelete={deleteAd}
+          />
+        ))}}</section></div>}
 
       {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
         <label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder={ui("e.g. Samsung Galaxy S24")} /></label>
