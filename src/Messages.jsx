@@ -695,7 +695,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
         recordingTimerRef.current = null;
         if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
-        setRecording(false);
+        if (componentMountedRef.current) setRecording(false);
         const chunks = audioChunksRef.current;
         audioChunksRef.current = [];
         if (recordingCancelledRef.current || selectedIdRef.current !== recordingForChat) return;
@@ -709,6 +709,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const seconds = Math.min(120, recordingDurationRef.current);
         setVoicePreview({ blob, url: previewUrl, type, seconds, preparing: true });
         convertAudioToWav(blob).then(wav => {
+          if (!componentMountedRef.current) { URL.revokeObjectURL(previewUrl); return; }
           setVoicePreview(current => {
             if (current?.url !== previewUrl) return current;
             URL.revokeObjectURL(previewUrl);
