@@ -12,7 +12,7 @@ test("account age is safely formatted in EN, KA and RU", () => {
   assert.equal(formatAccountAge("2026-09-07T00:00:00Z", "EN", NOW), "3 months");
   assert.equal(formatAccountAge("2024-12-06T00:00:00Z", "EN", NOW), "2 years");
   assert.equal(formatAccountAge("2026-09-07T00:00:00Z", "KA", NOW), "3 თვე");
-  assert.equal(formatAccountAge("2024-12-06T00:00:00Z", "RU", NOW), "2 лет");
+  assert.equal(formatAccountAge("2024-12-06T00:00:00Z", "RU", NOW), "2 года");
   assert.equal(formatAccountAge("not-a-date", "EN", NOW), null);
   assert.equal(formatAccountAge("2027-01-01T00:00:00Z", "EN", NOW), null);
 });
