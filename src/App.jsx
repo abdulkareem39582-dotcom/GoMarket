@@ -8,7 +8,7 @@ import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import MyAdRow from "./MyAdRow.js";
-import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused } from "./lib/my-ads-utils.js";
+import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 
 const translations = {
   EN: {
@@ -429,7 +429,7 @@ export default function App() {
           .order("created_at", { ascending: false });
 
         if (error) throw error;
-        const savedListings = (data || []).map((item) => ({
+        const savedListings = getActivePublicListings(data || []).map((item) => ({
           ...item,
           emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
         }));
