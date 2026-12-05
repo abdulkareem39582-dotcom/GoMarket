@@ -178,7 +178,11 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterCo
     "details->>companyName", "details->>propertyType", "details->>employmentType",
     "details->>district", "details->>address", "details->>requirements",
     "details->>amenities", "details->>subcategory", "details->>make",
-    "details->>brand", "details->>model", "details->>year"
+    "details->>brand", "details->>model", "details->>year",
+    "details->>bedrooms", "details->>bathrooms", "details->>areaSqm",
+    "details->>workMode", "details->>listingType", "details->>fuelType",
+    "details->>transmission", "details->>mileage", "details->>salaryMin",
+    "details->>salaryMax"
   ];
   for (const word of searchWords) {
     const clauses = searchableFields.map((field) => `${field}.ilike.%${word}%`).join(",");
@@ -254,7 +258,6 @@ export default function App() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
-  const [visibleListingCount, setVisibleListingCount] = useState(12);
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
