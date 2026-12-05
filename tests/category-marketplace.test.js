@@ -6,8 +6,11 @@ import CategoryFilterFields from "../src/CategoryFilterFields.js";
 import {
   CATEGORY_FILTERS,
   matchesCategoryFilters,
-  validateCategoryDetails
+  validateCategoryDetails,
+  formatJobSalary
 } from "../src/lib/category-marketplace.js";
+import { buildListingPayload } from "../src/lib/my-ads-utils.js";
+import { translate } from "../src/i18n.js";
 
 test("Real Estate filters match offer, property type, bedrooms, area and district", () => {
   const apartment = {
@@ -77,4 +80,55 @@ test("Each specialized filter panel renders its actual controls", () => {
   assert.equal(renderToStaticMarkup(React.createElement(CategoryFilterFields, {
     category: "Electronics", filters: {}, onChange() {}, ui: (value) => value
   })), "");
+});
+
+test("Georgia vehicle details round-trip into filters: customs clearance and steering wheel", () => {
+  const payload = buildListingPayload(
+    { title: "Toyota Prius", category: "Vehicles", price: "9000", currency: "USD", city: "Batumi", condition: "Used", description: "" },
+    { vehicleType: "Car", make: "Toyota", model: "Prius", year: "2018", fuelType: "Hybrid", transmission: "Automatic", customsStatus: "Cleared", steeringWheel: "Left" },
+    [], []
+  );
+  assert.equal(payload.details.customsStatus, "Cleared");
+  assert.equal(payload.details.steeringWheel, "Left");
+  assert.equal(matchesCategoryFilters(payload, { customsStatus: "Cleared", steeringWheel: "Left" }, "Vehicles"), true);
+  assert.equal(matchesCategoryFilters(payload, { customsStatus: "Not cleared" }, "Vehicles"), false);
+  assert.equal(matchesCategoryFilters(payload, { steeringWheel: "Right" }, "Vehicles"), false);
+});
+
+test("Real Estate form serialization preserves Studio, square metres, district and city", () => {
+  const payload = buildListingPayload(
+    { title: "Studio near boulevard", category: "Real Estate", price: "500", currency: "GEL", city: "Batumi", condition: "Used", description: "" },
+    { listingType: "For rent", propertyType: "Apartment", bedrooms: "Studio", areaSqm: "32", district: "Old Boulevard" },
+    [], []
+  );
+  assert.equal(payload.city, "Batumi");
+  assert.equal(payload.details.bedrooms, "Studio");
+  assert.equal(payload.details.areaSqm, "32");
+  assert.equal(matchesCategoryFilters(payload, { bedrooms: "Studio", minArea: "30", maxArea: "35", district: "boulevard" }, "Real Estate"), true);
+});
+
+test("Jobs form serialization preserves GEL/USD and supports min-only or negotiable salary", () => {
+  const usd = buildListingPayload(
+    { title: "Remote developer", category: "Jobs", city: "Tbilisi", condition: "New", description: "" },
+    { companyName: "Example", employerConfirmed: "yes", salaryCurrency: "USD", salaryMin: "1500", salaryMax: "", salaryPeriod: "Monthly" },
+    [], []
+  );
+  assert.equal(usd.currency, "USD");
+  assert.equal(usd.details.salaryCurrency, "USD");
+  assert.equal(matchesCategoryFilters(usd, { salaryCurrency: "USD", minSalary: "1400" }, "Jobs"), true);
+  assert.equal(matchesCategoryFilters(usd, { salaryCurrency: "GEL" }, "Jobs"), false);
+  assert.match(formatJobSalary(usd.details), /From \$1,500/);
+  assert.equal(formatJobSalary({ salaryCurrency: "GEL" }), "Salary negotiable");
+});
+
+test("Georgia market labels are translated in English, Georgian and Russian", () => {
+  const expected = {
+    EN: ["Customs status", "Steering wheel", "Cleared", "Not cleared", "Left", "Right", "Salary currency", "From", "Up to"],
+    KA: ["საბაჟო სტატუსი", "საჭის მდებარეობა", "განბაჟებული", "განუბაჟებელი", "მარცხენა", "მარჯვენა", "ხელფასის ვალუტა", "დან", "მდე"],
+    RU: ["Таможенный статус", "Расположение руля", "Растаможен", "Не растаможен", "Левый", "Правый", "Валюта зарплаты", "От", "До"]
+  };
+  for (const language of ["EN", "KA", "RU"]) {
+    const keys = ["Customs status", "Steering wheel", "Cleared", "Not cleared", "Left", "Right", "Salary currency", "From", "Up to"];
+    keys.forEach((key, index) => assert.equal(translate(language, key), expected[language][index]));
+  }
 });
