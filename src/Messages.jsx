@@ -322,7 +322,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
+  const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
+  useEffect(() => {
+    componentMountedRef.current = true;
+    return () => { componentMountedRef.current = false; };
+  }, []);
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -458,11 +463,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
       recordingStreamRef.current = null;
       mediaRecorderRef.current = null;
       audioChunksRef.current = [];
-      setRecording(false);
-      setVoicePreview(current => {
-        if (current?.url) URL.revokeObjectURL(current.url);
-        return null;
-      });
+      if (componentMountedRef.current) {
+        setRecording(false);
+        setVoicePreview(current => {
+          if (current?.url) URL.revokeObjectURL(current.url);
+          return null;
+        });
+      }
     };
     const onVisibilityChange = () => {
       if (document.hidden) discardActiveRecording();
@@ -660,7 +667,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
       // Permission prompts can resolve after the user has switched chats or closed the drawer.
-      if (selectedIdRef.current !== recordingForChat) {
+      if (!componentMountedRef.current || selectedIdRef.current !== recordingForChat) {
         stream.getTracks().forEach(track => track.stop());
         return;
       }
