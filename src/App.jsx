@@ -1158,7 +1158,7 @@ export default function App() {
           language={language}
           user={user}
           initialConversationId={activeConversationId}
-          onClose={() => setShowMessages(false)}
+          onClose={() => { setShowMessages(false); setActiveConversationId(null); }}
           onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
         />
       )}
