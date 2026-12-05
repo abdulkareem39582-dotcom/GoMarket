@@ -1,7 +1,7 @@
 const ACCOUNT_AGE_COPY = {
   EN: { new: "New account", months: n => `${n} months`, years: n => `${n} years` },
   KA: { new: "ახალი ანგარიში", months: n => `${n} თვე`, years: n => `${n} წელი` },
-  RU: { new: "Новый аккаунт", months: n => `${n} мес.`, years: n => `${n} лет` }
+  RU: { new: "Новый аккаунт", months: n => `${n} мес.`, years: n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "год" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "года" : "лет"}` }
 };
 
 export function formatAccountAge(createdAt, language = "EN", now = Date.now()) {
