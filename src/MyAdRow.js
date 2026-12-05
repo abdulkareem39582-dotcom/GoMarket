@@ -3,7 +3,7 @@ import { formatListingPrice, getMyAdStatus, isSellerPaused } from "./lib/my-ads-
 
 export default function MyAdRow({
   item, language = "EN", ui = (value) => value, onRenew, onPause,
-  onSold, onReactivate, onEdit, onDelete, now = Date.now()
+  onSold, onRelist, onReactivate, onEdit, onDelete, now = Date.now()
 }) {
   const statusLabel = getMyAdStatus(item, now);
   const daysRemaining = item.status === "active" && item.expires_at
@@ -52,7 +52,7 @@ export default function MyAdRow({
         ? React.createElement("button", { className: "secondary-button", onClick: () => onSold(item) }, ui("Mark sold"))
         : null,
       item.status === "sold"
-        ? React.createElement("button", { className: "secondary-button", onClick: () => onSold(item, "active") }, ui("Relist"))
+        ? React.createElement("button", { className: "secondary-button", onClick: () => onRelist(item) }, ui("Relist"))
         : null,
       canManageStatus
         ? React.createElement("button", { className: "secondary-button", onClick: () => onEdit(item) }, ui("Edit"))
