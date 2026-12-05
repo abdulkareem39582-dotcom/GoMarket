@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
@@ -202,19 +203,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     if (!window.confirm(`${t("Are you sure you want to")} ${actionLabel}?\n\n${listing.title}`)) return;
     setError("");
     setNotice("");
-    const nextDetails = { ...(listing.details || {}) };
-    if (status === "hidden") {
-      // Moderation always overrides a seller pause, including legacy rows.
-      delete nextDetails._sellerPaused;
-      delete nextDetails._sellerPauseModerationClear;
-      nextDetails._moderationHidden = true;
-    } else {
-      delete nextDetails._sellerPaused;
-      delete nextDetails._sellerPauseModerationClear;
-      delete nextDetails._moderationHidden;
-    }
+    const moderationUpdate = buildAdminModerationUpdate(listing, status);
     const { error: updateError } = await supabase.from("listings")
-      .update({ status, details: nextDetails })
+      .update(moderationUpdate)
       .eq("id", listing.id);
     if (updateError) {
       setError(t("Could not update this listing. Please try again."));
