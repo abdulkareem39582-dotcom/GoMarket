@@ -13,14 +13,17 @@ export const CATEGORY_FILTERS = {
     { name: "minYear", label: "Min year", type: "number" },
     { name: "maxYear", label: "Max year", type: "number" },
     { name: "fuelType", label: "Fuel type", options: ["Petrol", "Diesel", "Hybrid", "Electric", "LPG", "CNG"] },
-    { name: "transmission", label: "Transmission", options: ["Automatic", "Manual", "CVT", "Semi-automatic"] }
+    { name: "transmission", label: "Transmission", options: ["Automatic", "Manual", "CVT", "Semi-automatic"] },
+    { name: "customsStatus", label: "Customs status", options: ["Cleared", "Not cleared", "In transit"] },
+    { name: "steeringWheel", label: "Steering wheel", options: ["Left", "Right"] }
   ],
   Jobs: [
     { name: "employmentType", label: "Employment type", options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"] },
     { name: "workMode", label: "Work arrangement", options: ["On-site", "Remote", "Hybrid"] },
     { name: "experience", label: "Experience", options: ["No experience", "1–3 years", "3–5 years", "5+ years"] },
-    { name: "minSalary", label: "Min salary (₾)", type: "number" },
-    { name: "maxSalary", label: "Max salary (₾)", type: "number" }
+    { name: "salaryCurrency", label: "Salary currency", options: ["GEL", "USD"] },
+    { name: "minSalary", label: "Min salary", type: "number" },
+    { name: "maxSalary", label: "Max salary", type: "number" }
   ]
 };
 
@@ -62,6 +65,8 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     if (maxYear !== null && (year === null || year > maxYear)) return false;
     if (selected("fuelType") && details.fuelType !== filters.fuelType) return false;
     if (selected("transmission") && details.transmission !== filters.transmission) return false;
+    if (selected("customsStatus") && details.customsStatus !== filters.customsStatus) return false;
+    if (selected("steeringWheel") && details.steeringWheel !== filters.steeringWheel) return false;
   }
   if (category === "Jobs") {
     if (selected("employmentType") && details.employmentType !== filters.employmentType) return false;
@@ -71,12 +76,26 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const salaryMax = numberOrNull(details.salaryMax);
     const requestedMin = numberOrNull(filters.minSalary);
     const requestedMax = numberOrNull(filters.maxSalary);
+    if (selected("salaryCurrency") && (details.salaryCurrency || "GEL") !== filters.salaryCurrency) return false;
     if (requestedMin !== null && (salaryMax ?? salaryMin) !== null && (salaryMax ?? salaryMin) < requestedMin) return false;
     if (requestedMin !== null && salaryMin === null && salaryMax === null) return false;
     if (requestedMax !== null && (salaryMin ?? salaryMax) !== null && (salaryMin ?? salaryMax) > requestedMax) return false;
     if (requestedMax !== null && salaryMin === null && salaryMax === null) return false;
   }
   return true;
+}
+
+export function formatJobSalary(details = {}, ui = (value) => value) {
+  const currency = details.salaryCurrency === "USD" ? "USD" : "GEL";
+  const symbol = currency === "USD" ? "$" : "₾";
+  const min = numberOrNull(details.salaryMin);
+  const max = numberOrNull(details.salaryMax);
+  const period = details.salaryPeriod ? ui(details.salaryPeriod) : ui("Monthly");
+  if (min === null && max === null) return ui("Salary negotiable");
+  const money = (value) => `${symbol}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)}`;
+  if (min !== null && max !== null) return `${money(min)}–${money(max)} / ${period}`;
+  if (min !== null) return `${ui("From")} ${money(min)} / ${period}`;
+  return `${ui("Up to")} ${money(max)} / ${period}`;
 }
 
 export function validateCategoryDetails(category, details = {}, currentYear = new Date().getFullYear()) {
