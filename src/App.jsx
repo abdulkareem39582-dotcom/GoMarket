@@ -147,7 +147,7 @@ function formatListingPrice(value, currency = "GEL") {
 
 function getMyAdStatus(item) {
   if (item.status === "sold") return "Sold";
-  if (item.status === "hidden" && item.details?._sellerPaused === true) return "Paused";
+  if (item.status === "hidden" && item.details?._sellerPaused === true && item.details?._sellerPauseModerationClear === true && item.details?._moderationHidden !== true) return "Paused";
   if (item.status === "hidden") return "Hidden";
   if (item.status === "expired") return "Expired";
   if (item.status === "active" && item.expires_at && new Date(item.expires_at).getTime() < Date.now()) return "Expired";
@@ -630,18 +630,48 @@ export default function App() {
       // Old images are removed from Storage only after the database has saved
       // the new photo_urls array successfully. Cancelled/failed edits keep them.
       if (editingListing) {
-        const removedPaths = (editingListing.photo_urls || [])
+        // Deduplicate candidate paths and keep duplicate URLs that still occupy
+        // another slot in this listing. Never delete until the DB update succeeded.
+        const removedPaths = [...new Set((editingListing.photo_urls || [])
           .filter((url) => !keptPhotoUrls.includes(url))
           .map((url) => getListingStoragePath(url, user.id))
-          .filter(Boolean);
+          .filter(Boolean))];
         if (removedPaths.length) {
           try {
-            const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(removedPaths);
-            if (cleanupError) console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+            const referencedPaths = new Set();
+            const collectStrings = (value, output = []) => {
+              if (typeof value === "string") output.push(value);
+              else if (Array.isArray(value)) value.forEach((entry) => collectStrings(entry, output));
+              else if (value && typeof value === "object") Object.values(value).forEach((entry) => collectStrings(entry, output));
+              return output;
+            };
+            // Check the updated row's details too, then all other rows visible
+            // through RLS. Paginate so a large marketplace is not silently cut off.
+            for (const value of collectStrings(data.details)) {
+              removedPaths.forEach((path) => { if (value.includes(path)) referencedPaths.add(path); });
+            }
+            for (let offset = 0; ; offset += 500) {
+              const { data: otherListings, error: referenceError } = await supabase
+                .from("listings")
+                .select("id,photo_urls,details")
+                .neq("id", editingListing.id)
+                .range(offset, offset + 499);
+              if (referenceError) throw referenceError;
+              for (const listing of otherListings || []) {
+                for (const value of collectStrings([listing.photo_urls, listing.details])) {
+                  removedPaths.forEach((path) => { if (value.includes(path)) referencedPaths.add(path); });
+                }
+              }
+              if (!otherListings || otherListings.length < 500) break;
+            }
+            const orphanPaths = removedPaths.filter((path) => !referencedPaths.has(path));
+            if (orphanPaths.length) {
+              const { error: cleanupError } = await supabase.storage.from("listing-photos").remove(orphanPaths);
+              if (cleanupError) console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+            }
           } catch (cleanupError) {
-            // The database update is already committed; never roll back new uploads
-            // just because best-effort cleanup of old files failed.
-            console.warn("Listing updated, but removed photos could not be cleaned from Storage:", cleanupError.message);
+            // If reference lookup fails, fail closed and leave every candidate file.
+            console.warn("Listing updated, but photo cleanup was skipped to protect shared files:", cleanupError.message);
           }
         }
       }
@@ -927,11 +957,18 @@ export default function App() {
   }
 
   async function toggleAdPause(item) {
-    const isPaused = item.status === "hidden" && item.details?._sellerPaused === true;
+    const isPaused = item.status === "hidden" && item.details?._sellerPaused === true && item.details?._sellerPauseModerationClear === true && item.details?._moderationHidden !== true;
     if (!isPaused && item.status !== "active") return;
     const nextDetails = { ...(item.details || {}) };
-    if (isPaused) delete nextDetails._sellerPaused;
-    else nextDetails._sellerPaused = true;
+    if (isPaused) {
+      delete nextDetails._sellerPaused;
+      delete nextDetails._sellerPauseModerationClear;
+    } else {
+      nextDetails._sellerPaused = true;
+      // Only rows paused by this version can be reactivated by the seller.
+      // Older hidden rows without this explicit marker fail closed.
+      nextDetails._sellerPauseModerationClear = true;
+    }
     const update = isPaused
       ? { status: "active", expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), details: nextDetails }
       : { status: "hidden", details: nextDetails };
@@ -1170,7 +1207,7 @@ export default function App() {
       ? `${item.details?.salaryMin || "—"}–${item.details?.salaryMax || "—"} ₾ / ${ui(item.details?.salaryPeriod || "Monthly")}`
       : ui("Salary negotiable"))
     : formatListingPrice(item.price, item.currency);
-  const isSellerPaused = statusLabel === "Paused";
+  const isSellerPaused = statusLabel === "Paused" && item.details?._moderationHidden !== true;
   const canManageStatus = item.status === "active" || isSellerPaused || item.status === "sold";
   return <article className="my-ad-row" key={item.id}>
     <div className="my-ad-thumb">{item.photo_urls?.[0] ? <img src={item.photo_urls[0]} alt="" /> : <span>{item.emoji}</span>}</div>
