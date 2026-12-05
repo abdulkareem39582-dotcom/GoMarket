@@ -1129,7 +1129,13 @@ button, input, select, textarea { font-family: inherit; }
   font-style: normal;
 }
 @media (max-width: 680px) {
-  .floating-messages-launcher { right: 14px; bottom: 14px; min-height: 44px; padding: 0 15px; }
+  .floating-messages-launcher {
+    right: 14px;
+    bottom: calc(65px + env(safe-area-inset-bottom));
+    z-index: 100;
+    min-height: 44px;
+    padding: 0 15px;
+  }
 }
 
 
@@ -2303,7 +2309,7 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
     font-weight: 800;
   }
   .app-shell { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .floating-messages-launcher { display: none; }
+  .floating-messages-launcher { display: inline-flex !important; }
 }
 /* Mobile listing discovery: keep filters easy to reach and comfortable to use. */
 .listing-heading-actions { display: flex; align-items: center; gap: 10px; }
@@ -3771,49 +3777,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 
 
-/* Full-screen inbox: the chat list uses the entire available page width. */
-.messages-backdrop { padding: 0; }
-.messages-window {
-  width: 100%;
-  max-width: none;
-  height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
-  border-radius: 0;
-}
-.messages-layout.conversation-only { width: 100%; }
-.messages-layout.conversation-only .conversation-list {
-  width: 100%;
-  min-width: 0;
-  grid-column: 1 / -1;
-  border-right: 0;
-}
 
-
-/* Force the inbox list to occupy the complete content area when no chat is open. */
-.messages-backdrop .messages-window {
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-}
-.messages-backdrop .messages-layout.conversation-only {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  width: 100% !important;
-}
-.messages-backdrop .messages-layout.conversation-only > .conversation-list {
-  display: block !important;
-  grid-column: 1 / 2 !important;
-  width: 100% !important;
-  max-width: none !important;
-  border-right: 0 !important;
-}
-.messages-backdrop .messages-layout.conversation-only > .chat-panel {
-  display: none !important;
-}
 
 
 /* GoMarket mobile messaging polish: compact WhatsApp-like header, reliable scroll area,
