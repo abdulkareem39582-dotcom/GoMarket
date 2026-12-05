@@ -4194,3 +4194,16 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .welcome-auth-modal { padding: 26px 20px 20px; }
   .welcome-auth-intro { padding-left: 10px; padding-right: 10px; }
 }
+
+
+/* Stage 2 listing pagination */
+.load-more-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 12px 8px; }
+.load-more-count { margin: 0; color: var(--muted); font-size: 12px; }
+.load-more-button { min-height: 44px; padding: 0 24px; border: 1px solid #cfe1d4; border-radius: 999px; background: #fff; color: #145b3c; font-size: 13px; font-weight: 750; cursor: pointer; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+.load-more-button:hover { background: #edf7f0; border-color: #9fc8aa; }
+.load-more-button:focus-visible { outline: 3px solid #16734c30; outline-offset: 3px; }
+.load-more-button:active { transform: translateY(1px); }
+@media (max-width: 600px) {
+  .load-more-wrap { padding-top: 20px; }
+  .load-more-button { width: min(100%, 320px); }
+}
