@@ -211,3 +211,25 @@ Before converting this draft to a migration, inspect the live project read-only 
 6. Backup/rollback plan and a staging test covering seller-paused, sold, expired, and active listings.
 
 No migration, SQL, RPC, Edge Function deployment, or production write is authorized by this design document.
+
+
+## 8. Read-only live catalog preflight (added after approval)
+
+A SELECT-only catalog inspection has been committed separately at
+`supabase/verify-moderation-live-catalog.readonly.sql`. It inspects:
+
+- live columns, defaults, nullability, and constraints for profiles, listings,
+  listing_reports, user_reports, admin_users, user_moderation, and admin_audit_logs;
+- RLS enabled/forced flags and every policy's role, command, USING, and WITH CHECK;
+- non-internal triggers and their complete trigger-function definitions;
+- table grants, indexes, and moderation-related function definitions/ACLs;
+- aggregate current status and report-reason values.
+
+This query has **not** been executed against any Supabase project. The executable
+migration and replacement Edge Function must not be finalized against the
+checked-in schema baseline alone: the live catalog output is a required input.
+This is intentional because the baseline is not proof of the current live
+catalog, and the current deployed function is version 2. The migration must be
+reviewed against the actual policy/trigger/grant output before it is called
+executable. No migration, RPC, Edge Function deployment, or production write
+is authorized by this PR preparation step.
