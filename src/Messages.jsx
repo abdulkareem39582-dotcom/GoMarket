@@ -725,16 +725,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setRecordingSeconds(0);
       if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = window.setInterval(() => {
-        setRecordingSeconds(value => {
-          recordingDurationRef.current = Math.min(120, value + 1);
-          if (value >= 119) {
-            if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-            recordingTimerRef.current = null;
-            if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
-            return 120;
-          }
-          return value + 1;
-        });
+        const nextDuration = Math.min(120, recordingDurationRef.current + 1);
+        recordingDurationRef.current = nextDuration;
+        setRecordingSeconds(nextDuration);
+        if (nextDuration >= 120) {
+          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+          if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+        }
       }, 1000);
       setRecording(true);
     } catch (e) {
