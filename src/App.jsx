@@ -184,9 +184,18 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterCo
     "details->>transmission", "details->>mileage", "details->>salaryMin",
     "details->>salaryMax"
   ];
-  for (const word of searchWords) {
-    const clauses = searchableFields.map((field) => `${field}.ilike.%${word}%`).join(",");
+  if (searchWords.length === 1) {
+    const clauses = searchableFields.map((field) => `${field}.ilike.%${searchWords[0]}%`).join(",");
     query = query.or(clauses);
+  } else if (searchWords.length > 1) {
+    // Use one nested PostgREST OR expression: every search word must match
+    // at least one searchable field. Repeated .or() calls append separate
+    // query parameters and can make multi-word searches unreliable.
+    const wordGroups = searchWords.map((word) => {
+      const clauses = searchableFields.map((field) => `${field}.ilike.%${word}%`).join(",");
+      return `or(${clauses})`;
+    });
+    query = query.or(`and(${wordGroups.join(",")})`);
   }
 
   if (filterCurrency !== "All" && sortBy === "price-low") {
