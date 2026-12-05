@@ -84,6 +84,16 @@ async function loadChatAudio(path) {
 }
 
 
+function VerifiedBadge({ language = "EN" }) {
+  const labels = {
+    EN: "GoMarket identity verified",
+    KA: "GoMarket-ის მიერ პირადობა დადასტურებულია",
+    RU: "Личность подтверждена GoMarket"
+  };
+  const label = labels[language] || labels.EN;
+  return <span className="gomarket-verified-badge" role="img" aria-label={label} title={label}>✓</span>;
+}
+
 function formatAudioTime(value = 0) {
   const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -172,31 +182,80 @@ function ChatAudioPlayer({ src, label = "Voice message" }) {
 export default function Messages({ language = "EN", user, initialConversationId, onClose, onOpenSellerProfile }) {
   const t = (value) => tr(language, value);
   const themeOptions = [
-    { id: "classic", label: t("Default"), bg: "#dce9df", mine: "#a8d2b4", theirs: "#ffffff" },
-    { id: "ocean", label: t("Ocean blue"), bg: "#eaf3fb", mine: "#cde8ff", theirs: "#ffffff" },
-    { id: "lavender", label: t("Lavender"), bg: "#f3effb", mine: "#e5d8ff", theirs: "#ffffff" },
-    { id: "sunset", label: t("Sunset"), bg: "#fff1e8", mine: "#ffdcc7", theirs: "#ffffff" },
-    { id: "dark", label: t("Dark"), bg: "#17212b", mine: "#075e54", theirs: "#263442" }
+    { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
+    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", theirs: "#ffffff" },
+    { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", theirs: "#ffffff" },
+    { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", theirs: "#ffffff" }
   ];
+  const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
-    try { return localStorage.getItem("gomarket-chat-theme") || "classic"; } catch { return "classic"; }
+    try {
+      const cached = localStorage.getItem("gomarket-chat-theme");
+      return validThemeIds.has(cached) ? cached : "teal";
+    } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}"); } catch { return {}; }
+    try {
+      const cached = JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}");
+      return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
+    } catch { return {}; }
   });
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const activeThemeId = chatThemes[selectedId] || globalTheme;
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
+
+  useEffect(() => {
+    const metadata = user?.user_metadata || {};
+    const savedGlobal = metadata.chat_theme;
+    const savedByChat = metadata.chat_themes_by_id;
+    if (validThemeIds.has(savedGlobal)) setGlobalTheme(savedGlobal);
+    if (savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)) {
+      const safeEntries = Object.entries(savedByChat)
+        .filter(([, themeId]) => validThemeIds.has(themeId))
+        .slice(-30);
+      setChatThemes(Object.fromEntries(safeEntries));
+    }
+  }, [user?.id]);
+
+  async function persistChatThemePreferences(nextGlobal, nextByChat) {
+    try {
+      localStorage.setItem("gomarket-chat-theme", nextGlobal);
+      localStorage.setItem("gomarket-chat-themes", JSON.stringify(nextByChat));
+    } catch {}
+    const { error: preferenceError } = await supabase.auth.updateUser({
+      data: {
+        ...(user?.user_metadata || {}),
+        chat_theme: nextGlobal,
+        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+      }
+    });
+    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+  }
+
   function chooseChatTheme(themeId, applyEverywhere = false) {
+    if (!validThemeIds.has(themeId)) return;
     if (applyEverywhere) {
       setGlobalTheme(themeId);
       setChatThemes({});
+      void persistChatThemePreferences(themeId, {});
     } else if (selectedId) {
-      setChatThemes(current => ({ ...current, [selectedId]: themeId }));
+      const next = { ...chatThemes, [selectedId]: themeId };
+      const capped = Object.fromEntries(Object.entries(next).slice(-30));
+      setChatThemes(capped);
+      void persistChatThemePreferences(globalTheme, capped);
     }
   }
+
+  function resetSelectedChatTheme() {
+    if (!selectedId) return;
+    const next = { ...chatThemes };
+    delete next[selectedId];
+    setChatThemes(next);
+    void persistChatThemePreferences(globalTheme, next);
+  }
+
   useEffect(() => {
     try { localStorage.setItem("gomarket-chat-theme", globalTheme); } catch {}
   }, [globalTheme]);
@@ -267,7 +326,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
     const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", userIds) : Promise.resolve({data: []}),
+      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
@@ -285,6 +344,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
         otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
         otherAvatar:profileMap.get(other)?.avatar_url || "",
+        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
         lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
     }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
     setConversations(enriched);
@@ -742,17 +802,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
-        <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
+        <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
     </aside>{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
-      <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
+      <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{setChatThemes(current=>{const next={...current};delete next[selectedId];return next;});setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
