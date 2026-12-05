@@ -126,3 +126,14 @@ export async function cleanupRemovedListingPhotos({ supabase, listingId, updated
 export function getActivePublicListings(listings) {
   return (listings || []).filter((item) => item.status === "active");
 }
+
+export function buildAdminModerationUpdate(listing, status) {
+  const details = { ...(listing?.details || {}) };
+  // Admin moderation overrides seller pause; only an explicit admin restore
+  // clears the moderation marker and makes the listing active again.
+  delete details._sellerPaused;
+  delete details._sellerPauseModerationClear;
+  if (status === "hidden") details._moderationHidden = true;
+  else delete details._moderationHidden;
+  return { status, details };
+}
