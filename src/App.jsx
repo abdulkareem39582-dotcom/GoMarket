@@ -272,6 +272,7 @@ export default function App() {
   const [listingError, setListingError] = useState("");
   const [listingRetry, setListingRetry] = useState(0);
   const listingRequestKey = useRef(0);
+  const listingOffsetRef = useRef(0);
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState(initialFilters.search);
   const [selectedCategory, setSelectedCategory] = useState(initialFilters.category);
@@ -543,6 +544,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const requestKey = ++listingRequestKey.current;
+    listingOffsetRef.current = 0;
     setLoadingListings(true);
     setLoadingMoreListings(false);
     setListingError("");
@@ -565,6 +567,7 @@ export default function App() {
         if (active && requestKey === listingRequestKey.current) {
           const rows = mapListingRows(data);
           setListings(rows);
+          listingOffsetRef.current = rows.length;
           setTotalListings(count ?? rows.length);
           setHasMoreListings(rows.length < (count ?? rows.length));
         }
@@ -586,7 +589,7 @@ export default function App() {
   async function loadMoreListings() {
     if (loadingMoreListings || loadingListings || !hasMoreListings) return;
     const requestKey = listingRequestKey.current;
-    const offset = listings.length;
+    const offset = listingOffsetRef.current;
     setLoadingMoreListings(true);
     setListingError("");
     try {
@@ -610,9 +613,10 @@ export default function App() {
           const currentIds = new Set(current.map(item => String(item.id)));
           return [...current, ...uniqueRows.filter(item => !currentIds.has(String(item.id)))];
         });
+        listingOffsetRef.current = offset + nextRows.length;
         const knownTotal = count ?? totalListings;
         setTotalListings(knownTotal);
-        setHasMoreListings(offset + uniqueRows.length < knownTotal && nextRows.length > 0);
+        setHasMoreListings(listingOffsetRef.current < knownTotal && nextRows.length > 0);
       }
     } catch (error) {
       console.error("Could not load more GoMarket listings:", error.message);
