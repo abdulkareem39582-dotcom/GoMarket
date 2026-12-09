@@ -22,6 +22,7 @@
   .topbar {
     padding-top: max(13px, env(safe-area-inset-top));
   }
+  .modal-backdrop, .messages-backdrop { padding-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mobile-bottom-nav button > span {
