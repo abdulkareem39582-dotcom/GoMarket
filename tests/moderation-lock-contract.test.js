@@ -35,6 +35,11 @@ const atomicReportMigrationSource = await readFile(
   "utf8",
 );
 
+const adminAclMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261216000000_admin_users_acl_hardening.sql", import.meta.url),
+  "utf8",
+);
+
 test("admin report and risk-flag decisions atomically write audit entries", () => {
   for (const [name,signature] of [
     ["user report","admin_update_user_report(uuid,text)"],
@@ -184,4 +189,12 @@ test("admin dashboard warns before recovering and only sends the selected operat
   assert.match(dashboardSource, /original moderation request has completely stopped/);
   assert.match(dashboardSource, /confirm_no_active_request: true/);
   assert.match(dashboardSource, /operation_id: lock\.operation_id/);
+});
+
+test("admin allowlist is read-only to browser roles and scoped to the signed-in admin", () => {
+  assert.match(adminAclMigrationSource, /alter table public\.admin_users enable row level security/);
+  assert.match(adminAclMigrationSource, /revoke all privileges on table public\.admin_users from public, anon, authenticated/);
+  assert.match(adminAclMigrationSource, /grant select on table public\.admin_users to authenticated/);
+  assert.match(adminAclMigrationSource, /for select[\s\S]*to authenticated[\s\S]*using \(user_id = \(select auth\.uid\(\)\)\)/);
+  assert.doesNotMatch(adminAclMigrationSource, /grant\s+(insert|update|delete|all)[\s\S]*to\s+(anon|authenticated)/i);
 });
