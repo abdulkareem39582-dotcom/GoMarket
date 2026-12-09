@@ -4317,3 +4317,9 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 
 .featured-listing-badge { position:absolute; left:10px; top:10px; z-index:2; padding:5px 8px; border-radius:7px; background:#fff2d6; color:#85540a; box-shadow:0 2px 8px #172d1a18; font-size:10px; font-weight:900; }
 .listing-image { position:relative; }
+
+/* Compact, explicit seller trust signals on listing cards and details. */
+.listing-seller-trust { flex-wrap:wrap; row-gap:5px; }
+.listing-seller-trust .verification-badge.identity { color:#174f86; background:#e8f1fb; }
+.seller-tenure-chip { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#f0f3f1; color:#58665e; font-size:9px; font-weight:700; }
+.seller-summary-reputation .verification-badge.identity { color:#174f86; background:#e8f1fb; }
