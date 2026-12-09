@@ -2,6 +2,16 @@ name: GoMarket Android debug build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'assets/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/mobile-android.yml'
 
 permissions:
   contents: read
@@ -45,6 +55,9 @@ jobs:
 
       - name: Generate Android project
         run: npm run cap:android:add
+
+      - name: Generate native icons and splash assets
+        run: npm run cap:assets
 
       - name: Sync GoMarket into Android
         run: npx cap sync android
