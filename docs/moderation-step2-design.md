@@ -336,7 +336,26 @@ to staging. Stale locks intentionally block further moderation until manual
 reconciliation; this is a fail-closed recovery path, not an automatic lease
 timeout.
 
-## 8. Explicit safety boundary
+## 8. Additional Supabase function ACL hardening
+
+The staging security advisor identified four existing SECURITY DEFINER trigger
+functions with inherited anon/authenticated execute grants:
+`handle_new_user()`, `rls_auto_enable()`,
+`sync_profile_phone_verification()`, and
+`sync_seller_identity_verification()`.
+
+The recovery migration revokes direct SQL/API execution from PUBLIC,
+`anon`, `authenticated`, and `service_role` for these trigger-only
+entry points. Their existing triggers/event trigger remain the intended callers.
+The migration also explicitly restricts the new recovery marker RPC to
+`service_role`; it must not be exposed as a public RPC.
+
+Staging advisor findings for `private.rate_limit_events` and
+`public.user_moderation_operation_locks` having RLS enabled without policies
+are intentional fail-closed configurations: the former is accessed through
+privileged server-side code, and the latter is accessed through service-role
+RPCs only. Do not add permissive browser policies just to silence the lint.
+## 9. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
