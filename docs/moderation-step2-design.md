@@ -1,9 +1,9 @@
 # Step 2 — Seller trust moderation implementation
 
-**Status:** Prepared on PR #16 for code review only.  
+**Status:** Implemented on PR #16; staging deployment completed, awaiting authenticated runtime validation and review.  
 **Branch:** `feat/seller-trust-moderation`  
 **Production changes:** None.  
-**Migration execution / Edge Function deployment:** Not performed.
+**Staging:** Migration applied; `moderate-user` deployed with `verify_jwt=true` and is ACTIVE.
 
 ## 1. Live read-only preflight
 
@@ -152,9 +152,10 @@ Review-only migration draft that:
 8. Adds service-role-only RPCs for transactional state changes and failure
    event recording.
 
-**Do not run this migration yet.** It still requires code review and staging
-validation. The preflight established the existing schema and policies, but
-does not prove that this proposed migration has been successfully applied.
+**Staging only:** This migration has been applied successfully to the staging
+project and its catalog, constraints, trigger, grants, RLS, and indexes were
+checked after application. Do not apply it to production until code review and
+authenticated runtime validation are complete.
 
 ### `supabase/functions/moderate-user/index.ts`
 
@@ -174,8 +175,9 @@ It:
 - Returns paused, restored, and skipped listing counts.
 - Retains the existing `action: "list"` interface used by the admin dashboard.
 
-The Edge Function has **not** been deployed. Its RPC contract depends on the
-migration being applied first.
+The Edge Function has been deployed to staging only after the migration was
+applied. Supabase reports it ACTIVE (version 1); authenticated request flows
+remain untested.
 
 ### Frontend and tests
 
@@ -250,24 +252,22 @@ them through Supabase PostgREST. They independently check the supplied admin
 ID against `admin_users`. Only `service_role` receives EXECUTE; browser roles
 cannot call them. Their table writes run under the SECURITY DEFINER owner.
 
-## 5. Important review items before staging
+## 5. Remaining review and validation items before production
 
-1. Review SQL syntax and migration idempotency against the exact branch.
-2. Verify PostgREST can invoke the public-schema RPCs with service role.
-3. Validate the Edge Function against the Supabase Edge Runtime and the
-   installed Supabase JS version.
+1. Complete code review of the SQL migration and Edge Function against the exact branch.
+2. Invoke the staging function with an authenticated admin and test target account.
+3. Verify PostgREST RPC invocation with the service role in the deployed Edge Function.
 4. Test the Auth compensation path, including a previously banned account.
 5. Test repeated operation IDs and mismatched operation reuse.
-6. Test an account with active, seller-hidden, sold, expired, and modified
-   listings.
+6. Test active, seller-hidden, sold, expired, and modified listing snapshots.
 7. Test concurrent listing creation against a suspension operation.
 8. Verify the audit log and append-only event stream.
-9. Confirm that the deployed Edge Function environment contains
-   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+9. Confirm the deployed Edge Function environment contains `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## 6. Explicit safety boundary
 
-The read-only production preflight was executed and did not modify data.
-No migration has been run. No Edge Function has been deployed. No pull request
-has been merged. PR #16 remains draft. PR #12, PR #15, and `main` were not
-modified by this work.
+The production preflight was SELECT-only and did not modify data. The
+migration and Edge Function are deployed to staging only; authenticated
+runtime flows remain untested. No production migration, function deployment,
+or data write has been performed. PR #16 remains draft and unmerged. PR #12,
+PR #15, and `main` were not modified by this work.
