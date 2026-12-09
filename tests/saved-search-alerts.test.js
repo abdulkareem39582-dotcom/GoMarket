@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { translate } from "../src/i18n.js";
 
 test("saved searches are private, user-owned and alert matching listings", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261225000000_saved_search_alerts.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261210010000_saved_search_alerts.sql", import.meta.url), "utf8");
   assert.match(migration, /create table if not exists public\.saved_searches/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /revoke all privileges on table public\.saved_searches from public, anon, authenticated/);
