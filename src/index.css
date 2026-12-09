@@ -4294,3 +4294,23 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .seller-follow-button:disabled { opacity:.6; cursor:wait; }
 .seller-follow-error { margin:0 0 10px; color:#a34b42; font-size:12px; }
 @media(max-width:480px) { .seller-follow-actions { align-items:flex-start; flex-direction:column; } .seller-follow-button { width:100%; } }
+
+/* Seller promotions */
+.promotion-panel { margin: 4px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.promotion-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.promotion-panel-heading h3 { margin:0; color:var(--ink); font-size:15px; }
+.promotion-panel-heading p,.promotion-muted { margin:5px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
+.promotion-free-label { padding:5px 9px; border-radius:20px; background:#e8f5ed; color:#176b43; font-size:11px; font-weight:800; }
+.promotion-rows,.promotion-listings { display:grid; gap:8px; }
+.promotion-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+.promotion-row > div:first-child { display:grid; gap:5px; min-width:0; }
+.promotion-row strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.promotion-row small { color:var(--muted); font-size:10px; }
+.promotion-status { width:max-content; padding:3px 7px; border-radius:20px; background:#f0f2f0; color:#56645c; font-size:10px; font-weight:800; }
+.promotion-status.active { background:#e5f4e9; color:#176b43; }
+.promotion-status.pending { background:#fff4dd; color:#94620b; }
+.promotion-status.rejected,.promotion-message.error { color:#a33c35; }
+.promotion-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.promotion-message { margin:8px 0; color:#176b43; font-size:12px; }
+.promotion-message.error { color:#a33c35; }
+@media(max-width:520px) { .promotion-row { align-items:flex-start; flex-direction:column; } .promotion-row > button { width:100%; } .promotion-panel-heading { flex-direction:column; } }
