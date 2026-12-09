@@ -6,6 +6,10 @@ const functionSource = await readFile(
   new URL("../supabase/functions/moderate-user/index.ts", import.meta.url),
   "utf8",
 );
+const dashboardSource = await readFile(
+  new URL("../src/AdminDashboard.jsx", import.meta.url),
+  "utf8",
+);
 const migrationSource = await readFile(
   new URL("../supabase/migrations/20261211000000_moderation_operation_lock.sql", import.meta.url),
   "utf8",
@@ -97,8 +101,7 @@ test("recovery aligns Auth with database state and verifies the result before re
 });
 
 test("admin dashboard warns before recovering and only sends the selected operation ID", () => {
-  const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
-  assert.match(dashboard, /original moderation request has completely stopped/);
+  assert.match(dashboardSource, /original moderation request has completely stopped/);
   assert.match(dashboard, /confirm_no_active_request: true/);
   assert.match(dashboard, /operation_id: lock\.operation_id/);
 });
