@@ -264,7 +264,29 @@ cannot call them. Their table writes run under the SECURITY DEFINER owner.
 8. Verify the audit log and append-only event stream.
 9. Confirm the deployed Edge Function environment contains `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
-## 6. Explicit safety boundary
+## 6. Code-review finding — Auth/database concurrency (blocking)
+
+A concurrency gap remains in the current Edge Function orchestration. It calls
+Supabase Auth before entering the database RPC, while the per-target advisory
+lock exists only inside the database transaction. Two different operations
+for the same target can therefore update Auth in one order and acquire the
+database lock in another order.
+
+For example, a suspension and a restoration can interleave such that the
+database ends in the suspended state while the later Auth call has removed
+the ban (or the reverse). The existing Auth compensation path does not
+serialize the external Auth calls with the database state transition.
+
+**Do not promote this implementation to production yet.** A follow-up change
+must coordinate moderation operations per target across the Auth and database
+steps, with durable operation ownership/lease or an equivalent serialized
+workflow. It must also handle abandoned/in-progress operations and retries
+without allowing a stale request to overwrite a newer moderation decision.
+Add regression coverage for concurrent suspend/restore and suspend/ban
+requests, plus compensation failures. The database-only advisory lock is not
+sufficient for this cross-system sequence.
+
+## 7. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The
 migration and Edge Function are deployed to staging only; authenticated
