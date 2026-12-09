@@ -392,7 +392,24 @@ than directly updating the review tables or inserting audit rows.
 Regression contract coverage checks all three RPCs, row locks, audit inserts,
 permissions, and frontend use. The migration remains branch-only and has not
 been applied to staging or production.
-## 11. Explicit safety boundary
+## 11. Administrator allowlist protection
+
+Read-only inspection of staging found `admin_users` had broad table-level
+privileges granted to `anon` and `authenticated`, even though RLS currently
+exposes only a self-read policy. The absence of write policies prevented
+browser writes through RLS, but the grants were broader than necessary.
+
+The branch-only migration `20261216000000_admin_users_acl_hardening.sql`
+revokes all table privileges from `PUBLIC`, `anon`, and `authenticated`,
+then grants authenticated users SELECT only. The SELECT policy remains
+restricted to `user_id = auth.uid()`. Administrator provisioning and
+revocation must be performed by a trusted database operator, not by a
+browser client. No application-side admin-promotion flow was found in the
+reviewed branch files.
+
+Regression contract coverage checks the grants and self-only policy. This
+migration has not been applied to staging or production.
+## 12. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
