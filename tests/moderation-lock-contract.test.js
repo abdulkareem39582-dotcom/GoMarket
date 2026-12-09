@@ -128,15 +128,6 @@ test("trigger-only SECURITY DEFINER functions cannot be called through the Data 
   }
 });
 
-test("moderation transition row-locks the operation before recovery can claim it", () => {");
-    assert.match(
-      lockRecoveryMigrationSource,
-      new RegExp("revoke all on function public\\\\." + escaped + "\\\\s+from public, anon, authenticated, service_role", "i"),
-      `trigger-only function ${signature} must not be an exposed RPC`,
-    );
-  }
-});
-
 test("moderation transition row-locks the operation before recovery can claim it", () => {
   assert.match(lockRecoveryMigrationSource, /where l\.target_user_id=p_target_user_id[\s\S]*for update/);
   assert.match(lockRecoveryMigrationSource, /v_lock\.state <> 'in_progress'/);
