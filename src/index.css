@@ -4330,3 +4330,21 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .buyer-contact-quick-actions button:hover { background:#eaf5ef; border-color:#9ac8ad; }
 .buyer-contact-quick-actions button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
 @media(max-width:480px) { .buyer-contact-quick-actions button { flex:1 1 auto; } }
+
+/* App-like mobile navigation */
+@media (max-width: 600px) {
+  .app-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .mobile-bottom-nav { z-index: 1300; }
+  .floating-messages-launcher { display: none !important; }
+  .mobile-bottom-nav button[aria-pressed="true"]:not(.mobile-nav-sell) {
+    background: #edf6f0;
+    color: #0f5961;
+  }
+  .mobile-bottom-nav button[aria-pressed="true"]:not(.mobile-nav-sell) > span { transform: translateY(-1px); }
+  .mobile-bottom-nav .mobile-nav-sell { color: #17283f; }
+  .topbar { padding-top: max(13px, env(safe-area-inset-top)); }
+  .modal-backdrop, .messages-backdrop { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav button > span { transform: none !important; }
+}
