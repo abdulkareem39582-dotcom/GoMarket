@@ -122,6 +122,7 @@ create policy "Admins can view moderation listing snapshots"
     select 1 from public.admin_users a where a.user_id = (select auth.uid())
   ));
 
+grant usage on schema private to service_role;
 revoke all on public.user_moderation_events from anon, authenticated, service_role;
 revoke all on public.user_moderation_listing_snapshots from anon, authenticated, service_role;
 grant select on public.user_moderation_events to authenticated, service_role;
@@ -326,7 +327,13 @@ begin
     ) values (
       v_event_id, p_operation_id, p_target_user_id, p_admin_id, p_action,
       pg_catalog.btrim(p_reason),
-      jsonb_build_object('status',v_status,'suspended_until',v_expiry,'listings_paused',v_paused_count),
+      jsonb_build_object(
+        'ok',true,'status',v_status,'event_id',v_event_id,
+        'suspension_event_id',v_event_id,'suspended_until',v_expiry,
+        'listings_paused',v_paused_count,'listings_restored',0,'listings_skipped',0,
+        'message',case when p_action = 'ban' then 'Account permanently banned.' else 'Account suspended.' end,
+        'operation_id',p_operation_id
+      ),
       v_now
     );
 
@@ -417,16 +424,22 @@ begin
     for update of s,l
   ) q;
   v_restored_count := pg_catalog.cardinality(v_restore_ids);
-  v_skipped_count := greatest(v_total_snapshots - v_restored_count,0);
+  v_skipped_count := GREATEST(v_total_snapshots - v_restored_count,0);
 
   v_event_id := pg_catalog.gen_random_uuid();
   insert into public.user_moderation_events (
     id,operation_id,target_user_id,admin_id,action,reason,suspension_event_id,details,created_at
   ) values (
     v_event_id,p_operation_id,p_target_user_id,p_admin_id,'restore',
-    pg_catalog.nullif(pg_catalog.btrim(coalesce(p_reason,'')),''),
+    nullif(pg_catalog.btrim(coalesce(p_reason,'')),''),
     v_suspension_event_id,
-    jsonb_build_object('listings_restored',v_restored_count,'listings_skipped',v_skipped_count),
+    jsonb_build_object(
+      'ok',true,'status','active','event_id',v_event_id,
+      'suspension_event_id',v_suspension_event_id,'suspended_until',null,
+      'listings_paused',0,'listings_restored',v_restored_count,'listings_skipped',v_skipped_count,
+      'message',pg_catalog.format('Account restored. %s listings restored; %s skipped.',v_restored_count,v_skipped_count),
+      'operation_id',p_operation_id
+    ),
     v_now
   );
 
