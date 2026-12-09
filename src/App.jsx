@@ -1,9 +1,4 @@
-function mapListingRows(rows) {
-  return getActivePublicListings(rows || []).map(item => ({
-    ...item,
-    emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
-  }));
-}import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
@@ -257,22 +252,19 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterDi
 
 
 
+function mapListingRows(rows) {
+  return getActivePublicListings(rows || []).map(item => ({
+    ...item,
+    emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
+  }));
+}
+
 export default function App() {
-  const initialFiltersRef = useRef(null);
-  if (!initialFiltersRef.current) initialFiltersRef.current = readListingFiltersFromUrl();
-  const initialFilters = initialFiltersRef.current;
   const initialFiltersRef = useRef(null);
   if (!initialFiltersRef.current) initialFiltersRef.current = readListingFiltersFromUrl();
   const initialFilters = initialFiltersRef.current;
   const [listings, setListings] = useState([]);
   const [loadingListings, setLoadingListings] = useState(true);
-  const [loadingMoreListings, setLoadingMoreListings] = useState(false);
-  const [totalListings, setTotalListings] = useState(0);
-  const [hasMoreListings, setHasMoreListings] = useState(false);
-  const [listingError, setListingError] = useState("");
-  const [listingRetry, setListingRetry] = useState(0);
-  const listingRequestKey = useRef(0);
-  const listingOffsetRef = useRef(0);
   const [loadingMoreListings, setLoadingMoreListings] = useState(false);
   const [totalListings, setTotalListings] = useState(0);
   const [hasMoreListings, setHasMoreListings] = useState(false);
