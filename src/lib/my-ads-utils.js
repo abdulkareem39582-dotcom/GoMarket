@@ -48,7 +48,7 @@ export function buildListingPayload(form, categoryDetails, keptPhotoUrls, upload
   return {
     title: form.title.trim(),
     price: form.category === "Jobs" ? Number(categoryDetails.salaryMin || 0) : Number(form.price),
-    currency: form.category === "Jobs" ? "GEL" : (form.currency === "USD" ? "USD" : "GEL"),
+    currency: form.category === "Jobs" ? (categoryDetails.salaryCurrency === "USD" ? "USD" : "GEL") : (form.currency === "USD" ? "USD" : "GEL"),
     city: form.city,
     category: form.category,
     condition: form.condition,
