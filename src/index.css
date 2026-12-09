@@ -4268,3 +4268,15 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .welcome-auth-modal { padding: 26px 20px 20px; }
   .welcome-auth-intro { padding-left: 10px; padding-right: 10px; }
 }
+
+
+/* Follow a seller and receive new-listing updates. */
+.seller-follow-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:15px 0 12px; padding:13px 15px; border:1px solid #dce9df; border-radius:13px; background:#f7fbf8; }
+.seller-follow-actions > div { display:grid; gap:4px; min-width:0; }
+.seller-follow-actions strong { color:#244b32; font-size:13px; }
+.seller-follow-actions small { color:#77867b; font-size:11px; line-height:1.4; }
+.seller-follow-button { flex:0 0 auto; min-height:38px; padding:9px 14px; border:1px solid #176b43; border-radius:10px; background:#176b43; color:#fff; font-size:12px; font-weight:800; cursor:pointer; }
+.seller-follow-button.following { border-color:#cbded0; background:#fff; color:#315d40; }
+.seller-follow-button:disabled { opacity:.6; cursor:wait; }
+.seller-follow-error { margin:0 0 10px; color:#a34b42; font-size:12px; }
+@media(max-width:480px) { .seller-follow-actions { align-items:flex-start; flex-direction:column; } .seller-follow-button { width:100%; } }
