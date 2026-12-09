@@ -12,7 +12,10 @@
     "cap:android:add": "cap add android",
     "cap:ios:add": "cap add ios",
     "cap:android:open": "cap open android",
-    "cap:ios:open": "cap open ios"
+    "cap:ios:open": "cap open ios",
+    "cap:assets": "cap-assets generate --iconBackgroundColor '#0B8F58' --iconBackgroundColorDark '#0B8F58' --splashBackgroundColor '#F5F7F2' --splashBackgroundColorDark '#172B21'",
+    "cap:android:prepare": "npm run cap:android:add && npm run cap:assets && npm run cap:sync",
+    "cap:ios:prepare": "npm run cap:ios:add && npm run cap:assets && npm run cap:sync"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -20,12 +23,16 @@
     "@supabase/supabase-js": "2.120.0",
     "@capacitor/core": "9.1.1",
     "@capacitor/android": "9.1.1",
-    "@capacitor/ios": "9.1.1"
+    "@capacitor/ios": "9.1.1",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/status-bar": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.0",
     "vite": "8.4.0",
-    "@capacitor/cli": "9.1.1"
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/assets": "4.0.0"
   },
   "engines": {
     "node": ">=24.0.0"
