@@ -5,7 +5,7 @@ GoMarket uses Capacitor to package the existing React/Vite marketplace as native
 ## Prerequisites
 
 - Node.js 24 or newer.
-- Android: Android Studio 2026.1.4 or newer and Android SDK Platform 37.
+- Android: Android Studio 2026.1.4 or newer and Android SDK Platform 36.
 - iOS: macOS with Xcode 27 or newer (iOS 16+ deployment). iOS builds cannot be produced on Windows.
 
 ## Create the native projects (once per checkout)
@@ -14,6 +14,7 @@ Install dependencies and prepare the Android project, including generated app ic
 
 ```bash
 npm install
+npm run cap:android:add
 npm run cap:android:prepare
 npm run cap:android:open
 ```
@@ -22,6 +23,7 @@ For iOS, run these commands on a Mac (the prepare command generates iOS icons an
 
 ```bash
 npm install
+npm run cap:ios:add
 npm run cap:ios:prepare
 npm run cap:ios:open
 ```
