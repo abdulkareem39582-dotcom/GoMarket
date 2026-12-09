@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
@@ -205,35 +204,36 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     if (!window.confirm(`${t("Are you sure you want to")} ${actionLabel}?\n\n${listing.title}`)) return;
     setError("");
     setNotice("");
-    const moderationUpdate = buildAdminModerationUpdate(listing, status);
-    const { error: updateError } = await supabase.from("listings")
-      .update(moderationUpdate)
-      .eq("id", listing.id);
-    if (updateError) {
-      setError(t("Could not update this listing. Please try again."));
+
+    // The RPC changes visibility and inserts the audit event in one transaction.
+    const { data: moderationResult, error: updateError } = await supabase.rpc(
+      "admin_moderate_listing",
+      { p_listing_id: listing.id, p_status: status },
+    );
+    if (updateError || !moderationResult) {
+      setError(updateError?.message || t("Could not update this listing. Please try again."));
       return;
     }
-    const action = status === "hidden" ? "listing_hidden" : "listing_restored";
-    const [{ error: logError }, { error: notificationError }] = await Promise.all([
-      supabase.from("admin_audit_logs").insert({
-        admin_id: user.id,
-        target_user_id: listing.user_id,
-        action,
-        notes: `Listing "${listing.title}" (${listing.id}) was ${status} by an administrator.`
-      }),
-      supabase.from("user_notifications").insert({
-        user_id: listing.user_id,
-        type: status === "hidden" ? "listing_hidden" : "listing_restored",
-        title: status === "hidden" ? "Your listing has been hidden" : "Your listing is visible again",
-        body: status === "hidden"
-          ? `"${listing.title}" is no longer visible on GoMarket. Please contact support if you believe this was a mistake.`
-          : `"${listing.title}" has been restored and is visible on GoMarket again.`,
-        listing_id: listing.id
-      })
-    ]);
-    if (logError) setError(t("Listing updated, but the audit log could not be saved."));
-    else if (notificationError) setError(t("Listing updated, but the seller notification could not be sent."));
-    else setNotice(status === "hidden" ? t("Listing hidden from the public marketplace and seller notified.") : t("Listing restored to the public marketplace and seller notified."));
+
+    const targetUserId = moderationResult.user_id;
+    const title = moderationResult.title || listing.title;
+    const { error: notificationError } = await supabase.from("user_notifications").insert({
+      user_id: targetUserId,
+      type: status === "hidden" ? "listing_hidden" : "listing_restored",
+      title: status === "hidden" ? "Your listing has been hidden" : "Your listing is visible again",
+      body: status === "hidden"
+        ? `"${title}" is no longer visible on GoMarket. Please contact support if you believe this was a mistake.`
+        : `"${title}" has been restored and is visible on GoMarket again.`,
+      listing_id: listing.id
+    });
+
+    if (notificationError) {
+      setError(t("Listing moderation and audit were saved, but the seller notification could not be sent."));
+    } else {
+      setNotice(status === "hidden"
+        ? t("Listing hidden from the public marketplace and seller notified.")
+        : t("Listing restored to the public marketplace and seller notified."));
+    }
     await loadDashboard();
   }
 
