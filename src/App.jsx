@@ -352,7 +352,7 @@ export default function App() {
         senderAvatar: profileMap.get(row.sender_id)?.avatar_url || "",
         listingTitle: listingMap.get(chatMap.get(row.conversation_id)?.listing_id) || ui("Your listing")
       }));
-      const listingNotifications = (systemRows || []).map(row => ({ ...row, senderName: row.title, listingTitle: ui("Listing update") }));
+      const listingNotifications = (systemRows || []).map(row => ({ ...row, senderName: row.type === "followed_seller_listing" ? ui(row.title) : row.title, listingTitle: ui("Listing update") }));
       setNotifications([...messageNotifications, ...listingNotifications].sort((a,b) => new Date(b.created_at)-new Date(a.created_at)));
     }
     loadNotifications();
