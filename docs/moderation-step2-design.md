@@ -409,7 +409,22 @@ reviewed branch files.
 
 Regression contract coverage checks the grants and self-only policy. This
 migration has not been applied to staging or production.
-## 12. Explicit safety boundary
+## 12. Atomic admin support-ticket updates
+
+Support-ticket replies, resolve, and reopen actions previously updated the ticket
+and wrote the audit event through separate browser requests. The branch-only
+migration `20261217000000_atomic_admin_support_ticket.sql` adds
+`admin_update_support_ticket(uuid,text,boolean,text)`. It derives the actor
+from `auth.uid()`, verifies administrator membership, locks the ticket,
+validates the status and reply length, and writes the ticket change plus audit
+event in one transaction. The dashboard now uses this RPC; the reply text is
+not copied into the audit log. The migration has not been applied to staging
+or production.
+
+Regression contract coverage checks authorization, row locking, reply bounds,
+atomic audit insertion, browser-role grants, and dashboard RPC usage.
+
+## 13. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
