@@ -44,10 +44,11 @@ export function transitionModerationState(current, action, actorIsAdmin, reason 
   if (!current || typeof current !== "object") return { ok: false, error: "missing_state", state: current ?? null };
   if (action === "suspend") {
     if (current.status === "suspended") return { ok: false, error: "already_suspended", state: current };
+    if (current.status === "permanently_banned") return { ok: false, error: "already_permanently_banned", state: current };
     return { ok: true, state: { ...current, status: "suspended", reason: String(reason).trim(), suspended_at: now } };
   }
   if (action === "restore") {
-    if (current.status !== "suspended") return { ok: false, error: "not_suspended", state: current };
+    if (!["suspended", "permanently_banned"].includes(current.status)) return { ok: false, error: "not_suspended", state: current };
     return { ok: true, state: { ...current, status: "active", reason: null, suspended_at: null, restored_at: now } };
   }
   return { ok: false, error: "unsupported_action", state: current };
