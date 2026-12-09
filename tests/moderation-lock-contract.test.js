@@ -219,3 +219,25 @@ test("admin support-ticket updates and audit events are atomic", () => {
   assert.match(handler, /supabase\.rpc\("admin_update_support_ticket"/);
   assert.doesNotMatch(handler, /from\("(support_tickets|admin_audit_logs)"\)\s*\.(update|insert)/);
 });
+
+
+const atomicVerificationMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261218000000_atomic_admin_seller_verification.sql", import.meta.url),
+  "utf8",
+);
+
+test("seller verification decisions and audit events are atomic", () => {
+  assert.match(atomicVerificationMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(atomicVerificationMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(atomicVerificationMigrationSource, /from public\.seller_verification_requests r[\s\S]*for update/);
+  assert.match(atomicVerificationMigrationSource, /v_request\.status <> 'pending'/);
+  assert.match(atomicVerificationMigrationSource, /length\(coalesce\(v_note,''\)\) > 1000/);
+  assert.match(atomicVerificationMigrationSource, /update public\.seller_verification_requests[\s\S]*insert into public\.admin_audit_logs/);
+  assert.match(atomicVerificationMigrationSource, /revoke all on function public\.admin_review_seller_verification\(uuid,text,text\)[\s\S]*from public, anon, service_role/);
+  assert.match(atomicVerificationMigrationSource, /grant execute on function public\.admin_review_seller_verification\(uuid,text,text\)[\s\S]*to authenticated/);
+  const start = dashboardSource.indexOf("async function reviewVerificationRequest");
+  const end = dashboardSource.indexOf("async function moderateAccount", start);
+  const handler = dashboardSource.slice(start, end);
+  assert.match(handler, /supabase\.rpc\("admin_review_seller_verification"/);
+  assert.doesNotMatch(handler, /from\("admin_audit_logs"\)\s*\.insert/);
+});
