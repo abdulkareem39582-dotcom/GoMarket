@@ -104,6 +104,17 @@ alter table public.user_moderation
   foreign key (current_event_id)
   references public.user_moderation_events(id) on delete restrict;
 
+-- Index FK columns used for moderation joins and event retention checks.
+create index if not exists user_moderation_current_event_id_idx
+  on public.user_moderation (current_event_id)
+  where current_event_id is not null;
+create index if not exists user_moderation_updated_by_idx
+  on public.user_moderation (updated_by)
+  where updated_by is not null;
+create index if not exists user_moderation_events_suspension_event_id_idx
+  on public.user_moderation_events (suspension_event_id)
+  where suspension_event_id is not null;
+
 -- 5. Admin-only read access to history. Writes are only through SECURITY DEFINER RPCs.
 alter table public.user_moderation_events enable row level security;
 alter table public.user_moderation_listing_snapshots enable row level security;
