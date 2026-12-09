@@ -53,3 +53,9 @@ test("permanent ban after suspension expiry also captures newly active listings"
   assert.match(migrationSource, /and v_state\.suspended_until > v_now and v_state\.current_event_id is not null/);
   assert.match(migrationSource, /elsif v_has_state and v_state\.status = 'suspended'[\s\S]*v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
 });
+
+test("re-suspension deduplicates previously snapshotted listings without resetting their baseline", () => {
+  assert.match(migrationSource, /on conflict do nothing/);
+  assert.match(migrationSource, /prior\.suspension_event_id = v_state\.current_event_id[\s\S]*prior\.listing_id = active\.listing_id/);
+  assert.match(migrationSource, /prior\.suspension_event_id = v_suspension_event_id[\s\S]*prior\.listing_id = s\.listing_id/);
+});
