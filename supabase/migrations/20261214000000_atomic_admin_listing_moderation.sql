@@ -25,7 +25,7 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_listing_id is null or p_status not in ('hidden','active') then
+  if p_listing_id is null or p_status is null or p_status not in ('hidden','active') then
     raise exception 'A listing ID and supported moderation status are required'
       using errcode = '22023';
   end if;
