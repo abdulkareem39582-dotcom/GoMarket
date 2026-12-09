@@ -96,7 +96,16 @@ test("trigger-only SECURITY DEFINER functions cannot be called through the Data 
     "sync_profile_phone_verification()",
     "sync_seller_identity_verification()",
   ]) {
-    const escaped = signature.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\test("moderation transition row-locks the operation before recovery can claim it", () => {");
+    assert.ok(
+      lockRecoveryMigrationSource.includes(
+        `revoke all on function public.${signature} from public, anon, authenticated, service_role;`
+      ),
+      `trigger-only function ${signature} must not be an exposed RPC`,
+    );
+  }
+});
+
+test("moderation transition row-locks the operation before recovery can claim it", () => {");
     assert.match(
       lockRecoveryMigrationSource,
       new RegExp("revoke all on function public\\\\." + escaped + "\\\\s+from public, anon, authenticated, service_role", "i"),
