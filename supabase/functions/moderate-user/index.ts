@@ -114,10 +114,22 @@ Deno.serve(async (req: Request) => {
         console.error("Moderation list query failed:", error.code || "unknown");
         return respond(500, { error: "Could not load account moderation records." });
       }
-      return respond(200, { ok: true, moderation: data || [] });
+      const { data: operationLocks, error: lockListError } = await adminClient.rpc(
+        "list_user_moderation_operation_locks",
+        { p_admin_id: adminId },
+      );
+      if (lockListError) {
+        console.error("Could not load moderation operation locks:", lockListError.code || "unknown");
+        return respond(500, { error: "Could not load moderation recovery records." });
+      }
+      return respond(200, {
+        ok: true,
+        moderation: data || [],
+        operation_locks: operationLocks || [],
+      });
     }
 
-    if (!["suspend", "ban", "restore"].includes(action)) {
+    if (!["suspend", "ban", "restore", "reconcile"].includes(action)) {
       return respond(400, { error: "Unsupported moderation action." });
     }
 
@@ -134,7 +146,7 @@ Deno.serve(async (req: Request) => {
     if (targetUserId === adminId) {
       return respond(403, { error: "You cannot moderate your own administrator account." });
     }
-    if (action !== "restore" && reason.length < 3) {
+    if (action !== "restore" && action !== "reconcile" && reason.length < 3) {
       return respond(400, { error: "Please provide a moderation reason of at least 3 characters." });
     }
 
@@ -156,6 +168,120 @@ Deno.serve(async (req: Request) => {
     }
     if (targetAdmin) {
       return respond(403, { error: "Administrator accounts cannot be moderated from this screen." });
+    }
+
+    if (action === "reconcile") {
+      if (body.confirm_no_active_request !== true) {
+        return respond(400, {
+          error: "Confirm that the original moderation request has stopped before starting recovery.",
+        });
+      }
+
+      const { data: recoveryLock, error: beginError } = await adminClient.rpc(
+        "begin_user_moderation_reconciliation",
+        {
+          p_admin_id: adminId,
+          p_target_user_id: targetUserId,
+          p_operation_id: operationId,
+          p_confirm_no_active_request: true,
+        },
+      );
+      if (beginError || !recoveryLock) {
+        console.error("Could not begin moderation lock recovery:", beginError?.code || "lock_not_available");
+        return respond(409, { error: "This moderation lock could not be claimed for recovery. Refresh and try again." });
+      }
+
+      const { data: moderationState, error: stateError } = await adminClient
+        .from("user_moderation")
+        .select("status,suspended_until,current_event_id")
+        .eq("user_id", targetUserId)
+        .maybeSingle();
+      if (stateError) {
+        await adminClient.rpc("mark_user_moderation_reconciliation", {
+          p_admin_id: adminId, p_target_user_id: targetUserId,
+          p_operation_id: operationId, p_error: "recovery_database_state_read_failed",
+        });
+        return respond(500, { error: "Could not read the database moderation state. The lock remains held." });
+      }
+
+      const now = Date.now();
+      const suspensionExpiry = moderationState?.status === "suspended" && moderationState.suspended_until
+        ? Date.parse(moderationState.suspended_until)
+        : 0;
+      const desiredAuthDuration = moderationState?.status === "permanently_banned"
+        ? PERMANENT_BAN_DURATION
+        : moderationState?.status === "suspended" && suspensionExpiry > now
+          ? `${Math.max(1, Math.ceil((suspensionExpiry - now) / 1000))}s`
+          : "none";
+
+      const { error: authRecoveryError } = await adminClient.auth.admin.updateUserById(
+        targetUserId,
+        { ban_duration: desiredAuthDuration },
+      );
+      if (authRecoveryError) {
+        await adminClient.rpc("mark_user_moderation_reconciliation", {
+          p_admin_id: adminId, p_target_user_id: targetUserId,
+          p_operation_id: operationId, p_error: "recovery_auth_update_failed",
+        });
+        return respond(502, { error: "Supabase Auth could not be reconciled. The lock remains held for another review." });
+      }
+
+      const { data: verifiedAuth, error: verifyError } =
+        await adminClient.auth.admin.getUserById(targetUserId);
+      const actualExpiry = verifiedAuth?.user?.banned_until ? Date.parse(verifiedAuth.user.banned_until) : 0;
+      const expectedExpiry = desiredAuthDuration === "none"
+        ? 0
+        : desiredAuthDuration === PERMANENT_BAN_DURATION
+          ? now + 365 * 24 * 60 * 60 * 1000
+          : suspensionExpiry;
+      const authMatchesDatabase = !verifyError && !!verifiedAuth?.user && (
+        expectedExpiry === 0
+          ? actualExpiry === 0 || actualExpiry <= Date.now()
+          : actualExpiry > Date.now() && Math.abs(actualExpiry - expectedExpiry) <= 120000
+      );
+      if (!authMatchesDatabase) {
+        await adminClient.rpc("mark_user_moderation_reconciliation", {
+          p_admin_id: adminId, p_target_user_id: targetUserId,
+          p_operation_id: operationId, p_error: "recovery_auth_state_verification_failed",
+        });
+        return respond(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
+      }
+
+      const { error: auditError } = await adminClient.from("admin_audit_logs").insert({
+        admin_id: adminId,
+        target_user_id: targetUserId,
+        action: "moderation_lock_reconciled",
+        notes: `Recovered moderation operation ${operationId}; Auth ban state reconciled to database status ${moderationState?.status || "active"}.`,
+      });
+      if (auditError) {
+        await adminClient.rpc("mark_user_moderation_reconciliation", {
+          p_admin_id: adminId, p_target_user_id: targetUserId,
+          p_operation_id: operationId, p_error: "recovery_audit_log_failed",
+        });
+        return respond(500, { error: "Auth matches the database, but the audit log failed. The lock remains held." });
+      }
+
+      const { data: released, error: finishError } = await adminClient.rpc(
+        "finish_user_moderation_reconciliation",
+        {
+          p_admin_id: adminId,
+          p_target_user_id: targetUserId,
+          p_operation_id: operationId,
+        },
+      );
+      if (finishError || released !== true) {
+        await adminClient.rpc("mark_user_moderation_reconciliation", {
+          p_admin_id: adminId, p_target_user_id: targetUserId,
+          p_operation_id: operationId, p_error: "recovery_lock_release_failed",
+        });
+        return respond(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
+      }
+
+      return respond(200, {
+        ok: true,
+        message: "The moderation lock was reconciled and cleared. Auth now matches the database moderation state.",
+        database_status: moderationState?.status || "active",
+      });
     }
 
     // A retry after a committed moderation event must not touch Auth again.
