@@ -81,8 +81,12 @@ test("moderation lock recovery requires an explicit no-active-request confirmati
 });
 
 test("recovery marker RPC is service-role-only, not callable by browser roles", () => {
-  assert.match(lockRecoveryMigrationSource, /revoke all on function public\\.mark_user_moderation_reconciliation\\(uuid,uuid,uuid,text\\)\\s+from public,anon,authenticated/i);
-  assert.match(lockRecoveryMigrationSource, /grant execute on function public\\.mark_user_moderation_reconciliation\\(uuid,uuid,uuid,text\\) to service_role/i);
+  assert.ok(lockRecoveryMigrationSource.includes(
+    "revoke all on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text)\\n  from public,anon,authenticated;"
+  ));
+  assert.ok(lockRecoveryMigrationSource.includes(
+    "grant execute on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text) to service_role;"
+  ));
 });
 
 test("trigger-only SECURITY DEFINER functions cannot be called through the Data API", () => {
