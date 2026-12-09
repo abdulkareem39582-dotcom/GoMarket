@@ -44,6 +44,42 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  let lockHeld = false;
+
+  const releaseOperationLock = async (adminId: string, targetUserId: string, operationId: string) => {
+    const { data, error } = await adminClient.rpc("release_user_moderation_lock", {
+      p_admin_id: adminId,
+      p_target_user_id: targetUserId,
+      p_operation_id: operationId,
+    });
+    if (error || data !== true) {
+      console.error("Could not release moderation operation lock:", error?.code || "lock_not_released");
+      return false;
+    }
+    lockHeld = false;
+    return true;
+  };
+
+  const retainForReconciliation = async (
+    adminId: string, targetUserId: string, operationId: string, errorCode: string,
+  ) => {
+    const { error } = await adminClient.rpc("mark_user_moderation_reconciliation", {
+      p_admin_id: adminId,
+      p_target_user_id: targetUserId,
+      p_operation_id: operationId,
+      p_error: errorCode,
+    });
+    if (error) {
+      console.error("Could not mark moderation lock for reconciliation:", error.code || "unknown");
+    }
+    // Intentionally leave the durable row in place even if this update fails.
+    lockHeld = false;
+    return !error;
+  };
+
+  let activeAdminId: string | null = null;
+  let activeTargetUserId: string | null = null;
+  let activeOperationId: string | null = null;
 
   try {
     // Verify the caller's JWT with Supabase Auth; never trust a client-supplied admin ID.
@@ -52,6 +88,7 @@ Deno.serve(async (req: Request) => {
       return respond(401, { error: "Your session is invalid. Please sign in again." });
     }
     const adminId = callerData.user.id;
+    activeAdminId = adminId;
 
     const { data: adminGrant, error: grantError } = await adminClient
       .from("admin_users")
@@ -148,9 +185,38 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Acquire a durable per-target lock before touching Supabase Auth. Unlike a
+    // Postgres advisory transaction lock, this row spans the Auth HTTP request.
+    const { data: lockResult, error: lockError } = await adminClient.rpc(
+      "acquire_user_moderation_lock",
+      {
+        p_admin_id: adminId,
+        p_target_user_id: targetUserId,
+        p_action: action,
+        p_operation_id: operationId,
+      },
+    );
+    if (lockError) {
+      console.error("Could not acquire moderation operation lock:", lockError.code || "unknown");
+      return respond(500, { error: "Could not safely start this moderation action. Please retry." });
+    }
+    if (!lockResult?.acquired) {
+      return respond(409, {
+        error: lockResult?.state === "needs_reconciliation"
+          ? "A previous moderation operation for this account needs manual reconciliation before another action can run."
+          : "Another moderation operation is already running for this account. Please wait and retry.",
+        operation_id: lockResult?.operation_id || null,
+      });
+    }
+    lockHeld = true;
+    activeTargetUserId = targetUserId;
+    activeOperationId = operationId;
+
     const { data: targetResult, error: targetError } =
       await adminClient.auth.admin.getUserById(targetUserId);
     if (targetError || !targetResult.user) {
+      const released = await releaseOperationLock(adminId, targetUserId, operationId);
+      if (!released) await retainForReconciliation(adminId, targetUserId, operationId, "target_lookup_failed_lock_release_failed");
       return respond(404, { error: "The target account could not be found." });
     }
 
@@ -184,9 +250,16 @@ Deno.serve(async (req: Request) => {
       if (failureLogError) {
         console.error("Could not record Auth moderation failure:", failureLogError.code || "unknown");
       }
+      // An Auth transport error can be ambiguous: retain the lock until an
+      // operator verifies the actual Auth ban state against the database.
+      await retainForReconciliation(
+        adminId, targetUserId, operationId,
+        failureLogError ? "auth_update_and_failure_log_uncertain" : "auth_update_uncertain",
+      );
       return respond(502, {
-        error: "Supabase Auth could not apply the account restriction. No database moderation change was committed.",
+        error: "Supabase Auth could not confirm the account restriction. This account is locked for manual reconciliation before another moderation action.",
         operation_id: operationId,
+        manual_reconciliation_required: true,
       });
     }
 
@@ -228,18 +301,44 @@ Deno.serve(async (req: Request) => {
         console.error("Could not record moderation failure:", failureLogError.code || "unknown");
       }
 
+      if (rollbackError || failureLogError) {
+        await retainForReconciliation(
+          adminId, targetUserId, operationId,
+          rollbackError ? "auth_compensation_failed" : "failure_event_recording_failed",
+        );
+      } else {
+        const released = await releaseOperationLock(adminId, targetUserId, operationId);
+        if (!released) {
+          await retainForReconciliation(adminId, targetUserId, operationId, "lock_release_failed_after_compensation");
+        }
+      }
+
       return respond(502, {
-        error: rollbackError
-          ? "Moderation could not be completed and the Auth rollback also failed. Manual reconciliation is required."
+        error: rollbackError || failureLogError
+          ? "Moderation failed and could not be fully reconciled. This account remains locked until manual reconciliation."
           : "The database moderation step failed. The previous Auth restriction was restored; no successful moderation event was committed.",
         operation_id: operationId,
         manual_reconciliation_required: Boolean(rollbackError || failureLogError),
       });
     }
 
+    const released = await releaseOperationLock(adminId, targetUserId, operationId);
+    if (!released) {
+      await retainForReconciliation(adminId, targetUserId, operationId, "lock_release_failed_after_success");
+      return respond(200, {
+        ...moderationResult,
+        manual_reconciliation_required: true,
+        warning: "The moderation action completed, but its operation lock could not be cleared. Manual reconciliation is required before another action.",
+      });
+    }
     return respond(200, moderationResult);
   } catch (error) {
     console.error("Unexpected moderation service error:", error);
-    return respond(500, { error: "An unexpected moderation error occurred." });
+    if (lockHeld && activeAdminId && activeTargetUserId && activeOperationId) {
+      await retainForReconciliation(
+        activeAdminId, activeTargetUserId, activeOperationId, "unexpected_edge_function_error",
+      );
+    }
+    return respond(500, { error: "An unexpected moderation error occurred. If this involved a seller account, its moderation lock may require manual reconciliation." });
   }
 });
