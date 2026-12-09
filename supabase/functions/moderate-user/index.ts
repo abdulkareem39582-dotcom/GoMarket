@@ -276,6 +276,18 @@ Deno.serve(async (req: Request) => {
     );
 
     if (moderationError || !moderationResult?.ok) {
+      // A transport failure without a Postgres error code may mean the RPC
+      // committed but its response was lost. Do not compensate Auth blindly.
+      if (moderationError && !moderationError.code) {
+        await retainForReconciliation(
+          adminId, targetUserId, operationId, "database_rpc_outcome_uncertain",
+        );
+        return respond(502, {
+          error: "The database response was interrupted, so the final moderation state is uncertain. This account is locked for manual reconciliation.",
+          operation_id: operationId,
+          manual_reconciliation_required: true,
+        });
+      }
       const rollbackDuration = previousBanDuration(priorBanUntil);
       const { error: rollbackError } = await adminClient.auth.admin.updateUserById(
         targetUserId,
