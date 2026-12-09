@@ -18,6 +18,11 @@ test("seller promotion UI supports request and administrator approval", async ()
   assert.match(component, /requestPromotion/);
   assert.match(component, /review\(row, "active"\)/);
   assert.match(component, /7 \* 86400000/);
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /featuredListingIds\.includes/);
+  assert.match(app, /<SellerPromotions user=\{user\} listings=\{myAds\}/);
+  const admin = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+  assert.match(admin, /isAdmin \/>/);
   for (const language of ["EN", "KA", "RU"]) {
     assert.ok(translate(language, "Promote your ad"));
     assert.ok(translate(language, "Approve for 7 days"));
