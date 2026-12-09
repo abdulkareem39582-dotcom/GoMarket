@@ -10,6 +10,10 @@ alter table public.user_moderation_operation_locks
   add constraint user_moderation_operation_locks_state_check
   check (state in ('in_progress','needs_reconciliation','reconciling'));
 
+alter table public.user_moderation_operation_locks
+  add column if not exists reconciliation_admin_id uuid
+  references auth.users(id) on delete restrict;
+
 -- Serialize the lock-state check with recovery: the row lock is held until the
 -- underlying moderation transaction commits or rolls back.
 create or replace function public.apply_user_moderation(
@@ -110,6 +114,7 @@ begin
 
   update public.user_moderation_operation_locks
   set state='reconciling',
+      reconciliation_admin_id=p_admin_id,
       updated_at=pg_catalog.now(),
       last_error='admin_reconciliation_started'
   where target_user_id=p_target_user_id
@@ -131,6 +136,26 @@ begin
 end;
 $function$;
 
+create or replace function public.mark_user_moderation_reconciliation(
+  p_admin_id uuid, p_target_user_id uuid, p_operation_id uuid, p_error text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  update public.user_moderation_operation_locks
+  set state='needs_reconciliation',
+      updated_at=pg_catalog.now(),
+      last_error=pg_catalog.left(coalesce(p_error,'unknown'),200)
+  where target_user_id=p_target_user_id
+    and operation_id=p_operation_id
+    and (admin_id=p_admin_id or reconciliation_admin_id=p_admin_id);
+  return found;
+end;
+$function$;
+
 create or replace function public.finish_user_moderation_reconciliation(
   p_admin_id uuid,
   p_target_user_id uuid,
@@ -149,7 +174,7 @@ begin
   delete from public.user_moderation_operation_locks
   where target_user_id=p_target_user_id
     and operation_id=p_operation_id
-    and admin_id=p_admin_id
+    and reconciliation_admin_id=p_admin_id
     and state='reconciling';
   return found;
 end;
