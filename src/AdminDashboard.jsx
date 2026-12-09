@@ -123,45 +123,42 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   });
 
   async function updateReport(report, status) {
-    const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "report_resolved" : status === "dismissed" ? "report_dismissed" : "report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-      action, notes: `Report marked ${status}`
+    const { error } = await supabase.rpc("admin_update_user_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function updateListingReport(report, status) {
-    const { error: updateError } = await supabase.from("listing_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "listing_report_resolved" : status === "dismissed" ? "listing_report_dismissed" : "listing_report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: report.listings?.user_id || null,
-      action,
-      notes: `Listing report ${report.id} for "${report.listings?.title || "deleted listing"}" marked ${status}. Reason: ${report.reason}. ${report.details || ""}`
+    const { error } = await supabase.rpc("admin_update_listing_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function reviewRiskFlag(flag, status) {
     const note = window.prompt(t("Add an internal review note (optional):"), "");
     if (note === null) return;
-    const { error: updateError } = await supabase.from("listing_risk_flags").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, review_note: note.trim() || null
-    }).eq("id", flag.id);
-    if (updateError) { setError(t("Could not update this risk flag. Please try again.")); return; }
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, target_user_id: flag.seller_id,
-      action: status === "dismissed" ? "listing_risk_dismissed" : "listing_risk_reviewed",
-      notes: `Risk flag ${flag.signal} for listing ${flag.listing_id}: ${note.trim() || status}.`
+    const { error } = await supabase.rpc("admin_review_listing_risk_flag", {
+      p_flag_id: flag.id,
+      p_status: status,
+      p_review_note: note.trim() || null,
     });
-    if (logError) setError(t("Risk flag updated, but its audit log could not be saved."));
-    else setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
+    if (error) {
+      setError(error.message || t("Could not update this risk flag. Please try again."));
+      return;
+    }
+    setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
     await loadDashboard();
   }
 
