@@ -304,3 +304,18 @@ test("seller verification requests expose only submit/read grants and secure doc
   assert.match(dashboardSource, /supabase\.rpc\("admin_clear_seller_verification_document"/);
   assert.doesNotMatch(dashboardSource, /from\("seller_verification_requests"\)\s*\.update/);
 });
+
+
+const serviceAuditMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261222000000_service_moderation_audit_rpc.sql", import.meta.url),
+  "utf8",
+);
+
+test("service-role moderation reconciliation uses a narrow state-checked audit RPC", () => {
+  assert.match(serviceAuditMigrationSource, /from public\.admin_users a where a\.user_id = p_admin_id/);
+  assert.match(serviceAuditMigrationSource, /reconciliation_admin_id = p_admin_id[\s\S]*state = 'reconciling'/);
+  assert.match(serviceAuditMigrationSource, /insert into public\.admin_audit_logs/);
+  assert.match(serviceAuditMigrationSource, /grant execute on function public\.service_record_moderation_reconciliation_audit\(uuid,uuid,uuid,text\)\s+to service_role/);
+  assert.match(functionSource, /adminClient\.rpc\(\s*"service_record_moderation_reconciliation_audit"/);
+  assert.doesNotMatch(functionSource, /from\("admin_audit_logs"\)\s*\.insert/);
+});
