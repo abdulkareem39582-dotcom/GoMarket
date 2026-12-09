@@ -455,7 +455,25 @@ uses this RPC and allows cancellation without recording anything. No automatic
 user notification is sent. The migration has not been deployed to staging or
 production.
 
-## 15. Explicit safety boundary
+## 15. Admin audit-log integrity
+
+A read-only staging catalog inspection found that `admin_audit_logs` had
+broad table-level grants to API roles, even though its RLS policies limited
+normal authenticated access. The branch-only migration
+`20261220000000_admin_audit_log_integrity.sql` removes direct INSERT/UPDATE/
+DELETE/TRUNCATE privileges from browser and service API roles, retains
+admin-filtered SELECT for the dashboard, removes the direct-insert policy,
+and adds a database trigger rejecting row updates/deletes. Existing
+`SECURITY DEFINER` moderation RPCs remain the trusted append path.
+
+The dashboard's report-evidence access event now uses
+`admin_record_report_evidence_view(uuid)`, which derives the actor from
+`auth.uid()`, verifies admin membership, locks the report, and writes the
+audit row. Regression contracts cover privileges, policy removal, append-only
+guard, actor verification, and dashboard RPC usage. This migration has not
+been applied to staging or production.
+
+## 16. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
