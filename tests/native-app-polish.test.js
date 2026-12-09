@@ -18,7 +18,7 @@ test("native Android back button closes the top-most GoMarket surface before exi
 test("native status bar and branded splash are configured", async () => {
   const main = await readFile(new URL("../src/main.jsx", import.meta.url), "utf8");
   const config = JSON.parse(await readFile(new URL("../capacitor.config.json", import.meta.url), "utf8"));
-  assert.match(main, /StatusBar\.setStyle\(\{ style: Style\.Light \}\)/);
+  assert.match(main, /StatusBar\.setStyle\(\{ style: Style\.Dark \}\)/);
   assert.equal(config.plugins.SplashScreen.launchAutoHide, true);
   assert.equal(config.plugins.SplashScreen.backgroundColor, "#F5F7F2");
   assert.equal(config.plugins.SplashScreen.launchShowDuration, 1200);
