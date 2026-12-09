@@ -162,7 +162,10 @@ begin
     raise exception 'Moderation snapshots may only be changed by the moderation RPC'
       using errcode = '42501';
   end if;
-  return case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $function$;
 
@@ -291,7 +294,7 @@ begin
     if pg_catalog.length(pg_catalog.btrim(coalesce(p_reason,''))) < 3 then
       raise exception 'A moderation reason of at least 3 characters is required' using errcode = '22023';
     end if;
-    if p_action = 'suspend' and p_duration_hours not in (24,168,720) then
+    if p_action = 'suspend' and (p_duration_hours is null or p_duration_hours not in (24,168,720)) then
       raise exception 'Suspension duration must be 24, 168, or 720 hours' using errcode = '22023';
     end if;
 
