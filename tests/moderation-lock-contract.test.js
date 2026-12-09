@@ -30,6 +30,37 @@ const atomicListingMigrationSource = await readFile(
   "utf8",
 );
 
+const atomicReportMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261215000000_atomic_admin_report_review.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin report and risk-flag decisions atomically write audit entries", () => {
+  for (const [name,signature] of [
+    ["user report","admin_update_user_report(uuid,text)"],
+    ["listing report","admin_update_listing_report(uuid,text)"],
+    ["risk flag","admin_review_listing_risk_flag(uuid,text,text)"],
+  ]) {
+    assert.ok(atomicReportMigrationSource.includes(`revoke all on function public.${signature}`));
+    assert.ok(atomicReportMigrationSource.includes(`to authenticated;`));
+  }
+  for (const table of ["public.user_reports","public.listing_reports","public.listing_risk_flags"]) {
+    assert.ok(atomicReportMigrationSource.includes(`from ${table}`), `${table} must be read and locked by its RPC`);
+  }
+  assert.equal((atomicReportMigrationSource.match(/insert into public\.admin_audit_logs/g) || []).length, 3);
+  assert.equal((atomicReportMigrationSource.match(/for update/g) || []).length, 3);
+  for (const rpc of ["admin_update_user_report","admin_update_listing_report","admin_review_listing_risk_flag"]) {
+    const start = dashboardSource.indexOf(`supabase.rpc("${rpc}"`);
+    assert.ok(start >= 0, `dashboard must call ${rpc}`);
+  }
+  for (const handlerName of ["async function updateReport","async function updateListingReport","async function reviewRiskFlag"]) {
+    const start = dashboardSource.indexOf(handlerName);
+    const end = dashboardSource.indexOf("\n  async function ", start + handlerName.length);
+    const handler = dashboardSource.slice(start, end < 0 ? undefined : end);
+    assert.doesNotMatch(handler, /from\("(user_reports|listing_reports|listing_risk_flags|admin_audit_logs)"\)\s*\.(update|insert)/);
+  }
+});
+
 test("admin listing moderation and its audit event are one authenticated transaction", () => {
   assert.match(atomicListingMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
   assert.match(atomicListingMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
