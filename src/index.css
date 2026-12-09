@@ -4314,3 +4314,6 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .promotion-message { margin:8px 0; color:#176b43; font-size:12px; }
 .promotion-message.error { color:#a33c35; }
 @media(max-width:520px) { .promotion-row { align-items:flex-start; flex-direction:column; } .promotion-row > button { width:100%; } .promotion-panel-heading { flex-direction:column; } }
+
+.featured-listing-badge { position:absolute; left:10px; top:10px; z-index:2; padding:5px 8px; border-radius:7px; background:#fff2d6; color:#85540a; box-shadow:0 2px 8px #172d1a18; font-size:10px; font-weight:900; }
+.listing-image { position:relative; }
