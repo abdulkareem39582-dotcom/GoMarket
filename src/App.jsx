@@ -305,7 +305,7 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterDi
     if (district) query = query.ilike("details->>district", "%" + district + "%");
   }
   if (filterCondition !== "All") query = query.eq("condition", filterCondition);
-  if (filterCurrency === "GEL") query = query.or("currency.eq.GEL,currency.is.null");
+  if (filterCurrency === "GEL") query = query.eq("currency", "GEL");
   else if (filterCurrency === "USD") query = query.eq("currency", "USD");
   if (filterCurrency !== "All" && minPrice && Number.isFinite(Number(minPrice))) query = query.gte("price", Number(minPrice));
   if (filterCurrency !== "All" && maxPrice && Number.isFinite(Number(maxPrice))) query = query.lte("price", Number(maxPrice));
