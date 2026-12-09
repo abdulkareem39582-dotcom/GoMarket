@@ -230,3 +230,27 @@ Object.assign(words.RU, {
   "Could not update your followed sellers. Please try again.":"Не удалось обновить подписки. Попробуйте ещё раз.",
   "New listing from a seller you follow":"Новое объявление от продавца, на которого вы подписаны"
 });
+
+
+// Public seller trust indicators shown alongside listings.
+Object.assign(words.EN, {
+  "Identity verified":"Identity verified",
+  "Email verified":"Email verified",
+  "New account":"New account",
+  "{count} months":"{count} months",
+  "{count} years":"{count} years"
+});
+Object.assign(words.KA, {
+  "Identity verified":"პირადობა დადასტურებულია",
+  "Email verified":"ელფოსტა დადასტურებულია",
+  "New account":"ახალი ანგარიში",
+  "{count} months":"{count} თვე",
+  "{count} years":"{count} წელი"
+});
+Object.assign(words.RU, {
+  "Identity verified":"Личность подтверждена",
+  "Email verified":"Электронная почта подтверждена",
+  "New account":"Новый аккаунт",
+  "{count} months":"{count} мес.",
+  "{count} years":"{count} лет"
+});
