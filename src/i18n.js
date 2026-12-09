@@ -196,3 +196,37 @@ Object.assign(words.RU, {
   "Remove existing photo":"Удалить существующее фото","Your ad is paused and hidden from public listings.":"Объявление приостановлено и скрыто из общего списка."
 });
 
+
+Object.assign(words.EN, {
+  "followers":"followers",
+  "Get updates when this seller posts new listings.":"Get updates when this seller posts new listings.",
+  "Follow seller":"Follow seller",
+  "Following":"Following",
+  "Log in to follow":"Log in to follow",
+  "Please wait…":"Please wait…",
+  "Could not load follow information. Please try again.":"Could not load follow information. Please try again.",
+  "Could not update your followed sellers. Please try again.":"Could not update your followed sellers. Please try again.",
+  "New listing from a seller you follow":"New listing from a seller you follow"
+});
+Object.assign(words.KA, {
+  "followers":"გამომწერი",
+  "Get updates when this seller posts new listings.":"მიიღეთ შეტყობინებები ამ გამყიდველის ახალი განცხადებების შესახებ.",
+  "Follow seller":"გამყიდველის გამოწერა",
+  "Following":"გამოწერილია",
+  "Log in to follow":"გამოსაწერად შედით ანგარიშში",
+  "Please wait…":"გთხოვთ, დაელოდოთ…",
+  "Could not load follow information. Please try again.":"გამოწერის ინფორმაციის ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Could not update your followed sellers. Please try again.":"გამოწერების განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "New listing from a seller you follow":"ახალი განცხადება თქვენ მიერ გამოწერილი გამყიდველისგან"
+});
+Object.assign(words.RU, {
+  "followers":"подписчиков",
+  "Get updates when this seller posts new listings.":"Получайте уведомления о новых объявлениях этого продавца.",
+  "Follow seller":"Подписаться",
+  "Following":"Вы подписаны",
+  "Log in to follow":"Войдите, чтобы подписаться",
+  "Please wait…":"Подождите…",
+  "Could not load follow information. Please try again.":"Не удалось загрузить данные о подписке. Попробуйте ещё раз.",
+  "Could not update your followed sellers. Please try again.":"Не удалось обновить подписки. Попробуйте ещё раз.",
+  "New listing from a seller you follow":"Новое объявление от продавца, на которого вы подписаны"
+});
