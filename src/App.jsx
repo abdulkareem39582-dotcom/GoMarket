@@ -9,7 +9,7 @@ import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import MyAdRow from "./MyAdRow.js";
 import CategoryFilterFields from "./CategoryFilterFields.js";
-import { getVehicleDetailFields, matchesCategoryFilters, validateCategoryDetails, formatJobSalary } from "./lib/category-marketplace.js";
+import { getVehicleDetailFields, matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice } from "./lib/category-marketplace.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 
 const translations = {
@@ -484,7 +484,7 @@ export default function App() {
         item.details?.amenities, JSON.stringify(item.details || {})
       ].filter(Boolean).join(" "));
       const searchWords = normalizeSearchText(term).split(/\s+/).filter(Boolean);
-      const price = Number(item.price || 0);
+      const price = getComparableListingPrice(item);
       return (!term || searchWords.every((word) => searchableText.includes(word)))
         && (selectedCategory === "All" || item.category === selectedCategory)
         && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
@@ -496,8 +496,8 @@ export default function App() {
         && (!showFavorites || favoriteIds.includes(String(item.id)));
     });
     return results.sort((left, right) => {
-      if (filterCurrency !== "All" && sortBy === "price-low") return Number(left.price || 0) - Number(right.price || 0);
-      if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
+      if (filterCurrency !== "All" && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
+      if (filterCurrency !== "All" && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
   }, [listings, search, selectedCategory, categoryFilters, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
