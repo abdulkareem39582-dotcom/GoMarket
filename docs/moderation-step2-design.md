@@ -442,7 +442,20 @@ locking, note bounds, atomic audit insertion, grants, and dashboard RPC use.
 The migration remains branch-only and has not been deployed to staging or
 production.
 
-## 14. Explicit safety boundary
+## 14. Atomic admin warning records
+
+The dashboard's warning action previously inserted directly into the audit table
+from the browser. The branch-only migration
+`20261219000000_atomic_admin_warning_record.sql` adds
+`admin_record_user_warning(uuid,text)`. It derives the admin identity from
+`auth.uid()`, verifies the admin allowlist, locks the referenced user report,
+bounds the optional internal note to 1,000 characters, and inserts the warning
+audit event using the report's authoritative reported-user ID. The dashboard
+uses this RPC and allows cancellation without recording anything. No automatic
+user notification is sent. The migration has not been deployed to staging or
+production.
+
+## 15. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
