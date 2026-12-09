@@ -210,7 +210,7 @@ create trigger listings_block_suspended_activation
 
 -- 7. One transactional database state transition. Auth bans are external and
 -- are coordinated by the Edge Function with compensation on failure.
-create or replace function private.apply_user_moderation(
+create or replace function public.apply_user_moderation(
   p_admin_id uuid,
   p_target_user_id uuid,
   p_action text,
@@ -490,7 +490,7 @@ end;
 $function$;
 
 -- Record failures separately without changing current moderation state.
-create or replace function private.record_user_moderation_failure(
+create or replace function public.record_user_moderation_failure(
   p_admin_id uuid,
   p_target_user_id uuid,
   p_action text,
@@ -523,9 +523,9 @@ begin
 end;
 $function$;
 
-revoke all on function private.apply_user_moderation(uuid,uuid,text,text,integer,uuid) from public, anon, authenticated;
-revoke all on function private.record_user_moderation_failure(uuid,uuid,text,text,uuid,text) from public, anon, authenticated;
-grant execute on function private.apply_user_moderation(uuid,uuid,text,text,integer,uuid) to service_role;
-grant execute on function private.record_user_moderation_failure(uuid,uuid,text,text,uuid,text) to service_role;
+revoke all on function public.apply_user_moderation(uuid,uuid,text,text,integer,uuid) from public, anon, authenticated;
+revoke all on function public.record_user_moderation_failure(uuid,uuid,text,text,uuid,text) from public, anon, authenticated;
+grant execute on function public.apply_user_moderation(uuid,uuid,text,text,integer,uuid) to service_role;
+grant execute on function public.record_user_moderation_failure(uuid,uuid,text,text,uuid,text) to service_role;
 
 commit;
