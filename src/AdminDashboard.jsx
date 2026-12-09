@@ -277,7 +277,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setError("");
     setNotice("");
     const { data, error: invokeError } = await supabase.functions.invoke("moderate-user", {
-      body: { target_user_id: target.id, action, duration_hours: durationHours, reason }
+      body: { target_user_id: target.id, action, duration_hours: durationHours, reason, operation_id: window.crypto.randomUUID() }
     });
     if (invokeError || data?.error) {
       setError(data?.error || invokeError?.message || t("Could not update this account."));
