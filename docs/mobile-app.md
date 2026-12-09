@@ -64,3 +64,4 @@ Then run the app from Android Studio or Xcode on an emulator or connected device
 ## Release checklist
 
 A debug build is for development only. Before publishing, configure the Android signing key and iOS signing team/provisioning profile, create store screenshots and privacy disclosures, and test on physical devices. App Store / Play Store submission and signing credentials are intentionally not configured in this repository.
+
