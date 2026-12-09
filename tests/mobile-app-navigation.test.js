@@ -10,6 +10,7 @@ test("mobile app navigation exposes home, saved, sell, messages and account acti
     assert.match(app, new RegExp(`ui\\("${label}"\\)`));
   }
   assert.match(app, /setShowFavorites\(true\)/);
+  assert.match(app, /if \(!user\) \{ setShowAuth\(true\); return; \} setShowMessages\(false\); setShowMyAds\(false\); setShowFavorites\(true\)/);
   assert.match(app, /openPostForm\(\)/);
   assert.match(app, /setShowMessages\(true\)/);
   assert.match(app, /openMyAds\(\)/);
