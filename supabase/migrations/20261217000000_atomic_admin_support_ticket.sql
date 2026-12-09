@@ -28,6 +28,7 @@ begin
   end if;
 
   if p_ticket_id is null
+     or p_status is null
      or p_status not in ('open','in_progress','resolved')
      or p_update_reply is null
      or (p_update_reply and (p_admin_reply is null or pg_catalog.length(p_admin_reply) > 5000)) then
