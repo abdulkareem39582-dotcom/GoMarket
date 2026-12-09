@@ -193,4 +193,13 @@ grant execute on function public.begin_user_moderation_reconciliation(uuid,uuid,
 grant execute on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.finish_user_moderation_reconciliation(uuid,uuid,uuid) to service_role;
 
+
+-- 6. These SECURITY DEFINER functions are trigger/event-trigger entry points,
+-- not browser RPC endpoints. Their triggers remain attached; callers must not
+-- be able to invoke them directly through PostgREST or another SQL API.
+revoke all on function public.handle_new_user() from public, anon, authenticated, service_role;
+revoke all on function public.rls_auto_enable() from public, anon, authenticated, service_role;
+revoke all on function public.sync_profile_phone_verification() from public, anon, authenticated, service_role;
+revoke all on function public.sync_seller_identity_verification() from public, anon, authenticated, service_role;
+
 commit;
