@@ -32,7 +32,7 @@ The first `cap:add` command generates the platform project. Keep the generated `
 
 ## Build an Android debug APK with GitHub Actions
 
-After this branch is available in GitHub, open **Actions → GoMarket Android debug build → Run workflow**. When the workflow completes, download the `gomarket-android-debug` artifact. It contains a development APK for installing on an Android test device; it is not a Play Store release.
+After this workflow has been merged into the default branch, open **Actions → GoMarket Android debug build → Run workflow**. When the workflow completes, download the `gomarket-android-debug` artifact. It contains a development APK for installing on an Android test device; it is not a Play Store release.
 
 ## Everyday development
 
