@@ -424,7 +424,25 @@ or production.
 Regression contract coverage checks authorization, row locking, reply bounds,
 atomic audit insertion, browser-role grants, and dashboard RPC usage.
 
-## 13. Explicit safety boundary
+## 13. Atomic seller identity-verification decisions
+
+Seller identity approval/rejection previously changed the request row and wrote
+the audit event in separate browser requests. The branch-only migration
+`20261218000000_atomic_admin_seller_verification.sql` adds
+`admin_review_seller_verification(uuid,text,text)`. It derives the actor from
+`auth.uid()`, verifies admin membership, locks the pending request, validates
+the decision and note length, and commits the status/reviewer fields plus audit
+event together. The dashboard uses this RPC. Private document deletion and the
+seller notification remain separate post-decision actions; failures are shown
+without misrepresenting the already-committed decision/audit event. The note
+is bounded and the audit log does not store the document itself.
+
+Regression contracts cover authorization, pending-state enforcement, row
+locking, note bounds, atomic audit insertion, grants, and dashboard RPC use.
+The migration remains branch-only and has not been deployed to staging or
+production.
+
+## 14. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
