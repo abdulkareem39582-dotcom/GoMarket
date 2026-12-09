@@ -9,7 +9,7 @@ import "./mobile-app.css";
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add("capacitor-native");
-  StatusBar.setStyle({ style: Style.Dark }).catch((error) => {
+  StatusBar.setStyle({ style: Style.Light }).catch((error) => {
     console.warn("GoMarket status bar styling unavailable:", error);
   });
 }
