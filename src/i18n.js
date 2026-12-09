@@ -196,3 +196,21 @@ Object.assign(words.RU, {
   "Remove existing photo":"Удалить существующее фото","Your ad is paused and hidden from public listings.":"Объявление приостановлено и скрыто из общего списка."
 });
 
+Object.assign(words.EN, {
+  "Neighbourhood":"Neighbourhood","Any neighbourhood":"Any neighbourhood","Active filters":"Active filters","Clear all":"Clear all",
+  "Show results":"Show results","Load more listings":"Load more listings","Showing":"Showing","of":"of",
+  "Could not load listings. Please try again.":"Could not load listings. Please try again.",
+  "Could not load more listings. Please try again.":"Could not load more listings. Please try again.","Retry":"Retry","Close filters":"Close filters"
+});
+Object.assign(words.KA, {
+  "Neighbourhood":"უბანი","Any neighbourhood":"ნებისმიერი უბანი","Active filters":"აქტიური ფილტრები","Clear all":"ყველას გასუფთავება",
+  "Show results":"შედეგების ჩვენება","Load more listings":"მეტი განცხადების ჩატვირთვა","Showing":"ნაჩვენებია","of":"-დან",
+  "Could not load listings. Please try again.":"განცხადებების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Could not load more listings. Please try again.":"მეტი განცხადების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.","Retry":"ხელახლა ცდა","Close filters":"ფილტრების დახურვა"
+});
+Object.assign(words.RU, {
+  "Neighbourhood":"Район","Any neighbourhood":"Любой район","Active filters":"Активные фильтры","Clear all":"Очистить всё",
+  "Show results":"Показать результаты","Load more listings":"Загрузить ещё объявления","Showing":"Показано","of":"из",
+  "Could not load listings. Please try again.":"Не удалось загрузить объявления. Попробуйте ещё раз.",
+  "Could not load more listings. Please try again.":"Не удалось загрузить остальные объявления. Попробуйте ещё раз.","Retry":"Повторить","Close filters":"Закрыть фильтры"
+});
