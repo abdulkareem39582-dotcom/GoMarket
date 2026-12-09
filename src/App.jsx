@@ -160,6 +160,7 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [isMarkingNotificationsRead, setIsMarkingNotificationsRead] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
@@ -373,6 +374,37 @@ export default function App() {
       }).subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
   }, [user?.id, language]);
+
+  async function markAllNotificationsRead() {
+    if (!user?.id || isMarkingNotificationsRead || notifications.length === 0) return;
+    setIsMarkingNotificationsRead(true);
+    const readAt = new Date().toISOString();
+    try {
+      const { data: chats, error: chatsError } = await supabase.from("conversations").select("id")
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
+      if (chatsError) throw chatsError;
+      const conversationIds = (chats || []).map(row => row.id);
+      const updates = [
+        supabase.from("user_notifications").update({ read_at: readAt }).eq("user_id", user.id).is("read_at", null)
+      ];
+      if (conversationIds.length) {
+        updates.push(
+          supabase.from("messages").update({ read_at: readAt })
+            .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null)
+        );
+      }
+      const results = await Promise.all(updates);
+      const failed = results.find(result => result.error);
+      if (failed?.error) throw failed.error;
+      setNotifications([]);
+      setUnreadMessages(0);
+    } catch (error) {
+      console.error("Unable to mark notifications as read:", error);
+      setNotice(ui("We couldn't mark notifications as read. Please try again."));
+    } finally {
+      setIsMarkingNotificationsRead(false);
+    }
+  }
 
   async function requestNotificationPermission() {
     if (!("Notification" in window)) {
@@ -1026,7 +1058,7 @@ export default function App() {
           {user && <button className="secondary-button" onClick={() => setSellerProfileId(user.id)}>{ui("My profile")}</button>}
           {user && <button className="secondary-button" onClick={openMyAds}>{ui("My Ads")}</button>}
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>{ui("Admin")}</button>}
-          {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><div className="notification-heading-actions"><button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button><button type="button" className="notification-close" onClick={() => setShowNotifications(false)} aria-label={ui("Close")}>×</button></div></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={async () => { if (item.type === "message") { setActiveConversationId(item.conversation_id); setShowMessages(true); } else { await supabase.from("user_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); setNotifications(current => current.filter(n => n.id !== item.id)); if (item.type === "listing_expiring") { await openMyAds(); } else if (item.listing_id) { const { data } = await supabase.from("listings").select("*").eq("id", item.listing_id).maybeSingle(); if (data) setSelectedListing(data); } } setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.type === "message" ? (item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))) : item.body}</small>{item.type === "message" && <small>{ui("About")}: {item.listingTitle}</small>}</span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
+          {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><div className="notification-heading-actions">{notifications.length > 0 && <button type="button" onClick={markAllNotificationsRead} disabled={isMarkingNotificationsRead}>{isMarkingNotificationsRead ? ui("Marking...") : ui("Mark all read")}</button>}<button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button><button type="button" className="notification-close" onClick={() => setShowNotifications(false)} aria-label={ui("Close")}>×</button></div></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={async () => { if (item.type === "message") { setActiveConversationId(item.conversation_id); setShowMessages(true); } else { await supabase.from("user_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); setNotifications(current => current.filter(n => n.id !== item.id)); if (item.type === "listing_expiring") { await openMyAds(); } else if (item.listing_id) { const { data } = await supabase.from("listings").select("*").eq("id", item.listing_id).maybeSingle(); if (data) setSelectedListing(data); } } setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.type === "message" ? (item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))) : item.body}</small>{item.type === "message" && <small>{ui("About")}: {item.listingTitle}</small>}</span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>{ui("Messages")}{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
           <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
         </div>
