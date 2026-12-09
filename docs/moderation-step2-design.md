@@ -176,8 +176,10 @@ Edge Function therefore:
 6. Returns an explicit manual-reconciliation warning if compensation or
    failure recording cannot be completed.
 
-The RPC independently checks the supplied admin ID against `admin_users`.
-Only `service_role` receives EXECUTE on the RPC; browser roles cannot call it.
+The RPCs live in the exposed `public` schema so the Edge Function can invoke
+them through Supabase PostgREST. They independently check the supplied admin
+ID against `admin_users`. Only `service_role` receives EXECUTE; browser roles
+cannot call them. Their table writes run under the SECURITY DEFINER owner.
 
 ## 5. Important review items before staging
 
