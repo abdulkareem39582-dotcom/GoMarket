@@ -411,7 +411,26 @@ export default function App() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${user.id}` }, payload => {
         loadNotifications();
         if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-          new Notification(payload.new?.title || ui("GoMarket update"), { body: payload.new?.body || "", icon: "/favicon.ico" });
+          try {
+            const notification = new Notification(payload.new?.title || ui("GoMarket update"), {
+              body: payload.new?.body || "",
+              icon: "/favicon.ico",
+              tag: `gomarket-update-${payload.new?.id || payload.new?.type || "general"}`
+            });
+            notification.onclick = async () => {
+              window.focus();
+              if (payload.new?.type === "listing_expiring") {
+                setShowMyAds(true);
+              } else if (payload.new?.listing_id) {
+                const { data } = await supabase.from("listings").select("*").eq("id", payload.new.listing_id).maybeSingle();
+                if (data) {
+                  setShowMyAds(false);
+                  setSelectedListing(data);
+                }
+              }
+              notification.close();
+            };
+          } catch {}
         }
       }).subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
