@@ -319,3 +319,20 @@ test("service-role moderation reconciliation uses a narrow state-checked audit R
   assert.match(functionSource, /adminClient\.rpc\(\s*"service_record_moderation_reconciliation_audit"/);
   assert.doesNotMatch(functionSource, /from\("admin_audit_logs"\)\s*\.insert/);
 });
+
+
+const profileAccessMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261223000000_profile_column_privilege_hardening.sql", import.meta.url),
+  "utf8",
+);
+
+test("profile API grants expose only public fields and editable profile fields", () => {
+  assert.match(profileAccessMigrationSource, /revoke all privileges on table public\.profiles\s+from public, anon, authenticated/);
+  assert.match(profileAccessMigrationSource, /grant select \([\s\S]*identity_verified\s*\) on table public\.profiles to anon, authenticated/);
+  assert.match(profileAccessMigrationSource, /grant update \(\s*display_name,\s*avatar_url,\s*bio,\s*location\s*\) on table public\.profiles to authenticated/);
+  assert.match(profileAccessMigrationSource, /drop policy if exists "Users can insert their own profile"/);
+  assert.match(profileAccessMigrationSource, /create trigger on_auth_user_created\s+after insert on auth\.users[\s\S]*execute function public\.handle_new_user/);
+  assert.match(profileAccessMigrationSource, /create trigger sync_profile_email_verification\s+after update of email_confirmed_at on auth\.users/);
+  assert.match(profileAccessMigrationSource, /create trigger sync_profile_phone_verification\s+after update of phone, phone_confirmed_at on auth\.users/);
+  assert.match(profileAccessMigrationSource, /set email_verified = \(u\.email_confirmed_at is not null\)/);
+});
