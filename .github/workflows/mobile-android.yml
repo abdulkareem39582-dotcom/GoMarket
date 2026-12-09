@@ -8,6 +8,7 @@ on:
       - 'public/**'
       - 'assets/**'
       - 'tests/**'
+      - 'docs/**'
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.json'
