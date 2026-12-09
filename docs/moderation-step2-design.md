@@ -374,7 +374,25 @@ admin membership. It does not accept an admin ID from the browser.
 Regression contract coverage checks the authorization, row lock, expiry guard,
 transactional audit insertion, and dashboard RPC usage. The migration is
 branch-only and has not been applied to staging or production.
-## 10. Explicit safety boundary
+## 10. Atomic admin report and risk review
+
+The admin dashboard previously updated user reports, listing reports, and
+listing risk flags in one browser request, then inserted the corresponding
+audit event in another. This allowed a moderation decision to commit without
+its audit trail if the second request failed.
+
+The branch-only migration `20261215000000_atomic_admin_report_review.sql` adds
+three authenticated RPCs. Each derives the actor from `auth.uid()`, verifies
+admin membership, row-locks the report/flag, validates the requested status,
+updates the review record, and inserts its audit event in one transaction.
+The risk-flag RPC also sets reviewer identity/time server-side and bounds
+the optional internal note. The Admin Dashboard now calls these RPCs rather
+than directly updating the review tables or inserting audit rows.
+
+Regression contract coverage checks all three RPCs, row locks, audit inserts,
+permissions, and frontend use. The migration remains branch-only and has not
+been applied to staging or production.
+## 11. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
