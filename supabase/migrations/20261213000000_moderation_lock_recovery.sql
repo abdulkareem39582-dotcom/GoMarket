@@ -63,7 +63,7 @@ begin
     raise exception 'Administrator access is required' using errcode = '42501';
   end if;
 
-  select pg_catalog.coalesce(
+  select coalesce(
     pg_catalog.jsonb_agg(
       pg_catalog.jsonb_build_object(
         'target_user_id',l.target_user_id,
