@@ -1165,12 +1165,22 @@ export default function App() {
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
 
-      <nav className="mobile-bottom-nav" aria-label={ui("Mobile navigation")}>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}><span aria-hidden="true">⌂</span><small>{ui("Home")}</small></button>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(false); window.setTimeout(() => document.querySelector(".category-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">▦</span><small>{ui("Categories")}</small></button>
-        <button type="button" onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}</button>
-        <button type="button" className="mobile-nav-sell" onClick={() => { setShowMessages(false); openPostForm(); }}><span aria-hidden="true">＋</span><small>{ui("Sell")}</small></button>
-        <button type="button" onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}><span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>
+      <nav className="mobile-bottom-nav" aria-label={ui("Main navigation")}>
+        <button type="button" aria-label={ui("Home")} aria-pressed={!showFavorites && !showMyAds && !showMessages} onClick={() => { setShowMessages(false); setShowFavorites(false); setShowMyAds(false); setSelectedCategory("All"); setActiveCategoryTile("All"); setSearch(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <span aria-hidden="true">⌂</span><small>{ui("Home")}</small>
+        </button>
+        <button type="button" aria-label={ui("Saved")} aria-pressed={showFavorites} onClick={() => { if (!user) { setShowAuth(true); return; } setShowMessages(false); setShowMyAds(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}
+        </button>
+        <button type="button" className="mobile-nav-sell" aria-label={ui("Sell")} onClick={() => { setShowMessages(false); openPostForm(); }}>
+          <span aria-hidden="true">＋</span><small>{ui("Sell")}</small>
+        </button>
+        <button type="button" aria-label={ui("Messages")} aria-pressed={showMessages} onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}>
+          <span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
+        </button>
+        <button type="button" aria-label={ui("Account")} aria-pressed={showMyAds || Boolean(sellerProfileId)} onClick={() => { if (!user) { setShowAuth(true); return; } setShowMessages(false); openMyAds(); }}>
+          <span aria-hidden="true">◉</span><small>{ui("Account")}</small>
+        </button>
       </nav>
 
       <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><div className="footer-service-links"><button type="button" className="footer-support-link" onClick={() => setShowHelp(true)}><span className="footer-service-icon" aria-hidden="true">ⓘ</span>{ui("Help center")}</button><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}><span className="footer-service-icon" aria-hidden="true">🎧</span>{ui("Customer care")}</button><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com"><span className="footer-service-icon" aria-hidden="true">✉</span>{ui("Contact us")}</a></div><span>© {new Date().getFullYear()} GoMarket</span></footer>

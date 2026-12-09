@@ -1,0 +1,31 @@
+/* Mobile app shell refinements. Kept separate so desktop marketplace styling stays untouched. */
+@media (max-width: 600px) {
+  .mobile-bottom-nav {
+    z-index: 15;
+  }
+  .mobile-bottom-nav button[aria-pressed="true"]:not(.mobile-nav-sell) {
+    background: #edf6f0;
+    color: #0f5961;
+  }
+  .mobile-bottom-nav button[aria-pressed="true"]:not(.mobile-nav-sell) > span {
+    transform: translateY(-1px);
+  }
+  .mobile-bottom-nav .mobile-nav-sell {
+    color: #17283f;
+  }
+  .floating-messages-launcher {
+    display: none !important;
+  }
+  .app-shell {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    padding-top: max(13px, env(safe-area-inset-top));
+  }
+  .modal-backdrop, .messages-backdrop { padding-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav button > span {
+    transform: none !important;
+  }
+}
