@@ -4268,3 +4268,20 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   .welcome-auth-modal { padding: 26px 20px 20px; }
   .welcome-auth-intro { padding-left: 10px; padding-right: 10px; }
 }
+
+
+/* Saved searches and matching-listing alerts. */
+.saved-search-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:10px 0 14px; }
+.saved-search-action { min-height:36px; padding:8px 13px; border:1px solid #b9d7c2; border-radius:10px; background:#eff8f1; color:#12613a; font-size:12px; font-weight:800; cursor:pointer; }
+.saved-search-action.secondary { background:#fff; color:#52645a; border-color:#dce6df; }
+.saved-search-action:disabled { opacity:.55; cursor:wait; }
+.saved-search-list { display:grid; gap:8px; margin:0 0 16px; padding:13px; border:1px solid #dce8df; border-radius:13px; background:#fff; box-shadow:0 5px 18px rgba(24,54,35,.06); }
+.saved-search-list-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#243c2d; font-size:13px; }
+.saved-search-list-heading button { width:29px; height:29px; border:0; border-radius:50%; background:#f0f5f1; color:#4c6153; font-size:21px; cursor:pointer; }
+.saved-search-list > p { margin:3px 0; color:#758178; font-size:12px; }
+.saved-search-row { display:flex; align-items:center; gap:8px; padding:8px 2px; border-top:1px solid #edf2ee; }
+.saved-search-apply { display:grid; flex:1; min-width:0; gap:4px; padding:4px; border:0; background:transparent; text-align:left; cursor:pointer; }
+.saved-search-apply strong { overflow:hidden; color:#263d2e; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.saved-search-apply small { overflow:hidden; color:#7a877e; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.saved-search-delete { flex:0 0 30px; width:30px; height:30px; border:1px solid #f0d9d6; border-radius:9px; background:#fff8f7; color:#a34b42; font-size:19px; cursor:pointer; }
+@media(max-width:600px) { .saved-search-toolbar { gap:7px; } .saved-search-action { flex:1 1 auto; } .saved-search-list { padding:11px; } }
