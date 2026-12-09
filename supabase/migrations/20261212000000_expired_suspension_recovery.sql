@@ -116,6 +116,14 @@ begin
       from public.user_moderation_listing_snapshots s
       where s.suspension_event_id = v_state.current_event_id
         and s.restored_at is null;
+      select pg_catalog.count(*)::integer into v_paused_count
+      from pg_catalog.unnest(v_listing_ids) as active(listing_id)
+      where not exists (
+        select 1 from public.user_moderation_listing_snapshots prior
+        where prior.suspension_event_id = v_state.current_event_id
+          and prior.listing_id = active.listing_id
+          and prior.restored_at is null
+      );
       v_paused_count := v_paused_count + v_total_snapshots;
     end if;
 
@@ -174,7 +182,8 @@ begin
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status
       )
-      select v_event_id, unnest(v_listing_ids), p_target_user_id, 'active';
+      select v_event_id, unnest(v_listing_ids), p_target_user_id, 'active'
+      on conflict do nothing;
       update public.listings l
       set status = 'hidden'
       where l.id = any(v_listing_ids)
@@ -185,7 +194,13 @@ begin
       from public.listings l
       where s.suspension_event_id = v_event_id
         and s.listing_id = l.id
-        and s.listing_id = any(v_listing_ids);
+        and s.listing_id = any(v_listing_ids)
+        and not exists (
+          select 1 from public.user_moderation_listing_snapshots prior
+          where prior.suspension_event_id = v_suspension_event_id
+            and prior.listing_id = s.listing_id
+            and prior.restored_at is null
+        );
     else
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status
