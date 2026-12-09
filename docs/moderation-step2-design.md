@@ -490,7 +490,19 @@ the audit log. The migration has not been applied to staging or production.
 Regression contracts cover grants, row locking, admin verification, path
 matching, audit logging, and removal of direct dashboard table updates.
 
-## 17. Explicit safety boundary
+## 17. Service-role reconciliation audit path
+
+The audit-log grant tightening also required changing the moderation Edge
+Function: its reconciliation path previously inserted directly into
+`admin_audit_logs` with the service-role client. The branch-only migration
+`20261222000000_service_moderation_audit_rpc.sql` adds a narrow service-role
+RPC that verifies the administrator grant and the matching lock in
+`reconciling` state before appending the audit record. The Edge Function now
+uses that RPC; it no longer writes directly to the audit table. Regression
+contracts assert the state check, restricted execute grant, and absence of
+direct audit inserts. This migration and Edge Function change are not deployed.
+
+## 18. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
