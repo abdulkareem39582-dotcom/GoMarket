@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
+import { SplashScreen } from "@capacitor/splash-screen";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
@@ -206,6 +207,13 @@ export default function App() {
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    SplashScreen.hide({ fadeOutDuration: 250 }).catch((error) => {
+      console.warn("GoMarket launch splash could not be hidden:", error);
+    });
+  }, []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
