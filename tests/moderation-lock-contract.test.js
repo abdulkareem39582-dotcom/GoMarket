@@ -198,3 +198,24 @@ test("admin allowlist is read-only to browser roles and scoped to the signed-in 
   assert.match(adminAclMigrationSource, /for select[\s\S]*to authenticated[\s\S]*using \(user_id = \(select auth\.uid\(\)\)\)/);
   assert.doesNotMatch(adminAclMigrationSource, /grant\s+(insert|update|delete|all)[\s\S]*to\s+(anon|authenticated)/i);
 });
+
+
+const atomicSupportMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261217000000_atomic_admin_support_ticket.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin support-ticket updates and audit events are atomic", () => {
+  assert.match(atomicSupportMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(atomicSupportMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(atomicSupportMigrationSource, /from public\.support_tickets t[\s\S]*for update/);
+  assert.match(atomicSupportMigrationSource, /length\(p_admin_reply\) > 5000/);
+  assert.match(atomicSupportMigrationSource, /update public\.support_tickets[\s\S]*insert into public\.admin_audit_logs/);
+  assert.match(atomicSupportMigrationSource, /revoke all on function public\.admin_update_support_ticket\(uuid,text,boolean,text\)[\s\S]*from public, anon, service_role/);
+  assert.match(atomicSupportMigrationSource, /grant execute on function public\.admin_update_support_ticket\(uuid,text,boolean,text\)[\s\S]*to authenticated/);
+  const start = dashboardSource.indexOf("async function updateSupportTicket");
+  const end = dashboardSource.indexOf("async function respondToSupportTicket", start);
+  const handler = dashboardSource.slice(start, end);
+  assert.match(handler, /supabase\.rpc\("admin_update_support_ticket"/);
+  assert.doesNotMatch(handler, /from\("(support_tickets|admin_audit_logs)"\)\s*\.(update|insert)/);
+});
