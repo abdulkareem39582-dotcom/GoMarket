@@ -283,3 +283,24 @@ test("admin audit log is append-only and browser writes use verified RPCs", () =
   assert.match(dashboardSource, /supabase\.rpc\("admin_record_report_evidence_view"/);
   assert.doesNotMatch(dashboardSource, /from\("admin_audit_logs"\)\s*\.insert/);
 });
+
+
+const sellerVerificationAccessMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261221000000_seller_verification_access_hardening.sql", import.meta.url),
+  "utf8",
+);
+
+test("seller verification requests expose only submit/read grants and secure document cleanup", () => {
+  assert.match(sellerVerificationAccessMigrationSource, /revoke all privileges on table public\.seller_verification_requests[\s\S]*from public, anon, authenticated, service_role/);
+  assert.match(sellerVerificationAccessMigrationSource, /grant select, insert on table public\.seller_verification_requests\s+to authenticated/);
+  assert.match(sellerVerificationAccessMigrationSource, /drop policy if exists "Admins can review seller verification requests"/);
+  assert.match(sellerVerificationAccessMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(sellerVerificationAccessMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(sellerVerificationAccessMigrationSource, /from public\.seller_verification_requests r[\s\S]*for update/);
+  assert.match(sellerVerificationAccessMigrationSource, /v_request\.document_path is distinct from p_expected_document_path/);
+  assert.match(sellerVerificationAccessMigrationSource, /set document_path = null/);
+  assert.match(sellerVerificationAccessMigrationSource, /seller_verification_document_deleted/);
+  assert.match(sellerVerificationAccessMigrationSource, /grant execute on function public\.admin_clear_seller_verification_document\(uuid,text\)[\s\S]*to authenticated/);
+  assert.match(dashboardSource, /supabase\.rpc\("admin_clear_seller_verification_document"/);
+  assert.doesNotMatch(dashboardSource, /from\("seller_verification_requests"\)\s*\.update/);
+});
