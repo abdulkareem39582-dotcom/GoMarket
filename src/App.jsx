@@ -190,6 +190,9 @@ export default function App() {
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [showSavedSearches, setShowSavedSearches] = useState(false);
+  const [savingSearch, setSavingSearch] = useState(false);
   const [filterCity, setFilterCity] = useState("All");
   const [filterCondition, setFilterCondition] = useState("All");
   const [filterCurrency, setFilterCurrency] = useState("All");
@@ -460,6 +463,24 @@ export default function App() {
       active = false;
       supabase.removeChannel(channel);
     };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setSavedSearches([]);
+      setShowSavedSearches(false);
+      return () => { active = false; };
+    }
+    async function loadSavedSearches() {
+      const { data, error } = await supabase.from("saved_searches")
+        .select("id,name,filters,created_at").eq("user_id", user.id)
+        .order("created_at", { ascending: false }).limit(30);
+      if (active && !error) setSavedSearches(data || []);
+      if (error) console.error("Could not load saved searches:", error.message);
+    }
+    loadSavedSearches();
+    return () => { active = false; };
   }, [user?.id]);
 
   useEffect(() => { try { localStorage.setItem("gomarket-language", language); } catch {} }, [language]);
@@ -979,6 +1000,84 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2500);
   }
 
+  function currentSearchFilters() {
+    return {
+      query: search.trim(),
+      category: selectedCategory,
+      city: filterCity,
+      condition: filterCondition,
+      currency: filterCurrency,
+      minPrice: filterCurrency === "All" ? "" : minPrice,
+      maxPrice: filterCurrency === "All" ? "" : maxPrice
+    };
+  }
+
+  function describeSearchFilters(filters) {
+    const parts = [
+      filters.query,
+      filters.category !== "All" ? ui(filters.category) : "",
+      filters.city !== "All" ? ui(filters.city) : "",
+      filters.condition !== "All" ? ui(filters.condition) : "",
+      filters.minPrice ? `≥ ${filters.minPrice}` : "",
+      filters.maxPrice ? `≤ ${filters.maxPrice}` : ""
+    ].filter(Boolean);
+    return (parts.join(" · ") || ui("All listings")).slice(0, 100);
+  }
+
+  async function saveCurrentSearch() {
+    if (!user?.id) { setShowAuth(true); return; }
+    const filters = currentSearchFilters();
+    setSavingSearch(true);
+    try {
+      const name = describeSearchFilters(filters);
+      const { data, error } = await supabase.from("saved_searches")
+        .upsert({ user_id: user.id, name, filters }, { onConflict: "user_id,filters", ignoreDuplicates: true })
+        .select("id,name,filters,created_at");
+      if (error) throw error;
+      if (data?.length) setSavedSearches(current => [data[0], ...current.filter(item => item.id !== data[0].id)].slice(0, 30));
+      else {
+        const { data: existing, error: readError } = await supabase.from("saved_searches")
+          .select("id,name,filters,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
+        if (readError) throw readError;
+        setSavedSearches(existing || []);
+      }
+      setShowSavedSearches(true);
+      setNotice(ui("Search saved. We'll alert you when matching ads are posted."));
+    } catch (error) {
+      console.error("Could not save search:", error);
+      setNotice(ui("Could not save this search. Please try again."));
+    } finally {
+      setSavingSearch(false);
+      window.setTimeout(() => setNotice(""), 3500);
+    }
+  }
+
+  function applySavedSearch(savedSearch) {
+    const filters = savedSearch.filters || {};
+    setSearch(filters.query || "");
+    setSelectedCategory(filters.category || "All");
+    const matchingTile = categoryTiles.find(item => item.category === (filters.category || "All"));
+    setActiveCategoryTile(!filters.category || filters.category === "All" ? "All" : matchingTile?.label.EN || "");
+    setFilterCity(filters.city || "All");
+    setFilterCondition(filters.condition || "All");
+    setFilterCurrency(filters.currency || "All");
+    setMinPrice(filters.minPrice || "");
+    setMaxPrice(filters.maxPrice || "");
+    setShowFavorites(false);
+    setShowSavedSearches(false);
+    document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function deleteSavedSearch(savedSearch) {
+    const { error } = await supabase.from("saved_searches").delete()
+      .eq("id", savedSearch.id).eq("user_id", user.id);
+    if (error) {
+      setNotice(ui("Could not delete this saved search."));
+      return;
+    }
+    setSavedSearches(current => current.filter(item => item.id !== savedSearch.id));
+  }
+
   async function installGoMarket() {
     if (isAppInstalled) return;
     if (deferredInstallPrompt) {
@@ -1079,6 +1178,17 @@ export default function App() {
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low">{ui("Price: low to high")}</option><option value="price-high">{ui("Price: high to low")}</option></select></label>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
+          <div className="saved-search-toolbar">
+            {user ? <button type="button" className="saved-search-action" onClick={saveCurrentSearch} disabled={savingSearch || showFavorites}>{savingSearch ? ui("Saving...") : "☆ " + ui("Save this search")}</button> : <button type="button" className="saved-search-action" onClick={() => setShowAuth(true)}>☆ {ui("Log in to save searches")}</button>}
+            {user && <button type="button" className="saved-search-action secondary" onClick={() => setShowSavedSearches(value => !value)} aria-expanded={showSavedSearches}>{ui("Saved searches")} ({savedSearches.length})</button>}
+          </div>
+          {showSavedSearches && user && <div className="saved-search-list">
+            <div className="saved-search-list-heading"><strong>{ui("Your saved searches")}</strong><button type="button" onClick={() => setShowSavedSearches(false)} aria-label={ui("Close")}>×</button></div>
+            {savedSearches.length === 0 ? <p>{ui("No saved searches yet.")}</p> : savedSearches.map(item => <div className="saved-search-row" key={item.id}>
+              <button type="button" className="saved-search-apply" onClick={() => applySavedSearch(item)}><strong>{item.name}</strong><small>{describeSearchFilters(item.filters || {})}</small></button>
+              <button type="button" className="saved-search-delete" onClick={() => deleteSavedSearch(item)} aria-label={ui("Delete saved search")}>×</button>
+            </div>)}
+          </div>}
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
