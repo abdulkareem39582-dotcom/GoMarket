@@ -186,10 +186,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load chat evidence.") } }));
     } else {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }));
-      const { error: auditError } = await supabase.from("admin_audit_logs").insert({
-        admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-        action: "report_evidence_viewed",
-        notes: `Admin opened chat evidence for report ${report.id}.`
+      const { error: auditError } = await supabase.rpc("admin_record_report_evidence_view", {
+        p_report_id: report.id,
       });
       if (auditError) setError(t("Evidence loaded, but the audit log could not be saved."));
     }
