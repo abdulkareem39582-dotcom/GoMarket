@@ -196,3 +196,19 @@ Object.assign(words.RU, {
   "Remove existing photo":"Удалить существующее фото","Your ad is paused and hidden from public listings.":"Объявление приостановлено и скрыто из общего списка."
 });
 
+
+Object.assign(words.EN, {
+  "Mark all read":"Mark all read",
+  "Marking...":"Marking...",
+  "We couldn't mark notifications as read. Please try again.":"We couldn't mark notifications as read. Please try again."
+});
+Object.assign(words.KA, {
+  "Mark all read":"ყველას წაკითხულად მონიშვნა",
+  "Marking...":"ინიშნება...",
+  "We couldn't mark notifications as read. Please try again.":"შეტყობინებების წაკითხულად მონიშვნა ვერ მოხერხდა. სცადეთ ხელახლა."
+});
+Object.assign(words.RU, {
+  "Mark all read":"Отметить все прочитанными",
+  "Marking...":"Отмечаем...",
+  "We couldn't mark notifications as read. Please try again.":"Не удалось отметить уведомления прочитанными. Попробуйте ещё раз."
+});

@@ -208,3 +208,16 @@ test("360px responsive CSS contract keeps My Ads rows and action buttons shrinka
   assert.match(mobile[1], /overflow-wrap:\s*anywhere/);
   assert.match(mobile[1], /\.my-ads-modal/);
 });
+
+test("notification center can mark every unread notification and incoming message as read", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /async function markAllNotificationsRead\(\)/);
+  assert.match(app, /from\("user_notifications"\)\.update\(\{ read_at: readAt \}\)\.eq\("user_id", user\.id\)/);
+  assert.match(app, /from\("messages"\)\.update\(\{ read_at: readAt \}\)[\s\S]*\.neq\("sender_id", user\.id\)/);
+  assert.match(app, /ui\("Mark all read"\)/);
+  assert.match(app, /disabled=\{isMarkingNotificationsRead\}/);
+  assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
+  assert.equal(translate("EN", "Mark all read"), "Mark all read");
+  assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
+  assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
+});
