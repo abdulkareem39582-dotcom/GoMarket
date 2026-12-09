@@ -58,9 +58,6 @@ jobs:
       - name: Generate Android project
         run: npm run cap:android:add
 
-      - name: Generate native icons and splash assets
-        run: npm run cap:assets
-
       - name: Sync GoMarket into Android
         run: npx cap sync android
 
