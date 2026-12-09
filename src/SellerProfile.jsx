@@ -30,6 +30,42 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [verificationFile, setVerificationFile] = useState(null);
   const [verificationType, setVerificationType] = useState("passport");
   const [verificationSubmitting, setVerificationSubmitting] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followError, setFollowError] = useState("");
+
+
+  async function loadFollowState() {
+    setFollowError("");
+    const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
+      user?.id && !isOwn
+        ? supabase.from("seller_follows").select("id").eq("follower_id", user.id).eq("seller_id", sellerId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      supabase.rpc("get_seller_follower_count", { p_seller_id: sellerId })
+    ]);
+    if (followError || countError) {
+      setFollowError(t("Could not load follow information. Please try again."));
+      return;
+    }
+    setIsFollowing(Boolean(followRow));
+    setFollowerCount(Number(count || 0));
+  }
+
+  async function toggleFollowSeller() {
+    if (!user?.id || isOwn || followLoading) return;
+    setFollowLoading(true);
+    setFollowError("");
+    const result = isFollowing
+      ? await supabase.from("seller_follows").delete().eq("follower_id", user.id).eq("seller_id", sellerId)
+      : await supabase.from("seller_follows").insert({ follower_id: user.id, seller_id: sellerId });
+    if (result.error && result.error.code !== "23505") {
+      setFollowError(t("Could not update your followed sellers. Please try again."));
+    } else {
+      await loadFollowState();
+    }
+    setFollowLoading(false);
+  }
 
   async function loadVerificationRequest() {
     if (!isOwn) return;
@@ -156,6 +192,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setReviewSaving(false);
   }
 
+  useEffect(() => { loadFollowState(); }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
   useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
@@ -230,6 +267,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             {profile.location && <p>📍 {profile.location}</p>}
           </div>
         </div>
+        {!isOwn && <div className="seller-follow-actions">
+          <div><strong>{followerCount.toLocaleString()} {t("followers")}</strong><small>{t("Get updates when this seller posts new listings.")}</small></div>
+          <button type="button" className={isFollowing ? "seller-follow-button following" : "seller-follow-button"} onClick={user?.id ? toggleFollowSeller : onRequireLogin} disabled={followLoading}>{followLoading ? t("Please wait…") : user?.id ? (isFollowing ? "✓ " + t("Following") : "+ " + t("Follow seller")) : t("Log in to follow")}</button>
+        </div>}
+        {followError && <p className="seller-follow-error" role="status">{followError}</p>}
         {profile.bio && <p className="seller-bio">{profile.bio}</p>}
         <section className="seller-trust-overview" aria-label={t("Seller trust overview")}>
           <h3>{t("Seller trust overview")}</h3>
