@@ -344,10 +344,11 @@ const chatReportAccessMigrationSource = await readFile(
 );
 
 test("chat and report API grants are least-privilege and report decisions use audited RPCs", () => {
-  for (const table of ["conversations", "messages", "message_reactions", "user_reports", "listing_reports"]) {
-    const escaped = table.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(chatReportAccessMigrationSource, new RegExp(`revoke all privileges on table public\\.${escaped} from public, anon, authenticated`));
-  }
+  assert.match(chatReportAccessMigrationSource, /revoke all privileges on table public\\.conversations from public, anon, authenticated/);
+  assert.match(chatReportAccessMigrationSource, /revoke all privileges on table public\\.messages from public, anon, authenticated/);
+  assert.match(chatReportAccessMigrationSource, /revoke all privileges on table public\\.message_reactions from public, anon, authenticated/);
+  assert.match(chatReportAccessMigrationSource, /revoke all privileges on table public\\.user_reports from public, anon, authenticated/);
+  assert.match(chatReportAccessMigrationSource, /revoke all privileges on table public\\.listing_reports from public, anon, authenticated/);
   assert.match(chatReportAccessMigrationSource, /grant insert \(listing_id, buyer_id, seller_id\) on table public\.conversations to authenticated/);
   assert.match(chatReportAccessMigrationSource, /grant insert \(conversation_id, sender_id, body, image_url, audio_url, reply_to_id\)[\s\S]*to authenticated/);
   assert.match(chatReportAccessMigrationSource, /grant update \(read_at\) on table public\.messages to authenticated/);
