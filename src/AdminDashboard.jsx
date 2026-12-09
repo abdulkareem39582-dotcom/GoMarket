@@ -353,12 +353,18 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     await updateSupportTicket(ticket, { admin_reply: reply.trim(), status: reply.trim() ? "in_progress" : ticket.status });
   }
   async function recordWarning(report) {
-    const notes = window.prompt(t("Add an internal note about this warning (optional):")) || "Warning recorded for review";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-      action: "warning_recorded", notes
+    const enteredNotes = window.prompt(t("Add an internal note about this warning (optional):"));
+    if (enteredNotes === null) return;
+    const notes = enteredNotes.trim();
+    if (notes.length > 1000) {
+      setError(t("The internal note must be 1,000 characters or fewer."));
+      return;
+    }
+    const { error: logError } = await supabase.rpc("admin_record_user_warning", {
+      p_report_id: report.id,
+      p_notes: notes || null,
     });
-    if (logError) setError(logError.message);
+    if (logError) setError(logError.message || t("Could not record this warning."));
     else setNotice(t("Warning action recorded in the moderation audit log. No automatic message was sent to the user."));
     await loadDashboard();
   }
