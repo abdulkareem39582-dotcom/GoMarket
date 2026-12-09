@@ -15,7 +15,7 @@ A multilingual marketplace for buying and selling across Georgia, built with Rea
 
 ## Requirements
 
-- Node.js 20.19+ or 22.12+
+- Node.js 24+
 - A Supabase project with the GoMarket schema applied
 
 ## Local setup
