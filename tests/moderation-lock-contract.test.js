@@ -263,3 +263,23 @@ test("admin warning records are authorized, report-bound, and written through th
   assert.doesNotMatch(handler, /from\("admin_audit_logs"\)\s*\.insert/);
   assert.match(handler, /enteredNotes === null/);
 });
+
+
+const auditIntegrityMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261220000000_admin_audit_log_integrity.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin audit log is append-only and browser writes use verified RPCs", () => {
+  assert.match(auditIntegrityMigrationSource, /revoke all privileges on table public\.admin_audit_logs[\s\S]*from public, anon, authenticated, service_role/);
+  assert.match(auditIntegrityMigrationSource, /grant select on table public\.admin_audit_logs to authenticated/);
+  assert.match(auditIntegrityMigrationSource, /drop policy if exists "Admins can create moderation audit logs"/);
+  assert.match(auditIntegrityMigrationSource, /before update or delete on public\.admin_audit_logs/);
+  assert.match(auditIntegrityMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(auditIntegrityMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(auditIntegrityMigrationSource, /from public\.user_reports r[\s\S]*for update/);
+  assert.match(auditIntegrityMigrationSource, /insert into public\.admin_audit_logs/);
+  assert.match(auditIntegrityMigrationSource, /grant execute on function public\.admin_record_report_evidence_view\(uuid\)[\s\S]*to authenticated/);
+  assert.match(dashboardSource, /supabase\.rpc\("admin_record_report_evidence_view"/);
+  assert.doesNotMatch(dashboardSource, /from\("admin_audit_logs"\)\s*\.insert/);
+});
