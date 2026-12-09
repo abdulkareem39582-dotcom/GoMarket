@@ -502,7 +502,27 @@ uses that RPC; it no longer writes directly to the audit table. Regression
 contracts assert the state check, restricted execute grant, and absence of
 direct audit inserts. This migration and Edge Function change are not deployed.
 
-## 18. Explicit safety boundary
+## 18. Public profile data and Auth lifecycle hardening
+
+A read-only staging catalog review found broad table-level API grants on
+`profiles`, allowing more operations and columns than the UI needs. The
+branch-only migration `20261223000000_profile_column_privilege_hardening.sql`
+revokes those grants and allows public profile reads only for the fields the
+website displays, while authenticated users can update only display name,
+avatar, bio, and location. Verification flags remain readable for the public
+badges but cannot be edited by browser clients. Direct profile INSERT is
+removed from the API.
+
+The same inspection found the trusted `handle_new_user()` function but no
+trigger attached to `auth.users`. The migration restores profile creation
+on signup and adds Auth-driven email/phone verification synchronization
+triggers. Existing profile verification flags are reconciled against Auth
+confirmation timestamps. The staging catalog showed no users missing profile
+rows at inspection time. This migration is branch-only and has not been
+applied to staging or production. Regression contracts cover grants and
+trigger wiring.
+
+## 19. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
