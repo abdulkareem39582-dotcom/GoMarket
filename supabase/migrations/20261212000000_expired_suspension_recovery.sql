@@ -91,6 +91,57 @@ begin
     -- Lock the exact active listings before creating the snapshot.
     if p_action = 'ban' and v_has_state and v_state.status = 'suspended'
        and v_state.current_event_id is not null then
+      select pg_catalog.count(*)::integer into v_paused_count
+      from public.user_moderation_listing_snapshots s
+      where s.suspension_event_id = v_state.current_event_id
+        and s.restored_at is null;
+      v_listing_ids := array[]::uuid[];
+    else
+      select coalesce(pg_catalog.array_agg(q.id), array[]::uuid[])
+        into v_listing_ids
+      from (
+        select l.id
+        from public.listings l
+        where l.user_id = p_target_user_id and l.status = 'active'
+        order by l.id
+        for update
+      ) q;
+      v_paused_count := pg_catalog.cardinality(v_listing_ids);
+    end if;
+
+    if p_action = 'suspend' and v_has_state and v_state.status = 'suspended'
+       and v_state.suspended_until <= v_now and v_state.current_event_id is not null then
+      select pg_catalog.count(*)::integer into v_total_snapshots
+      from public.user_moderation_listing_snapshots s
+      where s.suspension_event_id = v_state.current_event_id
+        and s.restored_at is null;
+      v_paused_count := v_paused_count + v_total_snapshots;
+    end if;
+
+    v_event_id := pg_catalog.gen_random_uuid();
+    v_status := case when p_action = 'ban' then 'permanently_banned' else 'suspended' end;
+    v_expiry := case when p_action = 'suspend'
+      then v_now + pg_catalog.make_interval(hours => p_duration_hours)
+      else null end;
+
+    insert into public.user_moderation_events (
+      id, operation_id, target_user_id, admin_id, action, reason, details, created_at
+    ) values (
+      v_event_id, p_operation_id, p_target_user_id, p_admin_id, p_action,
+      pg_catalog.btrim(p_reason),
+      jsonb_build_object(
+        'ok',true,'status',v_status,'event_id',v_event_id,
+        'suspension_event_id',v_event_id,'suspended_until',v_expiry,
+        'listings_paused',v_paused_count,'listings_restored',0,'listings_skipped',0,
+        'message',case when p_action = 'ban' then 'Account permanently banned.' else 'Account suspended.' end,
+        'operation_id',p_operation_id
+      ),
+      v_now
+    );
+
+    if p_action = 'ban' and v_has_state and v_state.status = 'suspended'
+       and v_state.current_event_id is not null then
+      -- A permanent ban inherits every unresolved snapshot from the prior suspension.
       v_suspension_event_id := v_state.current_event_id;
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status,
@@ -132,10 +183,6 @@ begin
       from public.listings l
       where s.suspension_event_id = v_event_id
         and s.listing_id = l.id;
-      select pg_catalog.count(*)::integer into v_paused_count
-      from public.user_moderation_listing_snapshots s
-      where s.suspension_event_id = v_event_id
-        and s.restored_at is null;
     else
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status
