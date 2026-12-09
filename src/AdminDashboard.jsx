@@ -314,20 +314,19 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function updateSupportTicket(ticket, updates) {
     setError("");
     setNotice("");
-    const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);
-    if (updateError) { setError(t("Could not update this support ticket. Please try again.")); return; }
-    const action = Object.prototype.hasOwnProperty.call(updates, "admin_reply")
-      ? "support_ticket_replied"
-      : updates.status === "resolved" ? "support_ticket_resolved" : "support_ticket_reopened";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: ticket.user_id,
-      action,
-      notes: `Support ticket ${ticket.id}: ${action.replaceAll("_", " ")}.`
+    const updateReply = Object.prototype.hasOwnProperty.call(updates, "admin_reply");
+    const { error: updateError } = await supabase.rpc("admin_update_support_ticket", {
+      p_ticket_id: ticket.id,
+      p_status: updates.status || ticket.status,
+      p_update_reply: updateReply,
+      p_admin_reply: updateReply ? updates.admin_reply : null,
     });
+    if (updateError) {
+      setError(updateError.message || t("Could not update this support ticket. Please try again."));
+      return;
+    }
     await loadDashboard();
-    if (logError) setError(t("Ticket updated, but its audit log could not be saved."));
-    else setNotice(t("Support action saved to the audit log."));
+    setNotice(t("Support action saved to the audit log."));
   }
 
   async function respondToSupportTicket(ticket) {
