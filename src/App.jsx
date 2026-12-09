@@ -1288,6 +1288,23 @@ export default function App() {
           onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
         />
       )}
+      <nav className="mobile-bottom-nav" aria-label={ui("Main navigation")}>
+        <button type="button" aria-label={ui("Home")} aria-pressed={!showFavorites && !showMyAds && !showMessages} onClick={() => { setShowFavorites(false); setSelectedCategory("All"); setActiveCategoryTile("All"); setSearch(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <span aria-hidden="true">⌂</span><small>{ui("Home")}</small>
+        </button>
+        <button type="button" aria-label={ui("Saved")} aria-pressed={showFavorites} onClick={() => { setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <span aria-hidden="true">♡</span><small>{ui("Saved")}</small>
+        </button>
+        <button type="button" className="mobile-nav-sell" aria-label={ui("Sell")} onClick={openPostForm}>
+          <span aria-hidden="true">＋</span><small>{ui("Sell")}</small>
+        </button>
+        <button type="button" aria-label={ui("Messages")} aria-pressed={showMessages} onClick={() => { if (!user) { setShowAuth(true); return; } setActiveConversationId(null); setShowMessages(true); }}>
+          <span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
+        </button>
+        <button type="button" aria-label={ui("Account")} aria-pressed={showMyAds || Boolean(sellerProfileId)} onClick={() => { if (!user) { setShowAuth(true); return; } openMyAds(); }}>
+          <span aria-hidden="true">◉</span><small>{ui("Account")}</small>
+        </button>
+      </nav>
       {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); setSelectedListing(item); }} />}
     </div>
   );
