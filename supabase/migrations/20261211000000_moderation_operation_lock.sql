@@ -32,7 +32,7 @@ declare
   v_existing public.user_moderation_operation_locks%rowtype;
 begin
   if p_admin_id is null or p_target_user_id is null or p_operation_id is null
-     or p_action not in ('suspend','ban','restore') then
+     or p_action is null or p_action not in ('suspend','ban','restore') then
     raise exception 'Valid admin, target, action, and operation IDs are required'
       using errcode = '22023';
   end if;
