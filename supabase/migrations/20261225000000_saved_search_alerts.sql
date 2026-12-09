@@ -100,7 +100,7 @@ begin
     v_query := lower(trim(coalesce(v_filters->>'query', '')));
     if v_query <> '' and exists (
       select 1
-      from unnest(regexp_split_to_array(v_query, '\\s+')) as search_word
+      from unnest(regexp_split_to_array(v_query, '\s+')) as search_word
       where search_word <> ''
         and position(search_word in lower(concat_ws(' ', new.title, new.description, new.city, new.category, new.details::text))) = 0
     ) then
