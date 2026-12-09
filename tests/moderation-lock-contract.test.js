@@ -85,6 +85,22 @@ test("recovery marker RPC is service-role-only, not callable by browser roles", 
   assert.match(lockRecoveryMigrationSource, /grant execute on function public\\.mark_user_moderation_reconciliation\\(uuid,uuid,uuid,text\\) to service_role/i);
 });
 
+test("trigger-only SECURITY DEFINER functions cannot be called through the Data API", () => {
+  for (const signature of [
+    "handle_new_user()",
+    "rls_auto_enable()",
+    "sync_profile_phone_verification()",
+    "sync_seller_identity_verification()",
+  ]) {
+    const escaped = signature.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\test("moderation transition row-locks the operation before recovery can claim it", () => {");
+    assert.match(
+      lockRecoveryMigrationSource,
+      new RegExp("revoke all on function public\\\\." + escaped + "\\\\s+from public, anon, authenticated, service_role", "i"),
+      `trigger-only function ${signature} must not be an exposed RPC`,
+    );
+  }
+});
+
 test("moderation transition row-locks the operation before recovery can claim it", () => {
   assert.match(lockRecoveryMigrationSource, /where l\.target_user_id=p_target_user_id[\s\S]*for update/);
   assert.match(lockRecoveryMigrationSource, /v_lock\.state <> 'in_progress'/);
