@@ -121,6 +121,33 @@ Deno.serve(async (req: Request) => {
       return respond(403, { error: "Administrator accounts cannot be moderated from this screen." });
     }
 
+    // A retry after a committed moderation event must not touch Auth again.
+    // In particular, repeating a temporary suspension must not extend the Auth
+    // ban beyond the original database suspended_until timestamp.
+    const { data: priorOperation, error: priorOperationError } = await adminClient
+      .from("user_moderation_events")
+      .select("id,target_user_id,action,details")
+      .eq("operation_id", operationId)
+      .neq("action", "operation_failed")
+      .maybeSingle();
+
+    if (priorOperationError) {
+      console.error("Could not check moderation operation idempotency:", priorOperationError.code || "unknown");
+      return respond(500, { error: "Could not verify whether this moderation action was already completed." });
+    }
+
+    if (priorOperation) {
+      if (priorOperation.target_user_id !== targetUserId || priorOperation.action !== action) {
+        return respond(409, { error: "This operation ID was already used for a different moderation action." });
+      }
+      return respond(200, {
+        ...(priorOperation.details || {}),
+        ok: true,
+        event_id: priorOperation.id,
+        idempotent: true,
+      });
+    }
+
     const { data: targetResult, error: targetError } =
       await adminClient.auth.admin.getUserById(targetUserId);
     if (targetError || !targetResult.user) {
