@@ -241,3 +241,25 @@ test("seller verification decisions and audit events are atomic", () => {
   assert.match(handler, /supabase\.rpc\("admin_review_seller_verification"/);
   assert.doesNotMatch(handler, /from\("admin_audit_logs"\)\s*\.insert/);
 });
+
+
+const atomicWarningMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261219000000_atomic_admin_warning_record.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin warning records are authorized, report-bound, and written through the RPC", () => {
+  assert.match(atomicWarningMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(atomicWarningMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(atomicWarningMigrationSource, /from public\.user_reports r[\s\S]*for update/);
+  assert.match(atomicWarningMigrationSource, /length\(coalesce\(v_notes,''\)\) > 1000/);
+  assert.match(atomicWarningMigrationSource, /insert into public\.admin_audit_logs/);
+  assert.match(atomicWarningMigrationSource, /revoke all on function public\.admin_record_user_warning\(uuid,text\)[\s\S]*from public, anon, service_role/);
+  assert.match(atomicWarningMigrationSource, /grant execute on function public\.admin_record_user_warning\(uuid,text\)[\s\S]*to authenticated/);
+  const start = dashboardSource.indexOf("async function recordWarning");
+  const end = dashboardSource.indexOf("const listingReasonLabel", start);
+  const handler = dashboardSource.slice(start, end);
+  assert.match(handler, /supabase\.rpc\("admin_record_user_warning"/);
+  assert.doesNotMatch(handler, /from\("admin_audit_logs"\)\s*\.insert/);
+  assert.match(handler, /enteredNotes === null/);
+});
