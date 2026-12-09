@@ -229,15 +229,13 @@ Deno.serve(async (req: Request) => {
       const { data: verifiedAuth, error: verifyError } =
         await adminClient.auth.admin.getUserById(targetUserId);
       const actualExpiry = verifiedAuth?.user?.banned_until ? Date.parse(verifiedAuth.user.banned_until) : 0;
-      const expectedExpiry = desiredAuthDuration === "none"
-        ? 0
-        : desiredAuthDuration === PERMANENT_BAN_DURATION
-          ? now + 365 * 24 * 60 * 60 * 1000
-          : suspensionExpiry;
+      const isPermanentBan = desiredAuthDuration === PERMANENT_BAN_DURATION;
       const authMatchesDatabase = !verifyError && !!verifiedAuth?.user && (
-        expectedExpiry === 0
+        desiredAuthDuration === "none"
           ? actualExpiry === 0 || actualExpiry <= Date.now()
-          : actualExpiry > Date.now() && Math.abs(actualExpiry - expectedExpiry) <= 120000
+          : isPermanentBan
+            ? actualExpiry > Date.now() + 90 * 365 * 24 * 60 * 60 * 1000
+            : actualExpiry > Date.now() && Math.abs(actualExpiry - suspensionExpiry) <= 120000
       );
       if (!authMatchesDatabase) {
         await adminClient.rpc("mark_user_moderation_reconciliation", {
