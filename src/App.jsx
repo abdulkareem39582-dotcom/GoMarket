@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+function mapListingRows(rows) {
+  return getActivePublicListings(rows || []).map(item => ({
+    ...item,
+    emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
+  }));
+}import { useEffect, useMemo, useRef, useState } from "react";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
@@ -250,81 +255,7 @@ function buildListingsPageQuery({ search, selectedCategory, filterCity, filterDi
   return query.range(offset, offset + LISTINGS_PAGE_SIZE - 1);
 }
 
-function mapListingRows(rows) {
-  return (rows || []).map(item => ({
-    ...item,
-    emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
-  }));
-}
 
-const LISTINGS_PAGE_SIZE = 12;
-const LISTING_FILTER_PARAMS = ["q", "category", "city", "district", "condition", "currency", "min", "max", "sort", "favorites"];
-function readListingFiltersFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const category = params.get("category") || "All", city = params.get("city") || "All";
-  const condition = params.get("condition") || "All", currency = params.get("currency") || "All";
-  const sort = params.get("sort") || "newest", min = params.get("min") || "", max = params.get("max") || "";
-  return {
-    search: params.get("q") || "",
-    category: categoryList.some(item => item.name === category) ? category : "All",
-    city: cities.includes(city) ? city : "All",
-    district: params.get("district") || "",
-    condition: ["New", "Used"].includes(condition) ? condition : "All",
-    currency: ["GEL", "USD"].includes(currency) ? currency : "All",
-    minPrice: /^\d+(?:\.\d{1,2})?$/.test(min) ? min : "",
-    maxPrice: /^\d+(?:\.\d{1,2})?$/.test(max) ? max : "",
-    sortBy: ["newest", "price-low", "price-high"].includes(sort) ? sort : "newest",
-    favorites: params.get("favorites") === "1"
-  };
-}
-function serializeListingFilters(filters) {
-  const params = new URLSearchParams();
-  if (filters.search.trim()) params.set("q", filters.search.trim());
-  if (filters.category !== "All") params.set("category", filters.category);
-  if (filters.city !== "All") params.set("city", filters.city);
-  if (filters.district.trim()) params.set("district", filters.district.trim());
-  if (filters.condition !== "All") params.set("condition", filters.condition);
-  if (filters.currency !== "All") params.set("currency", filters.currency);
-  if (filters.currency !== "All" && filters.minPrice) params.set("min", filters.minPrice);
-  if (filters.currency !== "All" && filters.maxPrice) params.set("max", filters.maxPrice);
-  if (filters.sortBy !== "newest") params.set("sort", filters.sortBy);
-  if (filters.favorites) params.set("favorites", "1");
-  return params.toString();
-}
-function getListingFilterParamsFromUrl() {
-  const current = new URLSearchParams(window.location.search), owned = new URLSearchParams();
-  LISTING_FILTER_PARAMS.forEach(key => { const value = current.get(key); if (value !== null) owned.set(key, value); });
-  return owned.toString();
-}
-function buildListingsPageQuery({ search, selectedCategory, filterCity, filterDistrict, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy, offset }) {
-  let query = supabase.from("listings").select("*", { count: "exact" }).eq("status", "active").gt("expires_at", new Date().toISOString());
-  if (selectedCategory !== "All") query = query.eq("category", selectedCategory);
-  if (filterCity !== "All") query = query.ilike("city", "%" + filterCity + "%");
-  if (filterDistrict.trim()) {
-    const district = normalizeSearchText(filterDistrict);
-    if (district) query = query.ilike("details->>district", "%" + district + "%");
-  }
-  if (filterCondition !== "All") query = query.eq("condition", filterCondition);
-  if (filterCurrency === "GEL") query = query.eq("currency", "GEL");
-  else if (filterCurrency === "USD") query = query.eq("currency", "USD");
-  if (filterCurrency !== "All" && minPrice && Number.isFinite(Number(minPrice))) query = query.gte("price", Number(minPrice));
-  if (filterCurrency !== "All" && maxPrice && Number.isFinite(Number(maxPrice))) query = query.lte("price", Number(maxPrice));
-  if (showFavorites) { if (!favoriteIds.length) return null; query = query.in("id", favoriteIds); }
-  const searchWords = normalizeSearchText(search).split(/\s+/).filter(Boolean);
-  const fields = ["title","description","city","category","condition","details->>district","details->>address","details->>companyName","details->>propertyType","details->>employmentType","details->>requirements","details->>amenities","details->>subcategory","details->>make","details->>brand","details->>model","details->>year","details->>bedrooms","details->>bathrooms","details->>areaSqm","details->>workMode","details->>listingType","details->>fuelType","details->>transmission","details->>mileage","details->>salaryMin","details->>salaryMax"];
-  if (searchWords.length === 1) query = query.or(fields.map(field => field + ".ilike.%" + searchWords[0] + "%").join(","));
-  else if (searchWords.length > 1) {
-    const groups = searchWords.map(word => "or(" + fields.map(field => field + ".ilike.%" + word + "%").join(",") + ")");
-    query = query.or("and(" + groups.join(",") + ")");
-  }
-  if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
-  else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
-  query = query.order("created_at", { ascending: false }).order("id", { ascending: false });
-  return query.range(offset, offset + LISTINGS_PAGE_SIZE - 1);
-}
-function mapListingRows(rows) {
-  return getActivePublicListings(rows || []).map(item => ({ ...item, emoji: categoryList.find(category => category.name === item.category)?.icon || "📦" }));
-}
 
 export default function App() {
   const initialFiltersRef = useRef(null);
