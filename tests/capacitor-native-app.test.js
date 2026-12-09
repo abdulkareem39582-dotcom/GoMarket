@@ -24,3 +24,13 @@ test("native app setup documentation includes both mobile platforms", async () =
   assert.match(docs, /iOS builds cannot be produced on Windows/);
   assert.match(docs, /Never add a service-role key/);
 });
+
+test("Android debug APK can be requested from GitHub Actions", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
+  assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /npm run cap:android:add/);
+  assert.match(workflow, /npx cap sync android/);
+  assert.match(workflow, /assembleDebug/);
+  assert.match(workflow, /gomarket-android-debug/);
+  assert.match(workflow, /node-version: 24/);
+});
