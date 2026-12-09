@@ -27,6 +27,7 @@ begin
   end if;
 
   if p_request_id is null
+     or p_status is null
      or p_status not in ('approved','rejected')
      or (p_status = 'rejected' and v_note is null)
      or pg_catalog.length(coalesce(v_note,'')) > 1000 then
