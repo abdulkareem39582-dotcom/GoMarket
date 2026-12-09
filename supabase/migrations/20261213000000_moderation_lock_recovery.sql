@@ -184,10 +184,13 @@ revoke all on function public.list_user_moderation_operation_locks(uuid)
   from public,anon,authenticated;
 revoke all on function public.begin_user_moderation_reconciliation(uuid,uuid,uuid,boolean)
   from public,anon,authenticated;
+revoke all on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text)
+  from public,anon,authenticated;
 revoke all on function public.finish_user_moderation_reconciliation(uuid,uuid,uuid)
   from public,anon,authenticated;
 grant execute on function public.list_user_moderation_operation_locks(uuid) to service_role;
 grant execute on function public.begin_user_moderation_reconciliation(uuid,uuid,uuid,boolean) to service_role;
+grant execute on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.finish_user_moderation_reconciliation(uuid,uuid,uuid) to service_role;
 
 commit;
