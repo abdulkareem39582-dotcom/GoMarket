@@ -11,8 +11,8 @@ test("Capacitor is configured to package the existing GoMarket web app", async (
   assert.equal(config.webDir, "dist");
   assert.equal(config.server.androidScheme, "https");
   assert.equal(pkg.dependencies["@capacitor/core"], "9.1.1");
-  assert.equal(pkg.devDependencies["@capacitor/android"], "9.1.1");
-  assert.equal(pkg.devDependencies["@capacitor/ios"], "9.1.1");
+  assert.equal(pkg.dependencies["@capacitor/android"], "9.1.1");
+  assert.equal(pkg.dependencies["@capacitor/ios"], "9.1.1");
   assert.equal(pkg.devDependencies["@capacitor/cli"], "9.1.1");
   assert.match(main, /Capacitor\.isNativePlatform\(\)/);
 });
