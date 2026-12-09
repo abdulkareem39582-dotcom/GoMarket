@@ -243,7 +243,7 @@ begin
   if p_admin_id is null or p_target_user_id is null or p_operation_id is null then
     raise exception 'Admin, target, and operation IDs are required' using errcode = '22023';
   end if;
-  if p_action not in ('suspend','ban','restore') then
+  if p_action is null or p_action not in ('suspend','ban','restore') then
     raise exception 'Unsupported moderation action' using errcode = '22023';
   end if;
   if not exists (select 1 from public.admin_users a where a.user_id = p_admin_id) then
@@ -516,7 +516,7 @@ begin
     operation_id,target_user_id,admin_id,action,reason,details
   ) values (
     p_operation_id,p_target_user_id,p_admin_id,'operation_failed',
-    pg_catalog.nullif(pg_catalog.btrim(coalesce(p_reason,'')),''),
+    nullif(pg_catalog.btrim(coalesce(p_reason,'')),''),
     jsonb_build_object('attempted_action',p_action,'error_code',left(coalesce(p_error_code,'unknown'),80))
   ) returning id into v_id;
   return v_id;
