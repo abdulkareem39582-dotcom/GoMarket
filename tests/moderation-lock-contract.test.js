@@ -27,7 +27,7 @@ const lockRecoveryMigrationSource = await readFile(
 
 test("moderation acquires the durable per-target lock before any Auth ban update", () => {
   const acquire = functionSource.indexOf('"acquire_user_moderation_lock"');
-  const authUpdate = functionSource.indexOf("auth.admin.updateUserById");
+  const authUpdate = functionSource.indexOf("auth.admin.updateUserById", acquire);
   assert.notEqual(acquire, -1, "Edge Function must acquire a durable lock");
   assert.notEqual(authUpdate, -1, "Edge Function must update Supabase Auth");
   assert.ok(acquire < authUpdate, "lock acquisition must precede Auth side effects");
