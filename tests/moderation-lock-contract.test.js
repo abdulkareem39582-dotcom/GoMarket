@@ -102,6 +102,6 @@ test("recovery aligns Auth with database state and verifies the result before re
 
 test("admin dashboard warns before recovering and only sends the selected operation ID", () => {
   assert.match(dashboardSource, /original moderation request has completely stopped/);
-  assert.match(dashboard, /confirm_no_active_request: true/);
-  assert.match(dashboard, /operation_id: lock\.operation_id/);
+  assert.match(dashboardSource, /confirm_no_active_request: true/);
+  assert.match(dashboardSource, /operation_id: lock\.operation_id/);
 });
