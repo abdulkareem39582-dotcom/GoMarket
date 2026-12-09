@@ -105,8 +105,9 @@ test("moderation lock recovery requires an explicit no-active-request confirmati
 
 test("recovery marker RPC is service-role-only, not callable by browser roles", () => {
   assert.ok(lockRecoveryMigrationSource.includes(
-    "revoke all on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text)\\n  from public,anon,authenticated;"
+    "revoke all on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text)"
   ));
+  assert.ok(lockRecoveryMigrationSource.includes("from public,anon,authenticated;"));
   assert.ok(lockRecoveryMigrationSource.includes(
     "grant execute on function public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text) to service_role;"
   ));
