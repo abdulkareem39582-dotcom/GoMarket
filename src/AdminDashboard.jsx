@@ -244,24 +244,42 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const note = window.prompt(t(status === "approved" ? "Optional note for the seller:" : "Explain why this document was not approved:"));
     if (note === null) return;
     if (status === "rejected" && !note.trim()) { setError(t("Please provide a reason when rejecting a verification request.")); return; }
-    const { error: updateError } = await supabase.from("seller_verification_requests").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, admin_note: note.trim() || null
-    }).eq("id", request.id).eq("status", "pending");
-    if (updateError) { setError(t("Could not update this verification request.")); return; }
-    let documentCleanupFailed = false;
-    if (request.document_path) {
-      const { error: removeError } = await supabase.storage.from("seller-verification").remove([request.document_path]);
-      if (removeError) documentCleanupFailed = true;
-      else await supabase.from("seller_verification_requests").update({ document_path: null }).eq("id", request.id);
+    setError("");
+    setNotice("");
+    const { data: decision, error: updateError } = await supabase.rpc("admin_review_seller_verification", {
+      p_request_id: request.id,
+      p_status: status,
+      p_admin_note: note.trim() || null,
+    });
+    if (updateError || !decision) {
+      setError(updateError?.message || t("Could not update this verification request."));
+      return;
     }
+
+    let documentCleanupFailed = false;
+    if (decision.document_path) {
+      const { error: removeError } = await supabase.storage.from("seller-verification").remove([decision.document_path]);
+      if (removeError) {
+        documentCleanupFailed = true;
+      } else {
+        const { error: clearPathError } = await supabase.from("seller_verification_requests")
+          .update({ document_path: null }).eq("id", request.id).eq("status", status);
+        if (clearPathError) documentCleanupFailed = true;
+      }
+    }
+
     const approved = status === "approved";
-    const [{ error: logError }, { error: notificationError }] = await Promise.all([
-      supabase.from("admin_audit_logs").insert({ admin_id: user.id, target_user_id: request.user_id, action: approved ? "seller_identity_verified" : "seller_identity_verification_rejected", notes: note.trim() || (approved ? "Seller identity verification approved." : "Seller identity verification rejected.") }),
-      supabase.from("user_notifications").insert({ user_id: request.user_id, type: approved ? "identity_verified" : "identity_verification_rejected", title: approved ? "Your identity is verified" : "Identity verification needs attention", body: approved ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge." : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile.") })
-    ]);
+    const { error: notificationError } = await supabase.from("user_notifications").insert({
+      user_id: decision.user_id,
+      type: approved ? "identity_verified" : "identity_verification_rejected",
+      title: approved ? "Your identity is verified" : "Identity verification needs attention",
+      body: approved
+        ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge."
+        : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile."),
+    });
     await loadDashboard({ quiet: true });
-    if (logError || notificationError) setError(t("The verification decision was saved, but an audit entry or notification could not be saved."));
-    else if (documentCleanupFailed) setError(t("Decision saved, but the identity document could not be deleted. Please remove it from private storage."));
+    if (notificationError) setError(t("The verification decision and audit entry were saved, but the seller notification could not be sent."));
+    else if (documentCleanupFailed) setError(t("Decision and audit entry saved, but the identity document could not be fully removed from private storage."));
     else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
   }
 
