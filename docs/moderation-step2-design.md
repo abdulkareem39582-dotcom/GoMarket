@@ -65,6 +65,46 @@ provide suspension enforcement. The migration therefore adds a database
 trigger as a second line of defence, in addition to the existing owner RLS
 policies.
 
+### Staging read-only preflight — 2026-12-10
+
+The staging project was inspected using SELECT-only catalog and count queries.
+No staging schema or data was changed.
+
+- The same moderation/report/listing tables and expected columns exist.
+- The same status and expiry constraints exist on `user_moderation`.
+- `user_moderation.reason` is currently NOT NULL; the migration intentionally
+  relaxes this so restored `active` rows can clear the reason.
+- The same listing report reason CHECK excludes `harassment`.
+- Listing INSERT and owner UPDATE policies still check ownership only and do
+  not check moderation status.
+- No suspension-activation trigger is currently present.
+- The `private` schema, `auth.users`, and required tables exist.
+- Staging has zero listings, zero listing reports, zero user reports, and zero
+  moderation rows. It is clean but does not provide representative data for
+  snapshot/restore testing.
+- No Edge Functions are currently deployed to staging.
+
+Supabase staging advisors also report pre-existing issues:
+- Four exposed `SECURITY DEFINER` functions callable by anon/authenticated:
+  `handle_new_user()`, `rls_auto_enable()`,
+  `sync_profile_phone_verification()`, and
+  `sync_seller_identity_verification()`.
+- One private table with RLS enabled and no policies
+  (`private.rate_limit_events`).
+- Several unrelated performance lints, including unindexed foreign keys and
+  multiple permissive policies.
+
+These advisor findings predate this moderation migration and are not being
+changed as part of PR #16. They should be triaged separately.
+
+### Additional retry-safety correction
+
+The Edge Function now checks for an already committed operation ID before
+calling Supabase Auth. This prevents a sequential retry of a successful
+temporary suspension from extending the Auth ban beyond the original
+database expiry. The transactional RPC still enforces the unique successful
+operation ID as the final idempotency guard.
+
 ## 2. Files prepared in this PR
 
 ### `supabase/migrations/20261210000000_seller_trust_moderation.sql`
