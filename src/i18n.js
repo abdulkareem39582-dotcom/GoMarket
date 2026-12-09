@@ -196,3 +196,43 @@ Object.assign(words.RU, {
   "Remove existing photo":"Удалить существующее фото","Your ad is paused and hidden from public listings.":"Объявление приостановлено и скрыто из общего списка."
 });
 
+
+Object.assign(words.EN, {
+  "Save this search":"Save this search",
+  "Log in to save searches":"Log in to save searches",
+  "Saved searches":"Saved searches",
+  "Your saved searches":"Your saved searches",
+  "No saved searches yet.":"No saved searches yet.",
+  "Delete saved search":"Delete saved search",
+  "Saving...":"Saving...",
+  "Search saved. We'll alert you when matching ads are posted.":"Search saved. We'll alert you when matching ads are posted.",
+  "Could not save this search. Please try again.":"Could not save this search. Please try again.",
+  "Could not delete this saved search.":"Could not delete this saved search.",
+  "All listings":"All listings"
+});
+Object.assign(words.KA, {
+  "Save this search":"ძიების შენახვა",
+  "Log in to save searches":"შესანახად შედით ანგარიშში",
+  "Saved searches":"შენახული ძიებები",
+  "Your saved searches":"თქვენი შენახული ძიებები",
+  "No saved searches yet.":"შენახული ძიებები ჯერ არ არის.",
+  "Delete saved search":"შენახული ძიების წაშლა",
+  "Saving...":"ინახება...",
+  "Search saved. We'll alert you when matching ads are posted.":"ძიება შენახულია. შესაბამისი განცხადების გამოქვეყნებისას შეგატყობინებთ.",
+  "Could not save this search. Please try again.":"ძიების შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Could not delete this saved search.":"შენახული ძიების წაშლა ვერ მოხერხდა.",
+  "All listings":"ყველა განცხადება"
+});
+Object.assign(words.RU, {
+  "Save this search":"Сохранить поиск",
+  "Log in to save searches":"Войдите, чтобы сохранять поиски",
+  "Saved searches":"Сохранённые поиски",
+  "Your saved searches":"Ваши сохранённые поиски",
+  "No saved searches yet.":"Пока нет сохранённых поисков.",
+  "Delete saved search":"Удалить сохранённый поиск",
+  "Saving...":"Сохранение...",
+  "Search saved. We'll alert you when matching ads are posted.":"Поиск сохранён. Мы уведомим вас о новых подходящих объявлениях.",
+  "Could not save this search. Please try again.":"Не удалось сохранить поиск. Попробуйте ещё раз.",
+  "Could not delete this saved search.":"Не удалось удалить сохранённый поиск.",
+  "All listings":"Все объявления"
+});
