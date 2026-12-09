@@ -336,3 +336,27 @@ test("profile API grants expose only public fields and editable profile fields",
   assert.match(profileAccessMigrationSource, /create trigger sync_profile_phone_verification\s+after update of phone, phone_confirmed_at on auth\.users/);
   assert.match(profileAccessMigrationSource, /set email_verified = \(u\.email_confirmed_at is not null\)/);
 });
+
+
+const chatReportAccessMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261224000000_chat_report_api_privilege_hardening.sql", import.meta.url),
+  "utf8",
+);
+
+test("chat and report API grants are least-privilege and report decisions use audited RPCs", () => {
+  for (const table of ["conversations", "messages", "message_reactions", "user_reports", "listing_reports"]) {
+    const escaped = table.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(chatReportAccessMigrationSource, new RegExp(`revoke all privileges on table public\\.${escaped} from public, anon, authenticated`));
+  }
+  assert.match(chatReportAccessMigrationSource, /grant insert \(listing_id, buyer_id, seller_id\) on table public\.conversations to authenticated/);
+  assert.match(chatReportAccessMigrationSource, /grant insert \(conversation_id, sender_id, body, image_url, audio_url, reply_to_id\)[\s\S]*to authenticated/);
+  assert.match(chatReportAccessMigrationSource, /grant update \(read_at\) on table public\.messages to authenticated/);
+  assert.doesNotMatch(chatReportAccessMigrationSource, /grant update \([^)]*\) on table public\.messages/);
+  assert.match(chatReportAccessMigrationSource, /grant insert \(message_id, user_id, reaction\)[\s\S]*to authenticated/);
+  assert.match(chatReportAccessMigrationSource, /drop policy if exists "Admins can update user reports"/);
+  assert.match(chatReportAccessMigrationSource, /drop policy if exists "Admins can update listing reports"/);
+  assert.match(chatReportAccessMigrationSource, /grant select on table public\.user_reports to authenticated/);
+  assert.match(chatReportAccessMigrationSource, /grant select on table public\.listing_reports to authenticated/);
+  assert.match(dashboardSource, /supabase\.rpc\("admin_update_user_report"/);
+  assert.match(dashboardSource, /supabase\.rpc\("admin_update_listing_report"/);
+});
