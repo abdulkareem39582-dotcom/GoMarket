@@ -39,4 +39,7 @@ test("suspension transitions fail closed for non-admins and are reversible", () 
   assert.equal(restored.state.reason, null);
   assert.equal(restored.state.suspended_at, null);
   assert.equal(transitionModerationState(original, "delete", true).error, "unsupported_action");
+  const banned = { status: "permanently_banned", reason: "fraud" };
+  assert.equal(transitionModerationState(banned, "suspend", true).error, "already_permanently_banned");
+  assert.equal(transitionModerationState(banned, "restore", true).state.status, "active");
 });
