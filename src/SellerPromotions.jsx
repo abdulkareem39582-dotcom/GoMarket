@@ -16,7 +16,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     setLoading(true);
     setError("");
     let query = supabase.from("listing_promotions")
-      .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note")
+      .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
       .order("requested_at", { ascending: false });
     if (!isAdmin) query = query.eq("seller_id", user.id);
     const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
@@ -66,7 +66,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     {notice && <p className="promotion-message" role="status">{notice}</p>}
     {loading ? <p className="promotion-muted">{t("Loading promotion requests…")}</p> : isAdmin ? (
       rows.length ? <div className="promotion-rows">{rows.map(row => <article className="promotion-row" key={row.id}>
-        <div><strong>{row.listing?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+        <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
         {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
       </article>)}</div> : <p className="promotion-muted">{t("No promotion requests.")}</p>
     ) : (
