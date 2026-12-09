@@ -90,7 +90,7 @@ begin
 
     -- Lock the exact active listings before creating the snapshot.
     if p_action = 'ban' and v_has_state and v_state.status = 'suspended'
-       and v_state.current_event_id is not null then
+       and v_state.suspended_until > v_now and v_state.current_event_id is not null then
       select pg_catalog.count(*)::integer into v_paused_count
       from public.user_moderation_listing_snapshots s
       where s.suspension_event_id = v_state.current_event_id
@@ -109,8 +109,9 @@ begin
       v_paused_count := pg_catalog.cardinality(v_listing_ids);
     end if;
 
-    if p_action = 'suspend' and v_has_state and v_state.status = 'suspended'
-       and v_state.suspended_until <= v_now and v_state.current_event_id is not null then
+    if v_has_state and v_state.status = 'suspended'
+       and v_state.suspended_until <= v_now and v_state.current_event_id is not null
+       and p_action in ('suspend','ban') then
       select pg_catalog.count(*)::integer into v_total_snapshots
       from public.user_moderation_listing_snapshots s
       where s.suspension_event_id = v_state.current_event_id
@@ -140,8 +141,8 @@ begin
     );
 
     if p_action = 'ban' and v_has_state and v_state.status = 'suspended'
-       and v_state.current_event_id is not null then
-      -- A permanent ban inherits every unresolved snapshot from the prior suspension.
+       and v_state.suspended_until > v_now and v_state.current_event_id is not null then
+      -- A permanent ban during an active suspension inherits every unresolved snapshot.
       v_suspension_event_id := v_state.current_event_id;
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status,
@@ -153,8 +154,9 @@ begin
       where s.suspension_event_id = v_suspension_event_id
         and s.restored_at is null
       on conflict do nothing;
-    elsif p_action = 'suspend' and v_has_state and v_state.status = 'suspended'
-       and v_state.suspended_until <= v_now and v_state.current_event_id is not null then
+    elsif v_has_state and v_state.status = 'suspended'
+       and v_state.suspended_until <= v_now and v_state.current_event_id is not null
+       and p_action in ('suspend','ban') then
       -- Carry unresolved old listings forward, and capture listings created
       -- after the prior suspension expired before replacing current_event_id.
       v_suspension_event_id := v_state.current_event_id;
@@ -182,7 +184,8 @@ begin
       set paused_updated_at = l.updated_at
       from public.listings l
       where s.suspension_event_id = v_event_id
-        and s.listing_id = l.id;
+        and s.listing_id = l.id
+        and s.listing_id = any(v_listing_ids);
     else
       insert into public.user_moderation_listing_snapshots (
         suspension_event_id, listing_id, seller_id, previous_status
