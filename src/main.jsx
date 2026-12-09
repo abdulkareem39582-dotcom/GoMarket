@@ -1,5 +1,6 @@
 import React from "react";
 import { Capacitor } from "@capacitor/core";
+import { StatusBar, Style } from "@capacitor/status-bar";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
@@ -7,6 +8,9 @@ import "./mobile-app.css";
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add("capacitor-native");
+  StatusBar.setStyle({ style: Style.Dark }).catch((error) => {
+    console.warn("GoMarket status bar styling unavailable:", error);
+  });
 }
 
 class AppErrorBoundary extends React.Component {
