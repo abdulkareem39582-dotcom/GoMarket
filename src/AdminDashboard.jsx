@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
+import SellerPromotions from "./SellerPromotions";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
@@ -339,6 +340,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <article><span>{t("Blocks")}</span><strong>{blocks.length}</strong></article>
       </div>
       <nav className="admin-tabs">
+        <button className={tab === "promotions" ? "active" : ""} onClick={() => setTab("promotions")}>{t("Promotions")}</button>
         <button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("User reports")} ({reports.length})</button>
         <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
@@ -350,6 +352,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
       <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : "Search reports or users…")} />
+      {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
