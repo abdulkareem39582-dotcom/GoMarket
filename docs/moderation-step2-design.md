@@ -473,7 +473,24 @@ audit row. Regression contracts cover privileges, policy removal, append-only
 guard, actor verification, and dashboard RPC usage. This migration has not
 been applied to staging or production.
 
-## 16. Explicit safety boundary
+## 16. Seller verification access hardening
+
+A read-only staging catalog inspection found that the seller verification
+request table had broad API-role table grants, despite RLS restricting rows.
+The branch-only migration `20261221000000_seller_verification_access_hardening.sql`
+revokes broad privileges and grants authenticated users only SELECT and INSERT,
+matching the seller submission/status view flows. Admin decisions remain on
+the administrator-verified review RPC rather than direct table UPDATE.
+
+After a reviewed document is successfully removed from private Storage, the
+dashboard now calls `admin_clear_seller_verification_document(uuid,text)`.
+The RPC verifies the current admin, locks the request, checks its reviewed
+status and expected path, clears the stale path, and records the cleanup in
+the audit log. The migration has not been applied to staging or production.
+Regression contracts cover grants, row locking, admin verification, path
+matching, audit logging, and removal of direct dashboard table updates.
+
+## 17. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
