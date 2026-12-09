@@ -131,3 +131,17 @@ export function getVehicleDetailFields(details = {}) {
   return [["customsStatus", "Customs status"], ["steeringWheel", "Steering wheel"]]
     .filter(([key]) => details[key]);
 }
+
+/**
+ * Comparable numeric value used by the shared price filter and sort controls.
+ * Job listings store compensation in details; use the stated lower bound,
+ * or the upper bound when the employer supplied only a maximum.
+ */
+export function getComparableListingPrice(item = {}) {
+  if (item.category === "Jobs") {
+    const minimum = numberOrNull(item.details?.salaryMin);
+    const maximum = numberOrNull(item.details?.salaryMax);
+    return minimum ?? maximum ?? 0;
+  }
+  return numberOrNull(item.price) ?? 0;
+}
