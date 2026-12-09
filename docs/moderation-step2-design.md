@@ -136,7 +136,7 @@ operation ID as the final idempotency guard.
 
 ## 2. Files prepared in this PR
 
-### `supabase/migrations/20261210000000_seller_trust_moderation.sql`
+### `supabase/migrations/20261210000000_seller_trust_moderation.sql` and `20261211000000_moderation_operation_lock.sql`
 
 Review-only migration draft that:
 
@@ -151,6 +151,8 @@ Review-only migration draft that:
    seller is currently suspended or permanently banned.
 8. Adds service-role-only RPCs for transactional state changes and failure
    event recording.
+9. Adds a durable per-target operation lock and wraps the transactional RPC
+   so only the matching locked operation can change moderation state.
 
 **Staging only:** This migration has been applied successfully to the staging
 project and its catalog, constraints, trigger, grants, RLS, and indexes were
@@ -169,8 +171,11 @@ It:
 - Keeps the service-role key server-side.
 - Uses the restricted database RPC for moderation state changes.
 - Preserves the current moderation row on restore.
-- Calls Auth and Postgres in a staged sequence, restoring the prior Auth ban
-  state if the database transition fails.
+- Acquires a durable per-target database lock before changing Supabase Auth.
+- Holds that lock across the Auth request and transactional database RPC.
+- Releases the lock only after confirmed success or successful compensation.
+- Retains the lock for manual reconciliation after ambiguous transport
+  failures, failed compensation, or unexpected function errors.
 - Records failed operations for later reconciliation.
 - Returns paused, restored, and skipped listing counts.
 - Retains the existing `action: "list"` interface used by the admin dashboard.
@@ -236,16 +241,22 @@ previous suspension remain hidden until an explicit restore operation.
 ## 4. Auth and database consistency
 
 Supabase Auth ban/unban calls cannot be part of a Postgres transaction. The
-Edge Function therefore:
+new additive migration introduces a durable, non-expiring lock row keyed by
+target user. The Edge Function acquires it before calling Auth and holds it
+through the database transition. The public moderation RPC is wrapped so it
+rejects calls without the exact matching lock (admin, target, action, and
+operation ID). Only the wrapper is executable by service role; the renamed
+underlying transition is not directly executable by API roles.
 
-1. Verifies the admin and target.
-2. Captures the target's previous Auth ban expiry.
-3. Applies the requested Auth ban/unban.
-4. Calls the transactional database RPC.
-5. If the database transition fails, attempts to restore the previous Auth
-   ban state and records an operation-failure event.
-6. Returns an explicit manual-reconciliation warning if compensation or
-   failure recording cannot be completed.
+The lock is intentionally fail-closed rather than lease-expiring. If the
+function crashes or a network result is ambiguous, a later request cannot
+race a stale operation. The row is marked `needs_reconciliation` where
+possible and remains until an operator verifies the Auth ban expiry against
+the `user_moderation` state and resolves it. This trades temporary moderation
+availability for consistency. Confirmed failures with successful compensation
+and failure logging release the lock. A database transport failure without a
+definitive Postgres error code does not trigger blind Auth compensation; it
+retains the lock for review.
 
 The RPCs live in the exposed `public` schema so the Edge Function can invoke
 them through Supabase PostgREST. They independently check the supplied admin
@@ -264,27 +275,20 @@ cannot call them. Their table writes run under the SECURITY DEFINER owner.
 8. Verify the audit log and append-only event stream.
 9. Confirm the deployed Edge Function environment contains `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
-## 6. Code-review finding — Auth/database concurrency (blocking)
+## 6. Code-review finding and branch mitigation
 
-A concurrency gap remains in the current Edge Function orchestration. It calls
-Supabase Auth before entering the database RPC, while the per-target advisory
-lock exists only inside the database transaction. Two different operations
-for the same target can therefore update Auth in one order and acquire the
-database lock in another order.
+The original review identified a race because Auth updates occurred before
+the database-only advisory lock. PR #16 now contains an additive migration
+and Edge Function change that serialize each target across both systems with
+a durable non-expiring lock. The transactional RPC also verifies the exact
+lock before applying a state transition.
 
-For example, a suspension and a restoration can interleave such that the
-database ends in the suspended state while the later Auth call has removed
-the ban (or the reverse). The existing Auth compensation path does not
-serialize the external Auth calls with the database state transition.
-
-**Do not promote this implementation to production yet.** A follow-up change
-must coordinate moderation operations per target across the Auth and database
-steps, with durable operation ownership/lease or an equivalent serialized
-workflow. It must also handle abandoned/in-progress operations and retries
-without allowing a stale request to overwrite a newer moderation decision.
-Add regression coverage for concurrent suspend/restore and suspend/ban
-requests, plus compensation failures. The database-only advisory lock is not
-sufficient for this cross-system sequence.
+This mitigation is implemented on the PR branch but has **not yet been
+applied to staging or runtime-tested**. It remains unverified until the new
+migration and matching Edge Function version are deployed to staging and
+authenticated concurrent-action tests are run. Stale locks intentionally
+block further moderation until manual reconciliation; this is a fail-closed
+recovery path, not an automatic lease timeout.
 
 ## 7. Explicit safety boundary
 
