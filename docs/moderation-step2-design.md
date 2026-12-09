@@ -140,7 +140,7 @@ operation ID as the final idempotency guard.
 
 ## 2. Files prepared in this PR
 
-### `supabase/migrations/20261210000000_seller_trust_moderation.sql`, `20261211000000_moderation_operation_lock.sql`, and `20261212000000_expired_suspension_recovery.sql`
+### Moderation migrations through `20261213000000_moderation_lock_recovery.sql`
 
 Review-only migration draft that:
 
@@ -164,16 +164,21 @@ Review-only migration draft that:
 11. Preserves original listing edit timestamps for inherited snapshots so
     previously modified listings remain ineligible for automatic restoration.
 12. Adds an index for the operation-lock admin foreign key.
+13. Adds an explicit recovery state and service-role-only RPCs to list, claim,
+    and finish a stuck moderation-lock recovery.
+14. Row-locks the operation during the database transition so recovery cannot
+    claim it while that transaction is in progress.
 
 **Staging only:** The first two migrations have been applied to staging and
-verified. The third migration (`20261212000000_expired_suspension_recovery.sql`)
-is currently branch-only and has not been applied to staging or production.
+verified. The third and fourth migrations (`20261212000000_expired_suspension_recovery.sql`
+and `20261213000000_moderation_lock_recovery.sql`) are branch-only and have
+not been applied to staging or production.
 Do not apply it to production until code review and authenticated runtime
 validation are complete.
 
 ### `supabase/functions/moderate-user/index.ts`
 
-Version-controlled replacement for the currently deployed v2 function.
+Version-controlled replacement for the currently deployed v2 function; the branch adds lock listing and explicit reconciliation.
 
 It:
 - Verifies the bearer JWT with Supabase Auth.
@@ -189,6 +194,11 @@ It:
 - Retains the lock for manual reconciliation after ambiguous transport
   failures, failed compensation, or unexpected function errors.
 - Records failed operations for later reconciliation.
+- Lists active/stuck operation locks for administrators.
+- Requires explicit confirmation that the original Edge Function invocation
+  has stopped before beginning recovery.
+- Reconciles Auth to the database's current moderation state, verifies the Auth
+  result, writes an admin audit record, and only then clears the exact lock.
 - Returns paused, restored, and skipped listing counts.
 - Retains the existing `action: "list"` interface used by the admin dashboard.
 
@@ -278,9 +288,30 @@ them through Supabase PostgREST. They independently check the supplied admin
 ID against `admin_users`. Only `service_role` receives EXECUTE; browser roles
 cannot call them. Their table writes run under the SECURITY DEFINER owner.
 
-## 5. Remaining review and validation items before production
+## 5. Manual moderation-lock recovery procedure
 
-1. Review the expired-suspension recovery migration and run its staging preflight.
+1. Open Admin Dashboard → Users and locate the stuck operation.
+2. Inspect Supabase Edge Function logs and verify the original invocation has
+   fully terminated; do not use recovery while it may still be running.
+3. Confirm the target user ID and exact operation ID shown in the dashboard.
+4. Confirm recovery. The server atomically moves the lock to `reconciling`;
+   the normal moderation RPC row-lock prevents recovery from overtaking a
+   database transition already in progress.
+5. The Edge Function reads `user_moderation` as the source of truth, sets the
+   Auth ban/unban to match active, unexpired suspended, or permanently banned
+   state, reads Auth again to verify the result, writes an audit record, and
+   deletes only the matching `reconciling` lock.
+6. If any read, Auth update, verification, audit write, or lock release fails,
+   the lock remains (or returns to `needs_reconciliation`) and another review
+   is required. There is no force-delete or automatic timeout path.
+
+**Important:** A database cannot prove that a remote Edge Function HTTP request
+has stopped. The explicit administrator confirmation is therefore mandatory;
+never recover a lock merely because it looks old.
+
+## 6. Remaining review and validation items before production
+
+1. Review the expired-suspension and lock-recovery migrations and run their staging preflight.
 2. Invoke the staging function with an authenticated admin and test target account.
 3. Verify PostgREST RPC invocation with the service role in the deployed Edge Function.
 4. Test the Auth compensation path, including a previously banned account.
@@ -290,7 +321,7 @@ cannot call them. Their table writes run under the SECURITY DEFINER owner.
 8. Verify the audit log and append-only event stream.
 9. Confirm the deployed Edge Function environment contains `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
-## 6. Code-review finding and branch mitigation
+## 7. Code-review finding and branch mitigation
 
 The original review identified a race because Auth updates occurred before
 the database-only advisory lock. PR #16 now contains an additive migration
@@ -305,10 +336,10 @@ to staging. Stale locks intentionally block further moderation until manual
 reconciliation; this is a fail-closed recovery path, not an automatic lease
 timeout.
 
-## 7. Explicit safety boundary
+## 8. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
-migration remains branch-only. Authenticated runtime flows remain untested. No production migration, function deployment,
+and fourth migrations and the newer Edge Function source remain branch-only. Authenticated runtime flows remain untested. No production migration, function deployment,
 or data write has been performed. PR #16 remains draft and unmerged. PR #12,
 PR #15, and `main` were not modified by this work.
