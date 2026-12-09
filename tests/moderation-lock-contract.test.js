@@ -16,6 +16,11 @@ const recoveryMigrationSource = await readFile(
   "utf8",
 );
 
+const lockRecoveryMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261213000000_moderation_lock_recovery.sql", import.meta.url),
+  "utf8",
+);
+
 test("moderation acquires the durable per-target lock before any Auth ban update", () => {
   const acquire = functionSource.indexOf('"acquire_user_moderation_lock"');
   const authUpdate = functionSource.indexOf("auth.admin.updateUserById");
@@ -63,4 +68,37 @@ test("re-suspension deduplicates previously snapshotted listings without resetti
   assert.match(recoveryMigrationSource, /on conflict do nothing/);
   assert.match(recoveryMigrationSource, /prior\.suspension_event_id = v_state\.current_event_id[\s\S]*prior\.listing_id = active\.listing_id/);
   assert.match(recoveryMigrationSource, /prior\.suspension_event_id = v_suspension_event_id[\s\S]*prior\.listing_id = s\.listing_id/);
+});
+
+test("moderation lock recovery requires an explicit no-active-request confirmation", () => {
+  assert.match(lockRecoveryMigrationSource, /p_confirm_no_active_request is distinct from true/);
+  assert.match(lockRecoveryMigrationSource, /state='reconciling'/);
+  assert.match(lockRecoveryMigrationSource, /state in \('in_progress','needs_reconciliation'\)/);
+});
+
+test("moderation transition row-locks the operation before recovery can claim it", () => {
+  assert.match(lockRecoveryMigrationSource, /where l\.target_user_id=p_target_user_id[\s\S]*for update/);
+  assert.match(lockRecoveryMigrationSource, /v_lock\.state <> 'in_progress'/);
+});
+
+test("only the exact reconciling operation can be cleared", () => {
+  assert.match(lockRecoveryMigrationSource, /operation_id=p_operation_id[\s\S]*admin_id=p_admin_id[\s\S]*state='reconciling'/);
+  assert.match(lockRecoveryMigrationSource, /finish_user_moderation_reconciliation/);
+});
+
+test("recovery aligns Auth with database state and verifies the result before releasing", () => {
+  const recoveryStart = functionSource.indexOf('"begin_user_moderation_reconciliation"');
+  const authUpdate = functionSource.indexOf("auth.admin.updateUserById", recoveryStart);
+  const authVerify = functionSource.indexOf("auth.admin.getUserById", authUpdate);
+  const release = functionSource.indexOf('"finish_user_moderation_reconciliation"', authVerify);
+  assert.ok(recoveryStart >= 0 && authUpdate > recoveryStart);
+  assert.ok(authVerify > authUpdate && release > authVerify);
+  assert.match(functionSource, /recovery_auth_state_verification_failed/);
+});
+
+test("admin dashboard warns before recovering and only sends the selected operation ID", () => {
+  const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+  assert.match(dashboard, /original moderation request has completely stopped/);
+  assert.match(dashboard, /confirm_no_active_request: true/);
+  assert.match(dashboard, /operation_id: lock\.operation_id/);
 });
