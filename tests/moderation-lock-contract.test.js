@@ -11,6 +11,11 @@ const migrationSource = await readFile(
   "utf8",
 );
 
+const recoveryMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261212000000_expired_suspension_recovery.sql", import.meta.url),
+  "utf8",
+);
+
 test("moderation acquires the durable per-target lock before any Auth ban update", () => {
   const acquire = functionSource.indexOf('"acquire_user_moderation_lock"');
   const authUpdate = functionSource.indexOf("auth.admin.updateUserById");
@@ -39,23 +44,23 @@ test("operation locks are non-expiring and fail closed until explicitly resolved
 });
 
 test("expired suspensions can be renewed without orphaning old listing snapshots", () => {
-  assert.match(migrationSource, /v_state\.suspended_until > v_now then/);
-  assert.match(migrationSource, /v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
-  assert.match(migrationSource, /v_paused_count := v_paused_count \+ v_total_snapshots/);
-  assert.match(migrationSource, /s\.restored_at is null[\s\S]*on conflict do nothing/);
+  assert.match(recoveryMigrationSource, /v_state\.suspended_until > v_now then/);
+  assert.match(recoveryMigrationSource, /v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
+  assert.match(recoveryMigrationSource, /v_paused_count := v_paused_count \+ v_total_snapshots/);
+  assert.match(recoveryMigrationSource, /s\.restored_at is null[\s\S]*on conflict do nothing/);
 });
 
 test("expired-suspension carry-forward does not overwrite old listing edit baselines", () => {
-  assert.match(migrationSource, /and s\.listing_id = any\(v_listing_ids\)/);
+  assert.match(recoveryMigrationSource, /and s\.listing_id = any\(v_listing_ids\)/);
 });
 
 test("permanent ban after suspension expiry also captures newly active listings", () => {
-  assert.match(migrationSource, /and v_state\.suspended_until > v_now and v_state\.current_event_id is not null/);
-  assert.match(migrationSource, /elsif v_has_state and v_state\.status = 'suspended'[\s\S]*v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
+  assert.match(recoveryMigrationSource, /and v_state\.suspended_until > v_now and v_state\.current_event_id is not null/);
+  assert.match(recoveryMigrationSource, /elsif v_has_state and v_state\.status = 'suspended'[\s\S]*v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
 });
 
 test("re-suspension deduplicates previously snapshotted listings without resetting their baseline", () => {
-  assert.match(migrationSource, /on conflict do nothing/);
-  assert.match(migrationSource, /prior\.suspension_event_id = v_state\.current_event_id[\s\S]*prior\.listing_id = active\.listing_id/);
-  assert.match(migrationSource, /prior\.suspension_event_id = v_suspension_event_id[\s\S]*prior\.listing_id = s\.listing_id/);
+  assert.match(recoveryMigrationSource, /on conflict do nothing/);
+  assert.match(recoveryMigrationSource, /prior\.suspension_event_id = v_state\.current_event_id[\s\S]*prior\.listing_id = active\.listing_id/);
+  assert.match(recoveryMigrationSource, /prior\.suspension_event_id = v_suspension_event_id[\s\S]*prior\.listing_id = s\.listing_id/);
 });
