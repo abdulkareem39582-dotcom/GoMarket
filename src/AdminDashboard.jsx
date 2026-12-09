@@ -260,8 +260,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       if (removeError) {
         documentCleanupFailed = true;
       } else {
-        const { error: clearPathError } = await supabase.from("seller_verification_requests")
-          .update({ document_path: null }).eq("id", request.id).eq("status", status);
+        const { error: clearPathError } = await supabase.rpc("admin_clear_seller_verification_document", {
+          p_request_id: request.id,
+          p_expected_document_path: decision.document_path,
+        });
         if (clearPathError) documentCleanupFailed = true;
       }
     }
