@@ -529,3 +529,25 @@ two migrations and Edge Function v2 are deployed to staging only; the third
 and fourth migrations and the newer Edge Function source remain branch-only. Authenticated runtime flows remain untested. No production migration, function deployment,
 or data write has been performed. PR #16 remains draft and unmerged. PR #12,
 PR #15, and `main` were not modified by this work.
+
+
+## 20. Chat and report API privilege hardening
+
+A read-only staging catalog review found broad table-level grants on the
+conversation, message, reaction, and report tables, including grants to the
+anonymous API role. RLS already denied anonymous access to the private rows,
+but the grants were wider than the application needs. The branch-only
+migration `20261224000000_chat_report_api_privilege_hardening.sql` removes
+those broad grants and gives authenticated clients only the operations used
+by the website.
+
+Message INSERT is limited to the fields used by text, photo, and voice sends;
+message UPDATE is limited to `read_at`, with the existing trigger protecting
+immutable message content. Reactions can be read, inserted, and deleted, but
+not updated. Reporters and admins retain SELECT through existing RLS policies;
+report submission is column-limited. Direct report UPDATE policies are removed
+because admin decisions already use the atomic, audited report RPCs.
+
+The migration is branch-only and has not been applied to staging or production.
+Regression contracts cover anonymous-role revocations, narrow chat grants,
+read-status-only message updates, and removal of direct report updates.
