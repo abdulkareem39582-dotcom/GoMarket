@@ -37,3 +37,19 @@ test("operation locks are non-expiring and fail closed until explicitly resolved
   assert.doesNotMatch(migrationSource, /lease_expires_at|expires_at/);
   assert.match(migrationSource, /needs_reconciliation/);
 });
+
+test("expired suspensions can be renewed without orphaning old listing snapshots", () => {
+  assert.match(migrationSource, /v_state\.suspended_until > v_now then/);
+  assert.match(migrationSource, /v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
+  assert.match(migrationSource, /v_paused_count := v_paused_count \+ v_total_snapshots/);
+  assert.match(migrationSource, /s\.restored_at is null[\s\S]*on conflict do nothing/);
+});
+
+test("expired-suspension carry-forward does not overwrite old listing edit baselines", () => {
+  assert.match(migrationSource, /and s\.listing_id = any\(v_listing_ids\)/);
+});
+
+test("permanent ban after suspension expiry also captures newly active listings", () => {
+  assert.match(migrationSource, /and v_state\.suspended_until > v_now and v_state\.current_event_id is not null/);
+  assert.match(migrationSource, /elsif v_has_state and v_state\.status = 'suspended'[\s\S]*v_state\.suspended_until <= v_now[\s\S]*p_action in \('suspend','ban'\)/);
+});
