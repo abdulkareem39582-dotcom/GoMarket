@@ -1,6 +1,6 @@
 # Step 2 — Seller trust moderation implementation
 
-**Status:** Implemented on PR #16; staging deployment completed, awaiting authenticated runtime validation and review.  
+**Status:** Implemented on PR #16; initial moderation and cross-system lock versions are on staging. The expired-suspension recovery migration is branch-only and awaits staging approval/validation.  
 **Branch:** `feat/seller-trust-moderation`  
 **Production changes:** None.  
 **Staging:** Original migration and durable operation-lock migration applied; `moderate-user` deployed with `verify_jwt=true` and is ACTIVE (version 2).
@@ -140,7 +140,7 @@ operation ID as the final idempotency guard.
 
 ## 2. Files prepared in this PR
 
-### `supabase/migrations/20261210000000_seller_trust_moderation.sql` and `20261211000000_moderation_operation_lock.sql` and `20261211000000_moderation_operation_lock.sql`
+### `supabase/migrations/20261210000000_seller_trust_moderation.sql`, `20261211000000_moderation_operation_lock.sql`, and `20261212000000_expired_suspension_recovery.sql`
 
 Review-only migration draft that:
 
@@ -159,11 +159,17 @@ Review-only migration draft that:
    guarded RPC wrapper that requires the exact operation lock.
 9. Adds a durable per-target operation lock and wraps the transactional RPC
    so only the matching locked operation can change moderation state.
+10. Allows a new suspension after expiry and carries unresolved prior listing
+    snapshots forward, while also pausing listings created after expiry.
+11. Preserves original listing edit timestamps for inherited snapshots so
+    previously modified listings remain ineligible for automatic restoration.
+12. Adds an index for the operation-lock admin foreign key.
 
-**Staging only:** This migration has been applied successfully to the staging
-project and its catalog, constraints, trigger, grants, RLS, and indexes were
-checked after application. Do not apply it to production until code review and
-authenticated runtime validation are complete.
+**Staging only:** The first two migrations have been applied to staging and
+verified. The third migration (`20261212000000_expired_suspension_recovery.sql`)
+is currently branch-only and has not been applied to staging or production.
+Do not apply it to production until code review and authenticated runtime
+validation are complete.
 
 ### `supabase/functions/moderate-user/index.ts`
 
@@ -186,9 +192,9 @@ It:
 - Returns paused, restored, and skipped listing counts.
 - Retains the existing `action: "list"` interface used by the admin dashboard.
 
-The Edge Function has been deployed to staging only after the migration was
-applied. Supabase reports it ACTIVE (version 1); authenticated request flows
-remain untested.
+The Edge Function has been deployed to staging only after the initial and
+operation-lock migrations were applied. Supabase reports it ACTIVE (version 2);
+authenticated request flows remain untested.
 
 ### Frontend and tests
 
@@ -222,8 +228,11 @@ event references the exact suspension/ban event it reverses.
 
 ### Exact listing snapshots
 
-Only listings that were active when a suspension/ban is applied are captured.
-The database transition then hides only those listing IDs.
+Listings active when a suspension/ban is applied are captured and hidden.
+When a temporary suspension expires and the seller is suspended or banned
+again, unresolved snapshots from the prior event are copied to the new event;
+newly active listings are captured too. The old snapshot's original edit
+baseline is preserved.
 
 Restoration is restricted to snapshots for the current moderation event. A
 listing is restored only if:
@@ -271,12 +280,12 @@ cannot call them. Their table writes run under the SECURITY DEFINER owner.
 
 ## 5. Remaining review and validation items before production
 
-1. Complete code review of the SQL migration and Edge Function against the exact branch.
+1. Review the expired-suspension recovery migration and run its staging preflight.
 2. Invoke the staging function with an authenticated admin and test target account.
 3. Verify PostgREST RPC invocation with the service role in the deployed Edge Function.
 4. Test the Auth compensation path, including a previously banned account.
 5. Test repeated operation IDs and mismatched operation reuse.
-6. Test active, seller-hidden, sold, expired, and modified listing snapshots.
+6. Test active, seller-hidden, sold, expired, and modified listing snapshots, including a second suspension and a ban after temporary suspension expiry.
 7. Test concurrent listing creation against a suspension operation.
 8. Verify the audit log and append-only event stream.
 9. Confirm the deployed Edge Function environment contains `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
@@ -289,17 +298,17 @@ and Edge Function change that serialize each target across both systems with
 a durable non-expiring lock. The transactional RPC also verifies the exact
 lock before applying a state transition.
 
-This mitigation is implemented on the PR branch but has **not yet been
-applied to staging or runtime-tested**. It remains unverified until the new
-migration and matching Edge Function version are deployed to staging and
-authenticated concurrent-action tests are run. Stale locks intentionally
-block further moderation until manual reconciliation; this is a fail-closed
-recovery path, not an automatic lease timeout.
+The durable-lock mitigation is applied to staging and catalog/grant checks
+passed, but authenticated concurrent-action tests remain outstanding. The
+expired-suspension recovery migration is branch-only and has not been applied
+to staging. Stale locks intentionally block further moderation until manual
+reconciliation; this is a fail-closed recovery path, not an automatic lease
+timeout.
 
 ## 7. Explicit safety boundary
 
-The production preflight was SELECT-only and did not modify data. The
-migration and Edge Function are deployed to staging only; authenticated
-runtime flows remain untested. No production migration, function deployment,
+The production preflight was SELECT-only and did not modify data. The first
+two migrations and Edge Function v2 are deployed to staging only; the third
+migration remains branch-only. Authenticated runtime flows remain untested. No production migration, function deployment,
 or data write has been performed. PR #16 remains draft and unmerged. PR #12,
 PR #15, and `main` were not modified by this work.
