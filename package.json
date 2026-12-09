@@ -7,16 +7,25 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "cap:sync": "npm run build && cap sync",
+    "cap:android:add": "cap add android",
+    "cap:ios:add": "cap add ios",
+    "cap:android:open": "cap open android",
+    "cap:ios:open": "cap open ios"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@supabase/supabase-js": "2.120.0"
+    "@supabase/supabase-js": "2.120.0",
+    "@capacitor/core": "9.1.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.0",
-    "vite": "8.4.0"
+    "vite": "8.4.0",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/android": "9.1.1",
+    "@capacitor/ios": "9.1.1"
   },
   "engines": {
     "node": ">=22.12.0"
