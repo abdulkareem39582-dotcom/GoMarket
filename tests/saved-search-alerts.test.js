@@ -13,7 +13,7 @@ test("saved searches are private, user-owned and alert matching listings", async
   assert.match(migration, /unique \(user_id, filters\)/);
   assert.match(migration, /security definer[\s\S]*set search_path = ''/);
   assert.match(migration, /new\.status <> 'active'/);
-  assert.match(migration, /v_saved_search\.user_id <> new\.user_id/);
+  assert.match(migration, /ss\.user_id <> new\.user_id/);
   assert.match(migration, /v_filters->>'category'/);
   assert.match(migration, /v_filters->>'city'/);
   assert.match(migration, /v_filters->>'condition'/);
