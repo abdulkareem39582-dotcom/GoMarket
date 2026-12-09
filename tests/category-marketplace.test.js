@@ -199,3 +199,11 @@ test("Jobs salary filtering covers equal, minimum-only, maximum-only, negotiable
   assert.equal(matchesCategoryFilters(negotiable, { salaryCurrency: "USD", minSalary: "1" }, "Jobs"), false);
   assert.equal(matchesCategoryFilters(negotiable, { salaryCurrency: "GEL" }, "Jobs"), false);
 });
+
+test("Shared price filters and sorting use job salary bounds, including maximum-only salaries", async () => {
+  const { getComparableListingPrice } = await import("../src/lib/category-marketplace.js");
+  assert.equal(getComparableListingPrice({ category: "Jobs", details: { salaryMin: "1800", salaryMax: "2600" }, price: 1800 }), 1800);
+  assert.equal(getComparableListingPrice({ category: "Jobs", details: { salaryMin: "", salaryMax: "2400" }, price: 0 }), 2400);
+  assert.equal(getComparableListingPrice({ category: "Jobs", details: { salaryMin: "", salaryMax: "" }, price: 0 }), 0);
+  assert.equal(getComparableListingPrice({ category: "Vehicles", price: "9000" }), 9000);
+});
