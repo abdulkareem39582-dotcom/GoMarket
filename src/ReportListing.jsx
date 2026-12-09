@@ -25,15 +25,15 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   async function submit(event) {
     event.preventDefault();
     if (!user?.id || !listing?.id || listing.user_id === user.id || loading) return;
-    const validation = validateReportPayload({ targetId: listing.id, reporterId: user.id, reason: reason === "harassment" ? "other" : reason, details }, [...LISTING_REPORT_REASONS, "harassment"]);
+    const validation = validateReportPayload({ targetId: listing.id, reporterId: user.id, reason, details }, LISTING_REPORT_REASONS);
     if (!validation.valid) { setMessage(t("Please check the report details and try again.")); return; }
     setLoading(true);
     setMessage("");
-    const storedDetails = reason === "harassment" ? `[Harassment or abusive behaviour] ${validation.value.details}`.slice(0, 1000) : validation.value.details;
+    const storedDetails = validation.value.details;
     const { error } = await supabase.from("listing_reports").insert({
       listing_id: listing.id,
       reporter_id: user.id,
-      reason: reason === "harassment" ? "other" : reason,
+      reason,
       details: storedDetails
     });
     if (error) {
