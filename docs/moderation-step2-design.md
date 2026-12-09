@@ -355,7 +355,26 @@ Staging advisor findings for `private.rate_limit_events` and
 are intentional fail-closed configurations: the former is accessed through
 privileged server-side code, and the latter is accessed through service-role
 RPCs only. Do not add permissive browser policies just to silence the lint.
-## 9. Explicit safety boundary
+## 9. Atomic admin listing moderation
+
+The admin dashboard previously updated a listing and then inserted its audit
+row as a separate browser request. A failed audit insert could therefore leave
+a completed hide/restore action without a corresponding audit event.
+
+The new branch-only migration `20261214000000_atomic_admin_listing_moderation.sql`
+adds `admin_moderate_listing(uuid,text)`. It derives the actor from `auth.uid()`,
+checks `admin_users`, locks the target listing, permits only active→hidden or
+unexpired hidden→active transitions, applies the moderation marker, and inserts
+the audit row in the same transaction. The dashboard now uses this RPC and
+sends the seller notification separately; a notification failure does not
+roll back or misrepresent the already-committed moderation/audit transaction.
+The RPC is executable by authenticated callers only and independently checks
+admin membership. It does not accept an admin ID from the browser.
+
+Regression contract coverage checks the authorization, row lock, expiry guard,
+transactional audit insertion, and dashboard RPC usage. The migration is
+branch-only and has not been applied to staging or production.
+## 10. Explicit safety boundary
 
 The production preflight was SELECT-only and did not modify data. The first
 two migrations and Edge Function v2 are deployed to staging only; the third
