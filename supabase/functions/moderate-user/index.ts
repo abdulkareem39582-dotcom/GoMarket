@@ -245,12 +245,15 @@ Deno.serve(async (req: Request) => {
         return respond(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
       }
 
-      const { error: auditError } = await adminClient.from("admin_audit_logs").insert({
-        admin_id: adminId,
-        target_user_id: targetUserId,
-        action: "moderation_lock_reconciled",
-        notes: `Recovered moderation operation ${operationId}; Auth ban state reconciled to database status ${moderationState?.status || "active"}.`,
-      });
+      const { error: auditError } = await adminClient.rpc(
+        "service_record_moderation_reconciliation_audit",
+        {
+          p_admin_id: adminId,
+          p_target_user_id: targetUserId,
+          p_operation_id: operationId,
+          p_database_status: moderationState?.status || "active",
+        },
+      );
       if (auditError) {
         await adminClient.rpc("mark_user_moderation_reconciliation", {
           p_admin_id: adminId, p_target_user_id: targetUserId,
