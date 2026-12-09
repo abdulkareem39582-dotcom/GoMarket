@@ -3,7 +3,7 @@
 **Status:** Implemented on PR #16; staging deployment completed, awaiting authenticated runtime validation and review.  
 **Branch:** `feat/seller-trust-moderation`  
 **Production changes:** None.  
-**Staging:** Migration applied; `moderate-user` deployed with `verify_jwt=true` and is ACTIVE.
+**Staging:** Original migration and durable operation-lock migration applied; `moderate-user` deployed with `verify_jwt=true` and is ACTIVE (version 2).
 
 ## 1. Live read-only preflight
 
@@ -116,9 +116,13 @@ Post-apply checks confirmed:
 - Staging still has zero listings, moderation rows, events, and snapshots.
 
 The `moderate-user` Edge Function was deployed to staging only, with
-`verify_jwt=true`. Supabase reports it as `ACTIVE` (version 1), and
-`get_edge_function` confirms the deployed source matches the PR branch
-content.
+`verify_jwt=true`. The durable-lock update is ACTIVE (version 2). Post-apply
+catalog checks confirm the lock table, RLS, acquire/release/reconciliation
+functions, and guarded wrapper exist. They also confirm service role can
+execute the wrapper but cannot execute the renamed underlying transition;
+anon/authenticated cannot execute the acquire function. The authenticated
+request flows remain untested because staging has no test admin or target
+accounts and the connected tools do not expose a function invocation action.
 
 **Runtime limitation:** The connected Supabase tools can deploy and retrieve
 the function, but do not provide a function invocation action. No staging
@@ -136,7 +140,7 @@ operation ID as the final idempotency guard.
 
 ## 2. Files prepared in this PR
 
-### `supabase/migrations/20261210000000_seller_trust_moderation.sql` and `20261211000000_moderation_operation_lock.sql`
+### `supabase/migrations/20261210000000_seller_trust_moderation.sql` and `20261211000000_moderation_operation_lock.sql` and `20261211000000_moderation_operation_lock.sql`
 
 Review-only migration draft that:
 
@@ -151,6 +155,8 @@ Review-only migration draft that:
    seller is currently suspended or permanently banned.
 8. Adds service-role-only RPCs for transactional state changes and failure
    event recording.
+9. Adds a durable per-target lock spanning Auth and database changes, plus a
+   guarded RPC wrapper that requires the exact operation lock.
 9. Adds a durable per-target operation lock and wraps the transactional RPC
    so only the matching locked operation can change moderation state.
 
