@@ -1169,7 +1169,7 @@ export default function App() {
         <button type="button" aria-label={ui("Home")} aria-pressed={!showFavorites && !showMyAds && !showMessages} onClick={() => { setShowMessages(false); setShowFavorites(false); setShowMyAds(false); setSelectedCategory("All"); setActiveCategoryTile("All"); setSearch(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
           <span aria-hidden="true">⌂</span><small>{ui("Home")}</small>
         </button>
-        <button type="button" aria-label={ui("Saved")} aria-pressed={showFavorites} onClick={() => { setShowMessages(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <button type="button" aria-label={ui("Saved")} aria-pressed={showFavorites} onClick={() => { if (!user) { setShowAuth(true); return; } setShowMessages(false); setShowMyAds(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}
         </button>
         <button type="button" className="mobile-nav-sell" aria-label={ui("Sell")} onClick={() => { setShowMessages(false); openPostForm(); }}>
