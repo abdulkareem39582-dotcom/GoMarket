@@ -97,6 +97,35 @@ Supabase staging advisors also report pre-existing issues:
 These advisor findings predate this moderation migration and are not being
 changed as part of PR #16. They should be triaged separately.
 
+### Staging migration and Edge Function deployment — 2026-12-10
+
+After user approval, the migration was first executed inside a transaction that
+was rolled back as a syntax/DDL preflight. It then applied successfully to the
+staging project `xrkcbyohxnhbafqgrkfa`. No production SQL was executed.
+
+Post-apply checks confirmed:
+- Both moderation history/snapshot tables and both RPC functions exist.
+- `user_moderation_status_check` now permits `active`,
+  `suspended`, and `permanently_banned`.
+- The listing activation guard trigger is installed.
+- Anonymous and authenticated roles cannot execute either privileged RPC;
+  `service_role` can.
+- History tables have RLS enabled; authenticated reads are subject to the
+  admin-only policies. Direct service-role INSERT is not granted.
+- Report queue indexes and moderation FK indexes exist.
+- Staging still has zero listings, moderation rows, events, and snapshots.
+
+The `moderate-user` Edge Function was deployed to staging only, with
+`verify_jwt=true`. Supabase reports it as `ACTIVE` (version 1), and
+`get_edge_function` confirms the deployed source matches the PR branch
+content.
+
+**Runtime limitation:** The connected Supabase tools can deploy and retrieve
+the function, but do not provide a function invocation action. No staging
+admin/test user was created, so the authenticated `list`, suspend, ban, and
+restore request flows have not yet been exercised end-to-end. Treat the
+function as deployed/compiled, not fully behavior-tested.
+
 ### Additional retry-safety correction
 
 The Edge Function now checks for an already committed operation ID before
