@@ -25,6 +25,29 @@ const lockRecoveryMigrationSource = await readFile(
   "utf8",
 );
 
+const atomicListingMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261214000000_atomic_admin_listing_moderation.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin listing moderation and its audit event are one authenticated transaction", () => {
+  assert.match(atomicListingMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
+  assert.match(atomicListingMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
+  assert.match(atomicListingMigrationSource, /select \* into v_listing[\s\S]*for update/);
+  assert.match(atomicListingMigrationSource, /expires_at <= pg_catalog\.now\(\)/);
+  const updateIndex = atomicListingMigrationSource.indexOf("update public.listings");
+  const auditIndex = atomicListingMigrationSource.indexOf("insert into public.admin_audit_logs");
+  assert.ok(updateIndex >= 0 && auditIndex > updateIndex, "audit insert must follow the guarded listing update in the same RPC");
+  assert.match(atomicListingMigrationSource, /revoke all on function public\.admin_moderate_listing\(uuid,text\)[\s\S]*from public, anon, service_role/);
+  assert.match(atomicListingMigrationSource, /grant execute on function public\.admin_moderate_listing\(uuid,text\)[\s\S]*to authenticated/);
+  const handlerStart = dashboardSource.indexOf("async function moderateListing");
+  const handlerEnd = dashboardSource.indexOf("async function openVerificationDocument", handlerStart);
+  const handler = dashboardSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /supabase\.rpc\([\s\S]*admin_moderate_listing/);
+  assert.doesNotMatch(handler, /from\("admin_audit_logs"\)/);
+  assert.doesNotMatch(handler, /from\("listings"\)\s*\.update/);
+});
+
 test("moderation acquires the durable per-target lock before any Auth ban update", () => {
   const acquire = functionSource.indexOf('"acquire_user_moderation_lock"');
   const authUpdate = functionSource.indexOf("auth.admin.updateUserById", acquire);
