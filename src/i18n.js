@@ -480,3 +480,29 @@ Object.assign(words.RU, {
   "refunded":"Возвращён",
   "partially refunded":"Частичный возврат"
 });
+
+
+Object.assign(words.EN, {
+  "Add an internal payment investigation note (max 1000 characters):":"Add an internal payment investigation note (max 1000 characters):",
+  "Payment investigation notes must be 1000 characters or fewer.":"Payment investigation notes must be 1000 characters or fewer.",
+  "Could not save the payment investigation note.":"Could not save the payment investigation note.",
+  "Internal payment investigation note saved to the admin audit log.":"Internal payment investigation note saved to the admin audit log.",
+  "Add internal note":"Add internal note",
+  "Investigation history":"Investigation history"
+});
+Object.assign(words.KA, {
+  "Add an internal payment investigation note (max 1000 characters):":"დაამატეთ გადახდის შიდა მოკვლევის შენიშვნა (მაქსიმუმ 1000 სიმბოლო):",
+  "Payment investigation notes must be 1000 characters or fewer.":"გადახდის მოკვლევის შენიშვნა უნდა იყოს მაქსიმუმ 1000 სიმბოლო.",
+  "Could not save the payment investigation note.":"გადახდის მოკვლევის შენიშვნის შენახვა ვერ მოხერხდა.",
+  "Internal payment investigation note saved to the admin audit log.":"გადახდის შიდა მოკვლევის შენიშვნა ადმინისტრატორის აუდიტის ჟურნალში შეინახა.",
+  "Add internal note":"შიდა შენიშვნის დამატება",
+  "Investigation history":"მოკვლევის ისტორია"
+});
+Object.assign(words.RU, {
+  "Add an internal payment investigation note (max 1000 characters):":"Добавьте внутреннюю заметку по проверке платежа (не более 1000 символов):",
+  "Payment investigation notes must be 1000 characters or fewer.":"Заметка по проверке платежа должна содержать не более 1000 символов.",
+  "Could not save the payment investigation note.":"Не удалось сохранить заметку по проверке платежа.",
+  "Internal payment investigation note saved to the admin audit log.":"Внутренняя заметка по платежу сохранена в журнале аудита администратора.",
+  "Add internal note":"Добавить внутреннюю заметку",
+  "Investigation history":"История проверки"
+});
