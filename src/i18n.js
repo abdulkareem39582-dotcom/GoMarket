@@ -324,3 +324,44 @@ Object.assign(words.RU, {
 Object.assign(words.EN, { "Export CSV":"Export CSV" });
 Object.assign(words.KA, { "Export CSV":"CSV-ის ექსპორტი" });
 Object.assign(words.RU, { "Export CSV":"Экспорт CSV" });
+
+
+Object.assign(words.EN, {
+  "Marketplace performance & asking-price snapshot":"Marketplace performance & asking-price snapshot",
+  "Latest 300 listings loaded":"Latest 300 listings loaded",
+  "Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.":"Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.",
+  "Active listings by category":"Active listings by category",
+  "Active listings by city":"Active listings by city",
+  "Asking-price ranges by currency":"Asking-price ranges by currency",
+  "priced active listings":"priced active listings",
+  "Average":"Average",
+  "Range":"Range",
+  "No active listings in this sample.":"No active listings in this sample.",
+  "No priced active listings in this sample.":"No priced active listings in this sample."
+});
+Object.assign(words.KA, {
+  "Marketplace performance & asking-price snapshot":"ბაზრის მაჩვენებლები და მოთხოვნილი ფასები",
+  "Latest 300 listings loaded":"ბოლო ჩატვირთული 300 განცხადება",
+  "Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.":"მოთხოვნილი ფასები გამყიდველის მიერ მითითებული ფასებია და არა დასრულებული გაყიდვები, პლატფორმის შემოსავალი ან ტრანზაქციების მოცულობა. მიმოხილვა ეფუძნება ბოლო ჩატვირთულ განცხადებებს.",
+  "Active listings by category":"აქტიური განცხადებები კატეგორიების მიხედვით",
+  "Active listings by city":"აქტიური განცხადებები ქალაქების მიხედვით",
+  "Asking-price ranges by currency":"მოთხოვნილი ფასები ვალუტის მიხედვით",
+  "priced active listings":"ფასიანი აქტიური განცხადება",
+  "Average":"საშუალო",
+  "Range":"დიაპაზონი",
+  "No active listings in this sample.":"ამ ნიმუშში აქტიური განცხადებები არ არის.",
+  "No priced active listings in this sample.":"ამ ნიმუშში ფასიანი აქტიური განცხადებები არ არის."
+});
+Object.assign(words.RU, {
+  "Marketplace performance & asking-price snapshot":"Показатели маркетплейса и заявленные цены",
+  "Latest 300 listings loaded":"Последние 300 загруженных объявлений",
+  "Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.":"Заявленные цены устанавливают продавцы; это не завершённые продажи, выручка платформы или объём транзакций. Сводка основана на последних загруженных объявлениях.",
+  "Active listings by category":"Активные объявления по категориям",
+  "Active listings by city":"Активные объявления по городам",
+  "Asking-price ranges by currency":"Заявленные цены по валютам",
+  "priced active listings":"активных объявлений с ценой",
+  "Average":"Среднее",
+  "Range":"Диапазон",
+  "No active listings in this sample.":"В этой выборке нет активных объявлений.",
+  "No priced active listings in this sample.":"В этой выборке нет активных объявлений с ценой."
+});
