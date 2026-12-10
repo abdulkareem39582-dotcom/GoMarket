@@ -1,0 +1,21 @@
+{
+  "appId": "com.gomarket.georgia",
+  "appName": "GoMarket",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#F5F7F2",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false,
+      "iosSpinnerStyle": "small",
+      "spinnerColor": "#0B8F58"
+    }
+  }
+}
