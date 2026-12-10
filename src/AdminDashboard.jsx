@@ -8,7 +8,7 @@ import { filterAdminRecords, buildAdminDailyActivity } from "./lib/admin-filter-
 const csvCell = value => {
   let text = value == null ? "" : String(value);
   // Prevent user-submitted report text from being interpreted as a spreadsheet formula.
-  if (/^[\\s]*[=+@-]/.test(text)) text = `'${text}`;
+  if (/^\s*[=+@-]/.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 };
 
