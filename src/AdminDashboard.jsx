@@ -137,7 +137,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       clearTimeout(refreshTimer);
       if (channel) supabase.removeChannel(channel);
     };
-  }, [user.id]);
+  }, [user.id, language]);
 
   const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
   const moderationMap = useMemo(() => Object.fromEntries(moderation.map(row => [row.user_id, row])), [moderation]);
