@@ -1,0 +1,40 @@
+# TBC paid-service checkout foundation
+
+This integration is for GoMarket-owned services only (initial service code: `featured_7_days`). It is not for collecting item-sale money or splitting seller proceeds.
+
+## Current scope
+
+- `create-tbc-service-payment` authenticates the signed-in user, verifies ownership of an active listing, uses a server-configured GEL price, creates a pending order, and requests a TBC Checkout session.
+- `tbc-service-payment-callback` treats TBC's callback as a notification only. It fetches the payment directly from TBC and checks payment ID, currency, amount, and final status before updating the order.
+- Browser users can read only their own orders. They cannot create, edit, or delete payment records.
+- A successful payment is recorded as a paid service order. This foundation does not yet activate a listing promotion or change the existing free promotion workflow.
+
+## Required Supabase Edge Function secrets
+
+Set these only in Supabase Edge Function secrets (never in Vite variables or browser code):
+
+- `TBC_API_KEY`
+- `TBC_CLIENT_ID`
+- `TBC_CLIENT_SECRET`
+- `TBC_CALLBACK_URL` — public HTTPS URL for the deployed `tbc-service-payment-callback` function; add the same URL in the TBC merchant dashboard.
+- `GO_MARKET_PAYMENT_RETURN_URL` — HTTPS URL in GoMarket that explains the payment is being verified.
+- `TBC_FEATURED_7D_AMOUNT_GEL` — approved fixed price, decimal with up to two places.
+- `APP_ORIGIN` — production GoMarket origin (defaults to `https://go-market-one.vercel.app`).
+
+Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Never expose the service-role key to the client.
+
+## Merchant onboarding
+
+TBC requires merchant registration and credentials before live checkout. The website also needs its legal terms, return/refund policy, privacy policy, delivery/service policy, and contact details before going live. Confirm with TBC that the merchant account is approved for the exact paid service and currency.
+
+## Safe rollout sequence
+
+1. Approve the service price and the exact promotion policy (duration, eligibility, refund handling, and whether approval is required before payment).
+2. Obtain TBC merchant credentials and developer API key.
+3. Apply `paid-service-payment-orders.sql` only after reviewing it.
+4. Deploy both Edge Functions and set secrets.
+5. Register the callback URL in the TBC merchant dashboard and confirm TBC can reach it.
+6. Test with TBC's test process and verify successful, failed, expired, duplicate, mismatched-amount, and callback-retry cases.
+7. Only then add the seller-facing checkout UI and connect verified paid orders to promotion activation.
+
+No secrets, live credentials, database migration, function deployment, or live payment action are included in this repository change.
