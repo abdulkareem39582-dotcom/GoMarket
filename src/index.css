@@ -4644,3 +4644,12 @@ body { background: #F5F8F9; color: var(--ink); }
   .listing-form-section { padding: 12px; gap: 11px; }
   .listing-form-step p { font-size: 10px; }
 }
+
+/* Admin report triage controls */
+.admin-filter-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.admin-filter-row .admin-search { flex:1; min-width:0; margin-bottom:0; }
+.admin-status-filter { min-width:155px; max-width:100%; padding:11px 12px; border:1px solid var(--border,#e5e7eb); border-radius:9px; background:var(--surface,#fff); color:inherit; }
+@media(max-width:520px) {
+  .admin-filter-row { align-items:stretch; flex-direction:column; gap:7px; }
+  .admin-status-filter { width:100%; }
+}
