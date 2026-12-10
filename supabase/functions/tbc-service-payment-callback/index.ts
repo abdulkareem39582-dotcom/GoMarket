@@ -22,6 +22,18 @@ async function getTbcAccessToken(apiKey: string, clientId: string, clientSecret:
   return data.access_token as string;
 }
 
+async function activatePaidPromotion(admin: ReturnType<typeof createClient>, orderId: string) {
+  const { data, error } = await admin.rpc("activate_paid_listing_promotion", { p_order_id: orderId });
+  if (error) {
+    console.error("Verified payment promotion activation failed:", error.message);
+    return { ok: false, result: "activation_error" };
+  }
+  if (!data?.ok) {
+    console.warn("Verified payment needs promotion review:", orderId, data?.result);
+  }
+  return data || { ok: false, result: "activation_unavailable" };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return respond(405, { error: "Method not allowed." });
 
@@ -74,9 +86,19 @@ Deno.serve(async (req: Request) => {
 
     const nextStatus = getVerifiedPaymentStatusTransition(order.status, payment.status);
     if (!nextStatus) {
+      // Repeated success callbacks may retry a previously interrupted activation.
+      // The database function is idempotent and refuses unverified/refunded orders.
+      const activation = order.status === "succeeded"
+        ? await activatePaidPromotion(admin, order.id)
+        : null;
       // Keep terminal outcomes stable, but permit TBC-confirmed refunds after a
       // previously recorded success (including partial -> full refund).
-      return respond(200, { ok: true, status: order.status, unchanged: true });
+      return respond(200, {
+        ok: true,
+        status: order.status,
+        unchanged: true,
+        ...(activation ? { promotion: activation.result } : {}),
+      });
     }
 
     const now = new Date().toISOString();
@@ -101,7 +123,16 @@ Deno.serve(async (req: Request) => {
       console.error("Verified payment order update failed:", updateError.message);
       return respond(500, { error: "Verified payment could not be recorded." });
     }
-    if (updated) return respond(200, { ok: true, status: updated.status });
+    if (updated) {
+      const activation = updated.status === "succeeded"
+        ? await activatePaidPromotion(admin, order.id)
+        : null;
+      return respond(200, {
+        ok: true,
+        status: updated.status,
+        ...(activation ? { promotion: activation.result } : {}),
+      });
+    }
 
     // Another callback may have changed the order between our read and update.
     // Re-read and re-evaluate the already-verified TBC status once so a refund
@@ -130,7 +161,15 @@ Deno.serve(async (req: Request) => {
       console.error("Concurrent payment status reconciliation failed:", retryError.message);
       return respond(500, { error: "Payment status could not be reconciled." });
     }
-    return respond(200, { ok: true, status: retried?.status || latestOrder.status });
+    const finalStatus = retried?.status || latestOrder.status;
+    const activation = finalStatus === "succeeded"
+      ? await activatePaidPromotion(admin, order.id)
+      : null;
+    return respond(200, {
+      ok: true,
+      status: finalStatus,
+      ...(activation ? { promotion: activation.result } : {}),
+    });
   } catch (error) {
     console.error("Unexpected TBC callback verification error:", error);
     return respond(500, { error: "Payment verification failed." });
