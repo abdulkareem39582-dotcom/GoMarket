@@ -71,7 +71,10 @@ create policy "Admins review listing promotions"
   );
 
 -- Public clients may read only currently active promotion rows, not requests or notes.
-grant select on public.listing_promotions to anon;
+-- Anonymous clients need only the fields used to display an active featured badge.
+-- Do not expose admin_note, reviewed_by, or other review metadata publicly.
+grant select (listing_id, promotion_type, status, starts_at, expires_at)
+  on public.listing_promotions to anon;
 drop policy if exists "Public read active listing promotions" on public.listing_promotions;
 create policy "Public read active listing promotions"
   on public.listing_promotions for select to anon, authenticated
