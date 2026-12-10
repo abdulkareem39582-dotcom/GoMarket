@@ -59,6 +59,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
 
   const listingById = Object.fromEntries(listings.map(item => [String(item.id), item]));
   const statusLabel = status => t(({ pending: "Pending review", active: "Featured", rejected: "Rejected", expired: "Expired", cancelled: "Cancelled" })[status] || status);
+  const promotionHistory = rows.filter(row => row.status !== "pending" && !(row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now()));
+  const formatDate = value => value ? new Date(value).toLocaleDateString(locale(language)) : "";
 
   return <section className="promotion-panel">
     <div className="promotion-panel-heading"><div><h3>{t(isAdmin ? "Seller promotion requests" : "Promote your ad")}</h3><p>{t(isAdmin ? "Review free featured placement requests from sellers." : "Request a free seven-day featured badge. GoMarket administrators review every request.")}</p></div><span className="promotion-free-label">{t("Free")}</span></div>
