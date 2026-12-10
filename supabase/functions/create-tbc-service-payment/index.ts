@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getVerifiedPaymentStatusTransition } from "../_shared/payment-status-utils.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -104,7 +105,7 @@ Deno.serve(async (req: Request) => {
     // requests that pass this read at the same time.
     const { data: pendingOrder, error: pendingOrderError } = await admin
       .from("service_payment_orders")
-      .select("id")
+      .select("id,status,amount,currency,provider_payment_id")
       .eq("user_id", authData.user.id)
       .eq("listing_id", listing.id)
       .eq("service_code", serviceCode)
@@ -116,9 +117,69 @@ Deno.serve(async (req: Request) => {
       return respond(500, { error: "Could not check for an existing payment." }, origin);
     }
     if (pendingOrder) {
-      return respond(409, {
-        error: "A payment is already pending for this listing. Please wait for it to finish before starting another.",
-      }, origin);
+      // Reconcile abandoned browser sessions against TBC before deciding whether
+      // another checkout can start. Never infer expiry from age alone.
+      if (!pendingOrder.provider_payment_id) {
+        return respond(409, {
+          error: "A payment session is still being prepared. If this message remains after 15 minutes, contact GoMarket support before trying again.",
+        }, origin);
+      }
+
+      const reconcileToken = await getTbcAccessToken(apiKey, clientId, clientSecret);
+      const reconcileResponse = await fetch(
+        `https://api.tbcbank.ge/v1/tpay/payments/${encodeURIComponent(pendingOrder.provider_payment_id)}`,
+        { headers: { apikey: apiKey, Authorization: `Bearer ${reconcileToken}` } },
+      );
+      const providerPayment = await reconcileResponse.json().catch(() => ({}));
+      if (!reconcileResponse.ok) {
+        console.error("Pending TBC payment reconciliation failed:", reconcileResponse.status);
+        return respond(502, { error: "The bank payment status could not be checked. Please try again shortly." }, origin);
+      }
+      if (providerPayment.payId !== pendingOrder.provider_payment_id ||
+          String(providerPayment.currency || "").toUpperCase() !== pendingOrder.currency ||
+          Number(providerPayment.amount) !== Number(pendingOrder.amount)) {
+        console.error("Pending TBC payment does not match stored order:", pendingOrder.id);
+        return respond(409, { error: "The bank payment details do not match this order. Please contact support." }, origin);
+      }
+
+      const reconciledStatus = getVerifiedPaymentStatusTransition("pending", providerPayment.status);
+      if (reconciledStatus) {
+        const reconciledAt = new Date().toISOString();
+        const orderUpdate: Record<string, unknown> = {
+          status: reconciledStatus,
+          updated_at: reconciledAt,
+        };
+        if (typeof providerPayment.transactionId === "string") {
+          orderUpdate.provider_transaction_id = providerPayment.transactionId;
+        }
+        if (reconciledStatus === "succeeded") orderUpdate.paid_at = reconciledAt;
+
+        const { data: reconciledOrder, error: reconcileUpdateError } = await admin
+          .from("service_payment_orders")
+          .update(orderUpdate)
+          .eq("id", pendingOrder.id)
+          .eq("status", "pending")
+          .select("id,status")
+          .maybeSingle();
+        if (reconcileUpdateError) {
+          console.error("Could not save reconciled TBC status:", reconcileUpdateError.message);
+          return respond(500, { error: "The bank status was verified but could not be saved. Please contact support." }, origin);
+        }
+        if (!reconciledOrder) {
+          return respond(409, { error: "This payment is being updated. Please refresh your payment history before trying again." }, origin);
+        }
+        if (reconciledStatus !== "failed" && reconciledStatus !== "expired") {
+          return respond(409, {
+            error: reconciledStatus === "succeeded"
+              ? "The bank confirms this payment succeeded. Please refresh your payment history before starting another checkout."
+              : "The previous payment was returned. Please contact GoMarket support before starting another checkout.",
+          }, origin);
+        }
+      } else {
+        return respond(409, {
+          error: "The previous bank payment is not yet final. Please finish it or wait for the bank to expire it before starting another checkout.",
+        }, origin);
+      }
     }
 
     const { data: order, error: orderError } = await admin.from("service_payment_orders").insert({
