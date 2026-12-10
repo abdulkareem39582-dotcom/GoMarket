@@ -4437,3 +4437,71 @@ body { background: #F5F8F9; color: var(--ink); }
   .filter-hint { font-size: 10px; }
   .category-tile { border-radius: 12px; }
 }
+
+/* Compact account drawer for small screens: keep essential actions reachable without header overflow. */
+.mobile-more-trigger, .mobile-more-menu { display: none; }
+@media (max-width: 680px) {
+  .topbar { position: relative; z-index: 120; }
+  .top-actions { min-width: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 7px; }
+  .top-actions .secondary-button,
+  .top-actions .notification-menu-wrap { display: none; }
+  .top-actions .city-select { flex: 0 1 105px; min-width: 0; }
+  .top-actions .language-select { flex: 0 0 auto; max-width: 86px; }
+  .mobile-more-trigger {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #DCE7E8;
+    border-radius: 11px;
+    background: #fff;
+    color: #102B33;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .mobile-more-trigger:focus-visible { outline: 3px solid #0F596133; outline-offset: 2px; }
+  .mobile-more-menu {
+    position: absolute;
+    display: grid;
+    gap: 3px;
+    top: calc(100% - 3px);
+    right: 12px;
+    z-index: 150;
+    width: min(245px, calc(100vw - 24px));
+    padding: 8px;
+    border: 1px solid #DCE7E8;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 38px #102B3326;
+  }
+  .mobile-more-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #18363D;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mobile-more-menu button:hover, .mobile-more-menu button:focus-visible {
+    background: #EFF6F6;
+    outline: none;
+  }
+}
+@media (max-width: 390px) {
+  .topbar { padding-left: 11px; padding-right: 11px; }
+  .brand { font-size: 18px; }
+  .brand-mark { width: 32px; height: 32px; }
+  .top-actions { gap: 5px; }
+  .top-actions .city-select { flex-basis: 91px; font-size: 9px; }
+  .top-actions .language-select { max-width: 75px; font-size: 10px; }
+  .mobile-more-trigger { flex-basis: 33px; width: 33px; height: 34px; }
+}
