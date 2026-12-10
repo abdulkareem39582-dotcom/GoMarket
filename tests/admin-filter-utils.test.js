@@ -31,3 +31,23 @@ test("admin report filter combines status and search", () => {
   });
   assert.deepEqual(result, []);
 });
+
+test("daily admin activity groups registrations and listings over the last seven UTC days", () => {
+  const now = new Date("2026-12-11T15:30:00.000Z");
+  const users = [
+    { created_at: "2026-12-05T08:00:00.000Z" },
+    { created_at: "2026-12-11T09:00:00.000Z" },
+    { created_at: "2026-12-11T12:00:00.000Z" },
+    { created_at: "2026-12-04T23:59:00.000Z" }
+  ];
+  const listings = [
+    { created_at: "2026-12-06T08:00:00.000Z" },
+    { created_at: "2026-12-11T10:00:00.000Z" }
+  ];
+  const { buildAdminDailyActivity } = await import("../src/lib/admin-filter-utils.js");
+  const series = buildAdminDailyActivity(users, listings, now);
+  assert.equal(series.length, 7);
+  assert.deepEqual(series[0], { date: "2026-12-05", label: "Sat 5", users: 1, listings: 0 });
+  assert.equal(series[6].users, 2);
+  assert.equal(series[6].listings, 1);
+});
