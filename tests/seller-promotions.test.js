@@ -20,6 +20,8 @@ test("promotion requests are owner-bound and require an active owned listing", a
 test("seller promotion UI supports request and administrator approval", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /requestPromotion/);
+  assert.match(component, /Promotion history/);
+  assert.match(component, /promotionHistory\.map/);
   assert.match(component, /review\(row, "active"\)/);
   assert.match(component, /7 \* 86400000/);
   assert.match(component, /new Date\(row\.expires_at\)\.getTime\(\) > Date\.now\(\)/);
