@@ -5,7 +5,7 @@ This integration is for GoMarket-owned services only (initial service code: `fea
 ## Current scope
 
 - `create-tbc-service-payment` authenticates the signed-in user, verifies ownership of an active listing, uses a server-configured GEL price, creates a pending order, and requests a TBC Checkout session.
-- `tbc-service-payment-callback` treats TBC's callback as a notification only. It fetches the payment directly from TBC and checks payment ID, currency, amount, and final status before updating the order, including returned and partially returned payment states.
+- `tbc-service-payment-callback` treats TBC's callback as a notification only. It fetches the payment directly from TBC and checks payment ID, currency, amount, and final status before updating the order, including returned and partially returned payment states. A later verified refund can transition a previously successful order to refunded or partially refunded; stale callbacks cannot revert a refund.
 - Browser users can read only their own orders. They cannot create, edit, or delete payment records.
 - A successful payment is recorded as a paid service order. This foundation does not yet activate a listing promotion or change the existing free promotion workflow.
 
