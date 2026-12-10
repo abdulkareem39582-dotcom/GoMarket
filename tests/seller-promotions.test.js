@@ -34,5 +34,7 @@ test("seller promotion UI supports request and administrator approval", async ()
     assert.ok(translate(language, "Promote your ad"));
     assert.ok(translate(language, "Approve for 7 days"));
     assert.ok(translate(language, "Request free feature"));
+    assert.ok(translate(language, "Promotion history"));
+    assert.ok(translate(language, "No previous promotions yet."));
   }
 });
