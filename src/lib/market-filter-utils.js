@@ -9,3 +9,17 @@ export function matchesPriceFilters(item, { currency = "All", minPrice = "", max
   if (maxPrice !== "" && price > Number(maxPrice)) return false;
   return true;
 }
+
+export function matchesCategoryDetails(item, category, filters = {}) {
+  const details = item?.details || {};
+  const matches = (field) => !filters[field] || filters[field] === "All"
+    || String(details[field] ?? "").trim().toLocaleLowerCase() === String(filters[field]).trim().toLocaleLowerCase();
+
+  if (category === "Real Estate") {
+    return matches("propertyType") && matches("listingType") && matches("bedrooms");
+  }
+  if (category === "Jobs") {
+    return matches("employmentType") && matches("workMode") && matches("experience");
+  }
+  return true;
+}
