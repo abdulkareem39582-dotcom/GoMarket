@@ -827,18 +827,34 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setDeletingMessageId(message.id);
     setError("");
     try {
-      if(message.image_url){
-        const {error:storageError}=await supabase.storage.from("chat-photos").remove([message.image_url]);
-        if(storageError) throw storageError;
-      }
-      if(message.audio_url){
-        const {error:storageError}=await supabase.storage.from("chat-audio").remove([message.audio_url]);
-        if(storageError) throw storageError;
-      }
-      const {error:deleteError}=await supabase.from("messages").delete().eq("id",message.id).eq("sender_id",user.id);
+      // Delete the message row first. Removing the object first could leave a
+      // visible message pointing to a missing attachment if the row delete fails.
+      const {data:deletedMessage,error:deleteError}=await supabase
+        .from("messages")
+        .delete()
+        .eq("id",message.id)
+        .eq("sender_id",user.id)
+        .select("id")
+        .maybeSingle();
       if(deleteError) throw deleteError;
+      if(!deletedMessage) throw new Error("Message was not deleted.");
+
       setMessages(current=>current.filter(item=>item.id!==message.id));
       loadConversations();
+
+      // Storage cleanup is best-effort after the message is safely deleted.
+      // A failed cleanup leaves an orphan object for a future maintenance sweep,
+      // rather than breaking a message that should still be visible.
+      const cleanupTasks=[];
+      if(message.image_url) cleanupTasks.push(supabase.storage.from("chat-photos").remove([message.image_url]));
+      if(message.audio_url) cleanupTasks.push(supabase.storage.from("chat-audio").remove([message.audio_url]));
+      const cleanupResults=await Promise.allSettled(cleanupTasks);
+      const cleanupFailure=cleanupResults.find(result=>result.status==="rejected" || result.value?.error);
+      const cleanupError=cleanupFailure?.status==="rejected" ? cleanupFailure.reason : cleanupFailure?.value?.error;
+      if(cleanupFailure){
+        console.warn("GoMarket chat attachment cleanup failed after message deletion.",cleanupError);
+        setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
+      }
     } catch(deleteError) {
       setError(t("Could not delete this message. Please try again."));
     } finally {
