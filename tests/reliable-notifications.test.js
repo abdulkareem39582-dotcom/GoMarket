@@ -38,3 +38,18 @@ test("seller promotion decisions create private in-app notifications", async () 
     assert.match(translations, new RegExp('Object\\.assign\\(words\\.' + language));
   }
 });
+
+test("featured promotion expiry job sends one advance reminder and marks ended promotions", async () => {
+  const job = await readFile(new URL("../supabase/listing-promotion-expiry-reminders.sql", import.meta.url), "utf8");
+  assert.match(job, /private\.process_listing_promotion_expiry/);
+  assert.match(job, /set status = 'expired'/);
+  assert.match(job, /expires_at <= now\(\) \+ interval '24 hours'/);
+  assert.match(job, /listing-promotion-expiring:/);
+  assert.match(job, /on conflict \(dedupe_key\)/i);
+  assert.match(job, /'0 \* \* \* \*'/);
+  assert.match(job, /revoke all on function private\.process_listing_promotion_expiry\(\) from public, anon, authenticated/i);
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(translations, /Your featured promotion is ending soon/);
+  assert.match(translations, /თქვენი გამორჩეული აქციის ვადა იწურება/);
+  assert.match(translations, /Срок выделенного продвижения скоро истекает/);
+});
