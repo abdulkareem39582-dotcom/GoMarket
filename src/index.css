@@ -4705,3 +4705,58 @@ body { background: #F5F8F9; color: var(--ink); }
 .admin-transaction-grid article strong{font-size:15px}
 .admin-transaction-grid article span{color:var(--muted,#64748b);overflow-wrap:anywhere}
 @media(max-width:650px){.admin-transaction-grid{grid-template-columns:1fr}}
+
+
+/* Seller payment history: visible but read-only until paid services are enabled. */
+.seller-payment-history-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.seller-payment-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.seller-payment-history-main,
+.seller-payment-history-meta {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.seller-payment-history-main strong {
+  overflow-wrap: anywhere;
+}
+.seller-payment-history-main small {
+  color: var(--muted, #687386);
+  font-size: 12px;
+}
+.seller-payment-history-meta {
+  justify-items: end;
+  flex-shrink: 0;
+}
+.service-payment-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #eef2f7;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+.service-payment-status.status-succeeded { background: #e8f7ef; color: #167344; }
+.service-payment-status.status-failed,
+.service-payment-status.status-expired,
+.service-payment-status.status-cancelled { background: #fff0ed; color: #a53a28; }
+.service-payment-status.status-refunded,
+.service-payment-status.status-partially_refunded { background: #edf3ff; color: #315da8; }
+@media (max-width: 480px) {
+  .seller-payment-history-row { align-items: flex-start; gap: 10px; padding: 11px; }
+  .seller-payment-history-meta { text-align: right; }
+}
