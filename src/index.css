@@ -4506,3 +4506,65 @@ body { background: #F5F8F9; color: var(--ink); }
   .top-actions .language-select { max-width: 75px; font-size: 10px; }
   .mobile-more-trigger { flex-basis: 33px; width: 33px; height: 34px; }
 }
+
+/* Listing details: scannable facts, readable description and always-visible mobile contact. */
+.detail-modal .detail-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  padding: 14px;
+}
+.detail-modal .detail-facts-grid p {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 11px;
+  border: 1px solid #e6eee8;
+  border-radius: 10px;
+  background: #fff;
+  color: #51645a;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.detail-modal .detail-facts-grid p b {
+  display: block;
+  margin-bottom: 3px;
+  color: #173a31;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.detail-modal .detail-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.detail-modal .seller-summary-card {
+  min-height: 76px;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.detail-modal .seller-summary-card:focus-visible {
+  outline: 3px solid #0f596133;
+  outline-offset: 2px;
+}
+.detail-modal .detail-safety-notice {
+  border: 1px solid #dcece5;
+  border-radius: 13px;
+  background: #f1f8f5;
+  color: #24483e;
+}
+@media (max-width: 680px) {
+  .detail-modal .detail-facts-grid { gap: 7px; padding: 10px; }
+  .detail-modal .detail-facts-grid p { padding: 9px; font-size: 11px; }
+  .detail-modal .full-button.primary-button {
+    position: sticky;
+    bottom: -15px;
+    z-index: 4;
+    margin: 12px 0 8px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 22px rgba(255,255,255,.92), 0 7px 18px rgba(22,115,76,.17);
+  }
+}
+@media (max-width: 360px) {
+  .detail-modal .detail-facts-grid { grid-template-columns: minmax(0, 1fr); }
+}
