@@ -5,16 +5,22 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function respond(status: number, body: Record<string, unknown>, origin: string | null) {
+function allowedRequestOrigin(origin: string | null): string | null {
+  if (!origin) return null;
   const allowedOrigin = Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app";
+  return origin === allowedOrigin || origin === "capacitor://localhost" || origin === "http://localhost"
+    ? origin
+    : null;
+}
+
+function respond(status: number, body: Record<string, unknown>, origin: string | null) {
   const headers: Record<string, string> = {
     ...corsHeaders,
     "Content-Type": "application/json",
     "Vary": "Origin",
   };
-  if (origin === allowedOrigin || origin === "capacitor://localhost" || origin === "http://localhost") {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
+  const allowedOrigin = allowedRequestOrigin(origin);
+  if (allowedOrigin) headers["Access-Control-Allow-Origin"] = allowedOrigin;
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -42,7 +48,12 @@ async function getTbcAccessToken(apiKey: string, clientId: string, clientSecret:
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...corsHeaders, ...(origin ? { "Access-Control-Allow-Origin": origin } : {}) } });
+  if (req.method === "OPTIONS") {
+    const allowedOrigin = allowedRequestOrigin(origin);
+    return new Response("ok", {
+      headers: { ...corsHeaders, "Vary": "Origin", ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}) },
+    });
+  }
   if (req.method !== "POST") return respond(405, { error: "Method not allowed." }, origin);
 
   try {
