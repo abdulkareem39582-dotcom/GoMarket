@@ -99,6 +99,28 @@ Deno.serve(async (req: Request) => {
       return respond(403, { error: "You can only promote your own active listing." }, origin);
     }
 
+    // Fail closed when a checkout is already pending for this seller/listing.
+    // The partial unique index below is the concurrency-safe backstop for two
+    // requests that pass this read at the same time.
+    const { data: pendingOrder, error: pendingOrderError } = await admin
+      .from("service_payment_orders")
+      .select("id")
+      .eq("user_id", authData.user.id)
+      .eq("listing_id", listing.id)
+      .eq("service_code", serviceCode)
+      .eq("status", "pending")
+      .limit(1)
+      .maybeSingle();
+    if (pendingOrderError) {
+      console.error("Pending payment order lookup failed:", pendingOrderError.message);
+      return respond(500, { error: "Could not check for an existing payment." }, origin);
+    }
+    if (pendingOrder) {
+      return respond(409, {
+        error: "A payment is already pending for this listing. Please wait for it to finish before starting another.",
+      }, origin);
+    }
+
     const { data: order, error: orderError } = await admin.from("service_payment_orders").insert({
       user_id: authData.user.id,
       listing_id: listing.id,
@@ -107,6 +129,11 @@ Deno.serve(async (req: Request) => {
       currency: "GEL",
     }).select("id,merchant_payment_id,amount,currency").single();
     if (orderError || !order) {
+      if (orderError?.code === "23505") {
+        return respond(409, {
+          error: "A payment is already pending for this listing. Please wait for it to finish before starting another.",
+        }, origin);
+      }
       console.error("Payment order creation failed:", orderError?.message);
       return respond(500, { error: "Could not create a payment order." }, origin);
     }
