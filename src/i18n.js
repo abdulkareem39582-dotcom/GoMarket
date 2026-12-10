@@ -535,3 +535,7 @@ Object.assign(words.RU, {
   "Order updated":"Заказ обновлён",
   "No status change":"Статус не изменился"
 });
+
+Object.assign(words.EN, {"Promotion history":"Promotion history","Requested":"Requested","Started":"Started","Ended":"Ended","No previous promotions yet.":"No previous promotions yet."});
+Object.assign(words.KA, {"Promotion history":"აქციების ისტორია","Requested":"მოთხოვნილია","Started":"დაიწყო","Ended":"დასრულდა","No previous promotions yet.":"აქციების ისტორია ჯერ არ არის."});
+Object.assign(words.RU, {"Promotion history":"История продвижений","Requested":"Запрошено","Started":"Началось","Ended":"Завершилось","No previous promotions yet.":"Истории продвижений пока нет."});
