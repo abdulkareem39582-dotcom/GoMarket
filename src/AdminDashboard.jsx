@@ -259,6 +259,29 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     getSearchText: r => `${r.listings?.title || ""} ${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.listings?.user_id]?.display_name || r.listings?.user_id || ""} ${r.reason} ${r.status} ${r.details || ""}`
   });
 
+  async function recordServicePaymentReviewNote(order) {
+    const promptValue = window.prompt(t("Add an internal payment investigation note (max 1000 characters):"));
+    if (promptValue === null) return;
+    const note = promptValue.trim();
+    if (!note) return;
+    if (note.length > 1000) {
+      setError(t("Payment investigation notes must be 1000 characters or fewer."));
+      return;
+    }
+    const { error: logError } = await supabase.from("admin_audit_logs").insert({
+      admin_id: user.id,
+      target_user_id: order.user_id,
+      action: "service_payment_review_note",
+      notes: `Service payment order ${order.id}: ${note}`
+    });
+    if (logError) {
+      setError(t("Could not save the payment investigation note."));
+      return;
+    }
+    setNotice(t("Internal payment investigation note saved to the admin audit log."));
+    await loadDashboard({ quiet: true });
+  }
+
   async function updateReport(report, status) {
     const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
     if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
@@ -560,7 +583,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
           : (() => {
             const filteredOrders = servicePaymentOrders.filter(order => {
               const matchesStatus = paymentOrderStatusFilter === "all" || order.status === paymentOrderStatusFilter;
-              const haystack = [order.id, order.user_id, order.listing_id, order.service_code, order.status, order.provider_payment_id, order.merchant_payment_id, order.listings?.title].join(" ").toLowerCase();
+              const noteText = logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).map(log => log.notes).join(" ");
+              const haystack = [order.id, order.user_id, order.listing_id, order.service_code, order.status, order.provider_payment_id, order.merchant_payment_id, order.listings?.title, noteText].join(" ").toLowerCase();
               return matchesStatus && haystack.includes(search.toLowerCase());
             });
             const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
@@ -573,6 +597,16 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
                 <small>{t("Created")}: {new Date(order.created_at).toLocaleString(locale)}{order.paid_at ? ` · ${t("Paid")}: ${new Date(order.paid_at).toLocaleString(locale)}` : ""}</small>
                 {order.provider_payment_id && <small>{t("TBC payment ID")}: {order.provider_payment_id}</small>}
                 {order.provider_transaction_id && <small>{t("Bank transaction reference")}: {order.provider_transaction_id}</small>}
+                <div className="admin-row-actions">
+                  <button className="secondary-button" onClick={() => recordServicePaymentReviewNote(order)}>{t("Add internal note")}</button>
+                </div>
+                {logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).length > 0 && <div className="admin-evidence admin-payment-notes">
+                  <strong>{t("Investigation history")}</strong>
+                  {logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).map(log => <div className="admin-evidence-message" key={log.id}>
+                    <small>{profileMap[log.admin_id]?.display_name || log.admin_id} · {new Date(log.created_at).toLocaleString(locale)}</small>
+                    <p>{log.notes.slice(`Service payment order ${order.id}:`.length).trim()}</p>
+                  </div>)}
+                </div>}
               </div>
             </article>)}</div> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
           })()}
