@@ -18,13 +18,15 @@ test("seller verification document deletion is limited to the request reviewer",
   assert.match(sql, /r\.reviewed_at is not null/);
 });
 
-test("deletion policy cannot authorize an admin based on admin membership alone", async () => {
+test("deletion policy requires a matching reviewed request as well as admin membership", async () => {
   const sql = await readFile(
     new URL("../supabase/migrations/20261210220358_restrict_seller_verification_document_deletion.sql", import.meta.url),
     "utf8",
   );
   const policy = sql.split("create policy")[1] ?? "";
 
-  assert.match(policy, /and exists\s*\([\s\S]*seller_verification_requests[\s\S]*\)/i);
-  assert.doesNotMatch(policy, /using\s*\(\s*bucket_id\s*=\s*'seller-verification'\s+and exists\s*\([\s\S]*admin_users[\s\S]*\)\s*\)\s*;/i);
+  assert.match(policy, /public\.admin_users/);
+  assert.match(policy, /public\.seller_verification_requests/);
+  assert.match(policy, /r\.reviewed_by = \(select auth\.uid\(\)\)/);
+  assert.match(policy, /r\.status in \('approved', 'rejected'\)/);
 });
