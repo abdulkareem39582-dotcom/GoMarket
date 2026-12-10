@@ -320,7 +320,7 @@ Object.assign(words.RU, {
   "Active users · 30 days":"Активные пользователи · 30 дней",
   "Active-user tracking requires the database setup script. Existing marketplace totals remain available.":"Для отслеживания активных пользователей требуется скрипт настройки базы данных. Остальные показатели доступны."
 });
-\n
+
 Object.assign(words.EN, { "Export CSV":"Export CSV" });
 Object.assign(words.KA, { "Export CSV":"CSV-ის ექსპორტი" });
 Object.assign(words.RU, { "Export CSV":"Экспорт CSV" });
