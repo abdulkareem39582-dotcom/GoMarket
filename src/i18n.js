@@ -571,3 +571,17 @@ Object.assign(words.RU, {
   "Your featured promotion was cancelled":"Продвижение объявления отменено",
   "Your featured placement is no longer active.":"Выделенное размещение больше не активно."
 });
+
+
+Object.assign(words.EN, {
+  "Your featured promotion is ending soon":"Your featured promotion is ending soon",
+  "Your featured promotion ends within 24 hours. You can request another promotion after it expires.":"Your featured promotion ends within 24 hours. You can request another promotion after it expires."
+});
+Object.assign(words.KA, {
+  "Your featured promotion is ending soon":"თქვენი გამორჩეული აქციის ვადა იწურება",
+  "Your featured promotion ends within 24 hours. You can request another promotion after it expires.":"თქვენი გამორჩეული აქციის ვადა 24 საათში იწურება. ვადის გასვლის შემდეგ შეგიძლიათ ახალი აქცია მოითხოვოთ."
+});
+Object.assign(words.RU, {
+  "Your featured promotion is ending soon":"Срок выделенного продвижения скоро истекает",
+  "Your featured promotion ends within 24 hours. You can request another promotion after it expires.":"Срок выделенного продвижения истекает в течение 24 часов. После этого вы сможете запросить новое продвижение."
+});
