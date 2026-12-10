@@ -254,3 +254,36 @@ Object.assign(words.RU, {
   "{count} months":"{count} мес.",
   "{count} years":"{count} лет"
 });
+
+
+// Buyer quick-contact labels and prefilled starter messages.
+Object.assign(words.EN, {
+  "Ask if available":"Ask if available","Discuss the price":"Discuss the price","Arrange a meetup":"Arrange a meetup","Arrange a viewing":"Arrange a viewing","Ask about vacancy":"Ask about vacancy","Ask about viewing":"Ask about viewing","Quick contact options":"Quick contact options",
+  "Hi, is this listing still available?":"Hi, is this listing still available?",
+  "Hi, is this vacancy still available? Could you share more details?":"Hi, is this vacancy still available? Could you share more details?",
+  "Hi, is this property still available? Could I arrange a viewing?":"Hi, is this property still available? Could I arrange a viewing?",
+  "Hi, is the price negotiable?":"Hi, is the price negotiable?",
+  "Could we arrange a viewing at a convenient time?":"Could we arrange a viewing at a convenient time?",
+  "Could we arrange a safe place and time to meet?":"Could we arrange a safe place and time to meet?",
+  "Chat opened, but your starter message could not be sent. Please try again.":"Chat opened, but your starter message could not be sent. Please try again."
+});
+Object.assign(words.KA, {
+  "Ask if available":"ხელმისაწვდომობის კითხვა","Discuss the price":"ფასზე შეთანხმება","Arrange a meetup":"შეხვედრის დაგეგმვა","Arrange a viewing":"დათვალიერების დაგეგმვა","Ask about vacancy":"ვაკანსიის შესახებ კითხვა","Ask about viewing":"დათვალიერების კითხვა","Quick contact options":"სწრაფი კონტაქტის ვარიანტები",
+  "Hi, is this listing still available?":"გამარჯობა, ეს განცხადება ჯერ კიდევ ხელმისაწვდომია?",
+  "Hi, is this vacancy still available? Could you share more details?":"გამარჯობა, ვაკანსია ჯერ კიდევ აქტიურია? შეგიძლიათ მეტი ინფორმაცია მომაწოდოთ?",
+  "Hi, is this property still available? Could I arrange a viewing?":"გამარჯობა, ეს უძრავი ქონება ჯერ კიდევ ხელმისაწვდომია? შეიძლება დათვალიერების დაგეგმვა?",
+  "Hi, is the price negotiable?":"გამარჯობა, ფასზე შეთანხმება შესაძლებელია?",
+  "Could we arrange a viewing at a convenient time?":"შეგვიძლია დათვალიერება თქვენთვის მოსახერხებელ დროს დავგეგმოთ?",
+  "Could we arrange a safe place and time to meet?":"შეგვიძლია უსაფრთხო ადგილი და შეხვედრის დრო შევათანხმოთ?",
+  "Chat opened, but your starter message could not be sent. Please try again.":"ჩატი გაიხსნა, მაგრამ საწყისი შეტყობინება ვერ გაიგზავნა. სცადეთ ხელახლა."
+});
+Object.assign(words.RU, {
+  "Ask if available":"Узнать, доступно ли","Discuss the price":"Обсудить цену","Arrange a meetup":"Договориться о встрече","Arrange a viewing":"Договориться о просмотре","Ask about vacancy":"Уточнить о вакансии","Ask about viewing":"Уточнить о просмотре","Quick contact options":"Быстрые варианты связи",
+  "Hi, is this listing still available?":"Здравствуйте, объявление ещё актуально?",
+  "Hi, is this vacancy still available? Could you share more details?":"Здравствуйте, вакансия ещё актуальна? Можете рассказать подробнее?",
+  "Hi, is this property still available? Could I arrange a viewing?":"Здравствуйте, объект ещё доступен? Можно договориться о просмотре?",
+  "Hi, is the price negotiable?":"Здравствуйте, возможен ли торг?",
+  "Could we arrange a viewing at a convenient time?":"Можем договориться о просмотре в удобное время?",
+  "Could we arrange a safe place and time to meet?":"Можем договориться о безопасном месте и времени встречи?",
+  "Chat opened, but your starter message could not be sent. Please try again.":"Чат открыт, но начальное сообщение не отправлено. Попробуйте ещё раз."
+});
