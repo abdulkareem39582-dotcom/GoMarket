@@ -13,3 +13,8 @@ Expired featured rows stop appearing publicly at their exact `expires_at` time. 
 ### Seller notifications
 
 After applying `supabase/migrations/20261210030000_listing_promotions.sql`, apply `supabase/listing-promotion-notifications.sql`. The database trigger creates a deduplicated `user_notifications` row when a promotion is approved, rejected, expired, or cancelled. The existing GoMarket notification inbox and desktop-alert subscription deliver it to the seller. Notification titles and messages are translated in English, Georgian, and Russian. This migration does not send a separate email or SMS, and it does not schedule an advance expiry reminder; expiry notifications are generated when the promotion status is actually changed to `expired`.
+
+
+### Automatic expiry and advance reminders
+
+After applying the listing promotions migration and `supabase/listing-promotion-notifications.sql`, apply `supabase/listing-promotion-expiry-reminders.sql`. It creates a private database routine and schedules it hourly with Supabase Cron (UTC). The routine marks elapsed active promotions as expired, which triggers the existing end-of-promotion notification, and creates one advance reminder during the final 24 hours. A unique deduplication key prevents duplicate reminders. The job uses the project's existing `pg_cron` extension; it does not require `pg_net`, an Edge Function, an external scheduler, or a paid service. Monitor executions in Supabase Dashboard → Integrations → Cron. This setup file has not been applied to production.
