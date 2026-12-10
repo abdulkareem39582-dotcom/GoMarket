@@ -346,6 +346,25 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Record a privacy-minimal last-seen timestamp for signed-in accounts.
+  // No IP address, device fingerprint, location, or browsing history is collected.
+  useEffect(() => {
+    if (!user?.id) return;
+    const key = `gomarket-last-seen-${user.id}`;
+    const now = Date.now();
+    try {
+      const previous = Number(localStorage.getItem(key) || 0);
+      if (previous && now - previous < 5 * 60 * 1000) return;
+      localStorage.setItem(key, String(now));
+    } catch {}
+    supabase.from("user_activity").upsert({
+      user_id: user.id,
+      last_seen_at: new Date(now).toISOString()
+    }, { onConflict: "user_id" }).then(({ error }) => {
+      if (error) console.warn("GoMarket activity tracking is not available yet:", error.message);
+    });
+  }, [user?.id]);
+
   useEffect(() => {
     let active = true;
     if (!user?.id) { setIsAdmin(false); return () => { active = false; }; }
