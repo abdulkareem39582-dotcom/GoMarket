@@ -9,6 +9,7 @@ import {
   buildListingPayload,
   buildAdminModerationUpdate,
   cleanupRemovedListingPhotos,
+  cleanupUploadedListingPhotos,
   formatListingPrice,
   getActivePublicListings,
   getMyAdStatus,
@@ -169,6 +170,35 @@ test("Storage deletion fails closed when the listing reference query errors", as
   assert.equal(result.deletedPaths.length, 0);
   assert.deepEqual(result.retainedPaths, ["user-1/maybe-shared.jpg"]);
   assert.ok(result.error);
+});
+
+
+test("failed listing saves attempt uploaded-photo cleanup and report cleanup errors safely", async () => {
+  const removed = [];
+  const supabase = {
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, "listing-photos");
+        return { async remove(paths) { removed.push(...paths); return { error: null }; } };
+      }
+    }
+  };
+  const result = await cleanupUploadedListingPhotos({
+    supabase, uploadedPaths: ["user-1/a.jpg", "user-1/a.jpg", "user-1/b.jpg"]
+  });
+  assert.deepEqual(removed, ["user-1/a.jpg", "user-1/b.jpg"]);
+  assert.deepEqual(result.deletedPaths, ["user-1/a.jpg", "user-1/b.jpg"]);
+  assert.equal(result.error, null);
+
+  const failed = await cleanupUploadedListingPhotos({
+    supabase: { storage: { from() { return { async remove() { throw new Error("Storage unavailable"); } }; } } },
+    uploadedPaths: ["user-1/orphan.jpg"]
+  });
+  assert.deepEqual(failed.deletedPaths, []);
+  assert.match(failed.error.message, /Storage unavailable/);
+
+  const rejected = await cleanupUploadedListingPhotos({ supabase, uploadedPaths: [] });
+  assert.deepEqual(rejected, { deletedPaths: [], error: null });
 });
 
 test("My Ads row renders localized status, expiry and controls in EN, KA and RU", () => {
