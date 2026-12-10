@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
     if (!nextStatus) {
       // Repeated success callbacks may retry a previously interrupted activation.
       // The database function is idempotent and refuses unverified/refunded orders.
-      const activation = order.status === "succeeded"
+      const activation = ["succeeded", "refunded", "partially_refunded"].includes(order.status)
         ? await activatePaidPromotion(admin, order.id)
         : null;
       // Keep terminal outcomes stable, but permit TBC-confirmed refunds after a
@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
       return respond(500, { error: "Verified payment could not be recorded." });
     }
     if (updated) {
-      const activation = updated.status === "succeeded"
+      const activation = ["succeeded", "refunded", "partially_refunded"].includes(updated.status)
         ? await activatePaidPromotion(admin, order.id)
         : null;
       return respond(200, {
@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
       return respond(500, { error: "Payment status could not be reconciled." });
     }
     const finalStatus = retried?.status || latestOrder.status;
-    const activation = finalStatus === "succeeded"
+    const activation = ["succeeded", "refunded", "partially_refunded"].includes(finalStatus)
       ? await activatePaidPromotion(admin, order.id)
       : null;
     return respond(200, {
