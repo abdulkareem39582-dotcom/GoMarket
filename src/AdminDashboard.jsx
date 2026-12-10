@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
-import { filterAdminRecords } from "./lib/admin-filter-utils.js";
+import { filterAdminRecords, buildAdminDailyActivity } from "./lib/admin-filter-utils.js";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
@@ -75,17 +75,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setRiskFlags(riskResult.data || []);
     const recentUsers = recentProfileResult.data || [];
     const recentListings = recentListingResult.data || [];
-    const daily = Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(since);
-      day.setUTCDate(since.getUTCDate() + index);
-      const key = day.toISOString().slice(0, 10);
-      return {
-        date: key,
-        label: day.toLocaleDateString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }),
-        users: recentUsers.filter(row => String(row.created_at || "").slice(0, 10) === key).length,
-        listings: recentListings.filter(row => String(row.created_at || "").slice(0, 10) === key).length
-      };
-    });
+    const daily = buildAdminDailyActivity(
+      recentUsers,
+      recentListings,
+      new Date(),
+      language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB"
+    );
     setAnalytics({
       totalUsers: userCountResult.count || 0,
       totalListings: listingCountResult.count || 0,
@@ -384,8 +379,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         </div>
       </section>
       <div className="admin-stats">
-        <article><span>{t("Total listings in recent view")}</span><strong>{listings.length}</strong></article>
-        <article><span>{t("Active listings in recent view")}</span><strong>{listings.filter(item => item.status === "active").length}</strong></article>
+        
         <article><span>{t("Hidden listings")}</span><strong>{listings.filter(item => item.status === "hidden").length}</strong></article>
         <article><span>{t("User reports")}</span><strong>{reports.length}</strong></article>
         <article><span>{t("Listing reports")}</span><strong>{listingReports.filter(r => r.status === "open" || r.status === "reviewing").length}</strong></article>
