@@ -27,7 +27,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, daily: [] });
+  const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
 
   async function loadDashboard({ quiet = false } = {}) {
     if (!quiet) setLoading(true);
@@ -42,7 +42,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     since.setUTCHours(0, 0, 0, 0);
     since.setUTCDate(since.getUTCDate() - 6);
     const sinceIso = since.toISOString();
-    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult] = await Promise.all([
+    const monthSince = new Date();
+    monthSince.setDate(monthSince.getDate() - 30);
+    const monthSinceIso = monthSince.toISOString();
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
       supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
@@ -58,7 +61,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("listings").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
       supabase.from("profiles").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
-      supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000)
+      supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
+      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso),
+      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso)
     ]);
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
@@ -87,6 +92,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       activeListings: activeListingCountResult.count || 0,
       newUsers: recentUsers.length,
       newListings: recentListings.length,
+      activeUsers7d: activeUsers7dResult.error ? 0 : (activeUsers7dResult.count || 0),
+      activeUsers30d: activeUsers30dResult.error ? 0 : (activeUsers30dResult.count || 0),
+      activityTrackingReady: !activeUsers7dResult.error && !activeUsers30dResult.error,
       daily
     });
     setLoading(false);
@@ -369,7 +377,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
           <article><span>{t("Active listings")}</span><strong>{analytics.activeListings.toLocaleString()}</strong></article>
           <article><span>{t("New users · 7 days")}</span><strong>{analytics.newUsers.toLocaleString()}</strong></article>
           <article><span>{t("New listings · 7 days")}</span><strong>{analytics.newListings.toLocaleString()}</strong></article>
+          <article><span>{t("Active users · 7 days")}</span><strong>{analytics.activityTrackingReady ? analytics.activeUsers7d.toLocaleString() : "—"}</strong></article>
+          <article><span>{t("Active users · 30 days")}</span><strong>{analytics.activityTrackingReady ? analytics.activeUsers30d.toLocaleString() : "—"}</strong></article>
         </div>
+        {!analytics.activityTrackingReady && <p className="admin-analytics-note">{t("Active-user tracking requires the database setup script. Existing marketplace totals remain available.")}</p>}
         <div className="admin-growth-chart">
           <div className="admin-growth-chart-title"><strong>{t("Daily activity")}</strong><span><i className="admin-growth-legend-users" />{t("New users")} <i className="admin-growth-legend-listings" />{t("New listings")}</span></div>
           {analytics.daily.map(day => {
