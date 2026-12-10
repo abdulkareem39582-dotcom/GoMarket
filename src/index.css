@@ -4324,3 +4324,11 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .listing-seller-trust .verification-badge.identity { color:#174f86; background:#e8f1fb; }
 .seller-tenure-chip { display:inline-flex; align-items:center; padding:4px 7px; border-radius:20px; background:#f0f3f1; color:#58665e; font-size:9px; font-weight:700; }
 .seller-summary-reputation .verification-badge.identity { color:#174f86; background:#e8f1fb; }
+
+
+/* Buyer contact shortcuts */
+.buyer-contact-quick-actions { display:flex; flex-wrap:wrap; gap:7px; margin:9px 0 14px; }
+.buyer-contact-quick-actions button { border:1px solid var(--line); background:#f7faf8; color:var(--ink); border-radius:20px; padding:8px 11px; font-size:11px; font-weight:700; cursor:pointer; transition:background .15s,border-color .15s; }
+.buyer-contact-quick-actions button:hover { background:#eaf5ef; border-color:#9ac8ad; }
+.buyer-contact-quick-actions button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+@media(max-width:480px) { .buyer-contact-quick-actions button { flex:1 1 auto; } }
