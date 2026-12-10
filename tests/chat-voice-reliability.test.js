@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("a playback download failure cannot delete an already-sent voice recording", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /let messageInserted = false/);
+  assert.match(messages, /messageInserted = true/);
+  assert.match(messages, /if \(audioPath && !messageInserted\) await supabase\.storage\.from\("chat-audio"\)\.remove/);
+  assert.match(messages, /Persisting the message is the send operation/);
+});
+
+test("voice messages can retry authenticated audio loading and playback", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /async function retryChatAudio\(message\)/);
+  assert.match(messages, /onRetry=\{\(\) => retryChatAudio\(m\)\}/);
+  assert.match(messages, /className="chat-audio-retry"/);
+});
+
+test("inbox shows a desktop conversation placeholder when no chat is selected", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(messages, /chat-panel chat-empty-panel/);
+  assert.match(css, /\.messages-layout\.conversation-only \{ grid-template-columns: minmax\(230px, 300px\) minmax\(0, 1fr\); \}/);
+  assert.match(css, /\.messages-layout\.conversation-only \.chat-empty-panel \{ display: none; \}/);
+});
