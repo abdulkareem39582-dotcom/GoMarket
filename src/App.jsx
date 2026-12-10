@@ -12,6 +12,7 @@ import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
+import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 
@@ -570,17 +571,10 @@ export default function App() {
   const ui = (value) => tr(language, value);
 
   const filteredListings = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = search.trim();
     const results = listings.filter((item) => {
-      const searchableText = normalizeSearchText([
-        item.title, item.city, item.category, item.description, item.condition,
-        item.details?.companyName, item.details?.propertyType, item.details?.employmentType,
-        item.details?.district, item.details?.address, item.details?.requirements,
-        item.details?.amenities, JSON.stringify(item.details || {})
-      ].filter(Boolean).join(" "));
-      const searchWords = normalizeSearchText(term).split(/\s+/).filter(Boolean);
       const price = Number(item.price || 0);
-      return (!term || searchWords.every((word) => searchableText.includes(word)))
+      return matchesListingSearch(item, term)
         && (selectedCategory === "All" || item.category === selectedCategory)
         && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
         && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
@@ -592,6 +586,10 @@ export default function App() {
     return results.sort((left, right) => {
       if (filterCurrency !== "All" && sortBy === "price-low") return Number(left.price || 0) - Number(right.price || 0);
       if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
+      if (term) {
+        const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
+        if (relevance) return relevance;
+      }
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
   }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
