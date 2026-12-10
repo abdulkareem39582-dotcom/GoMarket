@@ -5,6 +5,24 @@ import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity } from "./lib/admin-filter-utils.js";
 
+const csvCell = value => {
+  const text = value == null ? "" : String(value);
+  return `"${text.replaceAll('"', '""')}"`;
+};
+
+function downloadAdminCsv(filename, rows) {
+  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
   const [reports, setReports] = useState([]);
@@ -28,6 +46,43 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
+
+  function exportAdminReport() {
+    const exportedAt = new Date().toISOString();
+    const rows = [
+      ["GoMarket admin analytics report"],
+      ["Exported at (UTC)", exportedAt],
+      [],
+      ["Marketplace metric", "Value"],
+      ["Registered users", analytics.totalUsers],
+      ["Total listings", analytics.totalListings],
+      ["Active listings", analytics.activeListings],
+      ["New users · 7 days", analytics.newUsers],
+      ["New listings · 7 days", analytics.newListings],
+      ["Active users · 7 days", analytics.activityTrackingReady ? analytics.activeUsers7d : "Not configured"],
+      ["Active users · 30 days", analytics.activityTrackingReady ? analytics.activeUsers30d : "Not configured"],
+      [],
+      ["Daily activity"],
+      ["Date", "New users", "New listings"],
+      ...analytics.daily.map(day => [day.date, day.users, day.listings]),
+      [],
+      ["User reports"],
+      ["Report ID", "Status", "Reason", "Details", "Created at"],
+      ...reports.map(report => [
+        report.id, report.status, report.reason || report.category || "",
+        report.details || report.description || "", report.created_at || ""
+      ]),
+      [],
+      ["Listing reports"],
+      ["Report ID", "Status", "Reason", "Details", "Listing", "Created at"],
+      ...listingReports.map(report => [
+        report.id, report.status, report.reason || report.category || "",
+        report.details || report.description || "", report.listings?.title || "", report.created_at || ""
+      ])
+    ];
+    const date = new Date().toISOString().slice(0, 10);
+    downloadAdminCsv(`gomarket-admin-report-${date}.csv`, rows);
+  }
 
   async function loadDashboard({ quiet = false } = {}) {
     if (!quiet) setLoading(true);
@@ -370,7 +425,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
       <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>
-        <div className="admin-analytics-heading"><div><h3>{t("Marketplace growth")}</h3><p>{t("Last 7 days, including today")}</p></div><span>{t("Live data")}</span></div>
+        <div className="admin-analytics-heading"><div><h3>{t("Marketplace growth")}</h3><p>{t("Last 7 days, including today")}</p></div><div className="admin-analytics-actions"><span>{t("Live data")}</span><button type="button" className="admin-export-button" onClick={exportAdminReport}>{t("Export CSV")}</button></div></div>
         <div className="admin-stats admin-growth-stats">
           <article><span>{t("Registered users")}</span><strong>{analytics.totalUsers.toLocaleString()}</strong></article>
           <article><span>{t("Total listings")}</span><strong>{analytics.totalListings.toLocaleString()}</strong></article>
