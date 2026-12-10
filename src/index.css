@@ -4768,3 +4768,9 @@ body { background: #F5F8F9; color: var(--ink); }
   .seller-payment-history-row { align-items: flex-start; gap: 10px; padding: 11px; }
   .seller-payment-history-meta { text-align: right; }
 }
+
+.promotion-history { margin-top:18px; padding-top:13px; border-top:1px solid var(--line); }
+.promotion-history h4 { margin:0 0 7px; color:var(--ink); font-size:13px; }
+.promotion-history-row { display:grid; gap:5px; padding:10px 0; border-top:1px solid var(--line); }
+.promotion-history-row > div { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.promotion-history-row small { color:var(--muted); font-size:10px; line-height:1.5; }
