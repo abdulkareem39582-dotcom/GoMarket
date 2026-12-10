@@ -11,6 +11,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -61,6 +67,17 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const statusLabel = status => t(({ pending: "Pending review", active: "Featured", rejected: "Rejected", expired: "Expired", cancelled: "Cancelled" })[status] || status);
   const promotionHistory = rows.filter(row => row.status !== "pending" && !(row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now()));
   const formatDate = value => value ? new Date(value).toLocaleDateString(locale(language)) : "";
+  const formatRemaining = value => {
+    const milliseconds = new Date(value).getTime() - clock;
+    if (!Number.isFinite(milliseconds) || milliseconds <= 0) return t("Expired");
+    const totalMinutes = Math.ceil(milliseconds / 60_000);
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return days + t("d") + " " + hours + t("h") + " " + t("remaining");
+    if (hours > 0) return hours + t("h") + " " + minutes + t("m") + " " + t("remaining");
+    return minutes + t("m") + " " + t("remaining");
+  };
 
   return <section className="promotion-panel">
     <div className="promotion-panel-heading"><div><h3>{t(isAdmin ? "Seller promotion requests" : "Promote your ad")}</h3><p>{t(isAdmin ? "Review free featured placement requests from sellers." : "Request a free seven-day featured badge. GoMarket administrators review every request.")}</p></div><span className="promotion-free-label">{t("Free")}</span></div>
@@ -75,7 +92,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       <>
         <div className="promotion-listings">{listings.filter(item => item.status === "active").map(item => {
           const request = rows.find(row => String(row.listing_id) === String(item.id) && (row.status === "pending" || (row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now())));
-          return <article className="promotion-row" key={item.id}><div><strong>{item.title}</strong><small>{t("Featured placement lasts seven days after approval.")}</small>{request && <span className={`promotion-status ${request.status}`}>{statusLabel(request.status)}{request.status === "active" && request.expires_at ? " · " + t("Until") + " " + new Date(request.expires_at).toLocaleDateString(locale(language)) : ""}</span>}</div><button type="button" className="secondary-button" disabled={Boolean(request) || busyId === item.id} onClick={() => requestPromotion(item)}>{busyId === item.id ? t("Sending…") : request ? t(request.status === "active" ? "Featured" : "Pending review") : t("Request free feature")}</button></article>;
+          return <article className="promotion-row" key={item.id}><div><strong>{item.title}</strong><small>{t("Featured placement lasts seven days after approval.")}</small>{request && <span className={`promotion-status ${request.status}`}>{statusLabel(request.status)}{request.status === "active" && request.expires_at ? <><span className="promotion-countdown" aria-live="off">{formatRemaining(request.expires_at)}</span><small>{t("Until")} {new Date(request.expires_at).toLocaleDateString(locale(language))}</small></> : ""}</span>}</div><button type="button" className="secondary-button" disabled={Boolean(request) || busyId === item.id} onClick={() => requestPromotion(item)}>{busyId === item.id ? t("Sending…") : request ? t(request.status === "active" ? "Featured" : "Pending review") : t("Request free feature")}</button></article>;
         })}</div>
         {!listings.some(item => item.status === "active") && <p className="promotion-muted">{t("You need an active ad before requesting promotion.")}</p>}
         <div className="promotion-history">

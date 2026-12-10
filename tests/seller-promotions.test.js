@@ -38,3 +38,17 @@ test("seller promotion UI supports request and administrator approval", async ()
     assert.ok(translate(language, "No previous promotions yet."));
   }
 });
+
+test("seller active featured promotions show a live remaining-time countdown", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /setInterval\(\(\) => setClock\(Date\.now\(\)\), 60_000\)/);
+  assert.match(component, /formatRemaining\(request\.expires_at\)/);
+  assert.match(component, /promotion-countdown/);
+  assert.match(component, /Math\.ceil\(milliseconds \/ 60_000\)/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "remaining"));
+    assert.ok(translate(language, "d"));
+    assert.ok(translate(language, "h"));
+    assert.ok(translate(language, "m"));
+  }
+});

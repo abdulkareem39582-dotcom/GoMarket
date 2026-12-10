@@ -585,3 +585,8 @@ Object.assign(words.RU, {
   "Your featured promotion is ending soon":"Срок выделенного продвижения скоро истекает",
   "Your featured promotion ends within 24 hours. You can request another promotion after it expires.":"Срок выделенного продвижения истекает в течение 24 часов. После этого вы сможете запросить новое продвижение."
 });
+
+
+Object.assign(words.EN, {"remaining":"left","d":"d","h":"h","m":"m"});
+Object.assign(words.KA, {"remaining":"დარჩა","d":"დღე","h":"სთ","m":"წთ"});
+Object.assign(words.RU, {"remaining":"осталось","d":"д","h":"ч","m":"мин"});
