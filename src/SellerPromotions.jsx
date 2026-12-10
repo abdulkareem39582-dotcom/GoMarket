@@ -1,0 +1,82 @@
+import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+import { translate as tr } from "./i18n";
+
+const locale = language => language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
+
+export default function SellerPromotions({ user, listings = [], language = "EN", isAdmin = false }) {
+  const t = value => tr(language, value);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    let query = supabase.from("listing_promotions")
+      .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
+      .order("requested_at", { ascending: false });
+    if (!isAdmin) query = query.eq("seller_id", user.id);
+    const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
+    if (loadError) setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
+    setRows(data || []);
+    setLoading(false);
+  }
+
+  useEffect(() => { if (user?.id) load(); }, [user?.id, isAdmin]);
+
+  async function requestPromotion(listing) {
+    setBusyId(listing.id); setError(""); setNotice("");
+    const { error: insertError } = await supabase.from("listing_promotions").insert({
+      listing_id: listing.id, seller_id: user.id, promotion_type: "featured", status: "pending"
+    });
+    if (insertError) {
+      setError(insertError.code === "23505" ? t("This ad already has a pending or active promotion.") : t("Could not submit this promotion request."));
+    } else {
+      setNotice(t("Promotion request sent for administrator review."));
+      await load();
+    }
+    setBusyId("");
+  }
+
+  async function review(row, decision) {
+    setBusyId(row.id); setError(""); setNotice("");
+    const approved = decision === "active";
+    const now = new Date();
+    const { error: updateError } = await supabase.from("listing_promotions").update({
+      status: decision,
+      reviewed_at: now.toISOString(),
+      reviewed_by: user.id,
+      starts_at: approved ? now.toISOString() : null,
+      expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
+    }).eq("id", row.id).eq("status", "pending");
+    if (updateError) setError(t("Could not update this promotion request."));
+    else { setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected.")); await load(); }
+    setBusyId("");
+  }
+
+  const listingById = Object.fromEntries(listings.map(item => [String(item.id), item]));
+  const statusLabel = status => t(({ pending: "Pending review", active: "Featured", rejected: "Rejected", expired: "Expired", cancelled: "Cancelled" })[status] || status);
+
+  return <section className="promotion-panel">
+    <div className="promotion-panel-heading"><div><h3>{t(isAdmin ? "Seller promotion requests" : "Promote your ad")}</h3><p>{t(isAdmin ? "Review free featured placement requests from sellers." : "Request a free seven-day featured badge. GoMarket administrators review every request.")}</p></div><span className="promotion-free-label">{t("Free")}</span></div>
+    {error && <p className="promotion-message error" role="alert">{error}</p>}
+    {notice && <p className="promotion-message" role="status">{notice}</p>}
+    {loading ? <p className="promotion-muted">{t("Loading promotion requests…")}</p> : isAdmin ? (
+      rows.length ? <div className="promotion-rows">{rows.map(row => <article className="promotion-row" key={row.id}>
+        <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+        {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
+      </article>)}</div> : <p className="promotion-muted">{t("No promotion requests.")}</p>
+    ) : (
+      <>
+        <div className="promotion-listings">{listings.filter(item => item.status === "active").map(item => {
+          const request = rows.find(row => String(row.listing_id) === String(item.id) && ["pending","active"].includes(row.status));
+          return <article className="promotion-row" key={item.id}><div><strong>{item.title}</strong><small>{t("Featured placement lasts seven days after approval.")}</small>{request && <span className={`promotion-status ${request.status}`}>{statusLabel(request.status)}{request.status === "active" && request.expires_at ? " · " + t("Until") + " " + new Date(request.expires_at).toLocaleDateString(locale(language)) : ""}</span>}</div><button type="button" className="secondary-button" disabled={Boolean(request) || busyId === item.id} onClick={() => requestPromotion(item)}>{busyId === item.id ? t("Sending…") : request ? t(request.status === "active" ? "Featured" : "Pending review") : t("Request free feature")}</button></article>;
+        })}</div>
+        {!listings.some(item => item.status === "active") && <p className="promotion-muted">{t("You need an active ad before requesting promotion.")}</p>}
+      </>
+    )}
+  </section>;
+}

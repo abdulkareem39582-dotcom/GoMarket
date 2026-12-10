@@ -3,6 +3,7 @@ import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
 import AdminDashboard from "./AdminDashboard";
+import SellerPromotions from "./SellerPromotions";
 import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
@@ -164,6 +165,8 @@ export default function App() {
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
   const [sellerStats, setSellerStats] = useState({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
+  const [sellerFollowers, setSellerFollowers] = useState(0);
+  const [featuredListingIds, setFeaturedListingIds] = useState([]);
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
@@ -200,6 +203,16 @@ export default function App() {
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
+
+  useEffect(() => {
+    let active = true;
+    supabase.from("listing_promotions").select("listing_id")
+      .eq("status", "active").lte("starts_at", new Date().toISOString()).gt("expires_at", new Date().toISOString())
+      .then(({ data, error }) => {
+        if (active && !error) setFeaturedListingIds((data || []).map(row => String(row.listing_id)));
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -352,7 +365,7 @@ export default function App() {
         senderAvatar: profileMap.get(row.sender_id)?.avatar_url || "",
         listingTitle: listingMap.get(chatMap.get(row.conversation_id)?.listing_id) || ui("Your listing")
       }));
-      const listingNotifications = (systemRows || []).map(row => ({ ...row, senderName: row.title, listingTitle: ui("Listing update") }));
+      const listingNotifications = (systemRows || []).map(row => ({ ...row, senderName: row.type === "followed_seller_listing" ? ui(row.title) : row.title, listingTitle: ui("Listing update") }));
       setNotifications([...messageNotifications, ...listingNotifications].sort((a,b) => new Date(b.created_at)-new Date(a.created_at)));
     }
     loadNotifications();
@@ -852,6 +865,8 @@ export default function App() {
       messages: receivedMessages,
       views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
+    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: user.id });
+    setSellerFollowers(followerError ? 0 : Number(followerTotal || 0));
     setShowMyAds(true);
   }
 
@@ -1081,7 +1096,7 @@ export default function App() {
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setMinPrice(""); setMaxPrice(""); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
-              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span></button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
+              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge">★ {ui("Featured")}</span>}</button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? (item.details?.salaryMin || item.details?.salaryMax ? (item.details?.salaryMin || "—") + "–" + (item.details?.salaryMax || "—") + " ₾ / " + (item.details?.salaryPeriod ? ui(item.details.salaryPeriod) : ui("Monthly")) : ui("Salary negotiable")) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}</button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
@@ -1112,7 +1127,7 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article></div>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article><article className="seller-stat-card"><span>👥</span><strong>{sellerFollowers}</strong><small>{ui("Followers")}</small></article></div><SellerPromotions user={user} listings={myAds} language={language} /> <section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
           <MyAdRow
             key={item.id}
             item={item}
