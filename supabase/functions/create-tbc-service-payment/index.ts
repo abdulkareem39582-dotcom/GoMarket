@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
         ? payment.links.find((link: { rel?: string; uri?: string }) => link.rel === "approval_url")?.uri
         : null;
       if (!paymentResponse.ok || typeof payment.payId !== "string" ||
-          typeof approvalUrl !== "string" || !approvalUrl.startsWith("https://tpay.tbcpayments.ge/")) {
+          typeof approvalUrl !== "string" || !approvalUrl.startsWith("https://tpay.tbcbank.ge/")) {
         console.error("TBC payment initiation failed:", paymentResponse.status);
         await admin.from("service_payment_orders").update({ status: "failed" }).eq("id", order.id);
         return respond(502, { error: "The bank could not start this payment. Please try again later." }, origin);
