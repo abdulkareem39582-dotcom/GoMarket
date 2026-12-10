@@ -77,6 +77,8 @@ Deno.serve(async (req: Request) => {
       Succeeded: "succeeded",
       Failed: "failed",
       Expired: "expired",
+      Returned: "refunded",
+      PartialReturned: "partially_refunded",
     };
     const nextStatus = statusMap[payment.status];
     if (!nextStatus) return respond(200, { ok: true, pending: true });
