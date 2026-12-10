@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { USER_REPORT_REASONS, validateReportPayload } from "./lib/seller-trust-utils.js";
 
 
 function detectChatSafetyRisk(value = "") {
@@ -854,9 +855,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function reportUser(){
-    const reason=window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if(!reason?.trim())return;
-    const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:reason.trim()});
+    const choices = USER_REPORT_REASONS.map((value, index) => (index + 1) + ". " + value).join("\n");
+    const answer = window.prompt(t("Choose a report reason by number:") + "\n" + choices);
+    if (!answer?.trim()) return;
+    const index = Number(answer.trim()) - 1;
+    const reason = Number.isInteger(index) ? USER_REPORT_REASONS[index] : null;
+    const validation = validateReportPayload({ targetId: selected.otherUserId, reporterId: user.id, reason }, USER_REPORT_REASONS);
+    if (!validation.valid) { setError(t("Please choose a valid report reason.")); return; }
+    const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:validation.value.reason});
     setError(reportError?t("Could not submit your report. Please try again."):t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 

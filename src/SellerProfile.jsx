@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { formatAccountAge } from "./lib/seller-trust-utils.js";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
@@ -245,8 +246,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const isWellReviewed = reviews.length >= 3 && averageRating >= 4.5;
   const joinedDate = profile?.created_at ? new Date(profile.created_at) : null;
   const joined = joinedDate ? joinedDate.toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
-  const accountAgeDays = joinedDate ? Math.max(0, Math.floor((Date.now() - joinedDate.getTime()) / 86400000)) : null;
-  const accountAgeLabel = accountAgeDays === null ? "—" : accountAgeDays < 30 ? t("New account") : accountAgeDays < 365 ? t("{count} months").replace("{count}", String(Math.max(1, Math.floor(accountAgeDays / 30)))) : t("{count} years").replace("{count}", String(Math.floor(accountAgeDays / 365)));
+  const accountAgeLabel = formatAccountAge(profile?.created_at, language) || "—";
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
