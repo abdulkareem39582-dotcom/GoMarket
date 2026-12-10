@@ -292,3 +292,14 @@ Object.assign(words.RU, {
 Object.assign(words.EN, {"Main navigation":"Main navigation","Home":"Home","Saved":"Saved","Sell":"Sell","Account":"Account"});
 Object.assign(words.KA, {"Main navigation":"მთავარი ნავიგაცია","Home":"მთავარი","Saved":"შენახული","Sell":"გაყიდვა","Account":"ანგარიში"});
 Object.assign(words.RU, {"Main navigation":"Главная навигация","Home":"Главная","Saved":"Избранное","Sell":"Продать","Account":"Аккаунт"});
+
+
+Object.assign(words.EN, {
+  "Marketplace growth overview":"Marketplace growth overview","Marketplace growth":"Marketplace growth","Last 7 days, including today":"Last 7 days, including today","Live data":"Live data","Registered users":"Registered users","New users · 7 days":"New users · 7 days","New listings · 7 days":"New listings · 7 days","Daily activity":"Daily activity","New users":"New users","New listings":"New listings","new users":"new users","new listings":"new listings"
+});
+Object.assign(words.KA, {
+  "Marketplace growth overview":"ბაზრის ზრდის მიმოხილვა","Marketplace growth":"ბაზრის ზრდა","Last 7 days, including today":"ბოლო 7 დღე, დღევანდელი დღის ჩათვლით","Live data":"მიმდინარე მონაცემები","Registered users":"რეგისტრირებული მომხმარებლები","New users · 7 days":"ახალი მომხმარებლები · 7 დღე","New listings · 7 days":"ახალი განცხადებები · 7 დღე","Daily activity":"ყოველდღიური აქტივობა","New users":"ახალი მომხმარებლები","New listings":"ახალი განცხადებები","new users":"ახალი მომხმარებლები","new listings":"ახალი განცხადებები"
+});
+Object.assign(words.RU, {
+  "Marketplace growth overview":"Обзор роста маркетплейса","Marketplace growth":"Рост маркетплейса","Last 7 days, including today":"Последние 7 дней, включая сегодня","Live data":"Актуальные данные","Registered users":"Зарегистрированные пользователи","New users · 7 days":"Новые пользователи · 7 дней","New listings · 7 days":"Новые объявления · 7 дней","Daily activity":"Ежедневная активность","New users":"Новые пользователи","New listings":"Новые объявления","new users":"новые пользователи","new listings":"новые объявления"
+});
