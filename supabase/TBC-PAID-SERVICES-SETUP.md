@@ -5,7 +5,7 @@ This integration is for GoMarket-owned services only (initial service code: `fea
 ## Current scope
 
 - `create-tbc-service-payment` authenticates the signed-in user, verifies ownership of an active listing, uses a server-configured GEL price, creates a pending order, and requests a TBC Checkout session.
-- `tbc-service-payment-callback` treats TBC's callback as a notification only. It fetches the payment directly from TBC and checks payment ID, currency, amount, and final status before updating the order.
+- `tbc-service-payment-callback` treats TBC's callback as a notification only. It fetches the payment directly from TBC and checks payment ID, currency, amount, and final status before updating the order, including returned and partially returned payment states.
 - Browser users can read only their own orders. They cannot create, edit, or delete payment records.
 - A successful payment is recorded as a paid service order. This foundation does not yet activate a listing promotion or change the existing free promotion workflow.
 
@@ -34,7 +34,7 @@ TBC requires merchant registration and credentials before live checkout. The web
 3. Apply `paid-service-payment-orders.sql` only after reviewing it.
 4. Deploy both Edge Functions and set secrets.
 5. Deploy the callback with JWT gateway verification disabled (TBC cannot send a GoMarket user JWT); the handler independently verifies every callback by fetching payment details from TBC. Keep JWT verification enabled for the create-payment function. Register the callback URL in the TBC merchant dashboard and confirm TBC can reach it.
-6. Test with TBC's test process and verify successful, failed, expired, duplicate, mismatched-amount, and callback-retry cases.
+6. Test with TBC's test process and verify successful, failed, expired, fully returned, partially returned, duplicate, mismatched-amount, and callback-retry cases.
 7. Only then add the seller-facing checkout UI and connect verified paid orders to promotion activation.
 
 No secrets, live credentials, database migration, function deployment, or live payment action are included in this repository change.
