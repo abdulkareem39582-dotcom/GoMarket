@@ -6,7 +6,9 @@ import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity } from "./lib/admin-filter-utils.js";
 
 const csvCell = value => {
-  const text = value == null ? "" : String(value);
+  let text = value == null ? "" : String(value);
+  // Prevent user-submitted report text from being interpreted as a spreadsheet formula.
+  if (/^[\\s]*[=+@-]/.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 };
 
@@ -20,7 +22,7 @@ function downloadAdminCsv(filename, rows) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
