@@ -35,6 +35,16 @@ async function getTbcAccessToken(apiKey: string, clientId: string, clientSecret:
   return data.access_token as string;
 }
 
+async function activatePaidPromotion(admin: ReturnType<typeof createClient>, orderId: string) {
+  const { data, error } = await admin.rpc("activate_paid_listing_promotion", { p_order_id: orderId });
+  if (error) {
+    console.error("Verified payment promotion activation failed:", error.message);
+    return { ok: false, result: "activation_error" };
+  }
+  if (!data?.ok) console.warn("Verified payment needs promotion review:", orderId, data?.result);
+  return data || { ok: false, result: "activation_unavailable" };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return respond(200, { ok: true }, origin);
@@ -137,20 +147,32 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const promotionActivation = finalStatus === "succeeded"
+      ? await activatePaidPromotion(admin, order.id)
+      : null;
     const auditStatus = changed ? `verified TBC status ${payment.status}; order status ${order.status} -> ${finalStatus}`
       : `verified TBC status ${payment.status}; order status remains ${finalStatus}`;
+    const auditPromotion = promotionActivation
+      ? ` Promotion activation: ${promotionActivation.result}.`
+      : "";
     const { error: auditError } = await admin.from("admin_audit_logs").insert({
       admin_id: authData.user.id,
       target_user_id: order.user_id,
       action: "service_payment_reconciled",
-      notes: `Service payment order ${order.id}: ${auditStatus}. TBC payment reference: ${order.provider_payment_id}.${transactionId ? ` Transaction reference: ${transactionId}.` : ""}`,
+      notes: `Service payment order ${order.id}: ${auditStatus}.${auditPromotion} TBC payment reference: ${order.provider_payment_id}.${transactionId ? ` Transaction reference: ${transactionId}.` : ""}`,
     });
     if (auditError) {
       console.error("Payment reconciliation audit entry failed:", auditError.message);
       return respond(500, { error: "The payment was checked, but its admin audit entry could not be saved. Review the order and audit log before retrying." }, origin);
     }
 
-    return respond(200, { ok: true, status: finalStatus, changed, provider_status: payment.status }, origin);
+    return respond(200, {
+      ok: true,
+      status: finalStatus,
+      changed,
+      provider_status: payment.status,
+      ...(promotionActivation ? { promotion: promotionActivation.result } : {}),
+    }, origin);
   } catch (error) {
     console.error("Unexpected TBC admin reconciliation error:", error);
     return respond(500, { error: "Payment reconciliation failed." }, origin);
