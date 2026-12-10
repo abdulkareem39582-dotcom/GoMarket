@@ -52,3 +52,11 @@ test("seller active featured promotions show a live remaining-time countdown", a
     assert.ok(translate(language, "m"));
   }
 });
+
+test("expired active promotion remains blocked until the database expiry job updates its status", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes('row.status === "pending" || row.status === "active"'));
+  assert.ok(component.includes("expiredAwaitingSync"));
+  assert.ok(component.includes('t("Expiry processing")'));
+  assert.ok(component.includes("disabled={Boolean(request) || busyId === item.id}"));
+});
