@@ -1346,10 +1346,22 @@ export default function App() {
               const serviceName = order.service_code === "featured_7_days"
                 ? (language === "KA" ? "განცხადების გამორჩეულად ჩვენება · 7 დღე" : language === "RU" ? "Выделение объявления · 7 дней" : "Featured listing · 7 days")
                 : order.service_code;
+              const statusGuidance = {
+                pending: language === "KA" ? "ბანკის დადასტურებას ველოდებით. არ გადაიხადოთ ხელახლა, სანამ ეს შეკვეთა მოლოდინშია. თუ დიდხანს არ შეიცვალა, დაუკავშირდით მხარდაჭერას." : language === "RU" ? "Ожидаем подтверждение банка. Не оплачивайте повторно, пока заказ ожидает подтверждения. Если статус долго не меняется, обратитесь в поддержку." : "Waiting for the bank to confirm. Do not pay again while this order is pending. If it stays this way, contact support.",
+                succeeded: language === "KA" ? "გადახდა დადასტურებულია. გამორჩეული განთავსება ჯერ არ აქტიურდება — მხარდაჭერას დაუკავშირდით სერვისის ამოქმედებამდე." : language === "RU" ? "Платёж подтверждён. Выделение объявления пока не активируется — обратитесь в поддержку до запуска услуги." : "Payment verified. Featured placement is not activated yet; contact support before expecting the promotion.",
+                failed: language === "KA" ? "ბანკმა გადახდა წარუმატებლად დაადასტურა. შეგიძლიათ მოგვიანებით ხელახლა სცადოთ." : language === "RU" ? "Банк подтвердил неудачную оплату. Вы можете попробовать ещё раз." : "The bank confirmed that the payment failed. You can try again.",
+                expired: language === "KA" ? "გადახდის სესიის ვადა ამოიწურა. ახალი გადახდის დაწყება შეგიძლიათ." : language === "RU" ? "Срок платёжной сессии истёк. Можно начать новую оплату." : "The bank payment session expired. You can start a new checkout.",
+                cancelled: language === "KA" ? "შეკვეთა გაუქმებულია. თუ თანხა ჩამოგეჭრათ, დაუკავშირდით მხარდაჭერას." : language === "RU" ? "Заказ отменён. Если деньги списаны, обратитесь в поддержку." : "This order was cancelled. Contact support if your account was charged.",
+                refunded: language === "KA" ? "ბანკმა თანხის დაბრუნება დაადასტურა. თუ თანხა ანგარიშზე არ აისახა, დაუკავშირდით ბანკს ან მხარდაჭერას." : language === "RU" ? "Банк подтвердил возврат. Если деньги не поступили, свяжитесь с банком или поддержкой." : "The bank confirmed a refund. If it has not appeared in your account, contact your bank or GoMarket support.",
+                partially_refunded: language === "KA" ? "ბანკმა ნაწილობრივი დაბრუნება დაადასტურა. დაბრუნებული თანხის დეტალებისთვის დაუკავშირდით მხარდაჭერას." : language === "RU" ? "Банк подтвердил частичный возврат. Для уточнения суммы обратитесь в поддержку." : "The bank confirmed a partial refund. Contact support for the refund amount and details."
+              };
+              const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
               return <article className="seller-payment-history-row" key={order.id}>
                 <div className="seller-payment-history-main">
                   <strong>{serviceName}</strong>
-                  <small>{new Date(order.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small>
+                  <small>{(language === "KA" ? "შეკვეთა: " : language === "RU" ? "Создано: " : "Created: ")}{new Date(order.created_at).toLocaleString(locale)}</small>
+                  {order.paid_at && <small>{(language === "KA" ? "გადახდილია: " : language === "RU" ? "Оплачено: " : "Paid: ")}{new Date(order.paid_at).toLocaleString(locale)}</small>}
+                  <p className="seller-payment-guidance">{statusGuidance[order.status] || (language === "KA" ? "დახმარებისთვის დაუკავშირდით მხარდაჭერას." : language === "RU" ? "Для помощи обратитесь в поддержку." : "Contact support if you need help with this order.")}</p>
                 </div>
                 <div className="seller-payment-history-meta">
                   <strong>{Number(order.amount).toFixed(2)} {order.currency}</strong>
