@@ -100,6 +100,23 @@ Deno.serve(async (req: Request) => {
       return respond(403, { error: "You can only promote your own active listing." }, origin);
     }
 
+    // Do not sell a second featured period while a free or paid promotion is
+    // already pending/active for this listing.
+    const { data: openPromotion, error: promotionError } = await admin
+      .from("listing_promotions")
+      .select("id,status")
+      .eq("listing_id", listing.id)
+      .in("status", ["pending", "active"])
+      .limit(1)
+      .maybeSingle();
+    if (promotionError) {
+      console.error("Existing listing promotion lookup failed:", promotionError.message);
+      return respond(503, { error: "Promotion eligibility could not be checked. Please try again later." }, origin);
+    }
+    if (openPromotion) {
+      return respond(409, { error: "This listing already has a pending or active promotion. Wait until it is reviewed or expires before purchasing another." }, origin);
+    }
+
     // Fail closed when a checkout is already pending for this seller/listing.
     // The partial unique index below is the concurrency-safe backstop for two
     // requests that pass this read at the same time.
@@ -167,6 +184,15 @@ Deno.serve(async (req: Request) => {
         }
         if (!reconciledOrder) {
           return respond(409, { error: "This payment is being updated. Please refresh your payment history before trying again." }, origin);
+        }
+        if (reconciledStatus === "succeeded") {
+          const { data: activation, error: activationError } = await admin.rpc(
+            "activate_paid_listing_promotion",
+            { p_order_id: pendingOrder.id },
+          );
+          if (activationError || !activation?.ok) {
+            console.error("Verified payment promotion activation needs review:", activationError?.message || activation?.result);
+          }
         }
         if (reconciledStatus !== "failed" && reconciledStatus !== "expired") {
           return respond(409, {
