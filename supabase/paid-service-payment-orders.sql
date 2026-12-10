@@ -9,7 +9,7 @@ create table if not exists public.service_payment_orders (
   listing_id uuid not null references public.listings(id) on delete restrict,
   service_code text not null check (service_code in ('featured_7_days')),
   status text not null default 'pending'
-    check (status in ('pending', 'succeeded', 'failed', 'expired', 'cancelled', 'refunded')),
+    check (status in ('pending', 'succeeded', 'failed', 'expired', 'cancelled', 'refunded', 'partially_refunded')),
   currency text not null default 'GEL' check (currency = 'GEL'),
   amount numeric(12,2) not null check (amount > 0),
   payment_provider text not null default 'tbc',
