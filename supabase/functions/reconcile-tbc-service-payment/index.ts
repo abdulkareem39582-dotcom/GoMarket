@@ -147,7 +147,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const promotionActivation = finalStatus === "succeeded"
+    const promotionActivation = ["succeeded", "refunded", "partially_refunded"].includes(finalStatus)
       ? await activatePaidPromotion(admin, order.id)
       : null;
     const auditStatus = changed ? `verified TBC status ${payment.status}; order status ${order.status} -> ${finalStatus}`
