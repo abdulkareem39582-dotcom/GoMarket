@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GoMarket icon">
-  <rect x="1" y="1" width="62" height="62" rx="17" fill="#0f5961"/>
-  <path d="M14 25h36l-3 27H17l-3-27Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M22 25v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <path d="M42 37a10 10 0 1 1-2.5-6.6" fill="none" stroke="#ffad4d" stroke-width="4" stroke-linecap="round"/>
-  <path d="M42.5 30.5v8.5H34" fill="none" stroke="#ffad4d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="49" cy="15" r="4.5" fill="#ffad4d"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GoMarket icon"><rect x="1" y="1" width="62" height="62" rx="17" fill="#0F5961"/><path d="M14 25h36l-3 27H17l-3-27Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M22 25v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M32 31c-4.1 0-7.4 3.2-7.4 7.2 0 4.8 7.4 12 7.4 12s7.4-7.2 7.4-12c0-4-3.3-7.2-7.4-7.2Z" fill="#FFAD4D"/><circle cx="32" cy="38.1" r="2.3" fill="#0F5961"/><circle cx="49" cy="15" r="4.5" fill="#FFAD4D"/></svg>
