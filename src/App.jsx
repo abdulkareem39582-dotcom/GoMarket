@@ -169,6 +169,9 @@ export default function App() {
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
   const [showMyAds, setShowMyAds] = useState(false);
   const [myAds, setMyAds] = useState([]);
+  const [servicePaymentOrders, setServicePaymentOrders] = useState([]);
+  const [servicePaymentsLoading, setServicePaymentsLoading] = useState(false);
+  const [servicePaymentsAvailable, setServicePaymentsAvailable] = useState(null);
   const [sellerStats, setSellerStats] = useState({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
   const [sellerFollowers, setSellerFollowers] = useState(0);
   const [featuredListingIds, setFeaturedListingIds] = useState([]);
@@ -209,6 +212,38 @@ export default function App() {
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
+
+  useEffect(() => {
+    if (!showMyAds || !user?.id) return undefined;
+    let active = true;
+    setServicePaymentsLoading(true);
+    supabase.from("service_payment_orders")
+      .select("id,service_code,status,currency,amount,created_at,paid_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          // The optional paid-services table may not exist until the reviewed migration is approved.
+          setServicePaymentsAvailable(false);
+          setServicePaymentOrders([]);
+        } else {
+          setServicePaymentsAvailable(true);
+          setServicePaymentOrders(data || []);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setServicePaymentsAvailable(false);
+          setServicePaymentOrders([]);
+        }
+      })
+      .finally(() => {
+        if (active) setServicePaymentsLoading(false);
+      });
+    return () => { active = false; };
+  }, [showMyAds, user?.id]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -1286,7 +1321,44 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article><article className="seller-stat-card"><span>👥</span><strong>{sellerFollowers}</strong><small>{ui("Followers")}</small></article></div><SellerPromotions user={user} listings={myAds} language={language} /> <section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article><article className="seller-stat-card"><span>👥</span><strong>{sellerFollowers}</strong><small>{ui("Followers")}</small></article></div><SellerPromotions user={user} listings={myAds} language={language} />
+        <section className="seller-payment-history seller-performance-panel" aria-labelledby="seller-payment-history-title">
+          <div className="seller-performance-heading">
+            <div>
+              <h3 id="seller-payment-history-title">{language === "KA" ? "გადახდების ისტორია" : language === "RU" ? "История платежей" : "Payment history"}</h3>
+              <p>{language === "KA" ? "GoMarket-ის ფასიანი სერვისების შეკვეთები" : language === "RU" ? "Заказы платных услуг GoMarket" : "Orders for GoMarket paid services"}</p>
+            </div>
+            <span>{language === "KA" ? "ბანკის გადახდები" : language === "RU" ? "Банковские платежи" : "Bank payments"}</span>
+          </div>
+          {servicePaymentsLoading ? <p className="seller-performance-empty">{language === "KA" ? "იტვირთება…" : language === "RU" ? "Загрузка…" : "Loading payment history…"}</p>
+            : servicePaymentsAvailable === false ? <p className="seller-performance-empty">{language === "KA" ? "ფასიანი სერვისები ჯერ არ არის ხელმისაწვდომი. არსებული უფასო განცხადებები უცვლელი რჩება." : language === "RU" ? "Платные услуги пока недоступны. Бесплатные объявления продолжают работать как обычно." : "Paid services are not available yet. Your existing free listings continue to work as usual."}</p>
+            : servicePaymentOrders.length === 0 ? <p className="seller-performance-empty">{language === "KA" ? "გადახდების ისტორია აქ გამოჩნდება, როცა ფასიანი სერვისები ამოქმედდება." : language === "RU" ? "История появится здесь, когда платные услуги будут запущены." : "Your payment history will appear here when paid services launch."}</p>
+            : <div className="seller-payment-history-list">{servicePaymentOrders.map((order) => {
+              const statusLabels = {
+                pending: language === "KA" ? "მოლოდინში" : language === "RU" ? "Ожидает" : "Pending",
+                succeeded: language === "KA" ? "წარმატებული" : language === "RU" ? "Успешно" : "Paid",
+                failed: language === "KA" ? "ვერ შესრულდა" : language === "RU" ? "Не удалось" : "Failed",
+                expired: language === "KA" ? "ვადა გავიდა" : language === "RU" ? "Истёк" : "Expired",
+                cancelled: language === "KA" ? "გაუქმებული" : language === "RU" ? "Отменён" : "Cancelled",
+                refunded: language === "KA" ? "დაბრუნებული" : language === "RU" ? "Возвращён" : "Refunded",
+                partially_refunded: language === "KA" ? "ნაწილობრივ დაბრუნებული" : language === "RU" ? "Частичный возврат" : "Partially refunded"
+              };
+              const serviceName = order.service_code === "featured_7_days"
+                ? (language === "KA" ? "განცხადების გამორჩეულად ჩვენება · 7 დღე" : language === "RU" ? "Выделение объявления · 7 дней" : "Featured listing · 7 days")
+                : order.service_code;
+              return <article className="seller-payment-history-row" key={order.id}>
+                <div className="seller-payment-history-main">
+                  <strong>{serviceName}</strong>
+                  <small>{new Date(order.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small>
+                </div>
+                <div className="seller-payment-history-meta">
+                  <strong>{Number(order.amount).toFixed(2)} {order.currency}</strong>
+                  <span className={`service-payment-status status-${order.status}`}>{statusLabels[order.status] || order.status}</span>
+                </div>
+              </article>;
+            })}</div>}
+        </section>
+        <section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
           <MyAdRow
             key={item.id}
             item={item}
