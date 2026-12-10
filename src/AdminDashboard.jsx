@@ -47,8 +47,23 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [transactions, setTransactions] = useState([]);
+  const [transactionTrackingReady, setTransactionTrackingReady] = useState(false);
   const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
   const marketplacePerformance = useMemo(() => buildAdminMarketplacePerformance(listings), [listings]);
+  const transactionPerformance = useMemo(() => {
+    const byCurrency = new Map();
+    for (const transaction of transactions) {
+      const currency = String(transaction.currency || "GEL").toUpperCase();
+      const current = byCurrency.get(currency) || { currency, count: 0, gross: 0, commission: 0, sellerNet: 0 };
+      current.count += 1;
+      current.gross += Number(transaction.gross_amount) || 0;
+      current.commission += Number(transaction.commission_amount) || 0;
+      current.sellerNet += Number(transaction.seller_net_amount) || 0;
+      byCurrency.set(currency, current);
+    }
+    return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+  }, [transactions]);
 
   function exportAdminReport() {
     const exportedAt = new Date().toISOString();
@@ -60,6 +75,11 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       ["Registered users", analytics.totalUsers],
       ["Total listings", analytics.totalListings],
       ["Active listings", analytics.activeListings],
+      ["Verified transaction ledger", transactionTrackingReady ? "Configured" : "Not configured"],
+      ["Completed transactions in latest sample", transactions.length],
+      ["Verified transaction totals by currency"],
+      ["Currency", "Transactions", "Gross volume", "Platform commission", "Seller net"],
+      ...transactionPerformance.map(item => [item.currency, item.count, item.gross.toFixed(2), item.commission.toFixed(2), item.sellerNet.toFixed(2)]),
       ["Active listing sample size", marketplacePerformance.sampleSize],
       ["Active listings in sample", marketplacePerformance.activeListings],
       ["Asking prices by currency (not sales or revenue)"],
@@ -112,7 +132,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const monthSince = new Date();
     monthSince.setDate(monthSince.getDate() - 30);
     const monthSinceIso = monthSince.toISOString();
-    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult] = await Promise.all([
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult, transactionResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
       supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
@@ -130,7 +150,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("profiles").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
       supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
       supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso),
-      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso)
+      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso),
+      supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000)
     ]);
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
@@ -145,6 +166,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setModeration(moderationResult.data?.moderation || []);
     setVerificationRequests(verificationResult.data || []);
     setRiskFlags(riskResult.data || []);
+    setTransactions(transactionResult.error ? [] : (transactionResult.data || []));
+    setTransactionTrackingReady(!transactionResult.error);
     const recentUsers = recentProfileResult.data || [];
     const recentListings = recentListingResult.data || [];
     const daily = buildAdminDailyActivity(
@@ -454,6 +477,24 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             const max = Math.max(1, ...analytics.daily.flatMap(item => [item.users, item.listings]));
             return <div className="admin-growth-day" key={day.date}><span>{day.label}</span><div className="admin-growth-bars"><i className="admin-growth-users" style={{ height: `${Math.max(3, day.users / max * 100)}%` }} title={`${day.users} ${t("new users")}`} /><i className="admin-growth-listings" style={{ height: `${Math.max(3, day.listings / max * 100)}%` }} title={`${day.listings} ${t("new listings")}`} /></div><small>{day.users + day.listings}</small></div>;
           })}
+        </div>
+        <div className="admin-transaction-ledger">
+          <div className="admin-performance-heading">
+            <strong>{t("Verified transactions & commission")}</strong>
+            <span>{transactionTrackingReady ? t("Latest 1,000 completed records") : t("Database setup required")}</span>
+          </div>
+          {!transactionTrackingReady ? <p className="admin-analytics-note">{t("Transaction tracking is not configured yet. No advertised listing prices are counted as sales or revenue.")}</p> : transactionPerformance.length ? <>
+            <p className="admin-analytics-note">{t("Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.")}</p>
+            <div className="admin-transaction-grid">
+              {transactionPerformance.map(item => <article key={item.currency}>
+                <strong>{item.currency}</strong>
+                <span>{item.count} {t("completed transactions")}</span>
+                <span>{t("Gross volume")}: {item.gross.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+                <span>{t("Platform commission")}: {item.commission.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+                <span>{t("Seller net")}: {item.sellerNet.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+              </article>)}
+            </div>
+          </> : <p className="admin-analytics-note">{t("No verified completed transactions have been recorded yet.")}</p>}
         </div>
         <div className="admin-performance">
           <div className="admin-performance-heading">
