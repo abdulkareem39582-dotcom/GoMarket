@@ -506,3 +506,32 @@ Object.assign(words.RU, {
   "Add internal note":"Добавить внутреннюю заметку",
   "Investigation history":"История проверки"
 });
+
+
+Object.assign(words.EN, {
+  "Checking TBC…":"Checking TBC…",
+  "Refresh from TBC":"Refresh from TBC",
+  "Could not verify this payment with TBC.":"Could not verify this payment with TBC.",
+  "TBC verification complete. Verified status":"TBC verification complete. Verified status",
+  "Recorded order status":"Recorded order status",
+  "Order updated":"Order updated",
+  "No status change":"No status change"
+});
+Object.assign(words.KA, {
+  "Checking TBC…":"მოწმდება TBC-ში…",
+  "Refresh from TBC":"TBC-დან განახლება",
+  "Could not verify this payment with TBC.":"TBC-თან გადახდის შემოწმება ვერ მოხერხდა.",
+  "TBC verification complete. Verified status":"TBC შემოწმება დასრულდა. დადასტურებული სტატუსი",
+  "Recorded order status":"შეკვეთის ჩაწერილი სტატუსი",
+  "Order updated":"შეკვეთა განახლდა",
+  "No status change":"სტატუსი არ შეცვლილა"
+});
+Object.assign(words.RU, {
+  "Checking TBC…":"Проверка в TBC…",
+  "Refresh from TBC":"Обновить из TBC",
+  "Could not verify this payment with TBC.":"Не удалось проверить этот платёж через TBC.",
+  "TBC verification complete. Verified status":"Проверка TBC завершена. Подтверждённый статус",
+  "Recorded order status":"Сохранённый статус заказа",
+  "Order updated":"Заказ обновлён",
+  "No status change":"Статус не изменился"
+});
