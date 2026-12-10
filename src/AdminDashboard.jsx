@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
+import { filterAdminRecords } from "./lib/admin-filter-utils.js";
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
@@ -22,6 +23,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [logs, setLogs] = useState([]);
   const [tab, setTab] = useState("reports");
   const [search, setSearch] = useState("");
+  const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -116,10 +118,15 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending" || r.status === "reviewing").length;
   const resolved = reports.filter(r => r.status === "resolved").length;
   const dismissed = reports.filter(r => r.status === "dismissed").length;
-  const filteredReports = reports.filter(r => {
-    const reporter = profileMap[r.reporter_id]?.display_name || r.reporter_id;
-    const target = profileMap[r.reported_user_id]?.display_name || r.reported_user_id;
-    return `${reporter} ${target} ${r.reason} ${r.status}`.toLowerCase().includes(search.toLowerCase());
+  const filteredReports = filterAdminRecords(reports, {
+    query: search,
+    status: reportStatusFilter,
+    getSearchText: r => `${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.reported_user_id]?.display_name || r.reported_user_id} ${r.reason} ${r.status}`
+  });
+  const filteredListingReports = filterAdminRecords(listingReports, {
+    query: search,
+    status: reportStatusFilter,
+    getSearchText: r => `${r.listings?.title || ""} ${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.listings?.user_id]?.display_name || r.listings?.user_id || ""} ${r.reason} ${r.status} ${r.details || ""}`
   });
 
   async function updateReport(report, status) {
@@ -341,8 +348,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       </div>
       <nav className="admin-tabs">
         <button className={tab === "promotions" ? "active" : ""} onClick={() => setTab("promotions")}>{t("Promotions")}</button>
-        <button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("User reports")} ({reports.length})</button>
-        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>
+        <button className={tab === "reports" ? "active" : ""} onClick={() => { setTab("reports"); setReportStatusFilter("all"); }}>{t("User reports")} ({reports.length})</button>
+        <button className={tab === "listingReports" ? "active" : ""} onClick={() => { setTab("listingReports"); setReportStatusFilter("all"); }}>{t("Listing reports")} ({listingReports.length})</button>
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
@@ -351,14 +358,14 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
-      <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : "Search reports or users…")} />
+      <div className="admin-filter-row"><input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : "Search reports or users…")} />{(tab === "reports" || tab === "listingReports") && <select className="admin-status-filter" aria-label={t("Filter reports by status")} value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option><option value="open">{t("Open")}</option><option value="reviewing">{t("Under review")}</option><option value="resolved">{t("Resolved")}</option><option value="dismissed">{t("Dismissed")}</option></select>}</div>
       {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
-          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
+          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => viewReportEvidence(report)} disabled={!report.conversation_id || evidenceLoading === report.id}>{evidenceLoading === report.id ? t("Loading evidence…") : expandedEvidence === report.id ? t("Hide chat evidence") : t("View chat evidence")}</button><button className="secondary-button" onClick={() => recordWarning(report)}>{t("Record warning")}</button><button className="secondary-button" onClick={() => updateReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>{expandedEvidence === report.id && <div className="admin-evidence">{evidenceByReport[report.id]?.error ? <p>{evidenceByReport[report.id].error}</p> : evidenceByReport[report.id]?.messages ? <><p><b>{t("Chat evidence")}</b> · {evidenceByReport[report.id].messages.length} {t("messages loaded (maximum 200)")}</p>{evidenceByReport[report.id].messages.map(message => <div className="admin-evidence-message" key={message.id}><small>{profileMap[message.sender_id]?.display_name || message.sender_id} · {new Date(message.created_at).toLocaleString()}</small><p>{message.body || (message.image_url ? t("Image attachment") : message.audio_url ? t("Voice message attachment") : t("Attachment"))}</p></div>)}</> : <p>{t("Loading evidence…")}</p>}</div>}
       </article>) : <p className="messages-muted">{t("No reports found.")}</p>}</div>}
-      {tab === "listingReports" && <div className="admin-list">{listingReports.length ? listingReports.filter(r => `${r.listings?.title || ""} ${r.reason} ${r.status} ${r.details || ""}`.toLowerCase().includes(search.toLowerCase())).map(report => <article className="admin-row" key={report.id}>
+      {tab === "listingReports" && <div className="admin-list">{filteredListingReports.length ? filteredListingReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{report.listings?.title || t("Listing no longer available")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : report.status}`}>{t(report.status === "open" ? "Open" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {listingReasonLabel(report.reason)}</p>{report.details && <p>{report.details}</p>}<small>{t("Listing owner:")} {profileMap[report.listings?.user_id]?.display_name || t("Unknown seller")} · {t("Listing ID:")} {report.listing_id} · {t("Reported")} {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => updateListingReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateListingReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateListingReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>
