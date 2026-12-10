@@ -287,3 +287,8 @@ Object.assign(words.RU, {
   "Could we arrange a safe place and time to meet?":"Можем договориться о безопасном месте и времени встречи?",
   "Chat opened, but your starter message could not be sent. Please try again.":"Чат открыт, но начальное сообщение не отправлено. Попробуйте ещё раз."
 });
+
+
+Object.assign(words.EN, {"Main navigation":"Main navigation","Home":"Home","Saved":"Saved","Sell":"Sell","Account":"Account"});
+Object.assign(words.KA, {"Main navigation":"მთავარი ნავიგაცია","Home":"მთავარი","Saved":"შენახული","Sell":"გაყიდვა","Account":"ანგარიში"});
+Object.assign(words.RU, {"Main navigation":"Главная навигация","Home":"Главная","Saved":"Избранное","Sell":"Продать","Account":"Аккаунт"});
