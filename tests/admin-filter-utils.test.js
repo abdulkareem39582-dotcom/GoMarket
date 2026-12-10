@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterAdminRecords } from "../src/lib/admin-filter-utils.js";
+import { filterAdminRecords, buildAdminDailyActivity } from "../src/lib/admin-filter-utils.js";
 
 const reports = [
   { status: "open", reason: "scam", title: "Phone listing" },
@@ -44,7 +44,6 @@ test("daily admin activity groups registrations and listings over the last seven
     { created_at: "2026-12-06T08:00:00.000Z" },
     { created_at: "2026-12-11T10:00:00.000Z" }
   ];
-  const { buildAdminDailyActivity } = await import("../src/lib/admin-filter-utils.js");
   const series = buildAdminDailyActivity(users, listings, now);
   assert.equal(series.length, 7);
   assert.deepEqual(series[0], { date: "2026-12-05", label: "Sat 5", users: 1, listings: 0 });
