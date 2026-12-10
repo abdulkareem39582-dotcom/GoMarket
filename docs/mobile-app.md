@@ -24,7 +24,7 @@ npm run cap:ios:open
 The prepare scripts generate the platform project, branded icons/splash assets and sync the web build. Keep generated native folders in version control when platform configuration is ready.
 
 ## Android debug APK
-GitHub Actions runs **GoMarket Android debug build** for relevant pull requests and every push to `main`. Download the `gomarket-android-debug` artifact from the successful workflow run. The artifact is a development APK, not a Play Store release. This is a development APK, not a Play Store release.
+GitHub Actions runs **GoMarket Android debug build** for relevant pull requests and every push to `main`. Download the `gomarket-android-debug` artifact from the successful workflow run. The artifact is a development APK, not a Play Store release.
 
 ## Native behavior
 - Android hardware Back closes the top-most GoMarket screen; at the marketplace root it exits the app.
