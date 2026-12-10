@@ -395,45 +395,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [photo]);
   useEffect(() => { setReplyingTo(null); }, [selectedId]);
 
-  // Listen for incoming messages across every conversation, not only the
-  // currently open chat. This lets desktop notifications work when the
-  // user is browsing another part of GoMarket or another chat.
-  useEffect(() => {
-    if (!user?.id) return;
-    let active = true;
-    const channel = supabase.channel(`gomarket-all-message-notifications-${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async payload => {
-        const message = payload.new;
-        if (!active || !message?.conversation_id || message.sender_id === user.id) return;
-        if (!("Notification" in window) || Notification.permission !== "granted" || !document.hidden) return;
-        const { data: conversation } = await supabase.from("conversations")
-          .select("id,buyer_id,seller_id").eq("id", message.conversation_id).maybeSingle();
-        if (!active || !conversation || ![conversation.buyer_id, conversation.seller_id].includes(user.id)) return;
-        const { data: sender } = await supabase.from("profiles")
-          .select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle();
-        if (!active) return;
-        const title = sender?.display_name || "New GoMarket message";
-        const body = message.body || (message.audio_url ? "🎤 Voice message" : message.image_url ? "📷 Photo" : "You received a message");
-        try {
-          const notification = new Notification(title, {
-            body,
-            icon: sender?.avatar_url || "/favicon.ico",
-            tag: "gomarket-message-" + conversation.id
-          });
-          notification.onclick = () => {
-            window.focus();
-            notification.close();
-          };
-        } catch {}
-      })
-      .subscribe();
-    return () => {
-      active = false;
-      supabase.removeChannel(channel);
-    };
-  }, [user?.id]);
-
-
   // Keep the page behind the inbox still; restore the exact prior styles on close.
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
