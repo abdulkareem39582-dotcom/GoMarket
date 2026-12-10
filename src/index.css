@@ -4696,3 +4696,12 @@ body { background: #F5F8F9; color: var(--ink); }
 .admin-performance-price{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:9px;padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb);font-size:11px}
 .admin-performance-price span{color:var(--muted,#64748b);overflow-wrap:anywhere}
 @media(max-width:600px){.admin-performance-grid{grid-template-columns:1fr}.admin-performance-price{grid-template-columns:60px 1fr 1fr}.admin-performance-price span:last-child{grid-column:2/-1}}
+
+
+/* Verified transaction ledger summary */
+.admin-transaction-ledger{border-top:1px solid var(--border,#e5e7eb);margin-top:15px;padding-top:14px}
+.admin-transaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.admin-transaction-grid article{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--background,#f8fafc);font-size:11px}
+.admin-transaction-grid article strong{font-size:15px}
+.admin-transaction-grid article span{color:var(--muted,#64748b);overflow-wrap:anywhere}
+@media(max-width:650px){.admin-transaction-grid{grid-template-columns:1fr}}
