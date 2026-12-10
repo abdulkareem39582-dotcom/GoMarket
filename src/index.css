@@ -4332,3 +4332,105 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .buyer-contact-quick-actions button:hover { background:#eaf5ef; border-color:#9ac8ad; }
 .buyer-contact-quick-actions button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
 @media(max-width:480px) { .buyer-contact-quick-actions button { flex:1 1 auto; } }
+
+/* GoMarket brand and discovery refresh: teal trust, navy clarity, orange action. */
+:root {
+  --green: #0F5961;
+  --green-dark: #0B434A;
+  --ink: #102B33;
+  --muted: #64777D;
+  --line: #E3EAEC;
+  --accent-orange: #FFAD4D;
+}
+body { background: #F5F8F9; color: var(--ink); }
+.topbar { border-bottom-color: #E3EAEC; box-shadow: 0 5px 22px #102b3308; }
+.brand-mark {
+  background: linear-gradient(145deg, #176F77, #0F5961) !important;
+  box-shadow: 0 7px 18px #0F59612b, inset 0 1px 0 #ffffff35;
+}
+.brand-accent, .eyebrow, .listing-category { color: #0F5961; }
+.hero {
+  background:
+    radial-gradient(ellipse at 84% 12%, #ffffffc9 0, transparent 30%),
+    linear-gradient(112deg, #F3F8F8 0%, #E9F2F3 56%, #DDEBED 100%);
+}
+.hero::after {
+  border-color: #0F59611c;
+  box-shadow: 0 0 0 35px #0F596109, 0 0 0 75px #0F596106;
+}
+.hero h1 { color: #102B33; }
+.hero-dot { color: #F2A13D; }
+.hero-copy > p { color: #60747A; }
+.search-panel {
+  border-color: #D8E5E7;
+  border-radius: 15px;
+  box-shadow: 0 14px 34px #163a4215;
+}
+.search-panel:focus-within {
+  border-color: #6FA6AA;
+  box-shadow: 0 0 0 4px #0F596112, 0 14px 34px #163a4212;
+}
+.search-icon { color: #0F5961; }
+.search-submit { background: #0F5961; }
+.search-submit:hover { background: #0B434A; }
+.hero-photo-wrap {
+  border: 5px solid #ffffffd9;
+  border-radius: 25px;
+  box-shadow: 0 24px 55px #102b3324;
+  transform: rotate(.5deg);
+}
+.trust-strip { border-color: #E1EAEC; box-shadow: 0 8px 24px #173a4209; }
+.trust-strip > div > span { background: #EAF3F4; color: #0F5961; }
+.trust-strip strong { color: #18363D; }
+.category-tile {
+  border-color: #E1E9EA;
+  border-radius: 15px;
+  box-shadow: 0 4px 14px #183a4208;
+}
+.category-tile span { background: #EDF4F4; }
+.category-tile:hover, .category-tile.active {
+  color: #0F5961;
+  border-color: #8AB9BC;
+  background: #F0F7F7;
+  box-shadow: 0 8px 20px #0F596112;
+}
+.market-filter-bar {
+  border-color: #DFE8E9;
+  border-radius: 16px;
+  box-shadow: 0 7px 22px #173a4209;
+}
+.market-filter-bar input:focus, .market-filter-bar select:focus {
+  border-color: #6FA6AA;
+  outline-color: #0F596116;
+}
+.market-filter-bar input:disabled,
+.market-filter-bar select:disabled { color: #8A999D; background: #F1F4F4; cursor: not-allowed; }
+.filter-hint {
+  grid-column: 1 / -1;
+  margin: -1px 0 0;
+  color: #64777D;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.filter-reset { color: #0F5961; background: #EDF5F5; border-color: #D9E8E9; }
+.listing-card {
+  border-color: #E1E9EA;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px #173a4209;
+}
+.listing-card:hover { box-shadow: 0 14px 30px #173a4217; }
+.listing-price { color: #102B33; }
+.image-tag { color: #25434A; }
+.primary-button { background: #0F5961; }
+.primary-button:hover { background: #0B434A; }
+.header-post, .hero-post-button {
+  color: #18343A;
+  background: #FFB653;
+  box-shadow: 0 7px 18px #E99A3029;
+}
+.header-post:hover, .hero-post-button:hover { color: #102B33; background: #FFA936; }
+@media (max-width: 680px) {
+  .hero-photo-wrap { border-width: 3px; border-radius: 17px; transform: none; }
+  .filter-hint { font-size: 10px; }
+  .category-tile { border-radius: 12px; }
+}
