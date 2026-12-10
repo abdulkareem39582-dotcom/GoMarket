@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getVerifiedPaymentStatusTransition } from "../_shared/payment-status-utils.js";
 
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
@@ -53,8 +54,6 @@ Deno.serve(async (req: Request) => {
       return respond(500, { error: "Could not locate payment order." });
     }
     if (!order) return respond(404, { error: "Payment order not found." });
-    if (order.status !== "pending") return respond(200, { ok: true, already_processed: true });
-
     const accessToken = await getTbcAccessToken(apiKey, clientId, clientSecret);
     const statusResponse = await fetch(
       `https://api.tbcbank.ge/v1/tpay/payments/${encodeURIComponent(paymentId)}`,
@@ -73,26 +72,28 @@ Deno.serve(async (req: Request) => {
       return respond(409, { error: "Payment details do not match the order." });
     }
 
-    const statusMap: Record<string, string> = {
-      Succeeded: "succeeded",
-      Failed: "failed",
-      Expired: "expired",
-      Returned: "refunded",
-      PartialReturned: "partially_refunded",
-    };
-    const nextStatus = statusMap[payment.status];
-    if (!nextStatus) return respond(200, { ok: true, pending: true });
+    const nextStatus = getVerifiedPaymentStatusTransition(order.status, payment.status);
+    if (!nextStatus) {
+      // Keep terminal outcomes stable, but permit TBC-confirmed refunds after a
+      // previously recorded success (including partial -> full refund).
+      return respond(200, { ok: true, status: order.status, unchanged: true });
+    }
 
     const now = new Date().toISOString();
+    const update: Record<string, unknown> = {
+      status: nextStatus,
+      updated_at: now,
+    };
+    if (typeof payment.transactionId === "string") {
+      update.provider_transaction_id = payment.transactionId;
+    }
+    // Preserve the original paid timestamp when a later refund notification arrives.
+    if (nextStatus === "succeeded") update.paid_at = now;
+
     const { data: updated, error: updateError } = await admin.from("service_payment_orders")
-      .update({
-        status: nextStatus,
-        provider_transaction_id: typeof payment.transactionId === "string" ? payment.transactionId : null,
-        paid_at: nextStatus === "succeeded" ? now : null,
-        updated_at: now,
-      })
+      .update(update)
       .eq("id", order.id)
-      .eq("status", "pending")
+      .eq("status", order.status)
       .select("id,status")
       .maybeSingle();
 
@@ -100,6 +101,7 @@ Deno.serve(async (req: Request) => {
       console.error("Verified payment order update failed:", updateError.message);
       return respond(500, { error: "Verified payment could not be recorded." });
     }
+    // A concurrent callback may have advanced the order after our initial read.
     return respond(200, { ok: true, status: updated?.status || "already_processed" });
   } catch (error) {
     console.error("Unexpected TBC callback verification error:", error);
