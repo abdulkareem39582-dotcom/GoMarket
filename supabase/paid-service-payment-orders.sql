@@ -13,7 +13,7 @@ create table if not exists public.service_payment_orders (
   currency text not null default 'GEL' check (currency = 'GEL'),
   amount numeric(12,2) not null check (amount > 0),
   payment_provider text not null default 'tbc',
-  merchant_payment_id uuid not null unique,
+  merchant_payment_id uuid not null unique default gen_random_uuid(),
   provider_payment_id text unique,
   provider_transaction_id text,
   created_at timestamptz not null default now(),
