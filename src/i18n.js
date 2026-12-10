@@ -365,3 +365,41 @@ Object.assign(words.RU, {
   "No active listings in this sample.":"В этой выборке нет активных объявлений.",
   "No priced active listings in this sample.":"В этой выборке нет активных объявлений с ценой."
 });
+
+
+Object.assign(words.EN, {
+  "Verified transactions & commission":"Verified transactions & commission",
+  "Latest 1,000 completed records":"Latest 1,000 completed records",
+  "Database setup required":"Database setup required",
+  "Transaction tracking is not configured yet. No advertised listing prices are counted as sales or revenue.":"Transaction tracking is not configured yet. Advertised listing prices are not counted as sales or revenue.",
+  "Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.":"Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.",
+  "completed transactions":"completed transactions",
+  "Gross volume":"Gross volume",
+  "Platform commission":"Platform commission",
+  "Seller net":"Seller net",
+  "No verified completed transactions have been recorded yet.":"No verified completed transactions have been recorded yet."
+});
+Object.assign(words.KA, {
+  "Verified transactions & commission":"დადასტურებული ტრანზაქციები და საკომისიო",
+  "Latest 1,000 completed records":"ბოლო 1 000 დასრულებული ჩანაწერი",
+  "Database setup required":"საჭიროა მონაცემთა ბაზის კონფიგურაცია",
+  "Transaction tracking is not configured yet. No advertised listing prices are counted as sales or revenue.":"ტრანზაქციების აღრიცხვა ჯერ არ არის კონფიგურირებული. განცხადებებში მითითებული ფასები გაყიდვებად ან შემოსავლად არ ითვლება.",
+  "Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.":"მხოლოდ სანდო სერვერული გადახდის დადასტურებით ჩაწერილი დასრულებული ტრანზაქციებია ჩართული. ჯამები ვალუტების მიხედვით ცალ-ცალკეა ნაჩვენები.",
+  "completed transactions":"დასრულებული ტრანზაქცია",
+  "Gross volume":"მთლიანი ბრუნვა",
+  "Platform commission":"პლატფორმის საკომისიო",
+  "Seller net":"გამყიდველის წმინდა თანხა",
+  "No verified completed transactions have been recorded yet.":"დადასტურებული დასრულებული ტრანზაქციები ჯერ არ არის."
+});
+Object.assign(words.RU, {
+  "Verified transactions & commission":"Подтверждённые сделки и комиссия",
+  "Latest 1,000 completed records":"Последние 1 000 завершённых записей",
+  "Database setup required":"Требуется настройка базы данных",
+  "Transaction tracking is not configured yet. No advertised listing prices are counted as sales or revenue.":"Учёт сделок ещё не настроен. Цены в объявлениях не считаются продажами или доходом.",
+  "Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.":"Учитываются только завершённые записи, созданные после надёжной серверной проверки платежа. Итоги показаны отдельно по валютам.",
+  "completed transactions":"завершённых сделок",
+  "Gross volume":"Общий оборот",
+  "Platform commission":"Комиссия платформы",
+  "Seller net":"Чистая сумма продавцу",
+  "No verified completed transactions have been recorded yet.":"Подтверждённых завершённых сделок пока нет."
+});
