@@ -11,6 +11,10 @@ test("promotion requests are owner-bound and require an active owned listing", a
   assert.match(sql, /one_open_per_listing/);
   assert.match(sql, /public\.admin_users/);
   assert.match(sql, /expires_at > now\(\)/);
+  const activation = await readFile(new URL("../supabase/paid-featured-promotion-activation.sql", import.meta.url), "utf8");
+  assert.match(activation, /expire_listing_promotions_before_insert/);
+  assert.match(activation, /set status = 'expired'/);
+  assert.match(activation, /service_payment_order_id/);
 });
 
 test("seller promotion UI supports request and administrator approval", async () => {
@@ -18,6 +22,7 @@ test("seller promotion UI supports request and administrator approval", async ()
   assert.match(component, /requestPromotion/);
   assert.match(component, /review\(row, "active"\)/);
   assert.match(component, /7 \* 86400000/);
+  assert.match(component, /new Date\(row\.expires_at\)\.getTime\(\) > Date\.now\(\)/);
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /featuredListingIds\.includes/);
   assert.match(app, /<SellerPromotions user=\{user\} listings=\{myAds\}/);
