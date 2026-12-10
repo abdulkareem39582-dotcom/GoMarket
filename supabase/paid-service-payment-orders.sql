@@ -26,6 +26,12 @@ create index if not exists service_payment_orders_user_created_idx
 create index if not exists service_payment_orders_listing_created_idx
   on public.service_payment_orders (listing_id, created_at desc);
 
+-- A listing can have only one unresolved checkout at a time. This protects
+-- against duplicate sessions even when two create-payment requests race.
+create unique index if not exists service_payment_orders_one_pending_per_listing_idx
+  on public.service_payment_orders (user_id, listing_id, service_code)
+  where status = 'pending';
+
 alter table public.service_payment_orders enable row level security;
 
 drop policy if exists "Users can view their own service payment orders" on public.service_payment_orders;
