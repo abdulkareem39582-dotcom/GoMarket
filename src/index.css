@@ -4432,7 +4432,7 @@ body { background: #F5F8F9; color: var(--ink); }
 .header-post:hover, .hero-post-button:hover { color: #102B33; background: #FFA936; }
 @media (max-width: 1050px) { .category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 680px) {
-  .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero-photo-wrap { border-width: 3px; border-radius: 17px; transform: none; }
   .filter-hint { font-size: 10px; }
   .category-tile { border-radius: 12px; }
