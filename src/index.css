@@ -4653,3 +4653,25 @@ body { background: #F5F8F9; color: var(--ink); }
   .admin-filter-row { align-items:stretch; flex-direction:column; gap:7px; }
   .admin-status-filter { width:100%; }
 }
+
+/* Admin marketplace growth overview */
+.admin-analytics{border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:16px;margin:18px 0;background:var(--surface,#fff)}
+.admin-analytics-heading,.admin-growth-chart-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-analytics-heading h3{margin:0;font-size:17px}
+.admin-analytics-heading p{margin:4px 0 0;color:var(--muted,#64748b);font-size:12px}
+.admin-analytics-heading>span{font-size:11px;color:var(--muted,#64748b);border:1px solid var(--border,#e5e7eb);border-radius:999px;padding:5px 9px}
+.admin-growth-stats{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0}
+.admin-growth-stats article{background:var(--background,#f8fafc)}
+.admin-growth-stats strong{font-variant-numeric:tabular-nums}
+.admin-growth-chart{border-top:1px solid var(--border,#e5e7eb);padding-top:13px}
+.admin-growth-chart-title{font-size:12px;margin-bottom:12px}
+.admin-growth-chart-title>span{display:flex;align-items:center;gap:5px;color:var(--muted,#64748b);font-weight:400}
+.admin-growth-chart-title i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-left:7px}
+.admin-growth-legend-users,.admin-growth-users{background:#0f766e}
+.admin-growth-legend-listings,.admin-growth-listings{background:#f59e0b}
+.admin-growth-day{display:grid;grid-template-columns:48px minmax(0,1fr) 28px;align-items:center;gap:9px;margin:7px 0}
+.admin-growth-day>span,.admin-growth-day>small{font-size:11px;color:var(--muted,#64748b)}
+.admin-growth-day>small{text-align:right;font-variant-numeric:tabular-nums}
+.admin-growth-bars{height:22px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid var(--border,#e5e7eb)}
+.admin-growth-bars i{display:block;flex:1;min-height:0;border-radius:3px 3px 0 0;max-width:26px}
+@media(max-width:680px){.admin-growth-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-analytics{padding:12px}}
