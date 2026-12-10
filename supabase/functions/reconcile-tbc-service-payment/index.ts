@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
       return respond(500, { error: "The payment was checked, but its admin audit entry could not be saved. Review the order and audit log before retrying." }, origin);
     }
 
-    return respond(200, { ok: true, status: finalStatus, changed, provider_status: payment.status });
+    return respond(200, { ok: true, status: finalStatus, changed, provider_status: payment.status }, origin);
   } catch (error) {
     console.error("Unexpected TBC admin reconciliation error:", error);
     return respond(500, { error: "Payment reconciliation failed." }, origin);
