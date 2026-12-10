@@ -164,6 +164,7 @@ export default function App() {
   const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
   const [showMyAds, setShowMyAds] = useState(false);
@@ -1126,6 +1127,18 @@ export default function App() {
           <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
             <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
           </select>
+          <button type="button" className="mobile-more-trigger" aria-label={ui("More account options")} aria-expanded={showMobileMenu} onClick={() => { setShowMobileMenu(value => !value); setShowNotifications(false); }}>⋯</button>
+          {showMobileMenu && <div className="mobile-more-menu" role="menu">
+            {user ? <>
+              <button type="button" role="menuitem" onClick={() => { setSellerProfileId(user.id); setShowMobileMenu(false); }}>👤 {ui("My profile")}</button>
+              <button type="button" role="menuitem" onClick={() => { openMyAds(); setShowMobileMenu(false); }}>▣ {ui("My Ads")}</button>
+              <button type="button" role="menuitem" onClick={() => { setActiveConversationId(null); setShowMessages(true); setShowMobileMenu(false); }}>✉ {ui("Messages")}{unreadMessages > 0 ? " (" + (unreadMessages > 99 ? "99+" : unreadMessages) + ")" : ""}</button>
+              <button type="button" role="menuitem" onClick={() => { setShowNotifications(true); setShowMobileMenu(false); }}>♢ {ui("Notifications")}{notifications.length > 0 ? " (" + notifications.length + ")" : ""}</button>
+              {isAdmin && <button type="button" role="menuitem" onClick={() => { setShowAdmin(true); setShowMobileMenu(false); }}>⚙ {ui("Admin")}</button>}
+              <button type="button" role="menuitem" onClick={async () => { setShowMobileMenu(false); await supabase.auth.signOut(); }}>↪ {ui("Log out")}</button>
+            </> : <button type="button" role="menuitem" onClick={() => { setShowAuth(true); setShowMobileMenu(false); }}>👤 {ui("Log in / Sign up")}</button>}
+            {!isAppInstalled && <button type="button" role="menuitem" onClick={() => { installGoMarket(); setShowMobileMenu(false); }}>↓ {ui("Install app")}</button>}
+          </div>}
           {!isAppInstalled && <button type="button" className="secondary-button install-app-button" onClick={installGoMarket} title={language === "KA" ? "დააინსტალირე GoMarket" : language === "RU" ? "Установить GoMarket" : "Install GoMarket"}>⬇ {language === "KA" ? "აპის დაყენება" : language === "RU" ? "Установить" : "Install app"}</button>}
           {user ? (
             <button className="secondary-button" onClick={async () => { await supabase.auth.signOut(); }}>
