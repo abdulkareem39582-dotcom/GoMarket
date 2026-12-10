@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       service_code: serviceCode,
       amount,
       currency: "GEL",
-    }).select("id,amount,currency").single();
+    }).select("id,merchant_payment_id,amount,currency").single();
     if (orderError || !order) {
       console.error("Payment order creation failed:", orderError?.message);
       return respond(500, { error: "Could not create a payment order." }, origin);
@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
           expirationMinutes: 12,
           preAuth: false,
           language: "EN",
-          merchantPaymentId: order.id,
+          merchantPaymentId: order.merchant_payment_id,
           description: "GoMarket featured listing",
         }),
       });
