@@ -33,7 +33,7 @@ TBC requires merchant registration and credentials before live checkout. The web
 2. Obtain TBC merchant credentials and developer API key.
 3. Apply `paid-service-payment-orders.sql` only after reviewing it.
 4. Deploy both Edge Functions and set secrets.
-5. Register the callback URL in the TBC merchant dashboard and confirm TBC can reach it.
+5. Deploy the callback with JWT gateway verification disabled (TBC cannot send a GoMarket user JWT); the handler independently verifies every callback by fetching payment details from TBC. Keep JWT verification enabled for the create-payment function. Register the callback URL in the TBC merchant dashboard and confirm TBC can reach it.
 6. Test with TBC's test process and verify successful, failed, expired, duplicate, mismatched-amount, and callback-retry cases.
 7. Only then add the seller-facing checkout UI and connect verified paid orders to promotion activation.
 
