@@ -303,3 +303,20 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Marketplace growth overview":"Обзор роста маркетплейса","Marketplace growth":"Рост маркетплейса","Last 7 days, including today":"Последние 7 дней, включая сегодня","Live data":"Актуальные данные","Registered users":"Зарегистрированные пользователи","New users · 7 days":"Новые пользователи · 7 дней","New listings · 7 days":"Новые объявления · 7 дней","Daily activity":"Ежедневная активность","New users":"Новые пользователи","New listings":"Новые объявления","new users":"новые пользователи","new listings":"новые объявления"
 });
+
+
+Object.assign(words.EN, {
+  "Active users · 7 days":"Active users · 7 days",
+  "Active users · 30 days":"Active users · 30 days",
+  "Active-user tracking requires the database setup script. Existing marketplace totals remain available.":"Active-user tracking needs the database setup script. Existing marketplace totals remain available."
+});
+Object.assign(words.KA, {
+  "Active users · 7 days":"აქტიური მომხმარებლები · 7 დღე",
+  "Active users · 30 days":"აქტიური მომხმარებლები · 30 დღე",
+  "Active-user tracking requires the database setup script. Existing marketplace totals remain available.":"აქტიური მომხმარებლების აღრიცხვისთვის საჭიროა მონაცემთა ბაზის სკრიპტი. ბაზრის არსებული მაჩვენებლები ხელმისაწვდომია."
+});
+Object.assign(words.RU, {
+  "Active users · 7 days":"Активные пользователи · 7 дней",
+  "Active users · 30 days":"Активные пользователи · 30 дней",
+  "Active-user tracking requires the database setup script. Existing marketplace totals remain available.":"Для отслеживания активных пользователей требуется скрипт настройки базы данных. Остальные показатели доступны."
+});
