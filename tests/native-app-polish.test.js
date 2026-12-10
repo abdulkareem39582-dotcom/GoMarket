@@ -1,0 +1,5 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+test("Android Back closes top-most GoMarket surface before exiting",async()=>{const a=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");assert.match(a,/CapacitorApp\.addListener\("backButton"/);const order=["showPhotoViewer","showAccessibility","showNotifications","reportingListing","sellerProfileId","showMessages","showAdmin","showSupport","showHelp","showForm","selectedListing","showMyAds","showAuth","showFavorites","CapacitorApp.exitApp"];let last=-1;for(const t of order){const n=a.indexOf(t,a.indexOf('CapacitorApp.addListener("backButton"'));assert.ok(n>last);last=n;}});
+test("native status bar and splash screen are configured",async()=>{const m=await readFile(new URL("../src/main.jsx",import.meta.url),"utf8");const c=JSON.parse(await readFile(new URL("../capacitor.config.json",import.meta.url),"utf8"));assert.match(m,/StatusBar\.setStyle/);assert.equal(c.plugins.SplashScreen.launchAutoHide,true);});
