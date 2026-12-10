@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
-import { filterAdminRecords, buildAdminDailyActivity } from "./lib/admin-filter-utils.js";
+import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
 
 const csvCell = value => {
   let text = value == null ? "" : String(value);
@@ -48,6 +48,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
+  const marketplacePerformance = useMemo(() => buildAdminMarketplacePerformance(listings), [listings]);
 
   function exportAdminReport() {
     const exportedAt = new Date().toISOString();
@@ -59,6 +60,15 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       ["Registered users", analytics.totalUsers],
       ["Total listings", analytics.totalListings],
       ["Active listings", analytics.activeListings],
+      ["Active listing sample size", marketplacePerformance.sampleSize],
+      ["Active listings in sample", marketplacePerformance.activeListings],
+      ["Asking prices by currency (not sales or revenue)"],
+      ["Currency", "Listings with price", "Average asking price", "Minimum asking price", "Maximum asking price"],
+      ...marketplacePerformance.askingPrices.map(item => [item.currency, item.count, item.average.toFixed(2), item.min.toFixed(2), item.max.toFixed(2)]),
+      ["Top categories"], ["Category", "Active listings"],
+      ...marketplacePerformance.categories.map(item => [item.name, item.count]),
+      ["Top cities"], ["City", "Active listings"],
+      ...marketplacePerformance.cities.map(item => [item.name, item.count]),
       ["New users · 7 days", analytics.newUsers],
       ["New listings · 7 days", analytics.newListings],
       ["Active users · 7 days", analytics.activityTrackingReady ? analytics.activeUsers7d : "Not configured"],
@@ -105,7 +115,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
-      supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
+      supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,display_name,created_at"),
       supabase.from("admin_users").select("user_id,role"),
@@ -444,6 +454,29 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             const max = Math.max(1, ...analytics.daily.flatMap(item => [item.users, item.listings]));
             return <div className="admin-growth-day" key={day.date}><span>{day.label}</span><div className="admin-growth-bars"><i className="admin-growth-users" style={{ height: `${Math.max(3, day.users / max * 100)}%` }} title={`${day.users} ${t("new users")}`} /><i className="admin-growth-listings" style={{ height: `${Math.max(3, day.listings / max * 100)}%` }} title={`${day.listings} ${t("new listings")}`} /></div><small>{day.users + day.listings}</small></div>;
           })}
+        </div>
+        <div className="admin-performance">
+          <div className="admin-performance-heading">
+            <strong>{t("Marketplace performance & asking-price snapshot")}</strong>
+            <span>{t("Latest 300 listings loaded")}</span>
+          </div>
+          <p className="admin-analytics-note">{t("Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.")}</p>
+          <div className="admin-performance-grid">
+            <div>
+              <strong>{t("Active listings by category")}</strong>
+              {marketplacePerformance.categories.length ? marketplacePerformance.categories.map(item => <div className="admin-performance-row" key={item.name}><span>{item.name}</span><b>{item.count.toLocaleString()}</b></div>) : <small>{t("No active listings in this sample.")}</small>}
+            </div>
+            <div>
+              <strong>{t("Active listings by city")}</strong>
+              {marketplacePerformance.cities.length ? marketplacePerformance.cities.map(item => <div className="admin-performance-row" key={item.name}><span>{item.name}</span><b>{item.count.toLocaleString()}</b></div>) : <small>{t("No active listings in this sample.")}</small>}
+            </div>
+          </div>
+          <div className="admin-performance-prices">
+            <strong>{t("Asking-price ranges by currency")}</strong>
+            {marketplacePerformance.askingPrices.length ? marketplacePerformance.askingPrices.map(item => <div className="admin-performance-price" key={item.currency}>
+              <b>{item.currency}</b><span>{item.count} {t("priced active listings")}</span><span>{t("Average")}: {item.average.toLocaleString(undefined,{maximumFractionDigits:2})}</span><span>{t("Range")}: {item.min.toLocaleString(undefined,{maximumFractionDigits:2})}–{item.max.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+            </div>) : <small>{t("No priced active listings in this sample.")}</small>}
+          </div>
         </div>
       </section>
       <div className="admin-stats">
