@@ -346,23 +346,41 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Record a privacy-minimal last-seen timestamp for signed-in accounts.
+  // Record privacy-minimal activity while a signed-in user is actively using the app.
   // No IP address, device fingerprint, location, or browsing history is collected.
   useEffect(() => {
     if (!user?.id) return;
     const key = `gomarket-last-seen-${user.id}`;
-    const now = Date.now();
-    try {
-      const previous = Number(localStorage.getItem(key) || 0);
-      if (previous && now - previous < 5 * 60 * 1000) return;
-      localStorage.setItem(key, String(now));
-    } catch {}
-    supabase.from("user_activity").upsert({
-      user_id: user.id,
-      last_seen_at: new Date(now).toISOString()
-    }, { onConflict: "user_id" }).then(({ error }) => {
-      if (error) console.warn("GoMarket activity tracking is not available yet:", error.message);
-    });
+    let lastAttemptAt = 0;
+    const recordActivity = () => {
+      const now = Date.now();
+      if (now - lastAttemptAt < 5 * 60 * 1000) return;
+      try {
+        const previous = Number(localStorage.getItem(key) || 0);
+        if (previous && now - previous < 5 * 60 * 1000) return;
+      } catch {}
+      lastAttemptAt = now;
+      supabase.from("user_activity").upsert({
+        user_id: user.id,
+        last_seen_at: new Date(now).toISOString()
+      }, { onConflict: "user_id" }).then(({ error }) => {
+        if (error) {
+          console.warn("GoMarket activity tracking is not available yet:", error.message);
+          return;
+        }
+        try { localStorage.setItem(key, String(now)); } catch {}
+      });
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") recordActivity();
+    };
+    recordActivity();
+    window.addEventListener("focus", recordActivity);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("focus", recordActivity);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [user?.id]);
 
   useEffect(() => {
