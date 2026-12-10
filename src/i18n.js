@@ -590,3 +590,7 @@ Object.assign(words.RU, {
 Object.assign(words.EN, {"remaining":"left","d":"d","h":"h","m":"m"});
 Object.assign(words.KA, {"remaining":"დარჩა","d":"დღე","h":"სთ","m":"წთ"});
 Object.assign(words.RU, {"remaining":"осталось","d":"д","h":"ч","m":"мин"});
+
+Object.assign(words.EN, {"Expiry processing":"Expiry processing"});
+Object.assign(words.KA, {"Expiry processing":"ვადის განახლება მუშავდება"});
+Object.assign(words.RU, {"Expiry processing":"Обновление статуса истечения"});
