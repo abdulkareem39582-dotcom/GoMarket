@@ -76,6 +76,17 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           return <article className="promotion-row" key={item.id}><div><strong>{item.title}</strong><small>{t("Featured placement lasts seven days after approval.")}</small>{request && <span className={`promotion-status ${request.status}`}>{statusLabel(request.status)}{request.status === "active" && request.expires_at ? " · " + t("Until") + " " + new Date(request.expires_at).toLocaleDateString(locale(language)) : ""}</span>}</div><button type="button" className="secondary-button" disabled={Boolean(request) || busyId === item.id} onClick={() => requestPromotion(item)}>{busyId === item.id ? t("Sending…") : request ? t(request.status === "active" ? "Featured" : "Pending review") : t("Request free feature")}</button></article>;
         })}</div>
         {!listings.some(item => item.status === "active") && <p className="promotion-muted">{t("You need an active ad before requesting promotion.")}</p>}
+        <div className="promotion-history">
+          <h4>{t("Promotion history")}</h4>
+          {promotionHistory.length ? <div className="promotion-rows">{promotionHistory.map(row => (
+            <article className="promotion-history-row" key={row.id}>
+              <div><strong>{row.listings?.title || listingById[String(row.listing_id)]?.title || t("Listing unavailable")}</strong>
+                <span className={"promotion-status " + row.status}>{statusLabel(row.status)}</span>
+              </div>
+              <small>{t("Requested")}: {formatDate(row.requested_at)}{row.starts_at ? " · " + t("Started") + ": " + formatDate(row.starts_at) : ""}{row.expires_at ? " · " + t("Ended") + ": " + formatDate(row.expires_at) : ""}</small>
+            </article>
+          ))}</div> : <p className="promotion-muted">{t("No previous promotions yet.")}</p>}
+        </div>
       </>
     )}
   </section>;
