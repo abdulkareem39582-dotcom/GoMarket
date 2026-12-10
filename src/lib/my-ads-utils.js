@@ -123,6 +123,19 @@ export async function cleanupRemovedListingPhotos({ supabase, listingId, updated
   return { deletedPaths: orphanPaths, retainedPaths: candidates.filter((path) => referencedPaths.has(path)) };
 }
 
+export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) {
+  const candidates = [...new Set(uploadedPaths || [])];
+  if (!candidates.length) return { deletedPaths: [], error: null };
+
+  try {
+    const { error } = await supabase.storage.from("listing-photos").remove(candidates);
+    if (error) return { deletedPaths: [], error };
+    return { deletedPaths: candidates, error: null };
+  } catch (error) {
+    return { deletedPaths: [], error };
+  }
+}
+
 export function getActivePublicListings(listings) {
   return (listings || []).filter((item) => item.status === "active");
 }
