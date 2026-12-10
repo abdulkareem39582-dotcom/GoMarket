@@ -25,6 +25,8 @@ create index if not exists service_payment_orders_user_created_idx
   on public.service_payment_orders (user_id, created_at desc);
 create index if not exists service_payment_orders_listing_created_idx
   on public.service_payment_orders (listing_id, created_at desc);
+create index if not exists service_payment_orders_created_idx
+  on public.service_payment_orders (created_at desc);
 
 -- A listing can have only one unresolved checkout at a time. This protects
 -- against duplicate sessions even when two create-payment requests race.
@@ -39,6 +41,17 @@ create policy "Users can view their own service payment orders"
   on public.service_payment_orders
   for select to authenticated
   using ((select auth.uid()) = user_id);
+
+drop policy if exists "Admins can view all service payment orders" on public.service_payment_orders;
+create policy "Admins can view all service payment orders"
+  on public.service_payment_orders
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.admin_users a
+      where a.user_id = (select auth.uid())
+    )
+  );
 
 revoke all on public.service_payment_orders from anon, authenticated;
 grant select on public.service_payment_orders to authenticated;
