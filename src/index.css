@@ -4444,7 +4444,8 @@ body { background: #F5F8F9; color: var(--ink); }
   .topbar { position: relative; z-index: 120; }
   .top-actions { min-width: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 7px; }
   .top-actions .secondary-button,
-  .top-actions .notification-menu-wrap { display: none; }
+  .top-actions .notification-menu-wrap { display: block; position: static; }
+  .top-actions .notification-button { display: none; }
   .top-actions .city-select { flex: 0 1 105px; min-width: 0; }
   .top-actions .language-select { flex: 0 0 auto; max-width: 86px; }
   .mobile-more-trigger {
