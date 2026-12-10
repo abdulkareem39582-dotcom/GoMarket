@@ -14,7 +14,7 @@ import { translate as tr } from "./i18n";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
-import { matchesPriceFilters } from "./lib/market-filter-utils.js";
+import { matchesPriceFilters, matchesCategoryDetails } from "./lib/market-filter-utils.js";
 
 const translations = {
   EN: {
@@ -594,7 +594,7 @@ export default function App() {
       if (filterCurrency !== "All" && sortBy === "price-high") return Number(right.price || 0) - Number(left.price || 0);
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, showFavorites, favoriteIds, sortBy]);
+  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
 
   function updateForm(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -1185,7 +1185,7 @@ export default function App() {
           <div className="market-filter-bar">
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setDetailFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
-            <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</select></label>
+            <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
             {selectedCategory === "Real Estate" && <>
               <label>{ui("Property type")}<select value={detailFilters.propertyType || "All"} onChange={(event) => setDetailFilters(current => ({ ...current, propertyType: event.target.value }))}><option value="All">{ui("All")}</option>{["Apartment","House","Land","Commercial","Office","Hotel"].map(value => <option key={value} value={value}>{ui(value)}</option>)}</select></label>
               <label>{ui("Offer type")}<select value={detailFilters.listingType || "All"} onChange={(event) => setDetailFilters(current => ({ ...current, listingType: event.target.value }))}><option value="All">{ui("All")}</option><option value="For sale">{ui("For sale")}</option><option value="For rent">{ui("For rent")}</option></select></label>
