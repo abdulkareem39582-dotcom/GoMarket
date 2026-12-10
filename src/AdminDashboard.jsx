@@ -27,6 +27,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, daily: [] });
 
   async function loadDashboard({ quiet = false } = {}) {
     if (!quiet) setLoading(true);
@@ -37,7 +38,11 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       if (!quiet) setLoading(false);
       return;
     }
-    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult] = await Promise.all([
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - 6);
+    const sinceIso = since.toISOString();
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
       supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
@@ -48,9 +53,14 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
       supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200),
-      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300)
+      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300),
+      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("listings").select("id", { count: "exact", head: true }),
+      supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
+      supabase.from("profiles").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
+      supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000)
     ]);
-    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error;
+    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
@@ -63,6 +73,27 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setModeration(moderationResult.data?.moderation || []);
     setVerificationRequests(verificationResult.data || []);
     setRiskFlags(riskResult.data || []);
+    const recentUsers = recentProfileResult.data || [];
+    const recentListings = recentListingResult.data || [];
+    const daily = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(since);
+      day.setUTCDate(since.getUTCDate() + index);
+      const key = day.toISOString().slice(0, 10);
+      return {
+        date: key,
+        label: day.toLocaleDateString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }),
+        users: recentUsers.filter(row => String(row.created_at || "").slice(0, 10) === key).length,
+        listings: recentListings.filter(row => String(row.created_at || "").slice(0, 10) === key).length
+      };
+    });
+    setAnalytics({
+      totalUsers: userCountResult.count || 0,
+      totalListings: listingCountResult.count || 0,
+      activeListings: activeListingCountResult.count || 0,
+      newUsers: recentUsers.length,
+      newListings: recentListings.length,
+      daily
+    });
     setLoading(false);
   }
 
@@ -335,9 +366,26 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   return <div className="modal-backdrop admin-backdrop"><section className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
+      <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>
+        <div className="admin-analytics-heading"><div><h3>{t("Marketplace growth")}</h3><p>{t("Last 7 days, including today")}</p></div><span>{t("Live data")}</span></div>
+        <div className="admin-stats admin-growth-stats">
+          <article><span>{t("Registered users")}</span><strong>{analytics.totalUsers.toLocaleString()}</strong></article>
+          <article><span>{t("Total listings")}</span><strong>{analytics.totalListings.toLocaleString()}</strong></article>
+          <article><span>{t("Active listings")}</span><strong>{analytics.activeListings.toLocaleString()}</strong></article>
+          <article><span>{t("New users · 7 days")}</span><strong>{analytics.newUsers.toLocaleString()}</strong></article>
+          <article><span>{t("New listings · 7 days")}</span><strong>{analytics.newListings.toLocaleString()}</strong></article>
+        </div>
+        <div className="admin-growth-chart">
+          <div className="admin-growth-chart-title"><strong>{t("Daily activity")}</strong><span><i className="admin-growth-legend-users" />{t("New users")} <i className="admin-growth-legend-listings" />{t("New listings")}</span></div>
+          {analytics.daily.map(day => {
+            const max = Math.max(1, ...analytics.daily.flatMap(item => [item.users, item.listings]));
+            return <div className="admin-growth-day" key={day.date}><span>{day.label}</span><div className="admin-growth-bars"><i className="admin-growth-users" style={{ height: `${Math.max(3, day.users / max * 100)}%` }} title={`${day.users} ${t("new users")}`} /><i className="admin-growth-listings" style={{ height: `${Math.max(3, day.listings / max * 100)}%` }} title={`${day.listings} ${t("new listings")}`} /></div><small>{day.users + day.listings}</small></div>;
+          })}
+        </div>
+      </section>
       <div className="admin-stats">
-        <article><span>{t("Total listings")}</span><strong>{listings.length}</strong></article>
-        <article><span>{t("Active listings")}</span><strong>{listings.filter(item => item.status === "active").length}</strong></article>
+        <article><span>{t("Total listings in recent view")}</span><strong>{listings.length}</strong></article>
+        <article><span>{t("Active listings in recent view")}</span><strong>{listings.filter(item => item.status === "active").length}</strong></article>
         <article><span>{t("Hidden listings")}</span><strong>{listings.filter(item => item.status === "hidden").length}</strong></article>
         <article><span>{t("User reports")}</span><strong>{reports.length}</strong></article>
         <article><span>{t("Listing reports")}</span><strong>{listingReports.filter(r => r.status === "open" || r.status === "reviewing").length}</strong></article>
