@@ -51,6 +51,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [servicePaymentOrders, setServicePaymentOrders] = useState([]);
   const [servicePaymentOrdersReady, setServicePaymentOrdersReady] = useState(false);
   const [paymentOrderStatusFilter, setPaymentOrderStatusFilter] = useState("all");
+  const [reconcilingOrderId, setReconcilingOrderId] = useState("");
   const [transactionTrackingReady, setTransactionTrackingReady] = useState(false);
   const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
   const marketplacePerformance = useMemo(() => buildAdminMarketplacePerformance(listings), [listings]);
@@ -258,6 +259,23 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     status: reportStatusFilter,
     getSearchText: r => `${r.listings?.title || ""} ${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.listings?.user_id]?.display_name || r.listings?.user_id || ""} ${r.reason} ${r.status} ${r.details || ""}`
   });
+
+  async function reconcileServicePayment(order) {
+    if (reconcilingOrderId) return;
+    setReconcilingOrderId(order.id);
+    setError("");
+    setNotice("");
+    const { data, error: reconcileError } = await supabase.functions.invoke("reconcile-tbc-service-payment", {
+      body: { order_id: order.id }
+    });
+    setReconcilingOrderId("");
+    if (reconcileError || data?.error || !data?.ok) {
+      setError(data?.error || reconcileError?.message || t("Could not verify this payment with TBC."));
+      return;
+    }
+    setNotice(`${t("TBC verification complete. Verified status")}: ${data.provider_status} · ${t("Recorded order status")}: ${data.status}${data.changed ? ` · ${t("Order updated")}` : ` · ${t("No status change")}`}`);
+    await loadDashboard({ quiet: true });
+  }
 
   async function recordServicePaymentReviewNote(order) {
     const promptValue = window.prompt(t("Add an internal payment investigation note (max 1000 characters):"));
@@ -598,6 +616,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
                 {order.provider_payment_id && <small>{t("TBC payment ID")}: {order.provider_payment_id}</small>}
                 {order.provider_transaction_id && <small>{t("Bank transaction reference")}: {order.provider_transaction_id}</small>}
                 <div className="admin-row-actions">
+                  <button className="secondary-button" onClick={() => reconcileServicePayment(order)} disabled={!!reconcilingOrderId || !order.provider_payment_id}>
+                    {reconcilingOrderId === order.id ? t("Checking TBC…") : t("Refresh from TBC")}
+                  </button>
                   <button className="secondary-button" onClick={() => recordServicePaymentReviewNote(order)}>{t("Add internal note")}</button>
                 </div>
                 {logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).length > 0 && <div className="admin-evidence admin-payment-notes">
