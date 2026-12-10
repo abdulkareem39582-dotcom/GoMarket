@@ -848,10 +848,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const cleanupTasks=[];
       if(message.image_url) cleanupTasks.push(supabase.storage.from("chat-photos").remove([message.image_url]));
       if(message.audio_url) cleanupTasks.push(supabase.storage.from("chat-audio").remove([message.audio_url]));
-      const cleanupResults=await Promise.all(cleanupTasks);
-      const cleanupFailure=cleanupResults.find(result=>result.error)?.error;
+      const cleanupResults=await Promise.allSettled(cleanupTasks);
+      const cleanupFailure=cleanupResults.find(result=>result.status==="rejected" || result.value?.error);
+      const cleanupError=cleanupFailure?.status==="rejected" ? cleanupFailure.reason : cleanupFailure?.value?.error;
       if(cleanupFailure){
-        console.warn("GoMarket chat attachment cleanup failed after message deletion.",cleanupFailure);
+        console.warn("GoMarket chat attachment cleanup failed after message deletion.",cleanupError);
         setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
       }
     } catch(deleteError) {
