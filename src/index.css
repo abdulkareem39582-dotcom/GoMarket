@@ -4682,3 +4682,17 @@ body { background: #F5F8F9; color: var(--ink); }
 .admin-export-button{border:1px solid var(--border,#dbe3ea);border-radius:8px;padding:7px 11px;background:var(--surface,#fff);color:var(--text,#172b4d);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .admin-export-button:hover{border-color:var(--primary,#0d9488);color:var(--primary,#0d9488)}
 @media(max-width:560px){.admin-analytics-heading{align-items:flex-start;gap:10px}.admin-analytics-actions{justify-content:flex-end}.admin-export-button{white-space:nowrap}}
+
+
+/* Admin marketplace performance and currency-separated asking-price snapshot */
+.admin-performance{border-top:1px solid var(--border,#e5e7eb);margin-top:15px;padding-top:14px}
+.admin-performance-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.admin-performance-heading span{font-size:11px;color:var(--muted,#64748b)}
+.admin-performance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.admin-performance-grid>div,.admin-performance-prices{min-width:0}
+.admin-performance-grid strong,.admin-performance-prices>strong{display:block;font-size:12px;margin-bottom:7px}
+.admin-performance-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border,#e5e7eb);font-size:12px}
+.admin-performance-row span{overflow-wrap:anywhere}
+.admin-performance-price{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:9px;padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb);font-size:11px}
+.admin-performance-price span{color:var(--muted,#64748b);overflow-wrap:anywhere}
+@media(max-width:600px){.admin-performance-grid{grid-template-columns:1fr}.admin-performance-price{grid-template-columns:60px 1fr 1fr}.admin-performance-price span:last-child{grid-column:2/-1}}
