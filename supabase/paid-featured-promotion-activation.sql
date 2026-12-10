@@ -32,6 +32,19 @@ begin
     return jsonb_build_object('ok', false, 'result', 'order_not_found');
   end if;
 
+  -- A later provider-confirmed full or partial refund removes the paid feature.
+  -- Keep the order and promotion history; never delete financial records.
+  if payment_order.status in ('refunded', 'partially_refunded') then
+    update public.listing_promotions
+    set status = 'cancelled',
+        expires_at = least(coalesce(expires_at, now()), now()),
+        admin_note = concat_ws(' ', nullif(admin_note, ''),
+          'Automatically deactivated after provider-confirmed refund.')
+    where service_payment_order_id = payment_order.id
+      and status = 'active';
+    return jsonb_build_object('ok', true, 'result', 'deactivated_after_refund');
+  end if;
+
   if payment_order.status <> 'succeeded' or payment_order.paid_at is null then
     return jsonb_build_object('ok', false, 'result', 'payment_not_verified');
   end if;
