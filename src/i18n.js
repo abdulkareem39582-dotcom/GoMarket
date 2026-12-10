@@ -539,3 +539,35 @@ Object.assign(words.RU, {
 Object.assign(words.EN, {"Promotion history":"Promotion history","Requested":"Requested","Started":"Started","Ended":"Ended","No previous promotions yet.":"No previous promotions yet."});
 Object.assign(words.KA, {"Promotion history":"აქციების ისტორია","Requested":"მოთხოვნილია","Started":"დაიწყო","Ended":"დასრულდა","No previous promotions yet.":"აქციების ისტორია ჯერ არ არის."});
 Object.assign(words.RU, {"Promotion history":"История продвижений","Requested":"Запрошено","Started":"Началось","Ended":"Завершилось","No previous promotions yet.":"Истории продвижений пока нет."});
+
+
+Object.assign(words.EN, {
+  "Your promotion was approved":"Your promotion was approved",
+  "Your listing is now featured for seven days.":"Your listing is now featured for seven days.",
+  "Your promotion was not approved":"Your promotion was not approved",
+  "Your promotion request was not approved. You can request again later.":"Your promotion request was not approved. You can request again later.",
+  "Your featured promotion has ended":"Your featured promotion has ended",
+  "Your seven-day featured period has ended.":"Your seven-day featured period has ended.",
+  "Your featured promotion was cancelled":"Your featured promotion was cancelled",
+  "Your featured placement is no longer active.":"Your featured placement is no longer active."
+});
+Object.assign(words.KA, {
+  "Your promotion was approved":"თქვენი აქცია დამტკიცდა",
+  "Your listing is now featured for seven days.":"თქვენი განცხადება შვიდი დღით გამორჩეულია.",
+  "Your promotion was not approved":"თქვენი აქცია არ დამტკიცდა",
+  "Your promotion request was not approved. You can request again later.":"თქვენი აქციის მოთხოვნა არ დამტკიცდა. მოგვიანებით შეგიძლიათ ხელახლა მოითხოვოთ.",
+  "Your featured promotion has ended":"თქვენი გამორჩეული აქციის ვადა დასრულდა",
+  "Your seven-day featured period has ended.":"თქვენი შვიდდღიანი გამორჩეული პერიოდი დასრულდა.",
+  "Your featured promotion was cancelled":"თქვენი გამორჩეული აქცია გაუქმდა",
+  "Your featured placement is no longer active.":"თქვენი გამორჩეული განთავსება აღარ არის აქტიური."
+});
+Object.assign(words.RU, {
+  "Your promotion was approved":"Ваше продвижение одобрено",
+  "Your listing is now featured for seven days.":"Ваше объявление выделено на семь дней.",
+  "Your promotion was not approved":"Ваше продвижение не одобрено",
+  "Your promotion request was not approved. You can request again later.":"Запрос на продвижение не одобрен. Вы можете подать его повторно позже.",
+  "Your featured promotion has ended":"Срок продвижения завершён",
+  "Your seven-day featured period has ended.":"Семидневный период выделения объявления завершён.",
+  "Your featured promotion was cancelled":"Продвижение объявления отменено",
+  "Your featured placement is no longer active.":"Выделенное размещение больше не активно."
+});
