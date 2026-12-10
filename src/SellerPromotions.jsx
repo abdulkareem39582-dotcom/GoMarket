@@ -72,7 +72,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     ) : (
       <>
         <div className="promotion-listings">{listings.filter(item => item.status === "active").map(item => {
-          const request = rows.find(row => String(row.listing_id) === String(item.id) && ["pending","active"].includes(row.status));
+          const request = rows.find(row => String(row.listing_id) === String(item.id) && (row.status === "pending" || (row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now())));
           return <article className="promotion-row" key={item.id}><div><strong>{item.title}</strong><small>{t("Featured placement lasts seven days after approval.")}</small>{request && <span className={`promotion-status ${request.status}`}>{statusLabel(request.status)}{request.status === "active" && request.expires_at ? " · " + t("Until") + " " + new Date(request.expires_at).toLocaleDateString(locale(language)) : ""}</span>}</div><button type="button" className="secondary-button" disabled={Boolean(request) || busyId === item.id} onClick={() => requestPromotion(item)}>{busyId === item.id ? t("Sending…") : request ? t(request.status === "active" ? "Featured" : "Pending review") : t("Request free feature")}</button></article>;
         })}</div>
         {!listings.some(item => item.status === "active") && <p className="promotion-muted">{t("You need an active ad before requesting promotion.")}</p>}
