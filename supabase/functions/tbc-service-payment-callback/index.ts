@@ -101,8 +101,36 @@ Deno.serve(async (req: Request) => {
       console.error("Verified payment order update failed:", updateError.message);
       return respond(500, { error: "Verified payment could not be recorded." });
     }
-    // A concurrent callback may have advanced the order after our initial read.
-    return respond(200, { ok: true, status: updated?.status || "already_processed" });
+    if (updated) return respond(200, { ok: true, status: updated.status });
+
+    // Another callback may have changed the order between our read and update.
+    // Re-read and re-evaluate the already-verified TBC status once so a refund
+    // arriving alongside a success notification is not silently lost.
+    const { data: latestOrder, error: latestOrderError } = await admin.from("service_payment_orders")
+      .select("id,status")
+      .eq("id", order.id)
+      .maybeSingle();
+    if (latestOrderError || !latestOrder) {
+      console.error("Payment order could not be re-read after a concurrent update:", latestOrderError?.message);
+      return respond(500, { error: "Payment status could not be reconciled." });
+    }
+
+    const retryStatus = getVerifiedPaymentStatusTransition(latestOrder.status, payment.status);
+    if (!retryStatus) {
+      return respond(200, { ok: true, status: latestOrder.status, unchanged: true });
+    }
+
+    const { data: retried, error: retryError } = await admin.from("service_payment_orders")
+      .update({ ...update, status: retryStatus })
+      .eq("id", order.id)
+      .eq("status", latestOrder.status)
+      .select("id,status")
+      .maybeSingle();
+    if (retryError) {
+      console.error("Concurrent payment status reconciliation failed:", retryError.message);
+      return respond(500, { error: "Payment status could not be reconciled." });
+    }
+    return respond(200, { ok: true, status: retried?.status || latestOrder.status });
   } catch (error) {
     console.error("Unexpected TBC callback verification error:", error);
     return respond(500, { error: "Payment verification failed." });
