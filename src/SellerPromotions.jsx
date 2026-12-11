@@ -55,6 +55,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
 
   useEffect(() => {
     ++sessionSequence.current;
+    actionLock.current = null;
+    setBusyId("");
     setRows([]);
     setError("");
     setNotice("");

@@ -148,3 +148,9 @@ test("promotion actions cannot update another account's dashboard after an accou
   assert.equal((component.match(/if \(actionSession !== sessionSequence.current\) return;/g) || []).length, 2);
   assert.equal((component.match(/if \(actionLock.current === actionToken\)/g) || []).length, 2);
 });
+
+
+test("account changes release the previous account's promotion action lock", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /\+\+sessionSequence\.current;\s*actionLock\.current = null;\s*setBusyId\(""\);\s*setRows\(\[\]\)/);
+});
