@@ -10,9 +10,11 @@ does not expose follower identities to other users. A separate
 `get_seller_follower_count(uuid)` function returns only an aggregate count.
 
 When a followed seller publishes a new active listing, a database trigger adds
-an in-app notification to each follower. Notifications are deduplicated by
+an in-app notification to each follower. It handles both newly inserted active
+listings and drafts that become active later. Notifications are deduplicated by
 follower/listing pair and open the corresponding listing through the existing
 notification center. Sellers do not receive notifications about their own ads.
 
-The migration is included in this draft PR only. It has not been applied to
-staging or production, and no deployment or merge has been performed.
+The migration is committed in the repository but still needs to be applied to
+the target Supabase project before seller following and its notifications work
+there. No production migration or deployment is performed by this code change.
