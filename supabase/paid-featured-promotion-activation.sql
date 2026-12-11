@@ -11,6 +11,32 @@ create unique index if not exists listing_promotions_service_payment_order_uidx
   on public.listing_promotions (service_payment_order_id)
   where service_payment_order_id is not null;
 
+-- Expire old rows before a new request so the one-open-promotion index
+-- cannot permanently block a listing after its seven-day feature ends.
+create or replace function public.expire_listing_promotions_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  update public.listing_promotions
+  set status = 'expired'
+  where listing_id = new.listing_id
+    and status = 'active'
+    and expires_at is not null
+    and expires_at <= now();
+  return new;
+end;
+$;
+
+revoke all on function public.expire_listing_promotions_before_insert() from public, anon, authenticated;
+
+drop trigger if exists listing_promotions_expire_before_insert on public.listing_promotions;
+create trigger listing_promotions_expire_before_insert
+before insert on public.listing_promotions
+for each row execute function public.expire_listing_promotions_before_insert();
+
 create or replace function public.activate_paid_listing_promotion(p_order_id uuid)
 returns jsonb
 language plpgsql
@@ -61,6 +87,13 @@ begin
   ) then
     return jsonb_build_object('ok', false, 'result', 'listing_not_eligible');
   end if;
+
+  update public.listing_promotions
+  set status = 'expired'
+  where listing_id = payment_order.listing_id
+    and status = 'active'
+    and expires_at is not null
+    and expires_at <= activation_start;
 
   select * into existing_promotion
   from public.listing_promotions
