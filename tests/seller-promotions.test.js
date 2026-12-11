@@ -240,3 +240,19 @@ test("admin promotion queue opens the full listing detail view for the linked ad
     assert.ok(translate(language, "View listing details"));
   }
 });
+
+test("admins can attach optional rejection feedback and sellers see it in promotion history", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const notificationSql = await readFile(new URL("../supabase/migrations/20261211003000_listing_promotion_rejection_feedback.sql", import.meta.url), "utf8");
+  assert.match(component, /admin_note: approved \? null : \(adminNote\.trim\(\)\.slice\(0, 500\) \|\| null\)/);
+  assert.match(component, /Reason for rejection \(optional\)/);
+  assert.match(component, /review\(row, "rejected", rejectionReason\)/);
+  assert.match(component, /row\.status === "rejected" && row\.admin_note/);
+  assert.match(component, /Admin feedback/);
+  assert.match(notificationSql, /new\.admin_note/);
+  assert.match(notificationSql, /left\(btrim\(new\.admin_note\), 500\)/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Reason for rejection (optional)"));
+    assert.ok(translate(language, "Admin feedback"));
+  }
+});

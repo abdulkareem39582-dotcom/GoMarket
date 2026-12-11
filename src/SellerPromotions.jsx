@@ -14,6 +14,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [clock, setClock] = useState(() => Date.now());
   const [adminStatusFilter, setAdminStatusFilter] = useState("pending");
   const [adminSearch, setAdminSearch] = useState("");
+  const [rejectingId, setRejectingId] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
   const [hasMoreAdminRows, setHasMoreAdminRows] = useState(false);
   const [loadingMoreAdminRows, setLoadingMoreAdminRows] = useState(false);
   const lastExpiryRefresh = useRef(0);
@@ -172,7 +174,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     }
   }
 
-  async function review(row, decision) {
+  async function review(row, decision, adminNote = "") {
     if (actionLock.current) return;
     const actionToken = {};
     const actionSession = sessionSequence.current;
@@ -185,6 +187,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         status: decision,
         reviewed_at: now.toISOString(),
         reviewed_by: user.id,
+        admin_note: approved ? null : (adminNote.trim().slice(0, 500) || null),
         starts_at: approved ? now.toISOString() : null,
         expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
       }).eq("id", row.id).eq("status", "pending").select("id").maybeSingle();
@@ -196,6 +199,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         await load();
       } else {
         setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected."));
+        setRejectingId("");
+        setRejectionReason("");
         await load();
       }
     } catch {
@@ -250,7 +255,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         </div>
         {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
           <div><strong>{row.listings?.title || row.listing_id}</strong>{row.listings && onOpenListing && <button type="button" className="promotion-view-listing" onClick={() => onOpenListing(row.listings)}>{t("View listing details")}</button>}<div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{row.sellerProfile?.display_name || t("Seller")}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small></span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
-          {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
+          {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => { setRejectingId(rejectingId === row.id ? "" : row.id); setRejectionReason(""); }}>{t("Reject")}</button></div>}
+          {rejectingId === row.id && <div className="promotion-rejection-form"><label htmlFor={"promotion-reason-" + row.id}>{t("Reason for rejection (optional)")}</label><textarea id={"promotion-reason-" + row.id} rows={2} maxLength={500} value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} placeholder={t("Explain what the seller should improve…")} /><div><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected", rejectionReason)}>{t("Confirm rejection")}</button><button type="button" className="secondary-button" onClick={() => { setRejectingId(""); setRejectionReason(""); }}>{t("Cancel")}</button></div></div>}
         </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
         {hasMoreAdminRows && <button type="button" className="secondary-button promotion-load-more" disabled={loadingMoreAdminRows} onClick={loadMoreAdminRows}>{t(loadingMoreAdminRows ? "Loading more…" : "Load more requests")}</button>}
 
@@ -271,6 +277,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
                 <span className={"promotion-status " + row.status}>{statusLabel(row.status)}</span>
               </div>
               <small>{t("Requested")}: {formatDate(row.requested_at)}{row.starts_at ? " · " + t("Started") + ": " + formatDate(row.starts_at) : ""}{row.expires_at ? " · " + t("Ended") + ": " + formatDate(row.expires_at) : ""}</small>
+              {row.status === "rejected" && row.admin_note && <p className="promotion-rejection-note"><strong>{t("Admin feedback")}:</strong> {row.admin_note}</p>}
             </article>
           ))}</div> : <p className="promotion-muted">{t("No previous promotions yet.")}</p>}
         </div>

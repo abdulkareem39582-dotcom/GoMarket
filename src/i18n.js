@@ -627,3 +627,7 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "View listing details":"Посмотреть объявление"
 });
+
+Object.assign(words.EN, {"Reason for rejection (optional)":"Reason for rejection (optional)","Explain what the seller should improve…":"Explain what the seller should improve…","Confirm rejection":"Confirm rejection","Admin feedback":"Admin feedback"});
+Object.assign(words.KA, {"Reason for rejection (optional)":"უარყოფის მიზეზი (არასავალდებულო)","Explain what the seller should improve…":"განმარტეთ, რა უნდა გააუმჯობესოს გამყიდველმა…","Confirm rejection":"უარყოფის დადასტურება","Admin feedback":"ადმინისტრატორის გამოხმაურება"});
+Object.assign(words.RU, {"Reason for rejection (optional)":"Причина отказа (необязательно)","Explain what the seller should improve…":"Укажите, что продавцу следует улучшить…","Confirm rejection":"Подтвердить отказ","Admin feedback":"Комментарий администратора"});
