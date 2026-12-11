@@ -19,6 +19,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [rejectionReason, setRejectionReason] = useState("");
   const [hasMoreAdminRows, setHasMoreAdminRows] = useState(false);
   const [loadingMoreAdminRows, setLoadingMoreAdminRows] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
   const actionLock = useRef(null);
@@ -46,9 +47,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     }
   }
 
-  async function load({ silent = false } = {}) {
+  async function load({ silent = false, refresh = false } = {}) {
     const sequence = ++loadSequence.current;
-    if (!silent) {
+    if (refresh) {
+      setRefreshing(true);
+      setError("");
+    } else if (!silent) {
       setLoading(true);
       setError("");
     }
@@ -64,7 +68,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       if (loadError) {
         if (!silent) {
           setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
-          setRows([]);
+          if (!refresh) setRows([]);
         }
       } else {
         const enrichedRows = await attachSellerProfiles(data || []);
@@ -75,10 +79,13 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     } catch {
       if (sequence === loadSequence.current && !silent) {
         setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
-        setRows([]);
+        if (!refresh) setRows([]);
       }
     } finally {
-      if (sequence === loadSequence.current && !silent) setLoading(false);
+      if (sequence === loadSequence.current) {
+        if (refresh) setRefreshing(false);
+        else if (!silent) setLoading(false);
+      }
     }
   }
 
@@ -270,6 +277,9 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         <section className="promotion-pending-summary" aria-live="polite" aria-label={t("Pending promotion requests")}>
           <div><span>{t("Pending promotion requests")}</span><strong>{pendingPromotionCount}</strong></div>
           <small>{pendingCountScope}</small>
+          <button type="button" className="promotion-refresh-button" onClick={() => load({ refresh: true })} disabled={refreshing || loadingMoreAdminRows}>
+            {refreshing ? t("Refreshing…") : t("Refresh requests")}
+          </button>
         </section>
         <div className="promotion-admin-filters">
           <input type="search" aria-label={t("Search promotion requests")} placeholder={t("Search by ad title, seller name or ID")} value={adminSearch} onChange={event => setAdminSearch(event.target.value)} />

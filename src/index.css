@@ -4812,3 +4812,9 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-pending-summary strong { display:inline-grid; place-items:center; min-width:32px; min-height:32px; padding:0 8px; border-radius:9px; background:var(--surface-2,var(--background)); color:var(--teal); font-size:18px; font-variant-numeric:tabular-nums; }
 .promotion-pending-summary small { color:var(--muted); font-size:11px; text-align:right; }
 @media (max-width:520px) { .promotion-pending-summary { align-items:flex-start; flex-direction:column; gap:5px; } .promotion-pending-summary small { text-align:left; } }
+
+
+.promotion-refresh-button { flex:0 0 auto; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--background); color:var(--ink); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.promotion-refresh-button:hover:not(:disabled) { border-color:var(--teal); color:var(--teal); }
+.promotion-refresh-button:disabled { opacity:.55; cursor:wait; }
+@media (max-width:520px) { .promotion-refresh-button { align-self:stretch; } }

@@ -331,3 +331,19 @@ test("admin promotion dashboard shows pending count with transparent pagination 
     assert.ok(translate(language, "Across all loaded requests"));
   }
 });
+
+
+test("admin queue refresh preserves loaded rows on refresh errors and exposes translated refresh action", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(component, /async function load\(\{ silent = false, refresh = false \} = \{\}\)/);
+  assert.match(component, /if \(!refresh\) setRows\(\[\]\);/);
+  assert.match(component, /if \(refresh\) setRefreshing\(false\);/);
+  assert.match(component, /onClick=\{\(\) => load\(\{ refresh: true \}\)\}/);
+  assert.match(component, /disabled=\{refreshing \|\| loadingMoreAdminRows\}/);
+  assert.match(styles, /\.promotion-refresh-button/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Refresh requests"));
+    assert.ok(translate(language, "Refreshing…"));
+  }
+});
