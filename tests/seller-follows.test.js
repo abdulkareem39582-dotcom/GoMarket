@@ -19,7 +19,7 @@ test("seller follows are private, owner-controlled and cannot target the same ac
   assert.match(migration, /follows\.seller_id = new\.user_id/);
   assert.match(migration, /'followed_seller_listing'/);
   assert.match(migration, /on conflict \(dedupe_key\)/);
-  assert.match(migration, /after insert on public\.listings/);
+  assert.match(migration, /after insert or update of status on public\.listings/);
 });
 
 test("seller profile can follow and unfollow without exposing follower identities", async () => {
