@@ -4833,3 +4833,19 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-other-pending-check:disabled { opacity:.6; cursor:wait; }
 .promotion-other-pending small { color:var(--muted); font-size:11px; }
 .promotion-other-pending .has-other-pending { color:#b45309; font-weight:800; }
+
+
+/* Actionable seller profile completion checklist. */
+.seller-profile-completion { margin: 18px 0 0; padding: 15px; border: 1px solid #dce9df; border-radius: 14px; background: #f7fbf8; }
+.seller-profile-completion-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.seller-profile-completion-heading h3 { margin:0; color:#244b32; font-size:14px; }
+.seller-profile-completion-heading p { margin:5px 0 0; color:#718078; font-size:11px; line-height:1.45; }
+.seller-profile-completion-heading > strong { color:#176b43; font-size:18px; }
+.seller-profile-progress { height:8px; margin:12px 0; overflow:hidden; border-radius:99px; background:#e3ece5; }
+.seller-profile-progress span { display:block; height:100%; border-radius:inherit; background:#198451; transition:width .2s ease; }
+.seller-profile-completion ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; margin:0; padding:0; list-style:none; }
+.seller-profile-completion li { display:flex; align-items:center; gap:7px; min-width:0; color:#647168; font-size:11px; }
+.seller-profile-completion li > span { color:#9aa69e; font-size:14px; }
+.seller-profile-completion li.complete { color:#176b43; }
+.seller-profile-completion li.complete > span { color:#176b43; font-weight:900; }
+@media(max-width:480px) { .seller-profile-completion ul { grid-template-columns:1fr; } }
