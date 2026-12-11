@@ -52,7 +52,21 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     }
   }
 
-  useEffect(() => { if (user?.id) load(); }, [user?.id, isAdmin]);
+  useEffect(() => {
+    setRows([]);
+    setError("");
+    setNotice("");
+    if (user?.id) {
+      setLoading(true);
+      load();
+    } else {
+      setLoading(false);
+      setBusyId("");
+    }
+    return () => {
+      ++loadSequence.current;
+    };
+  }, [user?.id, isAdmin]);
 
   useEffect(() => {
     const hasExpiredActivePromotion = rows.some(row => row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() <= clock);

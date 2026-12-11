@@ -132,3 +132,9 @@ test("promotion actions are serialized to prevent overlapping submissions and re
     assert.ok(body.includes("actionLock.current = false;"));
   }
 });
+
+
+test("promotion dashboard clears previous account data and invalidates loads on account change or logout", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /useEffect\(\(\) => \{\s*setRows\(\[\]\);\s*setError\(""\);\s*setNotice\(""\);\s*if \(user\?\.id\) \{\s*setLoading\(true\);\s*load\(\);\s*\} else \{\s*setLoading\(false\);\s*setBusyId\(""\);\s*\} return \(\) => \{\s*\+\+loadSequence\.current;/);
+});
