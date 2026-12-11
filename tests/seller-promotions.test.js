@@ -60,3 +60,11 @@ test("expired active promotion remains blocked until the database expiry job upd
   assert.ok(component.includes('t("Expiry processing")'));
   assert.ok(component.includes("disabled={Boolean(request) || busyId === item.id}"));
 });
+
+test("seller dashboard refreshes an expired promotion status without a manual page reload", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes("lastExpiryRefresh = useRef(0)"));
+  assert.ok(component.includes("hasExpiredActivePromotion"));
+  assert.ok(component.includes("5 * 60_000"));
+  assert.ok(component.includes("load();"));
+});
