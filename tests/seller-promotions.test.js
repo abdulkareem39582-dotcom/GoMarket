@@ -316,3 +316,18 @@ test("admin promotion queue sorts requests oldest-first by default and supports 
     assert.ok(translate(language, "Newest first"));
   }
 });
+
+
+test("admin promotion dashboard shows pending count with transparent pagination scope", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(component, /const pendingPromotionCount = rows\.filter\(row => row\.status === "pending"\)\.length/);
+  assert.match(component, /hasMoreAdminRows \? t\("Among the latest 200 loaded requests"\) : t\("Across all loaded requests"\)/);
+  assert.match(component, /<strong>\{pendingPromotionCount\}<\/strong>/);
+  assert.match(styles, /\.promotion-pending-summary/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Pending promotion requests"));
+    assert.ok(translate(language, "Among the latest 200 loaded requests"));
+    assert.ok(translate(language, "Across all loaded requests"));
+  }
+});

@@ -665,3 +665,8 @@ Object.assign(words.RU, {"Waiting":"Ожидает"});
 Object.assign(words.EN, {"Sort by request date":"Sort by request date","Oldest first":"Oldest first","Newest first":"Newest first"});
 Object.assign(words.KA, {"Sort by request date":"შეკვეთის თარიღით დალაგება","Oldest first":"უძველესი ჯერ","Newest first":"უახლესი ჯერ"});
 Object.assign(words.RU, {"Sort by request date":"Сортировать по дате запроса","Oldest first":"Сначала старые","Newest first":"Сначала новые"});
+
+
+Object.assign(words.EN, {"Pending promotion requests":"Pending promotion requests","Among the latest 200 loaded requests":"Among the latest 200 loaded requests","Across all loaded requests":"Across all loaded requests"});
+Object.assign(words.KA, {"Pending promotion requests":"მოლოდინში მყოფი აქციები","Among the latest 200 loaded requests":"ბოლო ჩატვირთულ 200 მოთხოვნაში","Across all loaded requests":"ყველა ჩატვირთულ მოთხოვნაში"});
+Object.assign(words.RU, {"Pending promotion requests":"Заявки на продвижение в ожидании","Among the latest 200 loaded requests":"Среди последних 200 загруженных заявок","Across all loaded requests":"Среди всех загруженных заявок"});

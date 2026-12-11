@@ -4805,3 +4805,10 @@ body { background: #F5F8F9; color: var(--ink); }
 
 
 .promotion-waiting-time { color:var(--teal) !important; font-weight:800; }
+
+
+.promotion-pending-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.promotion-pending-summary > div { display:flex; align-items:center; gap:12px; color:var(--ink); font-size:13px; font-weight:700; }
+.promotion-pending-summary strong { display:inline-grid; place-items:center; min-width:32px; min-height:32px; padding:0 8px; border-radius:9px; background:var(--surface-2,var(--background)); color:var(--teal); font-size:18px; font-variant-numeric:tabular-nums; }
+.promotion-pending-summary small { color:var(--muted); font-size:11px; text-align:right; }
+@media (max-width:520px) { .promotion-pending-summary { align-items:flex-start; flex-direction:column; gap:5px; } .promotion-pending-summary small { text-align:left; } }

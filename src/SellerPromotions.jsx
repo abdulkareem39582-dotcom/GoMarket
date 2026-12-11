@@ -222,6 +222,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const listingById = Object.fromEntries(listings.map(item => [String(item.id), item]));
   const statusLabel = status => t(({ pending: "Pending review", active: "Featured", rejected: "Rejected", expired: "Expired", cancelled: "Cancelled" })[status] || status);
   const promotionHistory = rows.filter(row => row.status !== "pending" && !(row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now()));
+  const pendingPromotionCount = rows.filter(row => row.status === "pending").length;
+  const pendingCountScope = hasMoreAdminRows ? t("Among the latest 200 loaded requests") : t("Across all loaded requests");
   const adminFilteredRows = rows.filter(row => {
     if (adminStatusFilter !== "all" && row.status !== adminStatusFilter) return false;
     const term = adminSearch.trim().toLocaleLowerCase();
@@ -265,6 +267,10 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     {notice && <p className="promotion-message" role="status">{notice}</p>}
     {loading ? <p className="promotion-muted">{t("Loading promotion requests…")}</p> : isAdmin ? (
       <>
+        <section className="promotion-pending-summary" aria-live="polite" aria-label={t("Pending promotion requests")}>
+          <div><span>{t("Pending promotion requests")}</span><strong>{pendingPromotionCount}</strong></div>
+          <small>{pendingCountScope}</small>
+        </section>
         <div className="promotion-admin-filters">
           <input type="search" aria-label={t("Search promotion requests")} placeholder={t("Search by ad title, seller name or ID")} value={adminSearch} onChange={event => setAdminSearch(event.target.value)} />
           <select aria-label={t("Filter promotion status")} value={adminStatusFilter} onChange={event => setAdminStatusFilter(event.target.value)}>
