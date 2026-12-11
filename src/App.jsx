@@ -689,7 +689,8 @@ export default function App() {
     const next = addSavedSearch(savedSearches, filters);
     setSavedSearches(next);
     setSelectedSavedSearchId(next[0]?.id || "");
-    const stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
+    let stored = false;
+    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
     setNotice(ui(stored ? "Search saved on this device." : "Could not save this search on this device."));
   }
 
@@ -717,7 +718,8 @@ export default function App() {
     const next = removeSavedSearch(savedSearches, selectedSavedSearchId);
     setSavedSearches(next);
     setSelectedSavedSearchId("");
-    const stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
+    let stored = false;
+    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
     setNotice(ui(stored ? "Saved search deleted." : "Could not update saved searches on this device."));
   }
 
