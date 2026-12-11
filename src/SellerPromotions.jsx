@@ -66,15 +66,22 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     try {
       const approved = decision === "active";
       const now = new Date();
-      const { error: updateError } = await supabase.from("listing_promotions").update({
+      const { data: updatedPromotion, error: updateError } = await supabase.from("listing_promotions").update({
         status: decision,
         reviewed_at: now.toISOString(),
         reviewed_by: user.id,
         starts_at: approved ? now.toISOString() : null,
         expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
-      }).eq("id", row.id).eq("status", "pending");
-      if (updateError) setError(t("Could not update this promotion request."));
-      else { setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected.")); await load(); }
+      }).eq("id", row.id).eq("status", "pending").select("id").maybeSingle();
+      if (updateError) {
+        setError(t("Could not update this promotion request."));
+      } else if (!data) {
+        setNotice(t("This request was already reviewed by another administrator. The latest status has been refreshed."));
+        await load();
+      } else {
+        setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected."));
+        await load();
+      }
     } catch {
       setError(t("Could not update this promotion request."));
     } finally {

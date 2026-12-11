@@ -83,3 +83,14 @@ test("promotion request and admin review always release their busy state after t
   assert.match(component, /async function requestPromotion\(listing\)[\s\S]*?catch \{[\s\S]*?Could not submit this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
   assert.match(component, /async function review\(row, decision\)[\s\S]*?catch \{[\s\S]*?Could not update this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
 });
+
+
+test("admin promotion review uses a pending-only compare-and-set and detects a concurrent review", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /\.eq\("id", row\.id\)\.eq\("status", "pending"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(component, /else if \(!data\)/);
+  assert.match(component, /already reviewed by another administrator/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "This request was already reviewed by another administrator. The latest status has been refreshed."));
+  }
+});

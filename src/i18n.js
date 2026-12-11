@@ -594,3 +594,14 @@ Object.assign(words.RU, {"remaining":"осталось","d":"д","h":"ч","m":"�
 Object.assign(words.EN, {"Expiry processing":"Expiry processing"});
 Object.assign(words.KA, {"Expiry processing":"ვადის განახლება მუშავდება"});
 Object.assign(words.RU, {"Expiry processing":"Обновление статуса истечения"});
+
+
+Object.assign(words.EN, {
+  "This request was already reviewed by another administrator. The latest status has been refreshed.":"This request was already reviewed by another administrator. The latest status has been refreshed."
+});
+Object.assign(words.KA, {
+  "This request was already reviewed by another administrator. The latest status has been refreshed.":"ეს მოთხოვნა სხვა ადმინისტრატორმა უკვე განიხილა. უახლესი სტატუსი განახლდა."
+});
+Object.assign(words.RU, {
+  "This request was already reviewed by another administrator. The latest status has been refreshed.":"Этот запрос уже рассмотрел другой администратор. Последний статус обновлён."
+});
