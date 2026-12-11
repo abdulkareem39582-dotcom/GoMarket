@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getVerifiedPaymentStatusTransition } from "../_shared/payment-status-utils.js";
+import { paymentMatchesStoredOrder } from "../_shared/payment-verification-utils.js";
 
 function allowedOrigin(origin: string | null): string | null {
   if (!origin) return null;
@@ -102,10 +103,7 @@ Deno.serve(async (req: Request) => {
       return respond(502, { error: "TBC could not confirm the payment status. No order changes were made." }, origin);
     }
 
-    if (payment.payId !== order.provider_payment_id ||
-        String(payment.currency || "").toUpperCase() !== order.currency ||
-        Number(payment.amount) !== Number(order.amount) ||
-        (typeof payment.merchantPaymentId === "string" && payment.merchantPaymentId !== order.merchant_payment_id)) {
+    if (!paymentMatchesStoredOrder(payment, order)) {
       console.error("TBC admin reconciliation details mismatch:", order.id);
       return respond(409, { error: "The TBC payment details do not match this stored order. No changes were made." }, origin);
     }

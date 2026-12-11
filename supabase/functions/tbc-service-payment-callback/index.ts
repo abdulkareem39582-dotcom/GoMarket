@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getVerifiedPaymentStatusTransition } from "../_shared/payment-status-utils.js";
+import { paymentMatchesStoredOrder } from "../_shared/payment-verification-utils.js";
 
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
@@ -58,7 +59,7 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: order, error: orderError } = await admin.from("service_payment_orders")
-      .select("id,status,amount,currency,provider_payment_id")
+      .select("id,status,amount,currency,merchant_payment_id,provider_payment_id")
       .eq("provider_payment_id", paymentId)
       .maybeSingle();
     if (orderError) {
@@ -77,22 +78,17 @@ Deno.serve(async (req: Request) => {
       return respond(502, { error: "Payment provider status could not be verified." });
     }
 
-    if (payment.payId !== paymentId ||
-        String(payment.currency || "").toUpperCase() !== order.currency ||
-        Number(payment.amount) !== Number(order.amount)) {
+    if (!paymentMatchesStoredOrder(payment, order)) {
       console.error("TBC payment does not match stored order:", order.id);
       return respond(409, { error: "Payment details do not match the order." });
     }
 
     const nextStatus = getVerifiedPaymentStatusTransition(order.status, payment.status);
     if (!nextStatus) {
-      // Repeated success callbacks may retry a previously interrupted activation.
-      // The database function is idempotent and refuses unverified/refunded orders.
+      // Repeated callbacks may retry idempotent activation/deactivation.
       const activation = ["succeeded", "refunded", "partially_refunded"].includes(order.status)
         ? await activatePaidPromotion(admin, order.id)
         : null;
-      // Keep terminal outcomes stable, but permit TBC-confirmed refunds after a
-      // previously recorded success (including partial -> full refund).
       return respond(200, {
         ok: true,
         status: order.status,
@@ -109,7 +105,6 @@ Deno.serve(async (req: Request) => {
     if (typeof payment.transactionId === "string") {
       update.provider_transaction_id = payment.transactionId;
     }
-    // Preserve the original paid timestamp when a later refund notification arrives.
     if (nextStatus === "succeeded") update.paid_at = now;
 
     const { data: updated, error: updateError } = await admin.from("service_payment_orders")
@@ -134,9 +129,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Another callback may have changed the order between our read and update.
-    // Re-read and re-evaluate the already-verified TBC status once so a refund
-    // arriving alongside a success notification is not silently lost.
     const { data: latestOrder, error: latestOrderError } = await admin.from("service_payment_orders")
       .select("id,status")
       .eq("id", order.id)
