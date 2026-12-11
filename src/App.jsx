@@ -15,6 +15,7 @@ import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters, matchesCategoryDetails } from "./lib/market-filter-utils.js";
+import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 
 const translations = {
   EN: {
@@ -212,6 +213,18 @@ export default function App() {
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [selectedSavedSearchId, setSelectedSavedSearchId] = useState("");
+
+  useEffect(() => {
+    try {
+      setSavedSearches(readSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id)));
+      setSelectedSavedSearchId("");
+    } catch {
+      setSavedSearches([]);
+      setSelectedSavedSearchId("");
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     if (!showMyAds || !user?.id) return undefined;
@@ -665,6 +678,50 @@ export default function App() {
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
   }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+
+  function getCurrentSearchFilters() {
+    return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
+  }
+
+  function saveCurrentSearch() {
+    const filters = getCurrentSearchFilters();
+    if (!hasSearchCriteria(filters)) return;
+    const next = addSavedSearch(savedSearches, filters);
+    setSavedSearches(next);
+    setSelectedSavedSearchId(next[0]?.id || "");
+    let stored = false;
+    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
+    setNotice(ui(stored ? "Search saved on this device." : "Could not save this search on this device."));
+  }
+
+  function applySavedSearch() {
+    const saved = savedSearches.find(item => item.id === selectedSavedSearchId);
+    if (!saved) return;
+    const filters = restoreSearchSnapshot(saved);
+    setSearch(filters.search);
+    setSelectedCategory(filters.selectedCategory);
+    setActiveCategoryTile(filters.selectedCategory === "All" ? "All" : categoryTiles.find(item => item.category === filters.selectedCategory)?.label.EN || "");
+    setFilterCity(filters.filterCity);
+    setFilterCondition(filters.filterCondition);
+    setFilterCurrency(filters.filterCurrency);
+    setDetailFilters(filters.detailFilters);
+    setMinPrice(filters.minPrice);
+    setMaxPrice(filters.maxPrice);
+    setSortBy(filters.sortBy);
+    setShowFavorites(false);
+    document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setNotice(ui("Saved search applied."));
+  }
+
+  function deleteSelectedSavedSearch() {
+    if (!selectedSavedSearchId) return;
+    const next = removeSavedSearch(savedSearches, selectedSavedSearchId);
+    setSavedSearches(next);
+    setSelectedSavedSearchId("");
+    let stored = false;
+    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
+    setNotice(ui(stored ? "Saved search deleted." : "Could not update saved searches on this device."));
+  }
 
   function updateForm(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -1287,6 +1344,17 @@ export default function App() {
             <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
             {filterCurrency === "All" && <p className="filter-hint" role="note">{priceFilterHint}</p>}
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
+            <div className="saved-search-controls">
+              <button type="button" className="save-search-button" disabled={!hasSearchCriteria(getCurrentSearchFilters())} onClick={saveCurrentSearch}>{ui("Save this search")}</button>
+              {savedSearches.length > 0 && <>
+                <select aria-label={ui("Saved searches")} value={selectedSavedSearchId} onChange={event => setSelectedSavedSearchId(event.target.value)}>
+                  <option value="">{ui("Choose saved search")}</option>
+                  {savedSearches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+                <button type="button" className="saved-search-action" disabled={!selectedSavedSearchId} onClick={applySavedSearch}>{ui("Apply")}</button>
+                <button type="button" className="saved-search-action danger" disabled={!selectedSavedSearchId} onClick={deleteSelectedSavedSearch}>{ui("Delete")}</button>
+              </>}
+            </div>
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>

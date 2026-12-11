@@ -4833,3 +4833,50 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-other-pending-check:disabled { opacity:.6; cursor:wait; }
 .promotion-other-pending small { color:var(--muted); font-size:11px; }
 .promotion-other-pending .has-other-pending { color:#b45309; font-weight:800; }
+
+
+/* Saved search shortcuts */
+.saved-search-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px solid #e8efea;
+}
+.saved-search-controls button,
+.saved-search-controls select {
+  min-height: 38px;
+  border: 1px solid #d7e5dc;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #fff;
+  color: #245b3d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.saved-search-controls .save-search-button {
+  border-color: #0f5961;
+  background: #0f5961;
+  color: #fff;
+}
+.saved-search-controls button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.saved-search-controls .saved-search-action.danger {
+  color: #a33b36;
+  border-color: #efd5d2;
+}
+.saved-search-controls select {
+  min-width: min(230px, 100%);
+  max-width: 100%;
+}
+@media (max-width: 520px) {
+  .saved-search-controls { gap: 6px; }
+  .saved-search-controls button,
+  .saved-search-controls select { min-height: 40px; font-size: 11px; }
+  .saved-search-controls select { flex: 1 1 100%; }
+}
