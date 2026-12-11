@@ -68,3 +68,11 @@ test("seller dashboard refreshes an expired promotion status without a manual pa
   assert.ok(component.includes("5 * 60_000"));
   assert.ok(component.includes("load();"));
 });
+
+test("automatic expiry refresh is silent and does not toggle the dashboard loading state", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes("async function load({ silent = false } = {})"));
+  assert.ok(component.includes("if (!silent) setLoading(true)"));
+  assert.ok(component.includes("if (!silent) setLoading(false)"));
+  assert.ok(component.includes("load({ silent: true })"));
+});
