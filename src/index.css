@@ -4827,3 +4827,9 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-seller-profile-link { padding:0; border:0; background:transparent; color:inherit; font:inherit; font-weight:800; text-align:left; cursor:pointer; }
 .promotion-seller-profile-link:hover { color:var(--teal); text-decoration:underline; }
 .promotion-seller-profile-link:focus-visible { outline:2px solid var(--teal); outline-offset:3px; border-radius:3px; }
+
+.promotion-other-pending { display:grid; gap:4px; margin-top:5px; }
+.promotion-other-pending-check { justify-self:start; padding:0; border:0; background:transparent; color:var(--teal); font:inherit; font-size:11px; font-weight:700; text-align:left; cursor:pointer; }
+.promotion-other-pending-check:disabled { opacity:.6; cursor:wait; }
+.promotion-other-pending small { color:var(--muted); font-size:11px; }
+.promotion-other-pending .has-other-pending { color:#b45309; font-weight:800; }

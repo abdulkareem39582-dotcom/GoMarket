@@ -684,3 +684,7 @@ Object.assign(words.RU, {"Confirm approval":"Подтвердить одобре
 Object.assign(words.EN, {"Open seller profile":"Open seller profile"});
 Object.assign(words.KA, {"Open seller profile":"გამყიდველის პროფილის გახსნა"});
 Object.assign(words.RU, {"Open seller profile":"Открыть профиль продавца"});
+
+Object.assign(words.EN, {"Check other pending requests":"Check other pending requests","Checking…":"Checking…","Other pending requests: {count}":"Other pending requests: {count}","No other pending requests":"No other pending requests","Could not check other requests.":"Could not check other requests."});
+Object.assign(words.KA, {"Check other pending requests":"სხვა მომლოდინე მოთხოვნების შემოწმება","Checking…":"მოწმდება…","Other pending requests: {count}":"სხვა მომლოდინე მოთხოვნები: {count}","No other pending requests":"სხვა მომლოდინე მოთხოვნები არ არის","Could not check other requests.":"სხვა მოთხოვნების შემოწმება ვერ მოხერხდა."});
+Object.assign(words.RU, {"Check other pending requests":"Проверить другие ожидающие заявки","Checking…":"Проверка…","Other pending requests: {count}":"Других ожидающих заявок: {count}","No other pending requests":"Других ожидающих заявок нет","Could not check other requests.":"Не удалось проверить другие заявки."});

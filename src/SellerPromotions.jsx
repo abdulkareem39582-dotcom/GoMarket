@@ -21,6 +21,9 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [hasMoreAdminRows, setHasMoreAdminRows] = useState(false);
   const [loadingMoreAdminRows, setLoadingMoreAdminRows] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [checkingSellerId, setCheckingSellerId] = useState("");
+  const [otherPendingCounts, setOtherPendingCounts] = useState({});
+  const [otherPendingErrors, setOtherPendingErrors] = useState({});
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
   const actionLock = useRef(null);
@@ -100,6 +103,9 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     setBusyId("");
     setRows([]);
     setHasMoreAdminRows(false);
+    setCheckingSellerId("");
+    setOtherPendingCounts({});
+    setOtherPendingErrors({});
     setLoadingMoreAdminRows(false);
     setError("");
     setNotice("");
@@ -188,6 +194,29 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         actionLock.current = null;
         setBusyId("");
       }
+    }
+  }
+
+  async function checkOtherPendingRequests(row) {
+    if (!isAdmin || !row?.seller_id || checkingSellerId) return;
+    const actionSession = sessionSequence.current;
+    setCheckingSellerId(row.seller_id);
+    setOtherPendingErrors(current => ({ ...current, [row.id]: "" }));
+    try {
+      const { count, error: countError } = await supabase.from("listing_promotions")
+        .select("id", { count: "exact", head: true })
+        .eq("seller_id", row.seller_id)
+        .eq("status", "pending")
+        .neq("id", row.id);
+      if (actionSession !== sessionSequence.current) return;
+      if (countError) throw countError;
+      setOtherPendingCounts(current => ({ ...current, [row.id]: count || 0 }));
+    } catch {
+      if (actionSession === sessionSequence.current) {
+        setOtherPendingErrors(current => ({ ...current, [row.id]: t("Could not check other requests.") }));
+      }
+    } finally {
+      if (actionSession === sessionSequence.current) setCheckingSellerId("");
     }
   }
 
@@ -302,7 +331,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           </select>
         </div>
         {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
-          <div><strong>{row.listings?.title || row.listing_id}</strong>{row.listings && onOpenListing && <button type="button" className="promotion-view-listing" onClick={() => onOpenListing(row.listings)}>{t("View listing details")}</button>}<div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{onOpenSellerProfile ? <button type="button" className="promotion-seller-profile-link" aria-label={t("Open seller profile")} onClick={() => onOpenSellerProfile(row.seller_id)}>{row.sellerProfile?.display_name || t("Seller")}</button> : (row.sellerProfile?.display_name || t("Seller"))}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small>{row.status === "pending" && <small className="promotion-waiting-time">{t("Waiting")}: {formatWaitingTime(row.requested_at)}</small>}</span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+          <div><strong>{row.listings?.title || row.listing_id}</strong>{row.listings && onOpenListing && <button type="button" className="promotion-view-listing" onClick={() => onOpenListing(row.listings)}>{t("View listing details")}</button>}<div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{onOpenSellerProfile ? <button type="button" className="promotion-seller-profile-link" aria-label={t("Open seller profile")} onClick={() => onOpenSellerProfile(row.seller_id)}>{row.sellerProfile?.display_name || t("Seller")}</button> : (row.sellerProfile?.display_name || t("Seller"))}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small>{row.status === "pending" && <small className="promotion-waiting-time">{t("Waiting")}: {formatWaitingTime(row.requested_at)}</small>}{isAdmin && row.status === "pending" && <div className="promotion-other-pending"><button type="button" className="promotion-other-pending-check" disabled={Boolean(checkingSellerId)} onClick={() => checkOtherPendingRequests(row)}>{checkingSellerId === row.seller_id ? t("Checking…") : t("Check other pending requests")}</button>{Object.prototype.hasOwnProperty.call(otherPendingCounts, row.id) && <small className={otherPendingCounts[row.id] > 0 ? "has-other-pending" : ""} role="status">{otherPendingCounts[row.id] > 0 ? t("Other pending requests: {count}").replace("{count}", String(otherPendingCounts[row.id])) : t("No other pending requests")}</small>}{otherPendingErrors[row.id] && <small role="alert">{otherPendingErrors[row.id]}</small>}</div>}</span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
           {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => { setApprovingId(approvingId === row.id ? "" : row.id); setRejectingId(""); setRejectionReason(""); }}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => { setRejectingId(rejectingId === row.id ? "" : row.id); setApprovingId(""); setRejectionReason(""); }}>{t("Reject")}</button></div>}
           {approvingId === row.id && <div className="promotion-confirmation" role="group" aria-label={t("Confirm approval")}><p>{t("Confirm approval details")}</p><div><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Confirm approval")}</button><button type="button" className="secondary-button" onClick={() => setApprovingId("")}>{t("Cancel")}</button></div></div>}
           {rejectingId === row.id && <div className="promotion-rejection-form"><p className="promotion-confirmation-copy">{t("Confirm rejection details")}</p><label htmlFor={"promotion-reason-" + row.id}>{t("Reason for rejection (optional)")}</label><textarea id={"promotion-reason-" + row.id} rows={2} maxLength={500} value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} placeholder={t("Explain what the seller should improve…")} /><div><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected", rejectionReason)}>{t("Confirm rejection")}</button><button type="button" className="secondary-button" onClick={() => { setRejectingId(""); setRejectionReason(""); }}>{t("Cancel")}</button></div></div>}

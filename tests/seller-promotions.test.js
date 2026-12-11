@@ -377,3 +377,20 @@ test("admin promotion queue links seller names to the existing seller profile vi
   assert.match(styles, /\.promotion-seller-profile-link/);
   for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Open seller profile"));
 });
+
+test("admin can check exact count of a seller's other pending promotion requests", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(component, /select\("id", \{ count: "exact", head: true \}\)/);
+  assert.match(component, /\.eq\("seller_id", row\.seller_id\)/);
+  assert.match(component, /\.eq\("status", "pending"\)/);
+  assert.match(component, /\.neq\("id", row\.id\)/);
+  assert.match(component, /checkOtherPendingRequests\(row\)/);
+  assert.match(component, /Other pending requests: \{count\}/);
+  assert.match(styles, /\.promotion-other-pending/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Check other pending requests"));
+    assert.ok(translate(language, "No other pending requests"));
+    assert.ok(translate(language, "Could not check other requests."));
+  }
+});
