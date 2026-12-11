@@ -689,12 +689,8 @@ export default function App() {
     const next = addSavedSearch(savedSearches, filters);
     setSavedSearches(next);
     setSelectedSavedSearchId(next[0]?.id || "");
-    try {
-      writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
-      setNotice(ui("Search saved on this device."));
-    } catch {
-      setNotice(ui("Could not save this search on this device."));
-    }
+    const stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
+    setNotice(ui(stored ? "Search saved on this device." : "Could not save this search on this device."));
   }
 
   function applySavedSearch() {
@@ -718,18 +714,12 @@ export default function App() {
 
   function deleteSelectedSavedSearch() {
     if (!selectedSavedSearchId) return;
-    const next = removeSavedSearch(searchesForStorage, selectedSavedSearchId);
+    const next = removeSavedSearch(savedSearches, selectedSavedSearchId);
     setSavedSearches(next);
     setSelectedSavedSearchId("");
-    try {
-      writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
-      setNotice(ui("Saved search deleted."));
-    } catch {
-      setNotice(ui("Could not update saved searches on this device."));
-    }
+    const stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next);
+    setNotice(ui(stored ? "Saved search deleted." : "Could not update saved searches on this device."));
   }
-
-  const searchesForStorage = savedSearches;
 
   function updateForm(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
