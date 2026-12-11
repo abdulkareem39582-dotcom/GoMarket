@@ -256,3 +256,14 @@ test("admins can attach optional rejection feedback and sellers see it in promot
     assert.ok(translate(language, "Admin feedback"));
   }
 });
+
+
+test("sellers can resubmit a rejected promotion for an active listing from promotion history", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /row\.status === "rejected" && \(listingById\[String\(row\.listing_id\)\] \|\| row\.listings\)\?\.status === "active"/);
+  assert.match(component, /requestPromotion\(listingById\[String\(row\.listing_id\)\] \|\| row\.listings\)/);
+  assert.match(component, /Resubmit promotion request/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Resubmit promotion request"));
+  }
+});

@@ -278,6 +278,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
               </div>
               <small>{t("Requested")}: {formatDate(row.requested_at)}{row.starts_at ? " · " + t("Started") + ": " + formatDate(row.starts_at) : ""}{row.expires_at ? " · " + t("Ended") + ": " + formatDate(row.expires_at) : ""}</small>
               {row.status === "rejected" && row.admin_note && <p className="promotion-rejection-note"><strong>{t("Admin feedback")}:</strong> {row.admin_note}</p>}
+              {row.status === "rejected" && (listingById[String(row.listing_id)] || row.listings)?.status === "active" && <button type="button" className="secondary-button promotion-resubmit" disabled={busyId === row.listing_id} onClick={() => requestPromotion(listingById[String(row.listing_id)] || row.listings)}>{t(busyId === row.listing_id ? "Sending…" : "Resubmit promotion request")}</button>}
             </article>
           ))}</div> : <p className="promotion-muted">{t("No previous promotions yet.")}</p>}
         </div>
