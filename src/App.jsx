@@ -395,10 +395,7 @@ export default function App() {
         if (previous && now - previous < 5 * 60 * 1000) return;
       } catch {}
       lastAttemptAt = now;
-      supabase.from("user_activity").upsert({
-        user_id: user.id,
-        last_seen_at: new Date(now).toISOString()
-      }, { onConflict: "user_id" }).then(({ error }) => {
+      supabase.rpc("record_user_activity").then(({ error }) => {
         if (error) {
           console.warn("GoMarket activity tracking is not available yet:", error.message);
           return;
