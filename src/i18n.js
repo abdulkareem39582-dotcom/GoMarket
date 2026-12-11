@@ -655,3 +655,8 @@ Object.assign(words.RU, {
 Object.assign(words.EN, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"This ad already has a pending or active promotion. The latest status has been refreshed."});
 Object.assign(words.KA, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"ამ განცხადებას უკვე აქვს მიმდინარე ან აქტიური აქცია. სტატუსი განახლდა."});
 Object.assign(words.RU, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"Для этого объявления уже есть ожидающее или активное продвижение. Статус обновлён."});
+
+
+Object.assign(words.EN, {"Waiting":"Waiting"});
+Object.assign(words.KA, {"Waiting":"მოლოდინში"});
+Object.assign(words.RU, {"Waiting":"Ожидает"});

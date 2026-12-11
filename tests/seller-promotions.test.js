@@ -290,3 +290,14 @@ test("duplicate promotion conflicts refresh the seller history instead of leavin
     assert.ok(translate(language, "This ad already has a pending or active promotion. The latest status has been refreshed."));
   }
 });
+
+
+test("admin pending promotion rows show a live localized waiting duration", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(component, /const formatWaitingTime = value =>/);
+  assert.match(component, /Math\.floor\(\(clock - requestedAt\) \/ 60_000\)/);
+  assert.match(component, /row\.status === "pending" && <small className="promotion-waiting-time">\{t\("Waiting"\)\}: \{formatWaitingTime\(row\.requested_at\)\}/);
+  assert.match(styles, /\.promotion-waiting-time/);
+  for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Waiting"));
+});

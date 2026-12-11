@@ -228,6 +228,17 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     return [row.listings?.title, row.sellerProfile?.display_name, row.seller_id, row.listing_id, row.status]
       .some(value => String(value || "").toLocaleLowerCase().includes(term));
   });
+  const formatWaitingTime = value => {
+    const requestedAt = new Date(value).getTime();
+    if (!Number.isFinite(requestedAt)) return "";
+    const totalMinutes = Math.max(0, Math.floor((clock - requestedAt) / 60_000));
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return days + t("d") + " " + hours + t("h");
+    if (hours > 0) return hours + t("h") + " " + minutes + t("m");
+    return minutes + t("m");
+  };
   const formatDate = value => value ? new Date(value).toLocaleDateString(locale(language)) : "";
   const formatRemaining = value => {
     const milliseconds = new Date(value).getTime() - clock;
@@ -259,7 +270,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           </select>
         </div>
         {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
-          <div><strong>{row.listings?.title || row.listing_id}</strong>{row.listings && onOpenListing && <button type="button" className="promotion-view-listing" onClick={() => onOpenListing(row.listings)}>{t("View listing details")}</button>}<div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{row.sellerProfile?.display_name || t("Seller")}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small></span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+          <div><strong>{row.listings?.title || row.listing_id}</strong>{row.listings && onOpenListing && <button type="button" className="promotion-view-listing" onClick={() => onOpenListing(row.listings)}>{t("View listing details")}</button>}<div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{row.sellerProfile?.display_name || t("Seller")}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small>{row.status === "pending" && <small className="promotion-waiting-time">{t("Waiting")}: {formatWaitingTime(row.requested_at)}</small>}</span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
           {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => { setRejectingId(rejectingId === row.id ? "" : row.id); setRejectionReason(""); }}>{t("Reject")}</button></div>}
           {rejectingId === row.id && <div className="promotion-rejection-form"><label htmlFor={"promotion-reason-" + row.id}>{t("Reason for rejection (optional)")}</label><textarea id={"promotion-reason-" + row.id} rows={2} maxLength={500} value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} placeholder={t("Explain what the seller should improve…")} /><div><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected", rejectionReason)}>{t("Confirm rejection")}</button><button type="button" className="secondary-button" onClick={() => { setRejectingId(""); setRejectionReason(""); }}>{t("Cancel")}</button></div></div>}
         </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
