@@ -221,7 +221,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
           {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
         </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
-        {hasMoreAdminRows && adminStatusFilter === "all" && <button type="button" className="secondary-button promotion-load-more" disabled={loadingMoreAdminRows} onClick={loadMoreAdminRows}>{t(loadingMoreAdminRows ? "Loading more…" : "Load more requests")}</button>}
+        {hasMoreAdminRows && <button type="button" className="secondary-button promotion-load-more" disabled={loadingMoreAdminRows} onClick={loadMoreAdminRows}>{t(loadingMoreAdminRows ? "Loading more…" : "Load more requests")}</button>}
 
       </>
     ) : (
