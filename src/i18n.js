@@ -688,3 +688,41 @@ Object.assign(words.RU, {"Open seller profile":"Открыть профиль п
 Object.assign(words.EN, {"Check other pending requests":"Check other pending requests","Checking…":"Checking…","Other pending requests: {count}":"Other pending requests: {count}","No other pending requests":"No other pending requests","Could not check other requests.":"Could not check other requests."});
 Object.assign(words.KA, {"Check other pending requests":"სხვა მომლოდინე მოთხოვნების შემოწმება","Checking…":"მოწმდება…","Other pending requests: {count}":"სხვა მომლოდინე მოთხოვნები: {count}","No other pending requests":"სხვა მომლოდინე მოთხოვნები არ არის","Could not check other requests.":"სხვა მოთხოვნების შემოწმება ვერ მოხერხდა."});
 Object.assign(words.RU, {"Check other pending requests":"Проверить другие ожидающие заявки","Checking…":"Проверка…","Other pending requests: {count}":"Других ожидающих заявок: {count}","No other pending requests":"Других ожидающих заявок нет","Could not check other requests.":"Не удалось проверить другие заявки."});
+
+
+Object.assign(words.EN, {
+  "Save this search":"Save this search",
+  "Saved searches":"Saved searches",
+  "Choose saved search":"Choose saved search",
+  "Apply":"Apply",
+  "Delete":"Delete",
+  "Search saved on this device.":"Search saved on this device.",
+  "Could not save this search on this device.":"Could not save this search on this device.",
+  "Saved search applied.":"Saved search applied.",
+  "Saved search deleted.":"Saved search deleted.",
+  "Could not update saved searches on this device.":"Could not update saved searches on this device."
+});
+Object.assign(words.KA, {
+  "Save this search":"ძიების შენახვა",
+  "Saved searches":"შენახული ძიებები",
+  "Choose saved search":"აირჩიეთ შენახული ძიება",
+  "Apply":"გამოყენება",
+  "Delete":"წაშლა",
+  "Search saved on this device.":"ძიება ამ მოწყობილობაზე შეინახა.",
+  "Could not save this search on this device.":"ძიების ამ მოწყობილობაზე შენახვა ვერ მოხერხდა.",
+  "Saved search applied.":"შენახული ძიება გააქტიურდა.",
+  "Saved search deleted.":"შენახული ძიება წაიშალა.",
+  "Could not update saved searches on this device.":"შენახული ძიებების განახლება ვერ მოხერხდა."
+});
+Object.assign(words.RU, {
+  "Save this search":"Сохранить поиск",
+  "Saved searches":"Сохранённые поиски",
+  "Choose saved search":"Выберите сохранённый поиск",
+  "Apply":"Применить",
+  "Delete":"Удалить",
+  "Search saved on this device.":"Поиск сохранён на этом устройстве.",
+  "Could not save this search on this device.":"Не удалось сохранить поиск на этом устройстве.",
+  "Saved search applied.":"Сохранённый поиск применён.",
+  "Saved search deleted.":"Сохранённый поиск удалён.",
+  "Could not update saved searches on this device.":"Не удалось обновить сохранённые поиски на этом устройстве."
+});
