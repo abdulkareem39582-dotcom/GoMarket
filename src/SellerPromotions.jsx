@@ -14,7 +14,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [clock, setClock] = useState(() => Date.now());
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
-  const actionLock = useRef(false);
+  const actionLock = useRef(null);
+  const sessionSequence = useRef(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
@@ -53,6 +54,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }
 
   useEffect(() => {
+    ++sessionSequence.current;
     setRows([]);
     setError("");
     setNotice("");
@@ -78,12 +80,15 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
 
   async function requestPromotion(listing) {
     if (actionLock.current) return;
-    actionLock.current = true;
+    const actionToken = {};
+    const actionSession = sessionSequence.current;
+    actionLock.current = actionToken;
     setBusyId(listing.id); setError(""); setNotice("");
     try {
       const { error: insertError } = await supabase.from("listing_promotions").insert({
         listing_id: listing.id, seller_id: user.id, promotion_type: "featured", status: "pending"
       });
+      if (actionSession !== sessionSequence.current) return;
       if (insertError) {
         setError(insertError.code === "23505" ? t("This ad already has a pending or active promotion.") : t("Could not submit this promotion request."));
       } else {
@@ -91,16 +96,20 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         await load();
       }
     } catch {
-      setError(t("Could not submit this promotion request."));
+      if (actionSession === sessionSequence.current) setError(t("Could not submit this promotion request."));
     } finally {
-      actionLock.current = false;
-      setBusyId("");
+      if (actionLock.current === actionToken) {
+        actionLock.current = null;
+        setBusyId("");
+      }
     }
   }
 
   async function review(row, decision) {
     if (actionLock.current) return;
-    actionLock.current = true;
+    const actionToken = {};
+    const actionSession = sessionSequence.current;
+    actionLock.current = actionToken;
     setBusyId(row.id); setError(""); setNotice("");
     try {
       const approved = decision === "active";
@@ -112,6 +121,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         starts_at: approved ? now.toISOString() : null,
         expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
       }).eq("id", row.id).eq("status", "pending").select("id").maybeSingle();
+      if (actionSession !== sessionSequence.current) return;
       if (updateError) {
         setError(t("Could not update this promotion request."));
       } else if (!updatedPromotion) {
@@ -122,10 +132,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         await load();
       }
     } catch {
-      setError(t("Could not update this promotion request."));
+      if (actionSession === sessionSequence.current) setError(t("Could not update this promotion request."));
     } finally {
-      actionLock.current = false;
-      setBusyId("");
+      if (actionLock.current === actionToken) {
+        actionLock.current = null;
+        setBusyId("");
+      }
     }
   }
 

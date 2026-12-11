@@ -138,3 +138,13 @@ test("promotion dashboard clears previous account data and invalidates loads on 
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /useEffect\(\(\) => \{\s*setRows\(\[\]\);\s*setError\(""\);\s*setNotice\(""\);\s*if \(user\?\.id\) \{\s*setLoading\(true\);\s*load\(\);\s*\} else \{\s*setLoading\(false\);\s*setBusyId\(""\);\s*\} return \(\) => \{\s*\+\+loadSequence\.current;/);
 });
+
+
+test("promotion actions cannot update another account's dashboard after an account switch", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes("const sessionSequence = useRef(0)"));
+  assert.ok(component.includes("++sessionSequence.current;"));
+  assert.equal((component.match(/const actionSession = sessionSequence.current;/g) || []).length, 2);
+  assert.equal((component.match(/if \(actionSession !== sessionSequence.current\) return;/g) || []).length, 2);
+  assert.equal((component.match(/if \(actionLock.current === actionToken\)/g) || []).length, 2);
+});
