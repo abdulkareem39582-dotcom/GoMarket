@@ -1,17 +1,5 @@
 export const SAVED_SEARCH_LIMIT = 10;
 
-const FILTER_KEYS = [
-  "search",
-  "selectedCategory",
-  "filterCity",
-  "filterCondition",
-  "filterCurrency",
-  "detailFilters",
-  "minPrice",
-  "maxPrice",
-  "sortBy",
-];
-
 export function createSearchSnapshot(filters = {}) {
   return {
     search: String(filters.search || "").trim(),
