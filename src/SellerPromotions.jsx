@@ -44,32 +44,42 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
 
   async function requestPromotion(listing) {
     setBusyId(listing.id); setError(""); setNotice("");
-    const { error: insertError } = await supabase.from("listing_promotions").insert({
-      listing_id: listing.id, seller_id: user.id, promotion_type: "featured", status: "pending"
-    });
-    if (insertError) {
-      setError(insertError.code === "23505" ? t("This ad already has a pending or active promotion.") : t("Could not submit this promotion request."));
-    } else {
-      setNotice(t("Promotion request sent for administrator review."));
-      await load();
+    try {
+      const { error: insertError } = await supabase.from("listing_promotions").insert({
+        listing_id: listing.id, seller_id: user.id, promotion_type: "featured", status: "pending"
+      });
+      if (insertError) {
+        setError(insertError.code === "23505" ? t("This ad already has a pending or active promotion.") : t("Could not submit this promotion request."));
+      } else {
+        setNotice(t("Promotion request sent for administrator review."));
+        await load();
+      }
+    } catch {
+      setError(t("Could not submit this promotion request."));
+    } finally {
+      setBusyId("");
     }
-    setBusyId("");
   }
 
   async function review(row, decision) {
     setBusyId(row.id); setError(""); setNotice("");
-    const approved = decision === "active";
-    const now = new Date();
-    const { error: updateError } = await supabase.from("listing_promotions").update({
-      status: decision,
-      reviewed_at: now.toISOString(),
-      reviewed_by: user.id,
-      starts_at: approved ? now.toISOString() : null,
-      expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
-    }).eq("id", row.id).eq("status", "pending");
-    if (updateError) setError(t("Could not update this promotion request."));
-    else { setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected.")); await load(); }
-    setBusyId("");
+    try {
+      const approved = decision === "active";
+      const now = new Date();
+      const { error: updateError } = await supabase.from("listing_promotions").update({
+        status: decision,
+        reviewed_at: now.toISOString(),
+        reviewed_by: user.id,
+        starts_at: approved ? now.toISOString() : null,
+        expires_at: approved ? new Date(now.getTime() + 7 * 86400000).toISOString() : null
+      }).eq("id", row.id).eq("status", "pending");
+      if (updateError) setError(t("Could not update this promotion request."));
+      else { setNotice(t(approved ? "Promotion approved for seven days." : "Promotion request rejected.")); await load(); }
+    } catch {
+      setError(t("Could not update this promotion request."));
+    } finally {
+      setBusyId("");
+    }
   }
 
   const listingById = Object.fromEntries(listings.map(item => [String(item.id), item]));

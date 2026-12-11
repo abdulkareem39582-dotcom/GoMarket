@@ -76,3 +76,10 @@ test("automatic expiry refresh is silent and does not toggle the dashboard loadi
   assert.ok(component.includes("if (!silent) setLoading(false)"));
   assert.ok(component.includes("load({ silent: true })"));
 });
+
+
+test("promotion request and admin review always release their busy state after thrown network errors", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /async function requestPromotion\(listing\)[\s\S]*?catch \{[\s\S]*?Could not submit this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
+  assert.match(component, /async function review\(row, decision\)[\s\S]*?catch \{[\s\S]*?Could not update this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
+});
