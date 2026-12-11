@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 76" role="img" aria-label="GoMarket">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19B96B"/><stop offset="1" stop-color="#087F45"/></linearGradient></defs>
-  <rect x="2" y="6" width="64" height="64" rx="17" fill="url(#g)"/>
-  <path d="M50 31A18 18 0 0 0 18 25l-3 4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 19v10h10" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18 45a18 18 0 0 0 32 6l3-4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M54 57V47H44" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m30 42 6-6 4 4 7-8" fill="none" stroke="#B8F2C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="82" y="51" font-family="Arial, sans-serif" font-size="39" font-weight="800" letter-spacing="-1.5"><tspan fill="#172B21">Go</tspan><tspan fill="#19B96B">Market</tspan></text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 76" role="img" aria-label="GoMarket"><rect x="2" y="6" width="64" height="64" rx="17" fill="#0F5961"/><path d="M14 25h36l-3 27H17l-3-27Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M22 25v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M32 31c-4.1 0-7.4 3.2-7.4 7.2 0 4.8 7.4 12 7.4 12s7.4-7.2 7.4-12c0-4-3.3-7.2-7.4-7.2Z" fill="#FFAD4D"/><circle cx="32" cy="38.1" r="2.3" fill="#0F5961"/><circle cx="49" cy="15" r="4.5" fill="#FFAD4D"/><text x="82" y="51" font-family="DM Sans, Arial, sans-serif" font-size="39" font-weight="800" letter-spacing="-1.5"><tspan fill="#102B33">Go</tspan><tspan fill="#0F5961">Market</tspan></text></svg>

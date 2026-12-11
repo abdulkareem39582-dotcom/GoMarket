@@ -3,6 +3,27 @@ import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
+import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
+
+const csvCell = value => {
+  let text = value == null ? "" : String(value);
+  // Prevent user-submitted report text from being interpreted as a spreadsheet formula.
+  if (/^\s*[=+@-]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+};
+
+function downloadAdminCsv(filename, rows) {
+  const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
@@ -22,9 +43,82 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [logs, setLogs] = useState([]);
   const [tab, setTab] = useState("reports");
   const [search, setSearch] = useState("");
+  const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [transactions, setTransactions] = useState([]);
+  const [servicePaymentOrders, setServicePaymentOrders] = useState([]);
+  const [servicePaymentOrdersReady, setServicePaymentOrdersReady] = useState(false);
+  const [paymentOrderStatusFilter, setPaymentOrderStatusFilter] = useState("all");
+  const [reconcilingOrderId, setReconcilingOrderId] = useState("");
+  const [transactionTrackingReady, setTransactionTrackingReady] = useState(false);
+  const [analytics, setAnalytics] = useState({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
+  const marketplacePerformance = useMemo(() => buildAdminMarketplacePerformance(listings), [listings]);
+  const transactionPerformance = useMemo(() => {
+    const byCurrency = new Map();
+    for (const transaction of transactions) {
+      const currency = String(transaction.currency || "GEL").toUpperCase();
+      const current = byCurrency.get(currency) || { currency, count: 0, gross: 0, commission: 0, sellerNet: 0 };
+      current.count += 1;
+      current.gross += Number(transaction.gross_amount) || 0;
+      current.commission += Number(transaction.commission_amount) || 0;
+      current.sellerNet += Number(transaction.seller_net_amount) || 0;
+      byCurrency.set(currency, current);
+    }
+    return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+  }, [transactions]);
+
+  function exportAdminReport() {
+    const exportedAt = new Date().toISOString();
+    const rows = [
+      ["GoMarket admin analytics report"],
+      ["Exported at (UTC)", exportedAt],
+      [],
+      ["Marketplace metric", "Value"],
+      ["Registered users", analytics.totalUsers],
+      ["Total listings", analytics.totalListings],
+      ["Active listings", analytics.activeListings],
+      ["Verified transaction ledger", transactionTrackingReady ? "Configured" : "Not configured"],
+      ["Completed transactions in latest sample", transactions.length],
+      ["Verified transaction totals by currency"],
+      ["Currency", "Transactions", "Gross volume", "Platform commission", "Seller net"],
+      ...transactionPerformance.map(item => [item.currency, item.count, item.gross.toFixed(2), item.commission.toFixed(2), item.sellerNet.toFixed(2)]),
+      ["Active listing sample size", marketplacePerformance.sampleSize],
+      ["Active listings in sample", marketplacePerformance.activeListings],
+      ["Asking prices by currency (not sales or revenue)"],
+      ["Currency", "Listings with price", "Average asking price", "Minimum asking price", "Maximum asking price"],
+      ...marketplacePerformance.askingPrices.map(item => [item.currency, item.count, item.average.toFixed(2), item.min.toFixed(2), item.max.toFixed(2)]),
+      ["Top categories"], ["Category", "Active listings"],
+      ...marketplacePerformance.categories.map(item => [item.name, item.count]),
+      ["Top cities"], ["City", "Active listings"],
+      ...marketplacePerformance.cities.map(item => [item.name, item.count]),
+      ["New users · 7 days", analytics.newUsers],
+      ["New listings · 7 days", analytics.newListings],
+      ["Active users · 7 days", analytics.activityTrackingReady ? analytics.activeUsers7d : "Not configured"],
+      ["Active users · 30 days", analytics.activityTrackingReady ? analytics.activeUsers30d : "Not configured"],
+      [],
+      ["Daily activity"],
+      ["Date", "New users", "New listings"],
+      ...analytics.daily.map(day => [day.date, day.users, day.listings]),
+      [],
+      ["User reports"],
+      ["Report ID", "Status", "Reason", "Details", "Created at"],
+      ...reports.map(report => [
+        report.id, report.status, report.reason || report.category || "",
+        report.details || report.description || "", report.created_at || ""
+      ]),
+      [],
+      ["Listing reports"],
+      ["Report ID", "Status", "Reason", "Details", "Listing", "Created at"],
+      ...listingReports.map(report => [
+        report.id, report.status, report.reason || report.category || "",
+        report.details || report.description || "", report.listings?.title || "", report.created_at || ""
+      ])
+    ];
+    const date = new Date().toISOString().slice(0, 10);
+    downloadAdminCsv(`gomarket-admin-report-${date}.csv`, rows);
+  }
 
   async function loadDashboard({ quiet = false } = {}) {
     if (!quiet) setLoading(true);
@@ -35,10 +129,17 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       if (!quiet) setLoading(false);
       return;
     }
-    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult] = await Promise.all([
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - 6);
+    const sinceIso = since.toISOString();
+    const monthSince = new Date();
+    monthSince.setDate(monthSince.getDate() - 30);
+    const monthSinceIso = monthSince.toISOString();
+    const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult, transactionResult, servicePaymentOrderResult] = await Promise.all([
       supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
       supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
-      supabase.from("listings").select("id,title,price,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
+      supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("id,display_name,created_at"),
       supabase.from("admin_users").select("user_id,role"),
@@ -46,9 +147,18 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
       supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200),
-      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300)
+      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300),
+      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("listings").select("id", { count: "exact", head: true }),
+      supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
+      supabase.from("profiles").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
+      supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
+      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso),
+      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso),
+      supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000),
+      supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
     ]);
-    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error;
+    const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
     setReports(reportResult.data || []);
     setListingReports(listingReportResult.data || []);
@@ -61,6 +171,29 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setModeration(moderationResult.data?.moderation || []);
     setVerificationRequests(verificationResult.data || []);
     setRiskFlags(riskResult.data || []);
+    setTransactions(transactionResult.error ? [] : (transactionResult.data || []));
+    setTransactionTrackingReady(!transactionResult.error);
+    setServicePaymentOrders(servicePaymentOrderResult.error ? [] : (servicePaymentOrderResult.data || []));
+    setServicePaymentOrdersReady(!servicePaymentOrderResult.error);
+    const recentUsers = recentProfileResult.data || [];
+    const recentListings = recentListingResult.data || [];
+    const daily = buildAdminDailyActivity(
+      recentUsers,
+      recentListings,
+      new Date(),
+      language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB"
+    );
+    setAnalytics({
+      totalUsers: userCountResult.count || 0,
+      totalListings: listingCountResult.count || 0,
+      activeListings: activeListingCountResult.count || 0,
+      newUsers: recentUsers.length,
+      newListings: recentListings.length,
+      activeUsers7d: activeUsers7dResult.error ? 0 : (activeUsers7dResult.count || 0),
+      activeUsers30d: activeUsers30dResult.error ? 0 : (activeUsers30dResult.count || 0),
+      activityTrackingReady: !activeUsers7dResult.error && !activeUsers30dResult.error,
+      daily
+    });
     setLoading(false);
   }
 
@@ -109,18 +242,63 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       clearTimeout(refreshTimer);
       if (channel) supabase.removeChannel(channel);
     };
-  }, [user.id]);
+  }, [user.id, language]);
 
   const profileMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p])), [profiles]);
   const moderationMap = useMemo(() => Object.fromEntries(moderation.map(row => [row.user_id, row])), [moderation]);
   const pending = reports.filter(r => !r.status || r.status === "open" || r.status === "pending" || r.status === "reviewing").length;
   const resolved = reports.filter(r => r.status === "resolved").length;
   const dismissed = reports.filter(r => r.status === "dismissed").length;
-  const filteredReports = reports.filter(r => {
-    const reporter = profileMap[r.reporter_id]?.display_name || r.reporter_id;
-    const target = profileMap[r.reported_user_id]?.display_name || r.reported_user_id;
-    return `${reporter} ${target} ${r.reason} ${r.status}`.toLowerCase().includes(search.toLowerCase());
+  const filteredReports = filterAdminRecords(reports, {
+    query: search,
+    status: reportStatusFilter,
+    getSearchText: r => `${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.reported_user_id]?.display_name || r.reported_user_id} ${r.reason} ${r.status}`
   });
+  const filteredListingReports = filterAdminRecords(listingReports, {
+    query: search,
+    status: reportStatusFilter,
+    getSearchText: r => `${r.listings?.title || ""} ${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.listings?.user_id]?.display_name || r.listings?.user_id || ""} ${r.reason} ${r.status} ${r.details || ""}`
+  });
+
+  async function reconcileServicePayment(order) {
+    if (reconcilingOrderId) return;
+    setReconcilingOrderId(order.id);
+    setError("");
+    setNotice("");
+    const { data, error: reconcileError } = await supabase.functions.invoke("reconcile-tbc-service-payment", {
+      body: { order_id: order.id }
+    });
+    setReconcilingOrderId("");
+    if (reconcileError || data?.error || !data?.ok) {
+      setError(data?.error || reconcileError?.message || t("Could not verify this payment with TBC."));
+      return;
+    }
+    setNotice(`${t("TBC verification complete. Verified status")}: ${data.provider_status} · ${t("Recorded order status")}: ${data.status}${data.changed ? ` · ${t("Order updated")}` : ` · ${t("No status change")}`}`);
+    await loadDashboard({ quiet: true });
+  }
+
+  async function recordServicePaymentReviewNote(order) {
+    const promptValue = window.prompt(t("Add an internal payment investigation note (max 1000 characters):"));
+    if (promptValue === null) return;
+    const note = promptValue.trim();
+    if (!note) return;
+    if (note.length > 1000) {
+      setError(t("Payment investigation notes must be 1000 characters or fewer."));
+      return;
+    }
+    const { error: logError } = await supabase.from("admin_audit_logs").insert({
+      admin_id: user.id,
+      target_user_id: order.user_id,
+      action: "service_payment_review_note",
+      notes: `Service payment order ${order.id}: ${note}`
+    });
+    if (logError) {
+      setError(t("Could not save the payment investigation note."));
+      return;
+    }
+    setNotice(t("Internal payment investigation note saved to the admin audit log."));
+    await loadDashboard({ quiet: true });
+  }
 
   async function updateReport(report, status) {
     const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
@@ -328,9 +506,69 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   return <div className="modal-backdrop admin-backdrop"><section className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
+      <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>
+        <div className="admin-analytics-heading"><div><h3>{t("Marketplace growth")}</h3><p>{t("Last 7 days, including today")}</p></div><div className="admin-analytics-actions"><span>{t("Live data")}</span><button type="button" className="admin-export-button" onClick={exportAdminReport}>{t("Export CSV")}</button></div></div>
+        <div className="admin-stats admin-growth-stats">
+          <article><span>{t("Registered users")}</span><strong>{analytics.totalUsers.toLocaleString()}</strong></article>
+          <article><span>{t("Total listings")}</span><strong>{analytics.totalListings.toLocaleString()}</strong></article>
+          <article><span>{t("Active listings")}</span><strong>{analytics.activeListings.toLocaleString()}</strong></article>
+          <article><span>{t("New users · 7 days")}</span><strong>{analytics.newUsers.toLocaleString()}</strong></article>
+          <article><span>{t("New listings · 7 days")}</span><strong>{analytics.newListings.toLocaleString()}</strong></article>
+          <article><span>{t("Active users · 7 days")}</span><strong>{analytics.activityTrackingReady ? analytics.activeUsers7d.toLocaleString() : "—"}</strong></article>
+          <article><span>{t("Active users · 30 days")}</span><strong>{analytics.activityTrackingReady ? analytics.activeUsers30d.toLocaleString() : "—"}</strong></article>
+        </div>
+        {!analytics.activityTrackingReady && <p className="admin-analytics-note">{t("Active-user tracking requires the database setup script. Existing marketplace totals remain available.")}</p>}
+        <div className="admin-growth-chart">
+          <div className="admin-growth-chart-title"><strong>{t("Daily activity")}</strong><span><i className="admin-growth-legend-users" />{t("New users")} <i className="admin-growth-legend-listings" />{t("New listings")}</span></div>
+          {analytics.daily.map(day => {
+            const max = Math.max(1, ...analytics.daily.flatMap(item => [item.users, item.listings]));
+            return <div className="admin-growth-day" key={day.date}><span>{day.label}</span><div className="admin-growth-bars"><i className="admin-growth-users" style={{ height: `${Math.max(3, day.users / max * 100)}%` }} title={`${day.users} ${t("new users")}`} /><i className="admin-growth-listings" style={{ height: `${Math.max(3, day.listings / max * 100)}%` }} title={`${day.listings} ${t("new listings")}`} /></div><small>{day.users + day.listings}</small></div>;
+          })}
+        </div>
+        <div className="admin-transaction-ledger">
+          <div className="admin-performance-heading">
+            <strong>{t("Verified transactions & commission")}</strong>
+            <span>{transactionTrackingReady ? t("Latest 1,000 completed records") : t("Database setup required")}</span>
+          </div>
+          {!transactionTrackingReady ? <p className="admin-analytics-note">{t("Transaction tracking is not configured yet. No advertised listing prices are counted as sales or revenue.")}</p> : transactionPerformance.length ? <>
+            <p className="admin-analytics-note">{t("Only completed records written by trusted server-side payment verification are included. Totals are shown separately by currency.")}</p>
+            <div className="admin-transaction-grid">
+              {transactionPerformance.map(item => <article key={item.currency}>
+                <strong>{item.currency}</strong>
+                <span>{item.count} {t("completed transactions")}</span>
+                <span>{t("Gross volume")}: {item.gross.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+                <span>{t("Platform commission")}: {item.commission.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+                <span>{t("Seller net")}: {item.sellerNet.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+              </article>)}
+            </div>
+          </> : <p className="admin-analytics-note">{t("No verified completed transactions have been recorded yet.")}</p>}
+        </div>
+        <div className="admin-performance">
+          <div className="admin-performance-heading">
+            <strong>{t("Marketplace performance & asking-price snapshot")}</strong>
+            <span>{t("Latest 300 listings loaded")}</span>
+          </div>
+          <p className="admin-analytics-note">{t("Asking prices are seller-set advertised prices, not completed sales, platform revenue, or transaction volume. This snapshot uses the latest listings loaded by the dashboard.")}</p>
+          <div className="admin-performance-grid">
+            <div>
+              <strong>{t("Active listings by category")}</strong>
+              {marketplacePerformance.categories.length ? marketplacePerformance.categories.map(item => <div className="admin-performance-row" key={item.name}><span>{item.name}</span><b>{item.count.toLocaleString()}</b></div>) : <small>{t("No active listings in this sample.")}</small>}
+            </div>
+            <div>
+              <strong>{t("Active listings by city")}</strong>
+              {marketplacePerformance.cities.length ? marketplacePerformance.cities.map(item => <div className="admin-performance-row" key={item.name}><span>{item.name}</span><b>{item.count.toLocaleString()}</b></div>) : <small>{t("No active listings in this sample.")}</small>}
+            </div>
+          </div>
+          <div className="admin-performance-prices">
+            <strong>{t("Asking-price ranges by currency")}</strong>
+            {marketplacePerformance.askingPrices.length ? marketplacePerformance.askingPrices.map(item => <div className="admin-performance-price" key={item.currency}>
+              <b>{item.currency}</b><span>{item.count} {t("priced active listings")}</span><span>{t("Average")}: {item.average.toLocaleString(undefined,{maximumFractionDigits:2})}</span><span>{t("Range")}: {item.min.toLocaleString(undefined,{maximumFractionDigits:2})}–{item.max.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+            </div>) : <small>{t("No priced active listings in this sample.")}</small>}
+          </div>
+        </div>
+      </section>
       <div className="admin-stats">
-        <article><span>{t("Total listings")}</span><strong>{listings.length}</strong></article>
-        <article><span>{t("Active listings")}</span><strong>{listings.filter(item => item.status === "active").length}</strong></article>
+        
         <article><span>{t("Hidden listings")}</span><strong>{listings.filter(item => item.status === "hidden").length}</strong></article>
         <article><span>{t("User reports")}</span><strong>{reports.length}</strong></article>
         <article><span>{t("Listing reports")}</span><strong>{listingReports.filter(r => r.status === "open" || r.status === "reviewing").length}</strong></article>
@@ -340,9 +578,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <article><span>{t("Blocks")}</span><strong>{blocks.length}</strong></article>
       </div>
       <nav className="admin-tabs">
+        <button className={tab === "payments" ? "active" : ""} onClick={() => { setTab("payments"); setPaymentOrderStatusFilter("all"); }}>{t("Service payments")} ({servicePaymentOrders.length})</button>
         <button className={tab === "promotions" ? "active" : ""} onClick={() => setTab("promotions")}>{t("Promotions")}</button>
-        <button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("User reports")} ({reports.length})</button>
-        <button className={tab === "listingReports" ? "active" : ""} onClick={() => setTab("listingReports")}>{t("Listing reports")} ({listingReports.length})</button>
+        <button className={tab === "reports" ? "active" : ""} onClick={() => { setTab("reports"); setReportStatusFilter("all"); }}>{t("User reports")} ({reports.length})</button>
+        <button className={tab === "listingReports" ? "active" : ""} onClick={() => { setTab("listingReports"); setReportStatusFilter("all"); }}>{t("Listing reports")} ({listingReports.length})</button>
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
@@ -351,14 +590,55 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
-      <input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : "Search reports or users…")} />
+      <div className="admin-filter-row"><input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : tab === "payments" ? "Search payment orders…" : "Search reports or users…")} />{(tab === "reports" || tab === "listingReports") && <select className="admin-status-filter" aria-label={t("Filter reports by status")} value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option><option value="open">{t("Open")}</option><option value="reviewing">{t("Under review")}</option><option value="resolved">{t("Resolved")}</option><option value="dismissed">{t("Dismissed")}</option></select>}{tab === "payments" && <select className="admin-status-filter" aria-label={t("Filter payment orders by status")} value={paymentOrderStatusFilter} onChange={e => setPaymentOrderStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option>{["pending","succeeded","failed","expired","cancelled","refunded","partially_refunded"].map(status => <option key={status} value={status}>{t(status.replaceAll("_"," "))}</option>)}</select>}</div>
+      {tab === "payments" && <section className="admin-payment-reconciliation">
+        <div className="admin-performance-heading">
+          <strong>{t("GoMarket service payment orders")}</strong>
+          <span>{servicePaymentOrdersReady ? t("Latest 500 orders · read only") : t("Database setup required")}</span>
+        </div>
+        <p className="admin-analytics-note">{t("These are payments for GoMarket-owned services, not buyer-to-seller item payments. Statuses are written by server-side TBC verification. This screen is read-only; do not mark payments successful manually.")}</p>
+        {!servicePaymentOrdersReady ? <p className="messages-muted">{t("Service payment orders are not available. Review and apply the paid-service payment setup SQL before enabling this view.")}</p>
+          : (() => {
+            const filteredOrders = servicePaymentOrders.filter(order => {
+              const matchesStatus = paymentOrderStatusFilter === "all" || order.status === paymentOrderStatusFilter;
+              const noteText = logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).map(log => log.notes).join(" ");
+              const haystack = [order.id, order.user_id, order.listing_id, order.service_code, order.status, order.provider_payment_id, order.merchant_payment_id, order.listings?.title, noteText].join(" ").toLowerCase();
+              return matchesStatus && haystack.includes(search.toLowerCase());
+            });
+            const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
+            const labels = { pending: language === "KA" ? "მოლოდინში" : language === "RU" ? "Ожидает" : "Pending", succeeded: language === "KA" ? "წარმატებული" : language === "RU" ? "Успешно" : "Succeeded", failed: language === "KA" ? "ვერ შესრულდა" : language === "RU" ? "Не удалось" : "Failed", expired: language === "KA" ? "ვადა გავიდა" : language === "RU" ? "Истёк" : "Expired", cancelled: language === "KA" ? "გაუქმებული" : language === "RU" ? "Отменён" : "Cancelled", refunded: language === "KA" ? "დაბრუნებული" : language === "RU" ? "Возвращён" : "Refunded", partially_refunded: language === "KA" ? "ნაწილობრივ დაბრუნებული" : language === "RU" ? "Частичный возврат" : "Partially refunded" };
+            return filteredOrders.length ? <div className="admin-list">{filteredOrders.map(order => <article className="admin-row admin-payment-order" key={order.id}>
+              <div className="admin-row-main">
+                <div className="admin-row-top"><strong>{order.listings?.title || t("Listing unavailable")}</strong><span className={`service-payment-status status-${order.status}`}>{labels[order.status] || order.status}</span></div>
+                <p>{order.service_code === "featured_7_days" ? t("Featured listing · 7 days") : order.service_code} · <b>{Number(order.amount).toFixed(2)} {order.currency}</b></p>
+                <small>{t("Seller user ID")}: {order.user_id} · {t("Order")}: {order.id}</small>
+                <small>{t("Created")}: {new Date(order.created_at).toLocaleString(locale)}{order.paid_at ? ` · ${t("Paid")}: ${new Date(order.paid_at).toLocaleString(locale)}` : ""}</small>
+                {order.provider_payment_id && <small>{t("TBC payment ID")}: {order.provider_payment_id}</small>}
+                {order.provider_transaction_id && <small>{t("Bank transaction reference")}: {order.provider_transaction_id}</small>}
+                <div className="admin-row-actions">
+                  <button className="secondary-button" onClick={() => reconcileServicePayment(order)} disabled={!!reconcilingOrderId || !order.provider_payment_id}>
+                    {reconcilingOrderId === order.id ? t("Checking TBC…") : t("Refresh from TBC")}
+                  </button>
+                  <button className="secondary-button" onClick={() => recordServicePaymentReviewNote(order)}>{t("Add internal note")}</button>
+                </div>
+                {logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).length > 0 && <div className="admin-evidence admin-payment-notes">
+                  <strong>{t("Investigation history")}</strong>
+                  {logs.filter(log => log.action === "service_payment_review_note" && (log.notes || "").startsWith(`Service payment order ${order.id}:`)).map(log => <div className="admin-evidence-message" key={log.id}>
+                    <small>{profileMap[log.admin_id]?.display_name || log.admin_id} · {new Date(log.created_at).toLocaleString(locale)}</small>
+                    <p>{log.notes.slice(`Service payment order ${order.id}:`.length).trim()}</p>
+                  </div>)}
+                </div>}
+              </div>
+            </article>)}</div> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
+          })()}
+      </section>}
       {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
-          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
+          <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => viewReportEvidence(report)} disabled={!report.conversation_id || evidenceLoading === report.id}>{evidenceLoading === report.id ? t("Loading evidence…") : expandedEvidence === report.id ? t("Hide chat evidence") : t("View chat evidence")}</button><button className="secondary-button" onClick={() => recordWarning(report)}>{t("Record warning")}</button><button className="secondary-button" onClick={() => updateReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>{expandedEvidence === report.id && <div className="admin-evidence">{evidenceByReport[report.id]?.error ? <p>{evidenceByReport[report.id].error}</p> : evidenceByReport[report.id]?.messages ? <><p><b>{t("Chat evidence")}</b> · {evidenceByReport[report.id].messages.length} {t("messages loaded (maximum 200)")}</p>{evidenceByReport[report.id].messages.map(message => <div className="admin-evidence-message" key={message.id}><small>{profileMap[message.sender_id]?.display_name || message.sender_id} · {new Date(message.created_at).toLocaleString()}</small><p>{message.body || (message.image_url ? t("Image attachment") : message.audio_url ? t("Voice message attachment") : t("Attachment"))}</p></div>)}</> : <p>{t("Loading evidence…")}</p>}</div>}
-      </article>) : <p className="messages-muted">{t("No reports found.")}</p>}</div>}
-      {tab === "listingReports" && <div className="admin-list">{listingReports.length ? listingReports.filter(r => `${r.listings?.title || ""} ${r.reason} ${r.status} ${r.details || ""}`.toLowerCase().includes(search.toLowerCase())).map(report => <article className="admin-row" key={report.id}>
+      </article>) : <p className="messages-muted">{t("No reports match these filters.")}</p>}</div>}
+      {tab === "listingReports" && <div className="admin-list">{filteredListingReports.length ? filteredListingReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{report.listings?.title || t("Listing no longer available")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : report.status}`}>{t(report.status === "open" ? "Open" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {listingReasonLabel(report.reason)}</p>{report.details && <p>{report.details}</p>}<small>{t("Listing owner:")} {profileMap[report.listings?.user_id]?.display_name || t("Unknown seller")} · {t("Listing ID:")} {report.listing_id} · {t("Reported")} {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
         <div className="admin-row-actions"><button className="secondary-button" onClick={() => updateListingReport(report,"reviewing")} disabled={report.status === "reviewing" || report.status === "resolved" || report.status === "dismissed"}>{t("Mark reviewing")}</button><button className="secondary-button" onClick={() => updateListingReport(report,"dismissed")} disabled={report.status === "dismissed"}>{t("Dismiss")}</button><button className="primary-button" onClick={() => updateListingReport(report,"resolved")} disabled={report.status === "resolved"}>{t("Resolve")}</button></div>

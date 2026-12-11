@@ -13,7 +13,7 @@
     "cap:ios:add": "cap add ios",
     "cap:android:open": "cap open android",
     "cap:ios:open": "cap open ios",
-    "cap:assets": "npx @capacitor/assets generate --iconBackgroundColor '#0B8F58' --iconBackgroundColorDark '#0B8F58' --splashBackgroundColor '#F5F7F2' --splashBackgroundColorDark '#172B21'",
+    "cap:assets": "npx @capacitor/assets generate --iconBackgroundColor '#0F5961' --iconBackgroundColorDark '#0F5961' --splashBackgroundColor '#F5F7F2' --splashBackgroundColorDark '#172B21'",
     "cap:android:prepare": "npm run cap:android:add && npm run cap:assets && npm run cap:sync",
     "cap:ios:prepare": "npm run cap:ios:add && npm run cap:assets && npm run cap:sync"
   },

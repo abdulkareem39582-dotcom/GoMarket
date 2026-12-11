@@ -11,7 +11,6 @@ create unique index if not exists listing_promotions_service_payment_order_uidx
   on public.listing_promotions (service_payment_order_id)
   where service_payment_order_id is not null;
 
-
 -- Expire old rows before a new request so the one-open-promotion index
 -- cannot permanently block a listing after its seven-day feature ends.
 create or replace function public.expire_listing_promotions_before_insert()
