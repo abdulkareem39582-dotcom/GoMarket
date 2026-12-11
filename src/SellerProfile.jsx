@@ -237,6 +237,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setSaving(false);
   }
 
+  const profileCompletionItems = [
+    { key: "name", label: t("Add a clear display name"), complete: Boolean(form.display_name.trim()) },
+    { key: "photo", label: t("Add a profile photo"), complete: Boolean(avatarFile || form.avatar_url.trim()) },
+    { key: "location", label: t("Add your city or area"), complete: Boolean(form.location.trim()) },
+    { key: "bio", label: t("Write a short introduction"), complete: Boolean(form.bio.trim()) }
+  ];
+  const profileCompletionCount = profileCompletionItems.filter(item => item.complete).length;
+  const profileCompletionPercent = Math.round(profileCompletionCount / profileCompletionItems.length * 100);
   const averageRating = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length : 0;
   const ratingBreakdown = [5, 4, 3, 2, 1].map(stars => ({
     stars,
@@ -357,6 +365,20 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           </div>}
         </section>
         {isOwn && <>
+          <section className="seller-profile-completion" aria-label={t("Profile completion")}>
+            <div className="seller-profile-completion-heading">
+              <div><h3>{t("Make your profile stand out")}</h3><p>{t("A complete profile helps buyers know who they are contacting.")}</p></div>
+              <strong>{profileCompletionPercent}%</strong>
+            </div>
+            <div className="seller-profile-progress" role="progressbar" aria-valuenow={profileCompletionPercent} aria-valuemin="0" aria-valuemax="100" aria-label={t("Profile completion")}>
+              <span style={{ width: `${profileCompletionPercent}%` }} />
+            </div>
+            <ul>
+              {profileCompletionItems.map(item => <li key={item.key} className={item.complete ? "complete" : ""}>
+                <span aria-hidden="true">{item.complete ? "✓" : "○"}</span>{item.label}
+              </li>)}
+            </ul>
+          </section>
           <form className="seller-profile-form" onSubmit={saveProfile}>
             <h3>{t("Edit public profile")}</h3>
             <label>{t("Display name")}<input maxLength="60" value={form.display_name} onChange={e => setForm(current => ({ ...current, display_name: e.target.value }))} required /></label>
