@@ -352,7 +352,7 @@ test("admin queue refresh preserves loaded rows on refresh errors and exposes tr
 test("admin approval and rejection require explicit confirmation with localized consequences", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
-  assert.match(component, /const \\[approvingId, setApprovingId\\] = useState\\("\\")/);
+  assert.ok(component.includes('const [approvingId, setApprovingId] = useState("")'));
   assert.match(component, /setApprovingId\(approvingId === row\.id \? "" : row\.id\)/);
   assert.match(component, /onClick=\{\(\) => review\(row, "active"\)\}/);
   assert.match(component, /Confirm rejection details/);
