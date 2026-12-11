@@ -226,3 +226,17 @@ test("promotion load ignores stale query responses before handling either succes
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /await query\.range\(0, pageSize - 1\);\s*if \(sequence !== loadSequence\.current\) return;\s*if \(loadError\)/);
 });
+
+
+test("admin promotion queue opens the full listing detail view for the linked ad", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(component, /listings\(\*\)/);
+  assert.match(component, /onOpenListing\(row\.listings\)/);
+  assert.match(component, /View listing details/);
+  assert.match(app, /<SellerPromotions[^>]*isAdmin=\{isAdmin\}[^>]*onOpenListing=\{openListingDetails\}/);
+  assert.match(app, /function openListingDetails\(item\)[\s\S]*?setSelectedListing\(item\)/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "View listing details"));
+  }
+});

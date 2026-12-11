@@ -4306,6 +4306,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .promotion-row > div:first-child { display:grid; gap:5px; min-width:0; }
 .promotion-row strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
 .promotion-row small { color:var(--muted); font-size:10px; }
+.promotion-view-listing { width:max-content; padding:0; border:0; background:transparent; color:var(--teal); font-size:11px; font-weight:750; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .promotion-seller { display:flex; align-items:center; gap:8px; min-width:0; margin-top:2px; }
 .promotion-seller-avatar { display:flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; height:30px; overflow:hidden; border-radius:50%; background:#e8f2ed; color:#245d45; font-size:12px; font-weight:800; }
 .promotion-seller-avatar img { width:100%; height:100%; object-fit:cover; }

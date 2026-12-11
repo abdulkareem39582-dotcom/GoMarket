@@ -616,3 +616,14 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Search by ad title, seller name or ID":"Поиск по названию объявления, имени продавца или ID"
 });
+
+
+Object.assign(words.EN, {
+  "View listing details":"View listing details"
+});
+Object.assign(words.KA, {
+  "View listing details":"განცხადების დეტალების ნახვა"
+});
+Object.assign(words.RU, {
+  "View listing details":"Посмотреть объявление"
+});
