@@ -57,6 +57,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       if (!isAdmin) query = query.eq("seller_id", user.id);
       const pageSize = isAdmin ? 200 : 100;
       const { data, error: loadError } = await query.range(0, pageSize - 1);
+      if (sequence !== loadSequence.current) return;
       if (loadError) {
         if (!silent) {
           setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));

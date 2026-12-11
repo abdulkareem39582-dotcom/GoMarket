@@ -220,3 +220,9 @@ test("admin promotion queue enriches sellers with profile names and avatars for 
     assert.ok(translate(language, "Search by ad title, seller name or ID"));
   }
 });
+
+
+test("promotion load ignores stale query responses before handling either success or failure", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /await query\.range\(0, pageSize - 1\);\s*if \(sequence !== loadSequence\.current\) return;\s*if \(loadError\)/);
+});
