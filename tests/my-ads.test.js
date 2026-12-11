@@ -173,9 +173,26 @@ test("Storage deletion fails closed when the listing reference query errors", as
 });
 
 
-test("failed listing saves attempt uploaded-photo cleanup and report cleanup errors safely", async () => {
+test("uploaded-photo cleanup retains files referenced by a committed listing and deletes only orphans", async () => {
   const removed = [];
+  const ranges = [];
+  const firstPage = Array.from({ length: 500 }, (_, index) => ({
+    id: `listing-${index}`, photo_urls: [], details: {}
+  }));
   const supabase = {
+    from(table) {
+      assert.equal(table, "listings");
+      const query = {
+        select(columns) { assert.equal(columns, "id,photo_urls,details"); return query; },
+        async range(from, to) {
+          ranges.push([from, to]);
+          return from === 0
+            ? { data: firstPage, error: null }
+            : { data: [{ id: "committed-listing", photo_urls: ["https://cdn.test/user-1/saved.jpg"], details: { gallery: ["user-1/saved.jpg"] } }], error: null };
+        }
+      };
+      return query;
+    },
     storage: {
       from(bucket) {
         assert.equal(bucket, "listing-photos");
@@ -183,22 +200,45 @@ test("failed listing saves attempt uploaded-photo cleanup and report cleanup err
       }
     }
   };
+
   const result = await cleanupUploadedListingPhotos({
-    supabase, uploadedPaths: ["user-1/a.jpg", "user-1/a.jpg", "user-1/b.jpg"]
+    supabase,
+    uploadedPaths: ["user-1/saved.jpg", "user-1/orphan.jpg", "user-1/orphan.jpg"]
   });
-  assert.deepEqual(removed, ["user-1/a.jpg", "user-1/b.jpg"]);
-  assert.deepEqual(result.deletedPaths, ["user-1/a.jpg", "user-1/b.jpg"]);
+
+  assert.deepEqual(ranges, [[0, 499], [500, 999]]);
+  assert.deepEqual(removed, ["user-1/orphan.jpg"]);
+  assert.deepEqual(result.deletedPaths, ["user-1/orphan.jpg"]);
+  assert.deepEqual(result.retainedPaths, ["user-1/saved.jpg"]);
   assert.equal(result.error, null);
+});
 
-  const failed = await cleanupUploadedListingPhotos({
-    supabase: { storage: { from() { return { async remove() { throw new Error("Storage unavailable"); } }; } } },
-    uploadedPaths: ["user-1/orphan.jpg"]
+test("uploaded-photo cleanup fails closed when listing reference scan fails", async () => {
+  let removeCalled = false;
+  const supabase = {
+    from(table) {
+      assert.equal(table, "listings");
+      const query = {
+        select() { return query; },
+        async range() { return { data: null, error: new Error("Listings query unavailable") }; }
+      };
+      return query;
+    },
+    storage: {
+      from() {
+        return { async remove() { removeCalled = true; return { error: null }; } };
+      }
+    }
+  };
+
+  const result = await cleanupUploadedListingPhotos({
+    supabase,
+    uploadedPaths: ["user-1/possibly-saved.jpg"]
   });
-  assert.deepEqual(failed.deletedPaths, []);
-  assert.match(failed.error.message, /Storage unavailable/);
-
-  const rejected = await cleanupUploadedListingPhotos({ supabase, uploadedPaths: [] });
-  assert.deepEqual(rejected, { deletedPaths: [], error: null });
+  assert.equal(removeCalled, false);
+  assert.deepEqual(result.deletedPaths, []);
+  assert.deepEqual(result.retainedPaths, ["user-1/possibly-saved.jpg"]);
+  assert.match(result.error.message, /Listings query unavailable/);
 });
 
 test("My Ads row renders localized status, expiry and controls in EN, KA and RU", () => {

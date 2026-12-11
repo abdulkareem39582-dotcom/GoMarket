@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19B96B"/><stop offset="1" stop-color="#087F45"/></linearGradient></defs>
-  <rect width="64" height="64" rx="17" fill="url(#g)"/>
-  <path d="M48 25A18 18 0 0 0 16 19l-3 4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12 13v10h10" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 39a18 18 0 0 0 32 6l3-4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M52 51V41H42" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m28 36 6-6 4 4 7-8" fill="none" stroke="#B8F2C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GoMarket icon"><rect x="1" y="1" width="62" height="62" rx="17" fill="#0F5961"/><path d="M14 25h36l-3 27H17l-3-27Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M22 25v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M32 31c-4.1 0-7.4 3.2-7.4 7.2 0 4.8 7.4 12 7.4 12s7.4-7.2 7.4-12c0-4-3.3-7.2-7.4-7.2Z" fill="#FFAD4D"/><circle cx="32" cy="38.1" r="2.3" fill="#0F5961"/><circle cx="49" cy="15" r="4.5" fill="#FFAD4D"/></svg>
