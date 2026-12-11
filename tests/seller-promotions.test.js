@@ -118,3 +118,17 @@ test("promotion dashboard load handles thrown network errors and always releases
   assert.match(component, /catch \{[\s\S]*?Could not load promotion requests\.[\s\S]*?setRows\(\[\]\);[\s\S]*?\} finally \{\s*if \(sequence === loadSequence\.current && !silent\) setLoading\(false\);/);
   assert.match(component, /if \(sequence === loadSequence\.current && !silent\) \{/);
 });
+
+
+test("promotion actions are serialized to prevent overlapping submissions and reviews", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes("const actionLock = useRef(false)"));
+  for (const action of ["requestPromotion(listing)", "review(row, decision)"]) {
+    const start = component.indexOf("async function " + action);
+    const end = component.indexOf("\n  }", start);
+    const body = component.slice(start, end);
+    assert.ok(body.includes("if (actionLock.current) return;"));
+    assert.ok(body.includes("actionLock.current = true;"));
+    assert.ok(body.includes("actionLock.current = false;"));
+  }
+});

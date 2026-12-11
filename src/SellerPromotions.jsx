@@ -14,6 +14,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [clock, setClock] = useState(() => Date.now());
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
+  const actionLock = useRef(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
@@ -62,6 +63,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }, [clock, rows, user?.id, isAdmin]);
 
   async function requestPromotion(listing) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusyId(listing.id); setError(""); setNotice("");
     try {
       const { error: insertError } = await supabase.from("listing_promotions").insert({
@@ -76,11 +79,14 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     } catch {
       setError(t("Could not submit this promotion request."));
     } finally {
+      actionLock.current = false;
       setBusyId("");
     }
   }
 
   async function review(row, decision) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusyId(row.id); setError(""); setNotice("");
     try {
       const approved = decision === "active";
@@ -104,6 +110,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     } catch {
       setError(t("Could not update this promotion request."));
     } finally {
+      actionLock.current = false;
       setBusyId("");
     }
   }
