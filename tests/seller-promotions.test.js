@@ -185,3 +185,15 @@ test("admin promotion queue loads older pages without replacing current requests
     assert.ok(translate(language, "Could not load more promotion requests."));
   }
 });
+
+
+test("admin pagination serializes page loads, deduplicates against current rows, and releases its lock after stale requests", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes("const loadMoreLock = useRef(null)"));
+  assert.match(component, /if \(!isAdmin \|\| loadMoreLock\.current \|\| !hasMoreAdminRows\) return/);
+  assert.match(component, /const session = sessionSequence\.current/);
+  assert.match(component, /session !== sessionSequence\.current/);
+  assert.match(component, /const existingIds = new Set\(current\.map\(row => row\.id\)\)/);
+  assert.match(component, /if \(loadMoreLock\.current === pageToken\)[\s\S]*?loadMoreLock\.current = null/);
+  assert.match(component, /loadMoreLock\.current = null;\s*setBusyId/);
+});

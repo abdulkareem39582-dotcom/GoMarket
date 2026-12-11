@@ -19,6 +19,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
   const actionLock = useRef(null);
+  const loadMoreLock = useRef(null);
   const sessionSequence = useRef(0);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   useEffect(() => {
     ++sessionSequence.current;
     actionLock.current = null;
+    loadMoreLock.current = null;
     setBusyId("");
     setRows([]);
     setHasMoreAdminRows(false);
@@ -89,28 +91,36 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }, [clock, rows, user?.id, isAdmin]);
 
   async function loadMoreAdminRows() {
-    if (!isAdmin || loadingMoreAdminRows || !hasMoreAdminRows) return;
+    if (!isAdmin || loadMoreLock.current || !hasMoreAdminRows) return;
+    const pageToken = {};
     const sequence = loadSequence.current;
+    const session = sessionSequence.current;
     const offset = rows.length;
+    loadMoreLock.current = pageToken;
     setLoadingMoreAdminRows(true);
     try {
       const { data, error: pageError } = await supabase.from("listing_promotions")
         .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
         .order("requested_at", { ascending: false })
         .range(offset, offset + 199);
-      if (sequence !== loadSequence.current) return;
+      if (sequence !== loadSequence.current || session !== sessionSequence.current) return;
       if (pageError) {
         setError(t("Could not load more promotion requests."));
         return;
       }
-      const existingIds = new Set(rows.map(row => row.id));
-      const nextRows = (data || []).filter(row => !existingIds.has(row.id));
-      setRows(current => [...current, ...nextRows]);
-      setHasMoreAdminRows((data || []).length === 200);
+      const pageRows = data || [];
+      setRows(current => {
+        const existingIds = new Set(current.map(row => row.id));
+        return [...current, ...pageRows.filter(row => !existingIds.has(row.id))];
+      });
+      setHasMoreAdminRows(pageRows.length === 200);
     } catch {
-      if (sequence === loadSequence.current) setError(t("Could not load more promotion requests."));
+      if (sequence === loadSequence.current && session === sessionSequence.current) setError(t("Could not load more promotion requests."));
     } finally {
-      if (sequence === loadSequence.current) setLoadingMoreAdminRows(false);
+      if (loadMoreLock.current === pageToken) {
+        loadMoreLock.current = null;
+        if (session === sessionSequence.current) setLoadingMoreAdminRows(false);
+      }
     }
   }
 
