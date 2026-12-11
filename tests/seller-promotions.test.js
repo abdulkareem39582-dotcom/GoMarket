@@ -301,3 +301,18 @@ test("admin pending promotion rows show a live localized waiting duration", asyn
   assert.match(styles, /\.promotion-waiting-time/);
   for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Waiting"));
 });
+
+
+test("admin promotion queue sorts requests oldest-first by default and supports newest-first", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /const \[adminSortOrder, setAdminSortOrder\] = useState\("oldest"\)/);
+  assert.match(component, /\.sort\(\(a, b\) => \{[\s\S]*?adminSortOrder === "oldest" \? safeA - safeB : safeB - safeA/);
+  assert.match(component, /aria-label=\{t\("Sort by request date"\)\}/);
+  assert.match(component, /<option value="oldest">\{t\("Oldest first"\)\}<\/option>/);
+  assert.match(component, /<option value="newest">\{t\("Newest first"\)\}<\/option>/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Sort by request date"));
+    assert.ok(translate(language, "Oldest first"));
+    assert.ok(translate(language, "Newest first"));
+  }
+});

@@ -660,3 +660,8 @@ Object.assign(words.RU, {"This ad already has a pending or active promotion. The
 Object.assign(words.EN, {"Waiting":"Waiting"});
 Object.assign(words.KA, {"Waiting":"მოლოდინში"});
 Object.assign(words.RU, {"Waiting":"Ожидает"});
+
+
+Object.assign(words.EN, {"Sort by request date":"Sort by request date","Oldest first":"Oldest first","Newest first":"Newest first"});
+Object.assign(words.KA, {"Sort by request date":"შეკვეთის თარიღით დალაგება","Oldest first":"უძველესი ჯერ","Newest first":"უახლესი ჯერ"});
+Object.assign(words.RU, {"Sort by request date":"Сортировать по дате запроса","Oldest first":"Сначала старые","Newest first":"Сначала новые"});

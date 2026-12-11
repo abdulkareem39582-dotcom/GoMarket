@@ -13,6 +13,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState(() => Date.now());
   const [adminStatusFilter, setAdminStatusFilter] = useState("pending");
+  const [adminSortOrder, setAdminSortOrder] = useState("oldest");
   const [adminSearch, setAdminSearch] = useState("");
   const [rejectingId, setRejectingId] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
@@ -227,6 +228,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     if (!term) return true;
     return [row.listings?.title, row.sellerProfile?.display_name, row.seller_id, row.listing_id, row.status]
       .some(value => String(value || "").toLocaleLowerCase().includes(term));
+  }).sort((a, b) => {
+    const aTime = new Date(a.requested_at).getTime();
+    const bTime = new Date(b.requested_at).getTime();
+    const safeA = Number.isFinite(aTime) ? aTime : 0;
+    const safeB = Number.isFinite(bTime) ? bTime : 0;
+    return adminSortOrder === "oldest" ? safeA - safeB : safeB - safeA;
   });
   const formatWaitingTime = value => {
     const requestedAt = new Date(value).getTime();
@@ -267,6 +274,10 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
             <option value="rejected">{t("Rejected")}</option>
             <option value="expired">{t("Expired")}</option>
             <option value="cancelled">{t("Cancelled")}</option>
+          </select>
+          <select aria-label={t("Sort by request date")} value={adminSortOrder} onChange={event => setAdminSortOrder(event.target.value)}>
+            <option value="oldest">{t("Oldest first")}</option>
+            <option value="newest">{t("Newest first")}</option>
           </select>
         </div>
         {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
