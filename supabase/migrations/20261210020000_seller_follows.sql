@@ -86,8 +86,8 @@ $function$;
 revoke all on function public.notify_followers_of_new_listing() from public, anon, authenticated, service_role;
 
 drop trigger if exists notify_followers_after_listing_insert on public.listings;
-create trigger notify_followers_after_listing_insert
-  after insert on public.listings
+create trigger notify_followers_after_listing_publish
+  after insert or update of status on public.listings
   for each row execute function public.notify_followers_of_new_listing();
 
 commit;
