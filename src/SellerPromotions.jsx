@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
@@ -12,6 +12,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState(() => Date.now());
+  const lastExpiryRefresh = useRef(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
@@ -32,6 +33,14 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }
 
   useEffect(() => { if (user?.id) load(); }, [user?.id, isAdmin]);
+
+  useEffect(() => {
+    const hasExpiredActivePromotion = rows.some(row => row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() <= clock);
+    if (!isAdmin && user?.id && hasExpiredActivePromotion && clock - lastExpiryRefresh.current >= 5 * 60_000) {
+      lastExpiryRefresh.current = clock;
+      load();
+    }
+  }, [clock, rows, user?.id, isAdmin]);
 
   async function requestPromotion(listing) {
     setBusyId(listing.id); setError(""); setNotice("");
