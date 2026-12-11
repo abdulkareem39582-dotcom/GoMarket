@@ -731,6 +731,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoiceBusy(true);
     setError("");
     let audioPath = null;
+    let messageSaved = false;
     try {
       if (voicePreview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
@@ -740,21 +741,22 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (uploadError) throw uploadError;
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
-      // Use the same authenticated download + local playback URL for the sender
-      // that the receiver uses when loading conversation history.
-      const playbackUrl = await loadChatAudio(audioPath);
+      messageSaved = true;
+      // Playback is best-effort; a failed download must not delete a saved message's audio.
+      let playbackUrl = "";
+      try { playbackUrl = await loadChatAudio(audioPath); } catch { playbackUrl = ""; }
       setMessages(current => {
         if (current.some(m => m.id === data.id)) {
           if (playbackUrl.startsWith("blob:")) URL.revokeObjectURL(playbackUrl);
           return current;
         }
-        return [...current, { ...data, signedAudio: playbackUrl }];
+        return [...current, { ...data, signedAudio: playbackUrl, audioLoadError: playbackUrl ? "" : t("Voice message saved. Playback is temporarily unavailable; try reloading the conversation.") }];
       });
       URL.revokeObjectURL(voicePreview.url);
       setVoicePreview(null);
       loadConversations();
     } catch (e) {
-      if (audioPath) await supabase.storage.from("chat-audio").remove([audioPath]);
+      if (audioPath && !messageSaved) await supabase.storage.from("chat-audio").remove([audioPath]);
       setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
     } finally { setVoiceBusy(false); }
   }
@@ -793,6 +795,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
     setSending(true);setError("");
     let imagePath=null;
+    let messageSaved = false;
     try {
       if(photo){
         if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
@@ -803,10 +806,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:selectedId,sender_id:user.id,body:draft.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyingTo?.id||null}).select().single();
       if(sendError) throw sendError;
+      messageSaved = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
-    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
+    } catch(e){if(imagePath && !messageSaved) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
   }
 

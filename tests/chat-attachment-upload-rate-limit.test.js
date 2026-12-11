@@ -43,3 +43,16 @@ test("chat upload limit errors are translated for photo and voice messages", asy
   assert.match(i18n, /ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია/);
   assert.match(i18n, /Вы достигли лимита загрузки вложений этого типа/);
 });
+
+test("saved chat attachments are not deleted after playback or signing errors", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const voiceStart = messages.indexOf("async function sendVoiceMessage()");
+  const photoStart = messages.indexOf("async function sendMessage(event)");
+  const voice = messages.slice(voiceStart, messages.indexOf("function discardVoiceMessage()", voiceStart));
+  const photo = messages.slice(photoStart, messages.indexOf("async function toggleReaction", photoStart));
+  assert.match(voice, /messageSaved = true/);
+  assert.match(voice, /playbackUrl = await loadChatAudio\(audioPath\)/);
+  assert.match(voice, /audioPath && !messageSaved/);
+  assert.match(photo, /messageSaved = true/);
+  assert.match(photo, /imagePath && !messageSaved/);
+});
