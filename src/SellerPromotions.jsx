@@ -12,6 +12,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState(() => Date.now());
+  const [adminStatusFilter, setAdminStatusFilter] = useState("pending");
+  const [adminSearch, setAdminSearch] = useState("");
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
   const actionLock = useRef(null);
@@ -146,6 +148,13 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const listingById = Object.fromEntries(listings.map(item => [String(item.id), item]));
   const statusLabel = status => t(({ pending: "Pending review", active: "Featured", rejected: "Rejected", expired: "Expired", cancelled: "Cancelled" })[status] || status);
   const promotionHistory = rows.filter(row => row.status !== "pending" && !(row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() > Date.now()));
+  const adminFilteredRows = rows.filter(row => {
+    if (adminStatusFilter !== "all" && row.status !== adminStatusFilter) return false;
+    const term = adminSearch.trim().toLocaleLowerCase();
+    if (!term) return true;
+    return [row.listings?.title, row.seller_id, row.listing_id, row.status]
+      .some(value => String(value || "").toLocaleLowerCase().includes(term));
+  });
   const formatDate = value => value ? new Date(value).toLocaleDateString(locale(language)) : "";
   const formatRemaining = value => {
     const milliseconds = new Date(value).getTime() - clock;
@@ -164,10 +173,23 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     {error && <p className="promotion-message error" role="alert">{error}</p>}
     {notice && <p className="promotion-message" role="status">{notice}</p>}
     {loading ? <p className="promotion-muted">{t("Loading promotion requests…")}</p> : isAdmin ? (
-      rows.length ? <div className="promotion-rows">{rows.map(row => <article className="promotion-row" key={row.id}>
-        <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
-        {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
-      </article>)}</div> : <p className="promotion-muted">{t("No promotion requests.")}</p>
+      <>
+        <div className="promotion-admin-filters">
+          <input type="search" aria-label={t("Search promotion requests")} placeholder={t("Search by ad title or seller ID")} value={adminSearch} onChange={event => setAdminSearch(event.target.value)} />
+          <select aria-label={t("Filter promotion status")} value={adminStatusFilter} onChange={event => setAdminStatusFilter(event.target.value)}>
+            <option value="pending">{t("Pending review")}</option>
+            <option value="all">{t("All statuses")}</option>
+            <option value="active">{t("Featured")}</option>
+            <option value="rejected">{t("Rejected")}</option>
+            <option value="expired">{t("Expired")}</option>
+            <option value="cancelled">{t("Cancelled")}</option>
+          </select>
+        </div>
+        {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
+          <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+          {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
+        </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
+      </>
     ) : (
       <>
         <div className="promotion-listings">{listings.filter(item => item.status === "active").map(item => {

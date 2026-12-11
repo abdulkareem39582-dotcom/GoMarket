@@ -154,3 +154,19 @@ test("account changes release the previous account's promotion action lock", asy
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /\+\+sessionSequence\.current;\s*actionLock\.current = null;\s*setBusyId\(""\);\s*setRows\(\[\]\)/);
 });
+
+
+test("admin promotion queue supports status filtering and searching by listing or seller", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.ok(component.includes('useState("pending")'));
+  assert.ok(component.includes('value={adminStatusFilter}'));
+  assert.ok(component.includes('value={adminSearch}'));
+  assert.match(component, /if \(adminStatusFilter !== "all" && row\.status !== adminStatusFilter\) return false/);
+  assert.match(component, /row\.listings\?\.title, row\.seller_id, row\.listing_id, row\.status/);
+  assert.ok(component.includes("No promotion requests match your filters."));
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Search promotion requests"));
+    assert.ok(translate(language, "All statuses"));
+    assert.ok(translate(language, "No promotion requests match your filters."));
+  }
+});

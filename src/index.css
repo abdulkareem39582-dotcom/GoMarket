@@ -4777,3 +4777,9 @@ body { background: #F5F8F9; color: var(--ink); }
 
 
 .promotion-countdown { display:inline-flex; align-items:center; width:max-content; margin-top:7px; padding:4px 8px; border-radius:7px; background:#e7f5ef; color:#126b49; font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+
+
+.promotion-admin-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,220px); gap:8px; margin:8px 0 12px; }
+.promotion-admin-filters input,.promotion-admin-filters select { min-width:0; width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 10px; background:#fff; color:var(--ink); font:inherit; font-size:12px; }
+.promotion-admin-filters input:focus,.promotion-admin-filters select:focus { outline:2px solid #0F59611c; border-color:#6FA6AA; }
+@media(max-width:520px) { .promotion-admin-filters { grid-template-columns:1fr; } }
