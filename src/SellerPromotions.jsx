@@ -36,7 +36,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     try {
       let query = supabase.from("listing_promotions")
         .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
-        .order("requested_at", { ascending: false });
+        .order("requested_at", { ascending: false })
+        .order("id", { ascending: false });
       if (!isAdmin) query = query.eq("seller_id", user.id);
       const pageSize = isAdmin ? 200 : 100;
       const { data, error: loadError } = await query.range(0, pageSize - 1);
@@ -102,6 +103,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       const { data, error: pageError } = await supabase.from("listing_promotions")
         .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
         .order("requested_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(offset, offset + 199);
       if (sequence !== loadSequence.current || session !== sessionSequence.current) return;
       if (pageError) {

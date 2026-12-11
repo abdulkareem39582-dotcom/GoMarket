@@ -197,3 +197,9 @@ test("admin pagination serializes page loads, deduplicates against current rows,
   assert.match(component, /if \(loadMoreLock\.current === pageToken\)[\s\S]*?loadMoreLock\.current = null/);
   assert.match(component, /loadMoreLock\.current = null;\s*setBusyId/);
 });
+
+
+test("admin promotion pages use a deterministic secondary sort for equal request timestamps", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.equal((component.match(/\.order\("requested_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)/g) || []).length, 2);
+});
