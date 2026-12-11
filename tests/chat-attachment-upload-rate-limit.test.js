@@ -32,3 +32,14 @@ test("chat attachment rate-limit function is not client-callable", async () => {
     /revoke all on function private\.enforce_chat_attachment_upload_rate_limit\(\) from public, anon, authenticated/i,
   );
 });
+
+
+test("chat upload limit errors are translated for photo and voice messages", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(messages, /function getChatUploadError/);
+  assert.match(messages, /setError\(getChatUploadError\(e, t, t\("Could not send message/);
+  assert.match(messages, /setError\(getChatUploadError\(e, t, e\.message/);
+  assert.match(i18n, /ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია/);
+  assert.match(i18n, /Вы достигли лимита загрузки вложений этого типа/);
+});

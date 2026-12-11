@@ -292,3 +292,15 @@ Object.assign(words.RU, {
 Object.assign(words.EN, {"Main navigation":"Main navigation","Home":"Home","Saved":"Saved","Sell":"Sell","Account":"Account"});
 Object.assign(words.KA, {"Main navigation":"მთავარი ნავიგაცია","Home":"მთავარი","Saved":"შენახული","Sell":"გაყიდვა","Account":"ანგარიში"});
 Object.assign(words.RU, {"Main navigation":"Главная навигация","Home":"Главная","Saved":"Избранное","Sell":"Продать","Account":"Аккаунт"});
+
+
+// Chat attachment upload limit guidance.
+Object.assign(words.EN, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "You've reached the upload limit for this chat attachment type. Please try again after 24 hours."
+});
+Object.assign(words.KA, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია. გთხოვთ, სცადოთ ხელახლა 24 საათის შემდეგ."
+});
+Object.assign(words.RU, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "Вы достигли лимита загрузки вложений этого типа. Повторите попытку через 24 часа."
+});

@@ -3,6 +3,14 @@ import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
 
+function getChatUploadError(error, t, fallback) {
+  const message = String(error?.message || "");
+  if (message.includes("You have reached the chat attachment upload limit")) {
+    return t("You've reached the upload limit for this chat attachment type. Please try again after 24 hours.");
+  }
+  return fallback;
+}
+
 function detectChatSafetyRisk(value = "") {
   const text = String(value).toLocaleLowerCase();
   const includesAny = phrases => phrases.some(phrase => text.includes(phrase));
@@ -747,7 +755,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       loadConversations();
     } catch (e) {
       if (audioPath) await supabase.storage.from("chat-audio").remove([audioPath]);
-      setError(e.message || t("Could not send voice message."));
+      setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
     } finally { setVoiceBusy(false); }
   }
 
@@ -798,7 +806,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
-    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(t("Could not send message. Please try again."));}
+    } catch(e){if(imagePath) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
   }
 
