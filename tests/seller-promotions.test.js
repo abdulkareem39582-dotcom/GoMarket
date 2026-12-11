@@ -71,9 +71,9 @@ test("seller dashboard refreshes an expired promotion status without a manual pa
 
 test("automatic expiry refresh is silent and does not toggle the dashboard loading state", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
-  assert.ok(component.includes("async function load({ silent = false } = {})"));
-  assert.ok(component.includes("if (!silent) setLoading(true)"));
-  assert.ok(component.includes("if (!silent) setLoading(false)"));
+  assert.ok(component.includes("async function load({ silent = false, refresh = false } = {})"));
+  assert.match(component, /if \(!silent\) \{\s*setLoading\(true\);/);
+  assert.match(component, /else if \(!silent\) setLoading\(false\)/);
   assert.ok(component.includes("load({ silent: true })"));
 });
 
@@ -81,7 +81,7 @@ test("automatic expiry refresh is silent and does not toggle the dashboard loadi
 test("promotion request and admin review always release their busy state after thrown network errors", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /async function requestPromotion\(listing\)[\s\S]*?catch \{[\s\S]*?Could not submit this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
-  assert.match(component, /async function review\(row, decision\)[\s\S]*?catch \{[\s\S]*?Could not update this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
+  assert.match(component, /async function review\(row, decision, adminNote = ""\)[\s\S]*?catch \{[\s\S]*?Could not update this promotion request\.[\s\S]*?finally \{[\s\S]*?setBusyId\(""\)/);
 });
 
 
@@ -99,7 +99,7 @@ test("admin promotion review uses a pending-only compare-and-set and detects a c
 test("silent promotion refresh preserves existing rows and messages when the network request fails", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /if \(!silent\) \{\s*setLoading\(true\);\s*setError\(""\);\s*\}/);
-  assert.match(component, /if \(loadError\) \{\s*if \(!silent\) \{[\s\S]*?setRows\(\[\]\);\s*\}\s*\} else \{\s*setRows\(data \|\| \[\]\);/);
+  assert.match(component, /if \(loadError\) \{[\s\S]*?if \(!silent\)[\s\S]*?setRows\(\[\]\);[\s\S]*?\} else \{\s*const enrichedRows = await attachSellerProfiles\(data \|\| \[\]\);\s*setRows\(enrichedRows\);/);
 });
 
 
@@ -115,21 +115,21 @@ test("older promotion refresh responses cannot overwrite a newer dashboard resul
 test("promotion dashboard load handles thrown network errors and always releases initial loading", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /async function load\(\{ silent = false \} = \{\}\)[\s\S]*?const pageSize = isAdmin \? 200 : 100;[\s\S]*?await query\.range\(0, pageSize - 1\)/);
-  assert.match(component, /catch \{[\s\S]*?Could not load promotion requests\.[\s\S]*?setRows\(\[\]\);[\s\S]*?\} finally \{\s*if \(sequence === loadSequence\.current && !silent\) setLoading\(false\);/);
+  assert.match(component, /catch \{[\s\S]*?Could not load promotion requests\.[\s\S]*?setRows\(\[\]\);[\s\S]*?\} finally \{[\s\S]*?if \(sequence === loadSequence\.current\)[\s\S]*?else if \(!silent\) setLoading\(false\);/);
   assert.match(component, /if \(sequence === loadSequence\.current && !silent\) \{/);
 });
 
 
 test("promotion actions are serialized to prevent overlapping submissions and reviews", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
-  assert.ok(component.includes("const actionLock = useRef(false)"));
+  assert.ok(component.includes("const actionLock = useRef(null)"));
   for (const action of ["requestPromotion(listing)", "review(row, decision)"]) {
     const start = component.indexOf("async function " + action);
     const end = component.indexOf("\n  }", start);
     const body = component.slice(start, end);
     assert.ok(body.includes("if (actionLock.current) return;"));
-    assert.ok(body.includes("actionLock.current = true;"));
-    assert.ok(body.includes("actionLock.current = false;"));
+    assert.ok(body.includes("actionLock.current = actionToken;"));
+    assert.ok(body.includes("actionLock.current = null;"));
   }
 });
 
@@ -162,7 +162,7 @@ test("admin promotion queue supports status filtering and searching by listing o
   assert.ok(component.includes('value={adminStatusFilter}'));
   assert.ok(component.includes('value={adminSearch}'));
   assert.match(component, /if \(adminStatusFilter !== "all" && row\.status !== adminStatusFilter\) return false/);
-  assert.match(component, /row\.listings\?\.title, row\.seller_id, row\.listing_id, row\.status/);
+  assert.match(component, /row\.listings\?\.title, row\.sellerProfile\?\.display_name, row\.seller_id, row\.listing_id, row\.status/);
   assert.ok(component.includes("No promotion requests match your filters."));
   for (const language of ["EN", "KA", "RU"]) {
     assert.ok(translate(language, "Search promotion requests"));
@@ -177,7 +177,7 @@ test("admin promotion queue loads older pages without replacing current requests
   assert.match(component, /const pageSize = isAdmin \? 200 : 100;[\s\S]*?query\.range\(0, pageSize - 1\)/);
   assert.ok(component.includes("async function loadMoreAdminRows()"));
   assert.match(component, /\.range\(offset, offset \+ 199\)/);
-  assert.match(component, /setRows\(current => \[\.\.\.current, \.\.\.nextRows\]\)/);
+  assert.match(component, /setRows\(current => \{[\s\S]*?existingIds = new Set\(current\.map\(row => row\.id\)\)[\s\S]*?pageRows\.filter\(row => !existingIds\.has\(row\.id\)\)/);
   assert.ok(component.includes('adminStatusFilter === "all"'));
   assert.ok(component.includes("Load more requests"));
   for (const language of ["EN", "KA", "RU"]) {
