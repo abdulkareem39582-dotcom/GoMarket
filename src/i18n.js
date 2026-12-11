@@ -650,3 +650,8 @@ Object.assign(words.RU, {
   "The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.":"Администратор не указал конкретную причину. Перед повторной отправкой проверьте объявление и правила продвижения.",
   "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active.":"Ознакомьтесь с отзывом, при необходимости исправьте объявление и отправьте запрос повторно, пока объявление активно."
 });
+
+
+Object.assign(words.EN, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"This ad already has a pending or active promotion. The latest status has been refreshed."});
+Object.assign(words.KA, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"ამ განცხადებას უკვე აქვს მიმდინარე ან აქტიური აქცია. სტატუსი განახლდა."});
+Object.assign(words.RU, {"This ad already has a pending or active promotion. The latest status has been refreshed.":"Для этого объявления уже есть ожидающее или активное продвижение. Статус обновлён."});

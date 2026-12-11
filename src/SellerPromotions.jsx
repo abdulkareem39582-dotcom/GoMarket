@@ -159,7 +159,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       });
       if (actionSession !== sessionSequence.current) return;
       if (insertError) {
-        setError(insertError.code === "23505" ? t("This ad already has a pending or active promotion.") : t("Could not submit this promotion request."));
+        if (insertError.code === "23505") {
+          setNotice(t("This ad already has a pending or active promotion. The latest status has been refreshed."));
+          await load();
+        } else {
+          setError(t("Could not submit this promotion request."));
+        }
       } else {
         setNotice(t("Promotion request sent for administrator review."));
         await load();

@@ -280,3 +280,13 @@ test("rejected promotion history explains next steps with or without administrat
     assert.ok(translate(language, "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active."));
   }
 });
+
+
+test("duplicate promotion conflicts refresh the seller history instead of leaving stale UI", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /if \(insertError\.code === "23505"\) \{\s*setNotice\(t\("This ad already has a pending or active promotion\. The latest status has been refreshed\."\)\);\s*await load\(\);/);
+  assert.match(component, /\.insert\(\{[\s\S]*?status: "pending"/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "This ad already has a pending or active promotion. The latest status has been refreshed."));
+  }
+});
