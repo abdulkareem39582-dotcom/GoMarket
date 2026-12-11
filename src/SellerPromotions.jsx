@@ -75,7 +75,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       }).eq("id", row.id).eq("status", "pending").select("id").maybeSingle();
       if (updateError) {
         setError(t("Could not update this promotion request."));
-      } else if (!data) {
+      } else if (!updatedPromotion) {
         setNotice(t("This request was already reviewed by another administrator. The latest status has been refreshed."));
         await load();
       } else {
