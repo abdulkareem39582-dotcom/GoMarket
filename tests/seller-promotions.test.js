@@ -170,3 +170,18 @@ test("admin promotion queue supports status filtering and searching by listing o
     assert.ok(translate(language, "No promotion requests match your filters."));
   }
 });
+
+
+test("admin promotion queue loads older pages without replacing current requests", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /const pageSize = isAdmin \? 200 : 100;[\s\S]*?query\.range\(0, pageSize - 1\)/);
+  assert.ok(component.includes("async function loadMoreAdminRows()"));
+  assert.match(component, /\.range\(offset, offset \+ 199\)/);
+  assert.match(component, /setRows\(current => \[\.\.\.current, \.\.\.nextRows\]\)/);
+  assert.ok(component.includes('adminStatusFilter === "all"'));
+  assert.ok(component.includes("Load more requests"));
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Load more requests"));
+    assert.ok(translate(language, "Could not load more promotion requests."));
+  }
+});

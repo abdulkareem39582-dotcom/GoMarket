@@ -4783,3 +4783,5 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-admin-filters input,.promotion-admin-filters select { min-width:0; width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 10px; background:#fff; color:var(--ink); font:inherit; font-size:12px; }
 .promotion-admin-filters input:focus,.promotion-admin-filters select:focus { outline:2px solid #0F59611c; border-color:#6FA6AA; }
 @media(max-width:520px) { .promotion-admin-filters { grid-template-columns:1fr; } }
+
+.promotion-load-more { justify-self:center; margin:12px auto 2px; }

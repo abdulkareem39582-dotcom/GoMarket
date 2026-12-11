@@ -14,6 +14,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [clock, setClock] = useState(() => Date.now());
   const [adminStatusFilter, setAdminStatusFilter] = useState("pending");
   const [adminSearch, setAdminSearch] = useState("");
+  const [hasMoreAdminRows, setHasMoreAdminRows] = useState(false);
+  const [loadingMoreAdminRows, setLoadingMoreAdminRows] = useState(false);
   const lastExpiryRefresh = useRef(0);
   const loadSequence = useRef(0);
   const actionLock = useRef(null);
@@ -35,7 +37,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
         .order("requested_at", { ascending: false });
       if (!isAdmin) query = query.eq("seller_id", user.id);
-      const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
+      const pageSize = isAdmin ? 200 : 100;
+      const { data, error: loadError } = await query.range(0, pageSize - 1);
       if (sequence !== loadSequence.current) return;
       if (loadError) {
         if (!silent) {
@@ -44,6 +47,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         }
       } else {
         setRows(data || []);
+        if (isAdmin) setHasMoreAdminRows((data || []).length === 200);
       }
     } catch {
       if (sequence === loadSequence.current && !silent) {
@@ -60,6 +64,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     actionLock.current = null;
     setBusyId("");
     setRows([]);
+    setHasMoreAdminRows(false);
+    setLoadingMoreAdminRows(false);
     setError("");
     setNotice("");
     if (user?.id) {
@@ -81,6 +87,32 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       load({ silent: true });
     }
   }, [clock, rows, user?.id, isAdmin]);
+
+  async function loadMoreAdminRows() {
+    if (!isAdmin || loadingMoreAdminRows || !hasMoreAdminRows) return;
+    const sequence = loadSequence.current;
+    const offset = rows.length;
+    setLoadingMoreAdminRows(true);
+    try {
+      const { data, error: pageError } = await supabase.from("listing_promotions")
+        .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
+        .order("requested_at", { ascending: false })
+        .range(offset, offset + 199);
+      if (sequence !== loadSequence.current) return;
+      if (pageError) {
+        setError(t("Could not load more promotion requests."));
+        return;
+      }
+      const existingIds = new Set(rows.map(row => row.id));
+      const nextRows = (data || []).filter(row => !existingIds.has(row.id));
+      setRows(current => [...current, ...nextRows]);
+      setHasMoreAdminRows((data || []).length === 200);
+    } catch {
+      if (sequence === loadSequence.current) setError(t("Could not load more promotion requests."));
+    } finally {
+      if (sequence === loadSequence.current) setLoadingMoreAdminRows(false);
+    }
+  }
 
   async function requestPromotion(listing) {
     if (actionLock.current) return;
@@ -189,6 +221,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
           {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
         </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
+        {hasMoreAdminRows && adminStatusFilter === "all" && <button type="button" className="secondary-button promotion-load-more" disabled={loadingMoreAdminRows} onClick={loadMoreAdminRows}>{t(loadingMoreAdminRows ? "Loading more…" : "Load more requests")}</button>}
+
       </>
     ) : (
       <>
