@@ -4798,3 +4798,7 @@ body { background: #F5F8F9; color: var(--ink); }
 .promotion-rejection-form textarea { width:100%; min-height:58px; padding:9px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--surface); font:inherit; font-size:12px; resize:vertical; }
 .promotion-rejection-form > div { display:flex; flex-wrap:wrap; gap:7px; }
 .promotion-rejection-note { margin:5px 0 0; padding:8px 10px; border-left:3px solid var(--orange); border-radius:5px; background:var(--surface); color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+
+
+.promotion-rejection-guidance { display:grid; gap:5px; margin-top:5px; }
+.promotion-rejection-guidance > p:last-child { margin:0; color:var(--muted); font-size:11px; line-height:1.5; }

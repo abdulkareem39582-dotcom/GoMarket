@@ -636,3 +636,17 @@ Object.assign(words.RU, {"Reason for rejection (optional)":"Причина от�
 Object.assign(words.EN, {"Resubmit promotion request":"Resubmit promotion request"});
 Object.assign(words.KA, {"Resubmit promotion request":"აქციის მოთხოვნის ხელახლა გაგზავნა"});
 Object.assign(words.RU, {"Resubmit promotion request":"Повторно отправить запрос на продвижение"});
+
+
+Object.assign(words.EN, {
+  "The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.":"The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.",
+  "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active.":"Review the feedback, make any needed changes to your ad, then resubmit while the ad is active."
+});
+Object.assign(words.KA, {
+  "The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.":"ადმინისტრატორს კონკრეტული მიზეზი არ დაუტოვებია. ხელახლა გაგზავნამდე შეამოწმეთ განცხადება და აქციის წესები.",
+  "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active.":"გაეცანით გამოხმაურებას, საჭიროების შემთხვევაში შეასწორეთ განცხადება და ხელახლა გაგზავნეთ, სანამ ის აქტიურია."
+});
+Object.assign(words.RU, {
+  "The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.":"Администратор не указал конкретную причину. Перед повторной отправкой проверьте объявление и правила продвижения.",
+  "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active.":"Ознакомьтесь с отзывом, при необходимости исправьте объявление и отправьте запрос повторно, пока объявление активно."
+});

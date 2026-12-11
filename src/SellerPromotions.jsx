@@ -277,7 +277,10 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
                 <span className={"promotion-status " + row.status}>{statusLabel(row.status)}</span>
               </div>
               <small>{t("Requested")}: {formatDate(row.requested_at)}{row.starts_at ? " · " + t("Started") + ": " + formatDate(row.starts_at) : ""}{row.expires_at ? " · " + t("Ended") + ": " + formatDate(row.expires_at) : ""}</small>
-              {row.status === "rejected" && row.admin_note && <p className="promotion-rejection-note"><strong>{t("Admin feedback")}:</strong> {row.admin_note}</p>}
+              {row.status === "rejected" && <div className="promotion-rejection-guidance">
+                {row.admin_note ? <p className="promotion-rejection-note"><strong>{t("Admin feedback")}:</strong> {row.admin_note}</p> : <p className="promotion-rejection-note">{t("The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again.")}</p>}
+                <p>{t("Review the feedback, make any needed changes to your ad, then resubmit while the ad is active.")}</p>
+              </div>}
               {row.status === "rejected" && (listingById[String(row.listing_id)] || row.listings)?.status === "active" && <button type="button" className="secondary-button promotion-resubmit" disabled={busyId === row.listing_id} onClick={() => requestPromotion(listingById[String(row.listing_id)] || row.listings)}>{t(busyId === row.listing_id ? "Sending…" : "Resubmit promotion request")}</button>}
             </article>
           ))}</div> : <p className="promotion-muted">{t("No previous promotions yet.")}</p>}

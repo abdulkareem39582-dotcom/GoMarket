@@ -267,3 +267,16 @@ test("sellers can resubmit a rejected promotion for an active listing from promo
     assert.ok(translate(language, "Resubmit promotion request"));
   }
 });
+
+
+test("rejected promotion history explains next steps with or without administrator feedback", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /row\.status === "rejected" && <div className="promotion-rejection-guidance">/);
+  assert.match(component, /row\.admin_note \? <p className="promotion-rejection-note">/);
+  assert.match(component, /The administrator did not leave a specific reason/);
+  assert.match(component, /Review the feedback, make any needed changes to your ad, then resubmit while the ad is active/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "The administrator did not leave a specific reason. Review your ad and the promotion rules before trying again."));
+    assert.ok(translate(language, "Review the feedback, make any needed changes to your ad, then resubmit while the ad is active."));
+  }
+});
