@@ -364,3 +364,16 @@ test("admin approval and rejection require explicit confirmation with localized 
     assert.ok(translate(language, "Confirm rejection details"));
   }
 });
+
+
+test("admin promotion queue links seller names to the existing seller profile view", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(component, /onOpenSellerProfile\(row\.seller_id\)/);
+  assert.match(component, /className="promotion-seller-profile-link"/);
+  assert.match(app, /onOpenSellerProfile=\{setSellerProfileId\}/);
+  assert.match(app, /sellerProfileId && <SellerProfile/);
+  assert.match(styles, /\.promotion-seller-profile-link/);
+  for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Open seller profile"));
+});

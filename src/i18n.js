@@ -680,3 +680,7 @@ Object.assign(words.RU, {"Refresh requests":"Обновить заявки","Ref
 Object.assign(words.EN, {"Confirm approval":"Confirm approval","Confirm approval details":"This will feature the listing for seven days and notify the seller. Continue?","Confirm rejection details":"This will reject the promotion request and notify the seller. You can optionally provide a reason below."});
 Object.assign(words.KA, {"Confirm approval":"დადასტურება","Confirm approval details":"განცხადება გამოირჩევა შვიდი დღით და გამყიდველი მიიღებს შეტყობინებას. გავაგრძელოთ?","Confirm rejection details":"აქციის მოთხოვნა უარყოფილი იქნება და გამყიდველი მიიღებს შეტყობინებას. სურვილის შემთხვევაში ქვემოთ მიუთითეთ მიზეზი."});
 Object.assign(words.RU, {"Confirm approval":"Подтвердить одобрение","Confirm approval details":"Объявление будет выделено на семь дней, продавец получит уведомление. Продолжить?","Confirm rejection details":"Заявка на продвижение будет отклонена, продавец получит уведомление. При желании укажите причину ниже."});
+
+Object.assign(words.EN, {"Open seller profile":"Open seller profile"});
+Object.assign(words.KA, {"Open seller profile":"გამყიდველის პროფილის გახსნა"});
+Object.assign(words.RU, {"Open seller profile":"Открыть профиль продавца"});
