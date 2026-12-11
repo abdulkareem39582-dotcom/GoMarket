@@ -20,15 +20,23 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }, []);
 
   async function load({ silent = false } = {}) {
-    if (!silent) setLoading(true);
-    setError("");
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     let query = supabase.from("listing_promotions")
       .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
       .order("requested_at", { ascending: false });
     if (!isAdmin) query = query.eq("seller_id", user.id);
     const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
-    if (loadError) setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
-    setRows(data || []);
+    if (loadError) {
+      if (!silent) {
+        setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
+        setRows([]);
+      }
+    } else {
+      setRows(data || []);
+    }
     if (!silent) setLoading(false);
   }
 

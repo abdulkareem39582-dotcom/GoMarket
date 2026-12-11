@@ -94,3 +94,10 @@ test("admin promotion review uses a pending-only compare-and-set and detects a c
     assert.ok(translate(language, "This request was already reviewed by another administrator. The latest status has been refreshed."));
   }
 });
+
+
+test("silent promotion refresh preserves existing rows and messages when the network request fails", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /if \(!silent\) \{\s*setLoading\(true\);\s*setError\(""\);\s*\}/);
+  assert.match(component, /if \(loadError\) \{\s*if \(!silent\) \{[\s\S]*?setRows\(\[\]\);\s*\}\s*\} else \{\s*setRows\(data \|\| \[\]\);/);
+});
