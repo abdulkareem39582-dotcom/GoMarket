@@ -247,7 +247,7 @@ test("admins can attach optional rejection feedback and sellers see it in promot
   assert.match(component, /admin_note: approved \? null : \(adminNote\.trim\(\)\.slice\(0, 500\) \|\| null\)/);
   assert.match(component, /Reason for rejection \(optional\)/);
   assert.match(component, /review\(row, "rejected", rejectionReason\)/);
-  assert.match(component, /row\.status === "rejected" && row\.admin_note/);
+  assert.match(component, /row\.status === "rejected" && <div className="promotion-rejection-guidance">[\s\S]*?row\.admin_note \?/);
   assert.match(component, /Admin feedback/);
   assert.match(notificationSql, /new\.admin_note/);
   assert.match(notificationSql, /left\(btrim\(new\.admin_note\), 500\)/);
