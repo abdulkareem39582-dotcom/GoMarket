@@ -13,6 +13,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState(() => Date.now());
   const lastExpiryRefresh = useRef(0);
+  const loadSequence = useRef(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
@@ -20,6 +21,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
   }, []);
 
   async function load({ silent = false } = {}) {
+    const sequence = ++loadSequence.current;
     if (!silent) {
       setLoading(true);
       setError("");
@@ -29,6 +31,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       .order("requested_at", { ascending: false });
     if (!isAdmin) query = query.eq("seller_id", user.id);
     const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
+    if (sequence !== loadSequence.current) return;
     if (loadError) {
       if (!silent) {
         setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));

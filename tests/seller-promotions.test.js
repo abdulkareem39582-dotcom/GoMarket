@@ -101,3 +101,12 @@ test("silent promotion refresh preserves existing rows and messages when the net
   assert.match(component, /if \(!silent\) \{\s*setLoading\(true\);\s*setError\(""\);\s*\}/);
   assert.match(component, /if \(loadError\) \{\s*if \(!silent\) \{[\s\S]*?setRows\(\[\]\);\s*\}\s*\} else \{\s*setRows\(data \|\| \[\]\);/);
 });
+
+
+test("older promotion refresh responses cannot overwrite a newer dashboard result", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /const loadSequence = useRef\(0\)/);
+  assert.match(component, /const sequence = \+\+loadSequence\.current/);
+  assert.match(component, /if \(sequence !== loadSequence\.current\) return;/);
+  assert.ok(component.indexOf("if (sequence !== loadSequence.current) return;") < component.indexOf("if (loadError)"));
+});
