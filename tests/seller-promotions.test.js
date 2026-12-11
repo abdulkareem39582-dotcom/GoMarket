@@ -99,7 +99,7 @@ test("admin promotion review uses a pending-only compare-and-set and detects a c
 test("silent promotion refresh preserves existing rows and messages when the network request fails", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.match(component, /if \(!silent\) \{\s*setLoading\(true\);\s*setError\(""\);\s*\}/);
-  assert.match(component, /if \(loadError\) \{[\s\S]*?if \(!silent\)[\s\S]*?setRows\(\[\]\);[\s\S]*?\} else \{\s*const enrichedRows = await attachSellerProfiles\(data \|\| \[\]\);\s*setRows\(enrichedRows\);/);
+  assert.match(component, /if \(loadError\) \{[\s\S]*?if \(!silent\)[\s\S]*?setRows\(\[\]\);[\s\S]*?\} else \{\s*const enrichedRows = await attachSellerProfiles\(data \|\| \[\]\);\s*if \(sequence !== loadSequence\.current\) return;\s*setRows\(enrichedRows\);/);
 });
 
 
@@ -123,10 +123,13 @@ test("promotion dashboard load handles thrown network errors and always releases
 test("promotion actions are serialized to prevent overlapping submissions and reviews", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.ok(component.includes("const actionLock = useRef(null)"));
-  for (const action of ["requestPromotion(listing)", "review(row, decision)"]) {
-    const start = component.indexOf("async function " + action);
-    const end = component.indexOf("\n  }", start);
-    const body = component.slice(start, end);
+  const actionBodies = [
+    component.slice(component.indexOf("async function requestPromotion(listing)"), component.indexOf("async function checkOtherPendingRequests")),
+    component.slice(component.indexOf("async function review(row, decision, adminNote = \"\" )".replace(' = \"\" ', ' = \"\"')), component.indexOf("\n  const listingById"))
+  ];
+  assert.equal(actionBodies.length, 2);
+  for (const body of actionBodies) {
+    assert.ok(body.length > 0);
     assert.ok(body.includes("if (actionLock.current) return;"));
     assert.ok(body.includes("actionLock.current = actionToken;"));
     assert.ok(body.includes("actionLock.current = null;"));
@@ -143,8 +146,8 @@ test("promotion actions cannot update another account's dashboard after an accou
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.ok(component.includes("const sessionSequence = useRef(0)"));
   assert.ok(component.includes("++sessionSequence.current;"));
-  assert.equal((component.match(/const actionSession = sessionSequence.current;/g) || []).length, 2);
-  assert.equal((component.match(/if \(actionSession !== sessionSequence.current\) return;/g) || []).length, 2);
+  assert.equal((component.match(/const actionSession = sessionSequence.current;/g) || []).length, 3);
+  assert.equal((component.match(/if \(actionSession !== sessionSequence.current\) return;/g) || []).length, 3);
   assert.equal((component.match(/if \(actionLock.current === actionToken\)/g) || []).length, 2);
 });
 
@@ -176,7 +179,7 @@ test("admin promotion queue loads older pages without replacing current requests
   assert.ok(component.includes("async function loadMoreAdminRows()"));
   assert.match(component, /\.range\(offset, offset \+ 199\)/);
   assert.match(component, /setRows\(current => \{[\s\S]*?existingIds = new Set\(current\.map\(row => row\.id\)\)[\s\S]*?pageRows\.filter\(row => !existingIds\.has\(row\.id\)\)/);
-  assert.ok(component.includes('adminStatusFilter === "all"'));
+  assert.match(component, /if \(adminStatusFilter !== "all" && row\.status !== adminStatusFilter\) return false/);
   assert.ok(component.includes("Load more requests"));
   for (const language of ["EN", "KA", "RU"]) {
     assert.ok(translate(language, "Load more requests"));
