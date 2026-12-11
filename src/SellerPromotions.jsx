@@ -52,9 +52,12 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     if (refresh) {
       setRefreshing(true);
       setError("");
-    } else if (!silent) {
-      setLoading(true);
-      setError("");
+    } else {
+      setRefreshing(false);
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
     }
     try {
       let query = supabase.from("listing_promotions")
