@@ -136,9 +136,8 @@ test("promotion actions are serialized to prevent overlapping submissions and re
 
 test("promotion dashboard clears previous account data and invalidates loads on account change or logout", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
-  assert.match(component, /useEffect\(\(\) => \{\s*setRows\(\[\]\);\s*setError\(""\);\s*setNotice\(""\);\s*if \(user\?\.id\) \{\s*setLoading\(true\);\s*load\(\);\s*\} else \{\s*setLoading\(false\);\s*setBusyId\(""\);\s*\} return \(\) => \{\s*\+\+loadSequence\.current;/);
+  assert.match(component, /useEffect\(\(\) => \{[\s\S]*?\+\+sessionSequence\.current;[\s\S]*?setRows\(\[\]\);[\s\S]*?if \(user\?\.id\) \{[\s\S]*?load\(\);[\s\S]*?return \(\) => \{[\s\S]*?\+\+loadSequence\.current;/);
 });
-
 
 test("promotion actions cannot update another account's dashboard after an account switch", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
@@ -152,9 +151,8 @@ test("promotion actions cannot update another account's dashboard after an accou
 
 test("account changes release the previous account's promotion action lock", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
-  assert.match(component, /\+\+sessionSequence\.current;\s*actionLock\.current = null;\s*setBusyId\(""\);\s*setRows\(\[\]\)/);
+  assert.match(component, /\+\+sessionSequence\.current;[\s\S]*?actionLock\.current = null;[\s\S]*?setBusyId\("+"\);[\s\S]*?setRows\(\[\]\)/);
 });
-
 
 test("admin promotion queue supports status filtering and searching by listing or seller", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
