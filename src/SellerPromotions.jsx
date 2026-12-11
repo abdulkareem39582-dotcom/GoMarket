@@ -19,8 +19,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     return () => window.clearInterval(timer);
   }, []);
 
-  async function load() {
-    setLoading(true);
+  async function load({ silent = false } = {}) {
+    if (!silent) setLoading(true);
     setError("");
     let query = supabase.from("listing_promotions")
       .select("id,listing_id,seller_id,promotion_type,status,requested_at,reviewed_at,reviewed_by,starts_at,expires_at,admin_note,listings(title)")
@@ -29,7 +29,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     const { data, error: loadError } = await query.limit(isAdmin ? 200 : 100);
     if (loadError) setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
     setRows(data || []);
-    setLoading(false);
+    if (!silent) setLoading(false);
   }
 
   useEffect(() => { if (user?.id) load(); }, [user?.id, isAdmin]);
@@ -38,7 +38,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     const hasExpiredActivePromotion = rows.some(row => row.status === "active" && row.expires_at && new Date(row.expires_at).getTime() <= clock);
     if (!isAdmin && user?.id && hasExpiredActivePromotion && clock - lastExpiryRefresh.current >= 5 * 60_000) {
       lastExpiryRefresh.current = clock;
-      load();
+      load({ silent: true });
     }
   }, [clock, rows, user?.id, isAdmin]);
 
