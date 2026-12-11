@@ -13,7 +13,7 @@ import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
-import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
+import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters, matchesCategoryDetails } from "./lib/market-filter-utils.js";
 
 const translations = {
@@ -793,10 +793,13 @@ export default function App() {
       setNotice(editingListing ? ui("Your ad has been updated.") : t.success);
       window.setTimeout(() => setNotice(""), 3500);
     } catch (error) {
-      if (uploadedPaths.length) {
-        await supabase.storage.from("listing-photos").remove(uploadedPaths);
+      const cleanupResult = await cleanupUploadedListingPhotos({ supabase, uploadedPaths });
+      if (cleanupResult.error) {
+        console.warn("GoMarket could not safely clean up photos after a failed listing save:", cleanupResult.error);
       }
-      setNotice(ui("Could not save your ad. Please try again."));
+      setNotice(ui(cleanupResult.error
+        ? "Your ad could not be saved. Some uploaded photos may remain temporarily; please contact support if this continues."
+        : "Could not save your ad. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
     } finally {
       setSavingListing(false);

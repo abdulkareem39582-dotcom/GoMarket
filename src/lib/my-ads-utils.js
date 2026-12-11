@@ -123,6 +123,53 @@ export async function cleanupRemovedListingPhotos({ supabase, listingId, updated
   return { deletedPaths: orphanPaths, retainedPaths: candidates.filter((path) => referencedPaths.has(path)) };
 }
 
+export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) {
+  const candidates = [...new Set(uploadedPaths || [])];
+  if (!candidates.length) return { deletedPaths: [], retainedPaths: [], error: null };
+
+  const referencedPaths = new Set();
+  try {
+    // A listing insert/update may have committed even when the client received
+    // an error. Scan every listing before deleting any newly uploaded object.
+    for (let offset = 0; ; offset += 500) {
+      const { data: listings, error } = await supabase
+        .from("listings")
+        .select("id,photo_urls,details")
+        .range(offset, offset + 499);
+      if (error) throw error;
+
+      for (const listing of listings || []) {
+        for (const value of collectStrings([listing.photo_urls, listing.details])) {
+          candidates.forEach((path) => {
+            if (value.includes(path)) referencedPaths.add(path);
+          });
+        }
+      }
+      if (!listings || listings.length < 500) break;
+    }
+  } catch (error) {
+    // Fail closed: an incomplete reference scan must never delete uploaded files.
+    return { deletedPaths: [], retainedPaths: candidates, error };
+  }
+
+  const orphanPaths = candidates.filter((path) => !referencedPaths.has(path));
+  if (!orphanPaths.length) {
+    return { deletedPaths: [], retainedPaths: candidates, error: null };
+  }
+
+  try {
+    const { error } = await supabase.storage.from("listing-photos").remove(orphanPaths);
+    if (error) return { deletedPaths: [], retainedPaths: candidates, error };
+    return {
+      deletedPaths: orphanPaths,
+      retainedPaths: candidates.filter((path) => referencedPaths.has(path)),
+      error: null
+    };
+  } catch (error) {
+    return { deletedPaths: [], retainedPaths: candidates, error };
+  }
+}
+
 export function getActivePublicListings(listings) {
   return (listings || []).filter((item) => item.status === "active");
 }
