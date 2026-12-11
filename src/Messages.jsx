@@ -99,7 +99,7 @@ function formatAudioTime(value = 0) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
-function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef }) {
+function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry }) {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -186,7 +186,7 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef }) {
         onEnded={() => { setPlaying(false); setCurrentTime(0); if (activeAudioRef?.current === audioRef.current) activeAudioRef.current = null; }}
         onError={() => { setPlaybackError(true); setPlaying(false); }}
       />
-      {playbackError && <small className="gomarket-audio-error">Audio could not be played. Please try again.</small>}
+      {playbackError && <div className="gomarket-audio-error"><small>Audio could not be played.</small>{onRetry && <button type="button" onClick={onRetry}>Retry</button>}</div>}
     </div>
   );
 }
@@ -718,11 +718,27 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setRecording(false);
   }
 
+  async function retryChatAudio(message) {
+    if (!message?.audio_url) return;
+    setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
+    try {
+      const signedAudio = await loadChatAudio(message.audio_url);
+      setMessages(current => current.map(item => {
+        if (item.id !== message.id) return item;
+        if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
+        return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
+      }));
+    } catch (audioError) {
+      setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
+    }
+  }
+
   async function sendVoiceMessage() {
     if (!voicePreview || !selectedId || voiceBusy || blocked) return;
     setVoiceBusy(true);
     setError("");
     let audioPath = null;
+    let messageInserted = false;
     try {
       if (voicePreview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
@@ -732,21 +748,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (uploadError) throw uploadError;
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
-      // Use the same authenticated download + local playback URL for the sender
-      // that the receiver uses when loading conversation history.
-      const playbackUrl = await loadChatAudio(audioPath);
+      messageInserted = true;
+      // Persisting the message is the send operation. A temporary playback
+      // download failure must never delete an already-sent recording.
+      let next = { ...data };
+      try { next.signedAudio = await loadChatAudio(audioPath); }
+      catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
       setMessages(current => {
-        if (current.some(m => m.id === data.id)) {
-          if (playbackUrl.startsWith("blob:")) URL.revokeObjectURL(playbackUrl);
-          return current;
-        }
-        return [...current, { ...data, signedAudio: playbackUrl }];
+        const existing = current.find(message => message.id === data.id);
+        if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
+        return existing
+          ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
+          : [...current, next];
       });
       URL.revokeObjectURL(voicePreview.url);
       setVoicePreview(null);
       loadConversations();
     } catch (e) {
-      if (audioPath) await supabase.storage.from("chat-audio").remove([audioPath]);
+      if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
       setError(e.message || t("Could not send voice message."));
     } finally { setVoiceBusy(false); }
   }
@@ -873,7 +892,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
-    </aside>{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
+    </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
@@ -889,7 +908,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div><div className="chat-messages" aria-live="polite">{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
-      {m.audio_url&&(m.signedAudio||m.audioLoadError)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} />:<small>{m.audioLoadError||t("Loading voice message…")}</small>}<small>{t("Voice message")}</small></div>}
+      {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
       {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={t("Delete message")} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span aria-hidden="true">{deletingMessageId===m.id?"…":"🗑"}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
