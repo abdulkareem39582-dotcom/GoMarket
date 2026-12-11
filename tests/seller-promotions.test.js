@@ -114,7 +114,7 @@ test("older promotion refresh responses cannot overwrite a newer dashboard resul
 
 test("promotion dashboard load handles thrown network errors and always releases initial loading", async () => {
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
-  assert.match(component, /async function load\(\{ silent = false \} = \{\}\)[\s\S]*?try \{[\s\S]*?await query\.limit\(isAdmin \? 200 : 100\)/);
+  assert.match(component, /async function load\(\{ silent = false \} = \{\}\)[\s\S]*?const pageSize = isAdmin \? 200 : 100;[\s\S]*?await query\.range\(0, pageSize - 1\)/);
   assert.match(component, /catch \{[\s\S]*?Could not load promotion requests\.[\s\S]*?setRows\(\[\]\);[\s\S]*?\} finally \{\s*if \(sequence === loadSequence\.current && !silent\) setLoading\(false\);/);
   assert.match(component, /if \(sequence === loadSequence\.current && !silent\) \{/);
 });
