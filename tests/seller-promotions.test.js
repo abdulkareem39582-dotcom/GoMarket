@@ -203,3 +203,20 @@ test("admin promotion pages use a deterministic secondary sort for equal request
   const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
   assert.equal((component.match(/\.order\("requested_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)/g) || []).length, 2);
 });
+
+
+test("admin promotion queue enriches sellers with profile names and avatars for initial and paginated results", async () => {
+  const component = await readFile(new URL("../src/SellerPromotions.jsx", import.meta.url), "utf8");
+  assert.match(component, /async function attachSellerProfiles\(promotionRows\)/);
+  assert.match(component, /from\("profiles"\)[\s\S]*?select\("id,display_name,avatar_url"\)/);
+  assert.match(component, /sellerProfile: profileMap\.get\(row\.seller_id\) \|\| null/);
+  assert.match(component, /const enrichedRows = await attachSellerProfiles\(data \|\| \[\]\)/);
+  assert.match(component, /const pageRows = await attachSellerProfiles\(data \|\| \[\]\)/);
+  assert.match(component, /row\.sellerProfile\?\.display_name/);
+  assert.match(component, /row\.sellerProfile\?\.avatar_url/);
+  assert.match(component, /className="promotion-seller-avatar"/);
+  assert.match(component, /Search by ad title, seller name or ID/);
+  for (const language of ["EN", "KA", "RU"]) {
+    assert.ok(translate(language, "Search by ad title, seller name or ID"));
+  }
+});

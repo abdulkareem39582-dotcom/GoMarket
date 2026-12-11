@@ -605,3 +605,14 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "This request was already reviewed by another administrator. The latest status has been refreshed.":"Этот запрос уже рассмотрел другой администратор. Последний статус обновлён."
 });
+
+
+Object.assign(words.EN, {
+  "Search by ad title, seller name or ID":"Search by ad title, seller name or ID"
+});
+Object.assign(words.KA, {
+  "Search by ad title, seller name or ID":"მოძებნეთ განცხადების სათაურით, გამყიდველის სახელით ან ID-ით"
+});
+Object.assign(words.RU, {
+  "Search by ad title, seller name or ID":"Поиск по названию объявления, имени продавца или ID"
+});

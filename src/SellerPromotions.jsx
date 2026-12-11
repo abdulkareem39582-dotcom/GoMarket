@@ -27,6 +27,22 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     return () => window.clearInterval(timer);
   }, []);
 
+  async function attachSellerProfiles(promotionRows) {
+    if (!isAdmin || !promotionRows?.length) return promotionRows || [];
+    const sellerIds = [...new Set(promotionRows.map(row => row.seller_id).filter(Boolean))];
+    if (!sellerIds.length) return promotionRows;
+    try {
+      const { data: profiles } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url")
+        .in("id", sellerIds);
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      return promotionRows.map(row => ({ ...row, sellerProfile: profileMap.get(row.seller_id) || null }));
+    } catch {
+      // Keep the moderation queue usable if optional profile enrichment fails.
+      return promotionRows;
+    }
+  }
+
   async function load({ silent = false } = {}) {
     const sequence = ++loadSequence.current;
     if (!silent) {
@@ -41,14 +57,15 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
       if (!isAdmin) query = query.eq("seller_id", user.id);
       const pageSize = isAdmin ? 200 : 100;
       const { data, error: loadError } = await query.range(0, pageSize - 1);
-      if (sequence !== loadSequence.current) return;
       if (loadError) {
         if (!silent) {
           setError(t("Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied."));
           setRows([]);
         }
       } else {
-        setRows(data || []);
+        const enrichedRows = await attachSellerProfiles(data || []);
+        if (sequence !== loadSequence.current) return;
+        setRows(enrichedRows);
         if (isAdmin) setHasMoreAdminRows((data || []).length === 200);
       }
     } catch {
@@ -110,7 +127,8 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
         setError(t("Could not load more promotion requests."));
         return;
       }
-      const pageRows = data || [];
+      const pageRows = await attachSellerProfiles(data || []);
+      if (sequence !== loadSequence.current || session !== sessionSequence.current) return;
       setRows(current => {
         const existingIds = new Set(current.map(row => row.id));
         return [...current, ...pageRows.filter(row => !existingIds.has(row.id))];
@@ -196,7 +214,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     if (adminStatusFilter !== "all" && row.status !== adminStatusFilter) return false;
     const term = adminSearch.trim().toLocaleLowerCase();
     if (!term) return true;
-    return [row.listings?.title, row.seller_id, row.listing_id, row.status]
+    return [row.listings?.title, row.sellerProfile?.display_name, row.seller_id, row.listing_id, row.status]
       .some(value => String(value || "").toLocaleLowerCase().includes(term));
   });
   const formatDate = value => value ? new Date(value).toLocaleDateString(locale(language)) : "";
@@ -219,7 +237,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
     {loading ? <p className="promotion-muted">{t("Loading promotion requests…")}</p> : isAdmin ? (
       <>
         <div className="promotion-admin-filters">
-          <input type="search" aria-label={t("Search promotion requests")} placeholder={t("Search by ad title or seller ID")} value={adminSearch} onChange={event => setAdminSearch(event.target.value)} />
+          <input type="search" aria-label={t("Search promotion requests")} placeholder={t("Search by ad title, seller name or ID")} value={adminSearch} onChange={event => setAdminSearch(event.target.value)} />
           <select aria-label={t("Filter promotion status")} value={adminStatusFilter} onChange={event => setAdminStatusFilter(event.target.value)}>
             <option value="pending">{t("Pending review")}</option>
             <option value="all">{t("All statuses")}</option>
@@ -230,7 +248,7 @@ export default function SellerPromotions({ user, listings = [], language = "EN",
           </select>
         </div>
         {adminFilteredRows.length ? <div className="promotion-rows">{adminFilteredRows.map(row => <article className="promotion-row" key={row.id}>
-          <div><strong>{row.listings?.title || row.listing_id}</strong><small>{t("Seller")}: {row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
+          <div><strong>{row.listings?.title || row.listing_id}</strong><div className="promotion-seller"><span className="promotion-seller-avatar">{row.sellerProfile?.avatar_url ? <img src={row.sellerProfile.avatar_url} alt="" /> : (row.sellerProfile?.display_name || "S").trim().charAt(0).toUpperCase()}</span><span className="promotion-seller-details"><strong>{row.sellerProfile?.display_name || t("Seller")}</strong><small>{row.seller_id} · {new Date(row.requested_at).toLocaleString(locale(language))}</small></span></div><span className={`promotion-status ${row.status}`}>{statusLabel(row.status)}</span></div>
           {row.status === "pending" && <div className="promotion-actions"><button type="button" className="primary-button" disabled={busyId === row.id} onClick={() => review(row, "active")}>{t("Approve for 7 days")}</button><button type="button" className="secondary-button" disabled={busyId === row.id} onClick={() => review(row, "rejected")}>{t("Reject")}</button></div>}
         </article>)}</div> : <p className="promotion-muted">{t(rows.length ? "No promotion requests match your filters." : "No promotion requests.")}</p>}
         {hasMoreAdminRows && <button type="button" className="secondary-button promotion-load-more" disabled={loadingMoreAdminRows} onClick={loadMoreAdminRows}>{t(loadingMoreAdminRows ? "Loading more…" : "Load more requests")}</button>}

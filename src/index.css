@@ -4306,6 +4306,12 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 .promotion-row > div:first-child { display:grid; gap:5px; min-width:0; }
 .promotion-row strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
 .promotion-row small { color:var(--muted); font-size:10px; }
+.promotion-seller { display:flex; align-items:center; gap:8px; min-width:0; margin-top:2px; }
+.promotion-seller-avatar { display:flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; height:30px; overflow:hidden; border-radius:50%; background:#e8f2ed; color:#245d45; font-size:12px; font-weight:800; }
+.promotion-seller-avatar img { width:100%; height:100%; object-fit:cover; }
+.promotion-seller-details { display:grid; gap:2px; min-width:0; }
+.promotion-seller-details strong { font-size:11px; }
+.promotion-seller-details small { overflow-wrap:anywhere; }
 .promotion-status { width:max-content; padding:3px 7px; border-radius:20px; background:#f0f2f0; color:#56645c; font-size:10px; font-weight:800; }
 .promotion-status.active { background:#e5f4e9; color:#176b43; }
 .promotion-status.pending { background:#fff4dd; color:#94620b; }
