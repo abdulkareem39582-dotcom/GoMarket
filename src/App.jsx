@@ -180,6 +180,8 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const mobileFilterTriggerRef = useRef(null);
+  const mobileFilterDrawerRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [isMarkingNotificationsRead, setIsMarkingNotificationsRead] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
@@ -673,12 +675,40 @@ export default function App() {
   useEffect(() => {
     if (!showMobileFilters) return undefined;
     const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
     document.body.style.overflow = "hidden";
-    const handleFilterEscape = (event) => { if (event.key === "Escape") setShowMobileFilters(false); };
-    window.addEventListener("keydown", handleFilterEscape);
+    const drawer = mobileFilterDrawerRef.current;
+    const getFocusable = () => drawer?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])') || [];
+    getFocusable()[0]?.focus();
+    const handleFilterKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowMobileFilters(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...getFocusable()].filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        drawer?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleFilterKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleFilterEscape);
+      window.removeEventListener("keydown", handleFilterKeyDown);
+      const restoreTarget = mobileFilterTriggerRef.current || previousFocus;
+      if (restoreTarget?.isConnected) restoreTarget.focus();
     };
   }, [showMobileFilters]);
 
@@ -1541,10 +1571,10 @@ export default function App() {
         </section>
 
         <section className="listings-section">
-          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length}{totalListingCount > filteredListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" aria-expanded={showMobileFilters} aria-controls="market-filter-bar" onClick={() => setShowMobileFilters(value => !value)}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
+          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length}{totalListingCount > filteredListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button ref={mobileFilterTriggerRef} type="button" className="mobile-filter-jump" aria-expanded={showMobileFilters} aria-controls="market-filter-bar" onClick={() => setShowMobileFilters(value => !value)}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           {showMobileFilters && <button type="button" className="filter-drawer-backdrop" aria-label={ui("Close filters")} onClick={() => setShowMobileFilters(false)} />}
-          <div id="market-filter-bar" className={showMobileFilters ? "market-filter-bar is-open" : "market-filter-bar"}>
-            <div className="mobile-filter-drawer-heading"><strong>{ui("Filters")}</strong><button type="button" onClick={() => setShowMobileFilters(false)} aria-label={ui("Close filters")}>×</button></div>
+          <div ref={mobileFilterDrawerRef} id="market-filter-bar" role={showMobileFilters ? "dialog" : undefined} aria-modal={showMobileFilters ? "true" : undefined} aria-labelledby={showMobileFilters ? "mobile-filter-drawer-title" : undefined} tabIndex={showMobileFilters ? -1 : undefined} className={showMobileFilters ? "market-filter-bar is-open" : "market-filter-bar"}>
+            <div className="mobile-filter-drawer-heading"><strong id="mobile-filter-drawer-title">{ui("Filters")}</strong><button type="button" onClick={() => setShowMobileFilters(false)} aria-label={ui("Close filters")}>×</button></div>
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setDetailFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
