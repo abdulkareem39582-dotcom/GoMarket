@@ -120,9 +120,9 @@ test("Price filters compare job compensation using the salary range and currency
 });
 
 test("Category labels and validation messages are translated in English, Georgian and Russian", () => {
-  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary."];
-  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება."];
-  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной."];
+  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary.", "Bathrooms", "Furnishing", "Rental period", "Furnished", "Unfurnished", "Partly furnished", "Daily", "Monthly", "Yearly"];
+  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება.", "სააბაზანოები", "ავეჯი", "ქირავნობის პერიოდი", "ავეჯით", "ავეჯის გარეშე", "ნაწილობრივ ავეჯით", "დღიურად", "ყოველთვიურად", "წლიურად"];
+  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной.", "Ванные комнаты", "Меблировка", "Период аренды", "С мебелью", "Без мебели", "Частично меблирована", "Посуточно", "Ежемесячно", "Ежегодно"];
   keys.forEach((key, index) => {
     assert.equal(translate("EN", key), key);
     assert.equal(translate("KA", key), georgian[index]);
