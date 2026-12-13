@@ -871,16 +871,30 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function retryChatAudio(message) {
-    if (!message?.audio_url) return;
+    if (!message?.audio_url || !selectedIdRef.current) return;
+    const conversationId = selectedIdRef.current;
     setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
+    let signedAudio = "";
     try {
-      const signedAudio = await loadChatAudio(message.audio_url);
-      setMessages(current => current.map(item => {
-        if (item.id !== message.id) return item;
-        if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
-        return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
-      }));
+      signedAudio = await loadChatAudio(message.audio_url);
+      if (selectedIdRef.current !== conversationId) {
+        URL.revokeObjectURL(signedAudio);
+        return;
+      }
+      setMessages(current => {
+        if (!current.some(item => item.id === message.id)) {
+          URL.revokeObjectURL(signedAudio);
+          return current;
+        }
+        return current.map(item => {
+          if (item.id !== message.id) return item;
+          if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
+          return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
+        });
+      });
     } catch (audioError) {
+      if (signedAudio.startsWith("blob:")) URL.revokeObjectURL(signedAudio);
+      if (selectedIdRef.current !== conversationId) return;
       setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
     }
   }
