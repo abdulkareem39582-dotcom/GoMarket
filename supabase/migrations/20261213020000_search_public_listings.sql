@@ -84,7 +84,7 @@ as $function$
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' then f.price end desc nulls last,
       f.created_at desc,
       f.id desc
-    offset greatest(coalesce(p_offset, 0), 0)
+    offset least(greatest(coalesce(p_offset, 0), 0), 100000)
     limit least(greatest(coalesce(p_limit, 24), 1), 100)
   )
   select page.listing, totals.total_count
