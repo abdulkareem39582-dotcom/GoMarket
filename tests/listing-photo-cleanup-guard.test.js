@@ -18,7 +18,7 @@ test("Edge Function verifies identity, listing ownership, and caller-scoped Stor
   assert.match(source, /listing\.user_id !== authData\.user\.id/);
   assert.match(source, /path\.startsWith\(authData\.user\.id \+ "\/"\)/);
   assert.match(source, /global: \{ headers: \{ Authorization: authorization \} \}/);
-  assert.match(source, /userClient\.storage\.from\("listing-photos"\)\.remove\(paths\)/);
+  assert.match(source, /\.remove\(paths\)/);\n  assert.match(source, /data: deletedObjects/);\n  assert.match(source, /object\?\.name/);\n  assert.match(source, /deleted_paths: deletedPaths/);\n  assert.match(source, /retained_paths: retainedPaths/);\n  assert.doesNotMatch(source, /deleted_paths: paths/);
   assert.doesNotMatch(source, /admin\.storage\.from\("listing-photos"\)\.remove/);
 });
 
