@@ -17,6 +17,7 @@ test("Edge Function verifies identity, listing ownership, and caller-scoped Stor
   assert.match(source, /\.eq\("id", listingId\)/);
   assert.match(source, /listing\.user_id !== authData\.user\.id/);
   assert.match(source, /path\.startsWith\(authData\.user\.id \+ "\/"\)/);
+  assert.ok(source.includes(String.raw`path.includes("\\")`), "reject single backslash in object paths");
   assert.match(source, /global: \{ headers: \{ Authorization: authorization \} \}/);
   assert.match(source, /\.remove\(paths\)/);
   assert.match(source, /data: deletedObjects/);
