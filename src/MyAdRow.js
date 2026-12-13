@@ -6,8 +6,10 @@ export default function MyAdRow({
   onSold, onRelist, onReactivate, onEdit, onDelete, now = Date.now()
 }) {
   const statusLabel = getMyAdStatus(item, now);
-  const daysRemaining = item.status === "active" && item.expires_at
-    ? Math.max(0, Math.ceil((new Date(item.expires_at).getTime() - now) / 86400000))
+  const expiryTime = item.expires_at ? new Date(item.expires_at).getTime() : null;
+  const hasValidExpiry = Number.isFinite(expiryTime);
+  const daysRemaining = item.status === "active" && hasValidExpiry
+    ? Math.max(0, Math.ceil((expiryTime - now) / 86400000))
     : null;
   const priceLabel = item.category === "Jobs"
     ? (item.details?.salaryMin || item.details?.salaryMax
@@ -34,8 +36,8 @@ export default function MyAdRow({
           ? ui("Expires today")
           : ui("Expires in {days} days").replace("{days}", String(daysRemaining)))
         : null,
-      item.expires_at
-        ? React.createElement("small", null, `${ui("Expires")}: ${new Date(item.expires_at).toLocaleDateString(dateLocale)}`)
+      hasValidExpiry
+        ? React.createElement("small", null, `${ui("Expires")}: ${new Date(expiryTime).toLocaleDateString(dateLocale)}`)
         : null
     ),
     React.createElement("div", { className: "my-ad-actions" },
