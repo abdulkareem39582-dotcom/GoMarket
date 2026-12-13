@@ -64,3 +64,14 @@ test("chat disclosure and sticker controls announce expanded and selected state"
   assert.match(messages, /aria-expanded=\{showContactEditor\} onClick=\{\(\)=>\{setShowContactEditor/);
   assert.match(messages, /key=\{pack\} type="button" className=\{activeStickerPack===pack\?"active":""\} aria-pressed=\{activeStickerPack===pack\}/);
 });
+
+test("Escape discards unsent attachments and closes the contact editor before the inbox", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("const handleDialogKeyDown = event =>");
+  const end = messages.indexOf('document.addEventListener("keydown", handleDialogKeyDown)', start);
+  const handler = messages.slice(start, end);
+  assert.ok(handler.indexOf("else if (state.voicePreview) state.discardVoiceMessage()") < handler.indexOf("else if (state.photo) state.setPhoto(null)"));
+  assert.ok(handler.indexOf("else if (state.photo) state.setPhoto(null)") < handler.indexOf("else if (state.showContactEditor) state.setShowContactEditor(false)"));
+  assert.ok(handler.indexOf("else if (state.showContactEditor) state.setShowContactEditor(false)") < handler.indexOf("else state.onClose?.()"));
+  assert.match(handler, /event\.preventDefault\(\)/);
+});
