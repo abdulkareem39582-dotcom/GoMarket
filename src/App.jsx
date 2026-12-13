@@ -219,6 +219,7 @@ export default function App() {
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
+  const lastSyncedRouteRef = useRef("");
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
   const photoTouchStartX = useRef(0);
