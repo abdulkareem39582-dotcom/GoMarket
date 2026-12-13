@@ -15,7 +15,7 @@ import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters, matchesCategoryDetails } from "./lib/market-filter-utils.js";
-import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
+import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 
 const translations = {
@@ -219,13 +219,70 @@ export default function App() {
   const [selectedSavedSearchId, setSelectedSavedSearchId] = useState("");
 
   useEffect(() => {
-    try {
-      setSavedSearches(readSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id)));
+    let active = true;
+    async function loadAndSyncSavedSearches() {
+      const userKey = getSavedSearchStorageKey(user?.id);
+      const localSearches = readSavedSearches(window.localStorage, userKey);
       setSelectedSavedSearchId("");
-    } catch {
-      setSavedSearches([]);
-      setSelectedSavedSearchId("");
+      if (!user?.id) {
+        setSavedSearches(localSearches);
+        return;
+      }
+
+      const guestSearches = readSavedSearches(window.localStorage, getSavedSearchStorageKey(null));
+      const { data: accountRows, error } = await supabase.from("saved_searches")
+        .select("id,name,filters,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (!active) return;
+      if (error) {
+        console.warn("Could not sync account saved searches:", error.message);
+        setSavedSearches(mergeSavedSearches(localSearches, guestSearches));
+        return;
+      }
+
+      const toSavedSearch = row => ({
+        id: row.id,
+        name: row.name,
+        createdAt: row.created_at || "",
+        filters: row.filters || {}
+      });
+      const accountSearches = (accountRows || []).map(toSavedSearch);
+      const merged = mergeSavedSearches(accountSearches, localSearches, guestSearches);
+      const accountFilterKeys = new Set(accountSearches.map(item => JSON.stringify(item.filters)));
+      const pending = merged.filter(item => !accountFilterKeys.has(JSON.stringify(item.filters)));
+      if (pending.length) {
+        const { error: syncError } = await supabase.from("saved_searches").upsert(
+          pending.map(item => ({ user_id: user.id, name: item.name, filters: item.filters, created_at: item.createdAt || new Date().toISOString() })),
+          { onConflict: "user_id,filters", ignoreDuplicates: true }
+        );
+        if (!active) return;
+        if (syncError) {
+          console.warn("Could not transfer device saved searches to the account:", syncError.message);
+          setSavedSearches(merged);
+          return;
+        }
+      }
+
+      const { data: syncedRows, error: reloadError } = await supabase.from("saved_searches")
+        .select("id,name,filters,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (!active) return;
+      const finalSearches = reloadError ? merged : (syncedRows || []).map(toSavedSearch);
+      setSavedSearches(finalSearches);
+      writeSavedSearches(window.localStorage, userKey, finalSearches);
+      const guestSearchesTransferred = guestSearches.every(guest =>
+        finalSearches.some(saved => JSON.stringify(saved.filters) === JSON.stringify(guest.filters))
+      );
+      if (!reloadError && guestSearches.length && guestSearchesTransferred) {
+        try { window.localStorage.removeItem(getSavedSearchStorageKey(null)); } catch {}
+      }
     }
+    loadAndSyncSavedSearches();
+    return () => { active = false; };
   }, [user?.id]);
 
   useEffect(() => {
@@ -713,19 +770,39 @@ export default function App() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
   }
 
-  function saveCurrentSearch() {
+  async function saveCurrentSearch() {
     const filters = getCurrentSearchFilters();
     if (!hasSearchCriteria(filters)) return;
     const next = addSavedSearch(savedSearches, filters);
-    let stored = false;
-    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
-    if (!stored) {
+    if (!writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next)) {
       setNotice(ui("Could not save this search on this device."));
       return;
     }
-    setSavedSearches(next);
-    setSelectedSavedSearchId(next[0]?.id || "");
-    setNotice(ui("Search saved on this device."));
+    if (!user?.id) {
+      setSavedSearches(next);
+      setSelectedSavedSearchId(next[0]?.id || "");
+      setNotice(ui("Search saved on this device."));
+      return;
+    }
+
+    const { data, error } = await supabase.from("saved_searches").upsert({
+      user_id: user.id,
+      name: next[0].name,
+      filters: next[0].filters
+    }, { onConflict: "user_id,filters" }).select("id,name,filters,created_at").single();
+    if (error) {
+      console.warn("Could not save search to account:", error.message);
+      setSavedSearches(next);
+      setSelectedSavedSearchId(next[0]?.id || "");
+      setNotice(ui("Search saved on this device. Account sync will retry when you return."));
+      return;
+    }
+    const savedRow = { id: data.id, name: data.name, createdAt: data.created_at || "", filters: data.filters || filters };
+    const synced = mergeSavedSearches([savedRow], next.slice(1));
+    writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user.id), synced);
+    setSavedSearches(synced);
+    setSelectedSavedSearchId(savedRow.id);
+    setNotice(ui("Search saved to your account."));
   }
 
   function applySavedSearch() {
@@ -747,12 +824,18 @@ export default function App() {
     setNotice(ui("Saved search applied."));
   }
 
-  function deleteSelectedSavedSearch() {
+  async function deleteSelectedSavedSearch() {
     if (!selectedSavedSearchId) return;
+    if (user?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(selectedSavedSearchId)) {
+      const { error } = await supabase.from("saved_searches").delete()
+        .eq("id", selectedSavedSearchId).eq("user_id", user.id);
+      if (error) {
+        setNotice(ui("Could not delete this saved search. Please try again."));
+        return;
+      }
+    }
     const next = removeSavedSearch(savedSearches, selectedSavedSearchId);
-    let stored = false;
-    try { stored = writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next); } catch {}
-    if (!stored) {
+    if (!writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next)) {
       setNotice(ui("Could not update saved searches on this device."));
       return;
     }
@@ -1392,6 +1475,7 @@ export default function App() {
                 <button type="button" className="saved-search-action danger" disabled={!selectedSavedSearchId} onClick={deleteSelectedSavedSearch}>{ui("Delete")}</button>
               </>}
             </div>
+            <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :

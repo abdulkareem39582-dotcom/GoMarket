@@ -94,3 +94,19 @@ export function getSavedSearchStorageKey(userId) {
 export function restoreSearchSnapshot(savedSearch) {
   return createSearchSnapshot(savedSearch?.filters || {});
 }
+
+export function mergeSavedSearches(...collections) {
+  const seen = new Set();
+  const merged = [];
+  for (const collection of collections) {
+    for (const item of normalizeSavedSearches(collection)) {
+      const key = JSON.stringify(item.filters);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  return merged
+    .sort((left, right) => new Date(right.createdAt || 0).getTime() - new Date(left.createdAt || 0).getTime())
+    .slice(0, SAVED_SEARCH_LIMIT);
+}

@@ -790,3 +790,39 @@ Object.assign(words.RU, {
   "Marking...":"Отмечаем...",
   "We couldn't mark notifications as read. Please try again.":"Не удалось отметить уведомления прочитанными. Попробуйте ещё раз."
 });
+
+
+
+Object.assign(words.EN, {
+  "Search saved to your account.":"Search saved to your account.",
+  "Search saved on this device. Account sync will retry when you return.":"Search saved on this device. Account sync will retry when you return.",
+  "Could not delete this saved search. Please try again.":"Could not delete this saved search. Please try again.",
+  "New listing matches your saved search":"New listing matches your saved search"
+});
+Object.assign(words.KA, {
+  "Search saved to your account.":"ძიება თქვენს ანგარიშში შეინახა.",
+  "Search saved on this device. Account sync will retry when you return.":"ძიება მოწყობილობაზე შეინახა. ანგარიშთან სინქრონიზაცია ხელახლა სცადეთ.",
+  "Could not delete this saved search. Please try again.":"შენახული ძიების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "New listing matches your saved search":"ახალი განცხადება ემთხვევა თქვენს შენახულ ძიებას"
+});
+Object.assign(words.RU, {
+  "Search saved to your account.":"Поиск сохранён в вашем аккаунте.",
+  "Search saved on this device. Account sync will retry when you return.":"Поиск сохранён на устройстве. Синхронизация с аккаунтом повторится при следующем входе.",
+  "Could not delete this saved search. Please try again.":"Не удалось удалить сохранённый поиск. Попробуйте ещё раз.",
+  "New listing matches your saved search":"Новое объявление соответствует вашему сохранённому поиску"
+});
+
+
+
+Object.assign(words.EN, {
+  "Saved searches sync across your devices.":"Saved searches sync across your devices.",
+  "Saved searches stay on this device until you sign in.":"Saved searches stay on this device until you sign in."
+});
+Object.assign(words.KA, {
+  "Saved searches sync across your devices.":"შენახული ძიებები თქვენს მოწყობილობებს შორის სინქრონდება.",
+  "Saved searches stay on this device until you sign in.":"შენახული ძიებები ამ მოწყობილობაზე დარჩება ანგარიშში შესვლამდე."
+});
+Object.assign(words.RU, {
+  "Saved searches sync across your devices.":"Сохранённые поиски синхронизируются между вашими устройствами.",
+  "Saved searches stay on this device until you sign in.":"Сохранённые поиски останутся на этом устройстве до входа в аккаунт."
+});

@@ -4943,3 +4943,7 @@ body { background: #F5F8F9; color: var(--ink); }
 .seller-performance-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0f766e, #f59e0b); }
 .seller-performance-row small { line-height: 1.4; }
 .seller-performance-empty { margin: 0; }
+
+
+
+.saved-search-sync-status { display: block; margin: -7px 0 8px; color: #718078; font-size: 10px; line-height: 1.4; }

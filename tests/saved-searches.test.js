@@ -6,6 +6,7 @@ import {
   createSearchSnapshot,
   getSavedSearchStorageKey,
   hasSearchCriteria,
+  mergeSavedSearches,
   normalizeSavedSearches,
   readSavedSearches,
   removeSavedSearch,
@@ -82,4 +83,21 @@ test("restore snapshots return a safe copy and storage keys are user scoped", ()
 
 test("saved-search names use the most recognizable filter labels", () => {
   assert.equal(buildSavedSearchName({ search: "  iphone ", selectedCategory: "Electronics", filterCity: "Batumi" }), "iphone · Electronics · Batumi");
+});
+
+
+test("merging saved searches prioritizes account rows and deduplicates device copies", () => {
+  const account = addSavedSearch([], { search: "iphone" }, { id: "account-id", createdAt: "2026-12-13" });
+  const device = addSavedSearch([], { search: "iphone" }, { id: "device-id", createdAt: "2026-12-12" });
+  const guest = addSavedSearch([], { search: "BMW" }, { id: "guest-id", createdAt: "2026-12-11" });
+  const merged = mergeSavedSearches(account, device, guest);
+  assert.deepEqual(merged.map(item => item.id), ["account-id", "guest-id"]);
+  const newestDevice = addSavedSearch([], { search: "Tesla" }, { id: "newer-device", createdAt: "2026-12-14" });
+  const olderAccount = addSavedSearch([], { search: "Volvo" }, { id: "older-account", createdAt: "2026-12-10" });
+  assert.deepEqual(mergeSavedSearches(olderAccount, newestDevice).map(item => item.id), ["newer-device", "older-account"]);
+});
+
+test("merging saved searches respects the ten-search account limit", () => {
+  const many = Array.from({ length: 12 }, (_, index) => ({ id: String(index), name: String(index), filters: { search: String(index) } }));
+  assert.equal(mergeSavedSearches(many).length, 10);
 });
