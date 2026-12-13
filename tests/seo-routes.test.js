@@ -55,6 +55,7 @@ test("shared listing URLs use stable readable paths", () => {
 test("sitemap includes only active, unexpired listings and respects protocol limits", () => {
   assert.match(sitemapApi, /expires_at: "gt\." \+ now/);
   assert.match(sitemapApi, /status: "eq\.active"/);
+  assert.match(sitemapApi, /order: "created_at\\.desc,id\\.desc"/);
   assert.match(sitemapApi, /const MAX_URLS = 50000/);
   assert.match(sitemapApi, /for \(let offset = 0; offset < MAX_URLS - urls\.length; offset \+= PAGE_SIZE\)/);
   assert.match(sitemapApi, /encodeURIComponent\(String\(item\.id\)\)/);
