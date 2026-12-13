@@ -886,19 +886,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function sendVoiceMessage() {
-    if (!voicePreview || !selectedId || voiceBusy || blocked) return;
+    const conversationId = selectedId;
+    const preview = voicePreview;
+    if (!preview || !conversationId || voiceBusy || blocked) return;
     setVoiceBusy(true);
     setError("");
     let audioPath = null;
     let messageInserted = false;
     try {
-      if (voicePreview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
-      if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
+      if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
+      if (preview.conversionError) throw new Error(preview.conversionError);
       const extension = "wav";
-      audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
-      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, voicePreview.blob, { contentType: "audio/wav", upsert: false });
+      audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
+      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
-      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
+      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
       messageInserted = true;
       // Persisting the message is the send operation. A temporary playback
@@ -906,15 +908,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next = { ...data };
       try { next.signedAudio = await loadChatAudio(audioPath); }
       catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
-      setMessages(current => {
-        const existing = current.find(message => message.id === data.id);
-        if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
-        return existing
-          ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
-          : [...current, next];
-      });
-      URL.revokeObjectURL(voicePreview.url);
-      setVoicePreview(null);
+      if (selectedIdRef.current === conversationId) {
+        setMessages(current => {
+          const existing = current.find(message => message.id === data.id);
+          if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
+          return existing
+            ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
+            : [...current, next];
+        });
+        setVoicePreview(current => {
+          if (current?.url === preview.url) {
+            URL.revokeObjectURL(current.url);
+            return null;
+          }
+          return current;
+        });
+      } else if (preview.url) {
+        URL.revokeObjectURL(preview.url);
+      }
       loadConversations();
     } catch (e) {
       if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
@@ -924,7 +935,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   function discardVoiceMessage() {
     recordingCancelledRef.current = true;
-    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
+    if (voicePreview?.url) URL.revokeObjectURL(preview.url);
     setVoicePreview(null);
   }
   const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
