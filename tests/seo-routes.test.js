@@ -76,3 +76,7 @@ test("route synchronization ignores stale listing fetches after navigation chang
   assert.ok(appSource.includes("const requestId = ++routeSyncRequestRef.current"));
   assert.ok(appSource.includes("if (!active || requestId !== routeSyncRequestRef.current) return"));
 });
+
+test("route synchronization reruns after listing state changes so cancelled requests are retried", () => {
+  assert.ok(appSource.includes("void syncRoute(true)"));
+});
