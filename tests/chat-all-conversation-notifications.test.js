@@ -32,3 +32,12 @@ test("all-conversation desktop notification text is translated in Georgian and R
   assert.match(i18n, /"New message on GoMarket":"Новое сообщение в GoMarket"/);
   assert.match(i18n, /"Open GoMarket to read your new message\.":"Откройте GoMarket, чтобы прочитать новое сообщение\."/);
 });
+
+test("desktop message notifications never expose the private message body", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("// This inbox-wide listener covers the selected conversation too");
+  const end = messages.indexOf("  useEffect(() => {\n    if (!photo)", start);
+  const listener = messages.slice(start, end);
+  assert.match(listener, /body: t\("Open GoMarket to read your new message\."\)/);
+  assert.doesNotMatch(listener, /incoming\.body/);
+});
