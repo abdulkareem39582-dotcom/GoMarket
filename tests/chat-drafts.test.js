@@ -20,3 +20,15 @@ test("the same chat photo can be selected again after removal", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /onChange=\{e=>\{setPhoto\(e\.target\.files\?\.\[0\]\|\|null\);e\.target\.value="";\}\}/);
 });
+
+test("sending a message cannot overwrite another conversation's active UI", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function sendMessage(event) {");
+  const end = messages.indexOf("\n  async function toggleReaction", start);
+  const send = messages.slice(start, end);
+  assert.match(send, /const conversationId = selectedId/);
+  assert.match(send, /conversation_id:conversationId/);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) setMessages/);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{ setPhoto\(null\); setReplyingTo\(null\); \}/);
+  assert.match(send, /delete next\[conversationId\]/);
+});
