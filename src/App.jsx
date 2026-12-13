@@ -1330,10 +1330,10 @@ export default function App() {
             ...item,
             emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
           });
-          if (queryListingId && !adMatch) {
+          const target = seoListingPath(item);
+          if ((queryListingId && !adMatch) || (adMatch && path !== target)) {
             const cleanUrl = new URL(window.location.href);
             cleanUrl.searchParams.delete("listing");
-            const target = seoListingPath(item);
             window.history.replaceState({}, "", target + cleanUrl.search + cleanUrl.hash);
             lastSyncedRouteRef.current = target + cleanUrl.search;
           }
