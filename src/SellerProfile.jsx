@@ -82,7 +82,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     const extension = verificationFile.type === "application/pdf" ? "pdf" : verificationFile.type === "image/png" ? "png" : verificationFile.type === "image/webp" ? "webp" : "jpg";
     const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
     const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
-    if (uploadError) { setMessage(t("Could not upload your document. Please try again.")); setVerificationSubmitting(false); return; }
+    if (uploadError) {
+      const message = String(uploadError.message || "");
+      setMessage(message.includes("You have reached the identity document upload limit")
+        ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
+        : t("Could not upload your document. Please try again."));
+      setVerificationSubmitting(false);
+      return;
+    }
     const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
     if (insertError) { await supabase.storage.from("seller-verification").remove([path]); setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again.")); }
     else { setVerificationFile(null); setMessage(t("Your identity verification request was submitted securely for review.")); await loadVerificationRequest(); }
