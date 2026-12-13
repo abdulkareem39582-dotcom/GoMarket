@@ -15,3 +15,8 @@ test("switching conversations clears a pending photo and reply target", async ()
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /useEffect\(\(\) => \{ setReplyingTo\(null\); setPhoto\(null\); setPreviewImage\(""\); shouldAutoScrollRef\.current = true; \}, \[selectedId\]\)/);
 });
+
+test("the same chat photo can be selected again after removal", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /onChange=\{e=>\{setPhoto\(e\.target\.files\?\.\[0\]\|\|null\);e\.target\.value="";\}\}/);
+});
