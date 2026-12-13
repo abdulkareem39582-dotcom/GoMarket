@@ -289,6 +289,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [messageHistoryLoading, setMessageHistoryLoading] = useState(false);
   const [messageHistoryError, setMessageHistoryError] = useState("");
   const [messageHistoryRetry, setMessageHistoryRetry] = useState(0);
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const [olderMessagesLoading, setOlderMessagesLoading] = useState(false);
+  const [olderMessagesError, setOlderMessagesError] = useState("");
+  const pendingHistoryScrollRef = useRef(null);
+  const messageHistoryPageSize = 50;
   const [sendingConversationIds, setSendingConversationIds] = useState([]);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
@@ -541,16 +546,23 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMessages([]);
       setMessageHistoryError("");
       setMessageHistoryLoading(false);
+      setHasOlderMessages(false);
+      setOlderMessagesError("");
       return;
     }
     let alive = true;
     async function fetchMessages() {
       setMessageHistoryLoading(true);
       setMessageHistoryError("");
+      setHasOlderMessages(false);
+      setOlderMessagesError("");
       try {
-        const {data,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:true});
+        const {data: newestFirst,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(messageHistoryPageSize);
         if (fetchError) throw fetchError;
-        const hydrated=await Promise.all((data||[]).map(async m=>{
+        const data = [...(newestFirst || [])].reverse();
+        if (!alive) return;
+        setHasOlderMessages((newestFirst || []).length === messageHistoryPageSize);
+        const hydrated=await Promise.all(data.map(async m=>{
           const next = {...m};
           if (m.image_url) {
             const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
@@ -649,11 +661,80 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return ()=>{alive=false;supabase.removeChannel(channel);};
   },[selectedId,messageHistoryRetry]);
 
+  async function loadOlderMessages() {
+    if (!selectedId || olderMessagesLoading || !hasOlderMessages || !messages.length) return;
+    const conversationId = selectedId;
+    const oldest = messages[0];
+    const container = chatMessagesRef.current;
+    const scrollSnapshot = container ? { scrollHeight: container.scrollHeight, scrollTop: container.scrollTop } : null;
+    setOlderMessagesLoading(true);
+    setOlderMessagesError("");
+    try {
+      const { data, error: fetchError } = await supabase.from("messages").select("*")
+        .eq("conversation_id", conversationId)
+        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(messageHistoryPageSize);
+      if (fetchError) throw fetchError;
+      const olderRows = data || [];
+      const hydrated = await Promise.all(olderRows.map(async message => {
+        const next = { ...message };
+        if (message.image_url) {
+          const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(message.image_url, 3600);
+          next.signedImage = signed?.signedUrl || "";
+        }
+        if (message.audio_url) {
+          try { next.signedAudio = await loadChatAudio(message.audio_url); }
+          catch (audioError) { next.audioLoadError = t(audioError.message || t("Could not load voice recording.")); }
+        }
+        return next;
+      }));
+      if (selectedIdRef.current !== conversationId) {
+        hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+        return;
+      }
+      const messageIds = hydrated.map(message => message.id);
+      if (messageIds.length) {
+        const { data: reactionRows, error: reactionError } = await supabase.from("message_reactions")
+          .select("id,message_id,user_id,reaction").in("message_id", messageIds);
+        if (reactionError) throw reactionError;
+        const grouped = {};
+        (reactionRows || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
+        setReactions(current => ({ ...current, ...grouped }));
+      }
+      if (selectedIdRef.current !== conversationId) {
+        hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+        return;
+      }
+      if (scrollSnapshot) pendingHistoryScrollRef.current = { ...scrollSnapshot, conversationId };
+      const olderInChronologicalOrder = hydrated.reverse();
+      setMessages(current => {
+        const existingIds = new Set(current.map(message => message.id));
+        return [...olderInChronologicalOrder.filter(message => !existingIds.has(message.id)), ...current];
+      });
+      setHasOlderMessages(olderRows.length === messageHistoryPageSize);
+    } catch (historyError) {
+      if (selectedIdRef.current === conversationId) setOlderMessagesError(t("Could not load older messages. Please try again."));
+    } finally {
+      if (selectedIdRef.current === conversationId) setOlderMessagesLoading(false);
+    }
+  }
+
   const selected = useMemo(()=>conversations.find(c=>c.id===selectedId)||null,[conversations,selectedId]);
 
-  // Follow incoming messages only while the reader is already near the bottom.
+  // Preserve the visible message anchor when older history is prepended.
   useEffect(() => {
     const container = chatMessagesRef.current;
+    const pending = pendingHistoryScrollRef.current;
+    if (container && pending && pending.conversationId === selectedId) {
+      pendingHistoryScrollRef.current = null;
+      requestAnimationFrame(() => {
+        if (selectedIdRef.current !== pending.conversationId || !chatMessagesRef.current) return;
+        const current = chatMessagesRef.current;
+        current.scrollTop = pending.scrollTop + (current.scrollHeight - pending.scrollHeight);
+      });
+      return;
+    }
+    // Follow incoming messages only while the reader is already near the bottom.
     if (!container || messageHistoryLoading || messageHistoryError || !shouldAutoScrollRef.current) return;
     container.scrollTo({ top: container.scrollHeight, behavior: messages.length > 1 ? "smooth" : "auto" });
   }, [messages, messageHistoryLoading, messageHistoryError, selectedId]);
@@ -1134,7 +1215,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     <button type="button" className="contact-details-toggle" aria-expanded={showContactDetails} onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input aria-label={t("Phone number")} placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input aria-label={t("WhatsApp number (with country code)")} placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" aria-label={t("Contact email")} placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
-    </div><div className="chat-messages" ref={chatMessagesRef} role="log" aria-label={t("Chat messages")} aria-live="polite" aria-relevant="additions text" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
+    </div><div className="chat-messages" ref={chatMessagesRef} role="log" aria-label={t("Chat messages")} aria-live="polite" aria-relevant="additions text" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{!messageHistoryLoading&&!messageHistoryError&&hasOlderMessages&&<div className="chat-history-pagination"><button type="button" className="secondary-button" onClick={loadOlderMessages} disabled={olderMessagesLoading}>{olderMessagesLoading?t("Loading older messages…"):t("Load older messages")}</button>{olderMessagesError&&<p className="messages-error" role="status">{olderMessagesError}</p>}</div>}{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
