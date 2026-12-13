@@ -311,7 +311,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     try { localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
   const [messages, setMessages] = useState([]);
-  const [draft, setDraft] = useState("");
+  const [draftsByConversation, setDraftsByConversation] = useState({});
+  const draft = draftsByConversation[selectedId] || "";
   const [photo, setPhoto] = useState(null);
   const [loading, setLoading] = useState(true);
   const [conversationLoadError, setConversationLoadError] = useState("");
@@ -734,7 +735,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [selectedId, otherParticipantId, user.id]);
 
   function handleDraftChange(value) {
-    setDraft(value);
+    setDraftsByConversation(current => ({ ...current, [selectedId]: value }));
     const channel = typingChannelRef.current;
     if (!channel || !selectedId) return;
     if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
@@ -969,7 +970,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       messageInserted = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
+      setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraftsByConversation(current=>{const next={...current};delete next[selectedId];return next;});setPhoto(null);setReplyingTo(null);loadConversations();
     } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
   }
@@ -1143,7 +1144,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     {showEmojiPicker&&<div className="chat-emoji-picker sticker-picker" role="group" aria-label={t("Sticker packs")}>
       <div className="sticker-picker-heading"><div><strong>{t("Sticker packs")}</strong><span>{t("Tap a sticker to add it to your message")}</span></div><button type="button" className="sticker-picker-close" onClick={()=>setShowEmojiPicker(false)} aria-label={t("Close stickers")} title={t("Close")}>×</button></div>
       <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} aria-pressed={activeStickerPack===pack} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
-      <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraft(value=>value+emoji)}><span>{emoji}</span></button>)}</div>
+      <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraftsByConversation(current=>({...current,[selectedId]:(current[selectedId]||"")+emoji}))}><span>{emoji}</span></button>)}</div>
     </div>}
     {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
     {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
