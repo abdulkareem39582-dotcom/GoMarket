@@ -547,7 +547,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMessageHistoryError("");
       setMessageHistoryLoading(false);
       setHasOlderMessages(false);
+      setOlderMessagesLoading(false);
       setOlderMessagesError("");
+      pendingHistoryScrollRef.current = null;
       return;
     }
     let alive = true;
@@ -555,7 +557,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMessageHistoryLoading(true);
       setMessageHistoryError("");
       setHasOlderMessages(false);
+      setOlderMessagesLoading(false);
       setOlderMessagesError("");
+      pendingHistoryScrollRef.current = null;
       try {
         const {data: newestFirst,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(messageHistoryPageSize);
         if (fetchError) throw fetchError;
