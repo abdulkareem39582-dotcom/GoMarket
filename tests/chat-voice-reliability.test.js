@@ -80,3 +80,11 @@ test("voice retry releases downloaded audio if its conversation changes or messa
   assert.match(retry, /URL\.revokeObjectURL\(signedAudio\)/);
   assert.match(retry, /if \(!current\.some\(item => item\.id === message\.id\)\)/);
 });
+
+test("voice send busy state is scoped to the originating conversation", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const \[voiceBusyConversationIds, setVoiceBusyConversationIds\] = useState\(\[\]\)/);
+  assert.match(messages, /const voiceBusy = voiceBusyConversationIds\.includes\(selectedId\)/);
+  assert.match(messages, /setVoiceBusyConversationIds\(current => current\.includes\(conversationId\) \? current : \[\.\.\.current, conversationId\]\)/);
+  assert.match(messages, /setVoiceBusyConversationIds\(current => current\.filter\(id => id !== conversationId\)\)/);
+});
