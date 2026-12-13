@@ -31,10 +31,13 @@ test("overlapping inbox refreshes cannot overwrite a newer result", async () => 
   assert.equal((messages.match(/requestId !== conversationLoadSequenceRef\.current/g) || []).length, 2);
 });
 
-test("signed audio object URLs are released when leaving a chat or deleting its message", async () => {
+test("signed audio object URLs are released from the conversation being left", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?message\.signedAudio\?\.startsWith\("blob:"\)[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
-  assert.match(messages, /\}, \[selectedId\]\);/);
+  assert.match(messages, /const messagesByConversationRef = useRef\(new Map\(\)\)/);
+  assert.match(messages, /messagesByConversationRef\.current\.set\(selectedId, messages\)/);
+  assert.match(messages, /const previousMessages = messagesByConversationRef\.current\.get\(selectedId\) \|\| \[\]/);
+  assert.match(messages, /previousMessages\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
+  assert.doesNotMatch(messages, /messagesRef\.current\.forEach\(message => \{/);
   assert.match(messages, /if \(message\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(message\.signedAudio\);\s*setMessages\(current=>current\.filter\(item=>item\.id!==message\.id\)\)/);
 });
 
@@ -45,8 +48,8 @@ test("remote message deletion revokes its signed audio object URL", async () => 
   assert.match(messages, /if \(deletedMessage\?\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(deletedMessage\.signedAudio\)/);
 });
 
-test("audio URL cleanup uses one conversation-scoped unmount and switch cleanup", async () => {
+test("audio cleanup uses a snapshot keyed to the conversation captured by the effect", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.equal((messages.match(/messagesRef\.current\.forEach\(message => \{/g) || []).length, 1);
-  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)[\s\S]*?\}, \[selectedId\]\);/);
+  assert.match(messages, /useEffect\(\(\) => \{\s*if \(selectedId\) messagesByConversationRef\.current\.set\(selectedId, messages\);\s*\}, \[selectedId, messages\]\)/);
+  assert.match(messages, /useEffect\(\(\) => \(\) => \{[\s\S]*?get\(selectedId\)[\s\S]*?\}, \[selectedId\]\)/);
 });
