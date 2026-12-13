@@ -76,3 +76,23 @@ test("hiding a conversation is private to this device and supports restoring it"
   assert.match(messages, /t\("Hide conversation"\)/);
   assert.match(messages, /t\("Hidden"\)/);
 });
+
+
+test("chat history loads the newest page first and exposes older-message pagination", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /messageHistoryPageSize = 50/);
+  assert.match(messages, /order\("created_at",\{ascending:false\}\)\.order\("id",\{ascending:false\}\)\.limit\(messageHistoryPageSize\)/);
+  assert.match(messages, /const data = \[\.\.\.\(newestFirst \|\| \[\]\)\]\.reverse\(\)/);
+  assert.match(messages, /function loadOlderMessages\(\)/);
+  assert.match(messages, /created_at\.lt\.\$\{oldest\.created_at\},and\(created_at\.eq\.\$\{oldest\.created_at\},id\.lt\.\$\{oldest\.id\}\)/);
+  assert.match(messages, /t\("Load older messages"\)/);
+  assert.match(messages, /t\("Loading older messages…"\)/);
+});
+
+test("loading older chat messages preserves the reader scroll anchor", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /pendingHistoryScrollRef\.current = \{\.\.\.scrollSnapshot, conversationId\}/);
+  assert.match(messages, /current\.scrollTop = pending\.scrollTop \+ \(current\.scrollHeight - pending\.scrollHeight\)/);
+  assert.match(messages, /if \(pendingHistoryScrollRef\.current\) return/);
+  assert.match(messages, /olderMessagesError&&<p className="messages-error" role="status">/);
+});
