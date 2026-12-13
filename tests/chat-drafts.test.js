@@ -39,3 +39,16 @@ test("text and photo send errors do not appear in a newly selected conversation"
   const end = messages.indexOf("\n  async function toggleReaction", start);
   assert.match(messages.slice(start, end), /if\(selectedIdRef\.current===conversationId\)setError/);
 });
+
+test("sending preserves newer text, photo, and reply changes made while upload is pending", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function sendMessage(event) {");
+  const end = messages.indexOf("\n  async function toggleReaction", start);
+  const send = messages.slice(start, end);
+  assert.match(send, /const draftToSend = draft/);
+  assert.match(send, /const photoToSend = photo/);
+  assert.match(send, /const replyToSend = replyingTo/);
+  assert.match(send, /if \(current\[conversationId\] !== draftToSend\) return current/);
+  assert.match(send, /photo === photoToSend/);
+  assert.match(send, /replyingTo\?\.id/);
+});
