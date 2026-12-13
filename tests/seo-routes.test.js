@@ -70,3 +70,9 @@ test("Vercel SEO rewrites preserve existing security headers", () => {
   assert.equal(rewrites.get("/category/:slug"), "/api/seo?type=category&slug=:slug");
   assert.equal(rewrites.get("/sitemap.xml"), "/api/sitemap");
 });
+
+test("route synchronization ignores stale listing fetches after navigation changes", () => {
+  assert.ok(appSource.includes("const routeSyncRequestRef = useRef(0)"));
+  assert.ok(appSource.includes("const requestId = ++routeSyncRequestRef.current"));
+  assert.ok(appSource.includes("if (!active || requestId !== routeSyncRequestRef.current) return"));
+});
