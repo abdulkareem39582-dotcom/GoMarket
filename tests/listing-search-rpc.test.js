@@ -35,6 +35,7 @@ test("search RPC applies category, city, condition, currency, price and stable o
     "job_salary.salary_min <= p_max_price",
     "f.created_at desc",
     "f.id desc",
+    "offset least(greatest(coalesce(p_offset, 0), 0), 100000)",
     "limit least(greatest(coalesce(p_limit, 24), 1), 100)"
   ]) assert.ok(migration.toLowerCase().includes(fragment.toLowerCase()), `missing RPC contract: ${fragment}`);
 });
