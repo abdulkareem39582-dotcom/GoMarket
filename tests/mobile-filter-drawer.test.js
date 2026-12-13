@@ -33,3 +33,12 @@ test("mobile filter drawer controls are translated into Georgian and Russian", (
   for (const key of ["Close filters", "Show results"]) assert.ok(i18nSource.includes(`words.KA["${key}"]`));
   for (const key of ["Close filters", "Show results"]) assert.ok(i18nSource.includes(`words.RU["${key}"]`));
 });
+
+test("mobile filter drawer exposes dialog semantics and traps/restores keyboard focus", () => {
+  assert.match(appSource, /role=\{showMobileFilters \? "dialog" : undefined\}/);
+  assert.match(appSource, /aria-modal=\{showMobileFilters \? "true" : undefined\}/);
+  assert.match(appSource, /aria-labelledby=\{showMobileFilters \? "mobile-filter-drawer-title" : undefined\}/);
+  assert.match(appSource, /if \(event\.key !== "Tab"\) return/);
+  assert.match(appSource, /restoreTarget\.focus\(\)/);
+  assert.match(appSource, /mobileFilterTriggerRef/);
+});
