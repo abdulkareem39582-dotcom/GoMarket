@@ -30,30 +30,36 @@ async function convertAudioToWav(blob) {
   const context = new AudioContextClass();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-    const channels = Math.min(decoded.numberOfChannels, 2);
-    const frames = decoded.length;
-    const bytesPerSample = 2;
-    const blockAlign = channels * bytesPerSample;
-    const buffer = new ArrayBuffer(44 + frames * blockAlign);
+    // Speech is clear at 16 kHz mono, and this caps a 120-second recording
+    // at roughly 3.84 MB of PCM data instead of potentially exceeding the
+    // production chat-audio bucket's 10 MB limit with stereo 48 kHz audio.
+    const targetRate = 16000;
+    const frames = Math.ceil(decoded.duration * targetRate);
+    const buffer = new ArrayBuffer(44 + frames * 2);
     const view = new DataView(buffer);
     const write = (offset, value) => {
       for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
     };
-    write(0, "RIFF"); view.setUint32(4, 36 + frames * blockAlign, true);
+    write(0, "RIFF"); view.setUint32(4, 36 + frames * 2, true);
     write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); view.setUint16(22, channels, true);
-    view.setUint32(24, decoded.sampleRate, true);
-    view.setUint32(28, decoded.sampleRate * blockAlign, true);
-    view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
-    write(36, "data"); view.setUint32(40, frames * blockAlign, true);
-    const channelData = Array.from({ length: channels }, (_, channel) => decoded.getChannelData(channel));
-    let offset = 44;
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, targetRate, true);
+    view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    write(36, "data"); view.setUint32(40, frames * 2, true);
+    const channels = Array.from({ length: decoded.numberOfChannels }, (_, channel) => decoded.getChannelData(channel));
     for (let frame = 0; frame < frames; frame++) {
-      for (let channel = 0; channel < channels; channel++) {
-        const sample = Math.max(-1, Math.min(1, channelData[channel][frame]));
-        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-        offset += 2;
+      const sourcePosition = frame * decoded.sampleRate / targetRate;
+      const sourceIndex = Math.min(Math.floor(sourcePosition), decoded.length - 1);
+      const nextIndex = Math.min(sourceIndex + 1, decoded.length - 1);
+      const fraction = sourcePosition - sourceIndex;
+      let sample = 0;
+      for (const channel of channels) {
+        const values = channel[sourceIndex] + (channel[nextIndex] - channel[sourceIndex]) * fraction;
+        sample += values / channels.length;
       }
+      sample = Math.max(-1, Math.min(1, sample));
+      view.setInt16(44 + frame * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
     }
     return new Blob([buffer], { type: "audio/wav" });
   } finally {
