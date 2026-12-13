@@ -30,3 +30,10 @@ test("overlapping inbox refreshes cannot overwrite a newer result", async () => 
   assert.match(messages, /const requestId = \+\+conversationLoadSequenceRef\.current/);
   assert.equal((messages.match(/requestId !== conversationLoadSequenceRef\.current/g) || []).length, 2);
 });
+
+test("signed audio object URLs are released when leaving a chat or deleting its message", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?message\.signedAudio\?\.startsWith\("blob:"\)[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
+  assert.match(messages, /\}, \[selectedId\]\);/);
+  assert.match(messages, /if \(message\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(message\.signedAudio\);\s*setMessages\(current=>current\.filter\(item=>item\.id!==message\.id\)\)/);
+});
