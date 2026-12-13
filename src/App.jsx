@@ -158,6 +158,31 @@ function normalizeCityName(value) {
   // Compare the city portion only, while keeping the match exact.
   return normalizeSearchText(String(value || "").split(/[,–—-]/)[0]);
 }
+const seoCategorySlugs = {
+  Vehicles: "vehicles",
+  "Real Estate": "real-estate",
+  Electronics: "electronics",
+  "Home & Garden": "home-garden",
+  Fashion: "fashion",
+  Sports: "sports",
+  Jobs: "jobs",
+  Services: "services"
+};
+
+function seoSlug(value) {
+  return String(value || "listing").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "listing";
+}
+
+function seoCategoryPath(category) {
+  const slug = seoCategorySlugs[category];
+  return slug ? "/category/" + slug : "/";
+}
+
+function seoListingPath(item) {
+  return "/ad/" + encodeURIComponent(String(item.id)) + "/" + seoSlug(item.title);
+}
+
 export default function App() {
   const [initialUrlFilters] = useState(() => parseListingFiltersFromUrl(typeof window !== "undefined" ? window.location.search : ""));
   const urlRestorePending = useRef(false);
