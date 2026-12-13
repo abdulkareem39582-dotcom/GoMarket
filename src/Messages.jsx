@@ -513,11 +513,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [selectedId]);
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
-  useEffect(() => () => {
-    messagesRef.current.forEach(message => {
-      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
-    });
-  }, []);
 
   async function markConversationSeen(conversationId, list) {
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
@@ -643,7 +638,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       })
       .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},payload=>{
         const deletedId=payload.old?.id;
-        if(deletedId) setMessages(current=>current.filter(message=>message.id!==deletedId));
+        if(deletedId) {
+          const deletedMessage = messagesRef.current.find(message => message.id === deletedId);
+          if (deletedMessage?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(deletedMessage.signedAudio);
+          setMessages(current=>current.filter(message=>message.id!==deletedId));
+        }
         loadConversations();
       })
       .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},async()=>{
