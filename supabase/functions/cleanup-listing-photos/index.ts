@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\s+/i, "");
+    const token = authorization.replace(/^Bearer\\s+/i, "");
     if (!token || token === authorization) {
       return respond(401, { error: "Please sign in to clean up listing photos." }, origin);
     }
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
       || !path.startsWith(authData.user.id + "/")
       || path.split("/").length !== 2
       || path.endsWith("/")
-      || path.includes("\\")
+      || path.includes("\\\\")
       || path.split("/").some((segment) => segment === "." || segment === "..")
     )) {
       return respond(400, { error: "One or more photo paths are invalid or do not belong to your account." }, origin);
@@ -109,16 +109,27 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { error: removeError } = await userClient.storage.from("listing-photos").remove(paths);
+    const { data: deletedObjects, error: removeError } = await userClient.storage
+      .from("listing-photos")
+      .remove(paths);
+
     if (removeError) {
-      console.warn("Listing photo deletion was denied or failed:", removeError.message);
-      return respond(409, {
-        error: "At least one photo is still referenced or could not be safely deleted.",
-        retained_paths: paths,
-      }, origin);
+      console.warn("Some listing photos were denied or could not be deleted:", removeError.message);
     }
 
-    return respond(200, { deleted_paths: paths, retained_paths: [] }, origin);
+    // Storage returns the objects it actually deleted. RLS may leave some
+    // requested objects untouched, so never report the whole request as deleted.
+    const deletedPaths = [...new Set((deletedObjects || [])
+      .map((object) => object?.name)
+      .filter((name): name is string => typeof name === "string" && paths.includes(name)))];
+    const deletedSet = new Set(deletedPaths);
+    const retainedPaths = paths.filter((path) => !deletedSet.has(path));
+
+    return respond(200, {
+      deleted_paths: deletedPaths,
+      retained_paths: retainedPaths,
+      ...(removeError ? { warning: "Some photos could not be deleted; retained paths are listed." } : {}),
+    }, origin);
   } catch (error) {
     console.error("Listing-photo cleanup failed:", error instanceof Error ? error.message : "Unknown error");
     return respond(500, { error: "Photo cleanup failed safely. No photos were intentionally deleted." }, origin);
