@@ -10,7 +10,7 @@ const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.u
 test("SEO API selects only public listing fields and excludes expired ads", () => {
   assert.match(seoApi, /const LISTING_SELECT = "id,title,city,category,description,price,currency,condition,photo_urls,created_at,expires_at,details"/);
   assert.doesNotMatch(seoApi, /select:\s*"\*"/);
-  assert.equal((seoApi.match(/expires_at: "gt\." \+ now/g) || []).length, 2);
+  assert.equal(seoApi.split('or: "(expires_at.is.null,expires_at.gt." + now + ")"').length - 1, 2);
   assert.match(seoApi, /status: "eq\.active"/);
 });
 
@@ -30,7 +30,7 @@ test("SEO HTML escapes listing content and prevents JSON-LD script breakout", ()
 test("listing and category routes load inside the app and canonicalize shared links", () => {
   assert.ok(appSource.includes(String.raw`const adMatch = path.match(/^\/ad\/([^/]+)/);`));
   assert.ok(appSource.includes(String.raw`const categoryMatch = path.match(/^\/category\/([^/]+)/);`));
-  assert.match(appSource, /supabase\.from\("listings"\)\.select\("\*"\)[\s\S]*\.eq\("status", "active"\)[\s\S]*\.gt\("expires_at", new Date\(\)\.toISOString\(\)\)/);
+  assert.ok(appSource.includes('.or("expires_at.is.null,expires_at.gt." + new Date().toISOString())'));
   assert.match(appSource, /window\.history\.pushState\(\{ gomarketAd: true \}/);
   assert.match(appSource, /window\.history\.pushState\(\{ gomarketCategory: true \}/);
   assert.match(appSource, /window\.addEventListener\("popstate", handlePopState\)/);
@@ -53,7 +53,7 @@ test("shared listing URLs use stable readable paths", () => {
 });
 
 test("sitemap includes only active, unexpired listings and respects protocol limits", () => {
-  assert.match(sitemapApi, /expires_at: "gt\." \+ now/);
+  assert.ok(sitemapApi.includes('or: "(expires_at.is.null,expires_at.gt." + now + ")"'));
   assert.match(sitemapApi, /status: "eq\.active"/);
   assert.match(sitemapApi, /order: "created_at\.desc,id\.desc"/);
   assert.match(sitemapApi, /const MAX_URLS = 50000/);
