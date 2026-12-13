@@ -167,6 +167,7 @@ export default function App() {
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeCategoryTile, setActiveCategoryTile] = useState("All");
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
@@ -698,45 +699,46 @@ export default function App() {
     return () => { active = false; };
   }, [listings]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim().slice(0, 256)), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   async function requestListingPage(offset, append, requestId) {
     if (append) setLoadingMoreListings(true);
     else setLoadingListings(true);
 
     try {
-      const now = new Date().toISOString();
-      let query = supabase.from("listings").select("*", { count: "exact" })
-        .eq("status", "active")
-        .or(`expires_at.is.null,expires_at.gt.${now}`);
+      const { data, error } = await supabase.rpc("search_public_listings", {
+        p_search: debouncedSearch || null,
+        p_category: selectedCategory === "All" ? null : selectedCategory,
+        p_city: filterCity === "All" ? null : filterCity,
+        p_condition: filterCondition === "All" ? null : filterCondition,
+        p_currency: filterCurrency,
+        p_min_price: filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice)) ? Number(minPrice) : null,
+        p_max_price: filterCurrency !== "All" && maxPrice !== "" && Number.isFinite(Number(maxPrice)) ? Number(maxPrice) : null,
+        p_sort: sortBy,
+        p_offset: offset,
+        p_limit: LISTING_PAGE_SIZE
+      });
 
-      // Apply the stable, database-friendly filters before pagination so each
-      // page represents the selected category/location/price range.
-      if (selectedCategory !== "All") query = query.eq("category", selectedCategory);
-      if (filterCity !== "All") query = query.ilike("city", `${filterCity}%`);
-      if (filterCondition !== "All") query = query.eq("condition", filterCondition);
-      if (filterCurrency !== "All") query = query.eq("currency", filterCurrency);
-      if (filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice))) query = query.gte("price", Number(minPrice));
-      if (filterCurrency !== "All" && maxPrice !== "" && Number.isFinite(Number(maxPrice))) query = query.lte("price", Number(maxPrice));
-
-      if (filterCurrency !== "All" && sortBy === "price-low") query = query.order("price", { ascending: true });
-      else if (filterCurrency !== "All" && sortBy === "price-high") query = query.order("price", { ascending: false });
-      query = query.order("created_at", { ascending: false })
-        .range(offset, offset + LISTING_PAGE_SIZE - 1);
-
-      const { data, error, count } = await query;
       if (error) throw error;
       if (requestId !== listingRequestId.current) return;
 
-      const page = getActivePublicListings(data || []).map((item) => ({
+      const count = Number(data?.[0]?.total_count || 0);
+      const page = (data || []).map((row) => row.listing).filter(Boolean);
+      const activePage = getActivePublicListings(page).map((item) => ({
         ...item,
         emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
       }));
+
       setListings((current) => {
-        if (!append) return page;
+        if (!append) return activePage;
         const seen = new Set(current.map((item) => String(item.id)));
-        return [...current, ...page.filter((item) => !seen.has(String(item.id)))];
+        return [...current, ...activePage.filter((item) => !seen.has(String(item.id)))];
       });
-      setTotalListingCount(count || 0);
-      setHasMoreListings(offset + (data || []).length < (count || 0));
+      setTotalListingCount(count);
+      setHasMoreListings(offset + activePage.length < count);
     } catch (error) {
       if (requestId === listingRequestId.current) {
         console.error("Could not load GoMarket listings:", error.message);
@@ -758,7 +760,7 @@ export default function App() {
     return () => {
       if (listingRequestId.current === requestId) listingRequestId.current += 1;
     };
-  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy]);
+  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch]);
 
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
@@ -793,7 +795,7 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    const term = search.trim();
+    const term = debouncedSearch.trim();
     const results = listings.filter((item) => {
       return matchesListingSearch(item, term)
         && (selectedCategory === "All" || item.category === selectedCategory)
@@ -812,7 +814,7 @@ export default function App() {
       }
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
