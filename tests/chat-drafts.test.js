@@ -68,3 +68,11 @@ test("message uploads and inserts use the composer snapshot captured at send tim
   assert.match(send, /upload\(path,photoToSend,/);
   assert.match(send, /reply_to_id:replyToSend\?\.id/);
 });
+
+test("text send busy state is scoped to the originating conversation", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const \[sendingConversationIds, setSendingConversationIds\] = useState\(\[\]\)/);
+  assert.match(messages, /const sending = sendingConversationIds\.includes\(selectedId\)/);
+  assert.match(messages, /setSendingConversationIds\(current => current\.includes\(conversationId\) \? current : \[\.\.\.current, conversationId\]\)/);
+  assert.match(messages, /setSendingConversationIds\(current => current\.filter\(id => id !== conversationId\)\)/);
+});
