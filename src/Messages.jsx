@@ -247,15 +247,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   useEffect(() => {
     const metadata = user?.user_metadata || {};
+    let deviceGlobal = "teal";
+    let deviceByChat = {};
+    try {
+      const cachedGlobal = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
+      if (validThemeIds.has(cachedGlobal)) deviceGlobal = cachedGlobal;
+      const cachedByChat = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
+      if (cachedByChat && typeof cachedByChat === "object" && !Array.isArray(cachedByChat)) {
+        deviceByChat = Object.fromEntries(Object.entries(cachedByChat)
+          .filter(([, themeId]) => validThemeIds.has(themeId)).slice(-30));
+      }
+    } catch {}
     const savedGlobal = metadata.chat_theme;
     const savedByChat = metadata.chat_themes_by_id;
-    if (validThemeIds.has(savedGlobal)) setGlobalTheme(savedGlobal);
-    if (savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)) {
-      const safeEntries = Object.entries(savedByChat)
-        .filter(([, themeId]) => validThemeIds.has(themeId))
-        .slice(-30);
-      setChatThemes(Object.fromEntries(safeEntries));
-    }
+    setGlobalTheme(validThemeIds.has(savedGlobal) ? savedGlobal : deviceGlobal);
+    const safeEntries = savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)
+      ? Object.entries(savedByChat).filter(([, themeId]) => validThemeIds.has(themeId)).slice(-30)
+      : Object.entries(deviceByChat);
+    setChatThemes(Object.fromEntries(safeEntries));
   }, [user?.id]);
 
   async function persistChatThemePreferences(nextGlobal, nextByChat) {
