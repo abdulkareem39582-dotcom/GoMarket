@@ -2,21 +2,29 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("public listing feed requests bounded database pages with an exact count", async () => {
+test("public listing feed uses bounded RPC pages and exact totals", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /select\("\*",\s*\{\s*count:\s*"exact"\s*\}\)/);
-  assert.match(source, /\.range\(offset, offset \+ LISTING_PAGE_SIZE - 1\)/);
+  assert.match(source, /rpc\("search_public_listings"/);
+  assert.match(source, /p_offset:\s*offset/);
+  assert.match(source, /p_limit:\s*LISTING_PAGE_SIZE/);
   assert.match(source, /const LISTING_PAGE_SIZE = 24/);
-  assert.match(source, /\.eq\("status", "active"\)/);
-  assert.match(source, /expires_at\.is\.null,expires_at\.gt/);
+  assert.match(source, /setTotalListingCount\(count\)/);
+  assert.match(source, /setHasMoreListings\(offset \+ activePage\.length < count\)/);
 });
 
-test("listing pagination applies supported filters in the database and ignores stale requests", async () => {
+test("listing search and stable filters are sent to the database before pagination", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  for (const filter of ['.eq("category", selectedCategory)', '.ilike("city", `${filterCity}%`)', '.eq("condition", filterCondition)', '.eq("currency", filterCurrency)', '.gte("price", Number(minPrice))', '.lte("price", Number(maxPrice))']) {
-    assert.ok(source.includes(filter), `missing server-side filter: ${filter}`);
+  for (const argument of ["p_search:", "p_category:", "p_city:", "p_condition:", "p_currency:", "p_min_price:", "p_max_price:", "p_sort:"]) {
+    assert.ok(source.includes(argument), `missing search RPC argument: ${argument}`);
   }
   assert.match(source, /requestId !== listingRequestId\.current/);
   assert.match(source, /setListings\(\(current\) => \{/);
   assert.match(source, /Load more listings/);
+  assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch\]/);
+});
+
+test("keyword input is debounced before requesting a new database page", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\), 250\)/);
+  assert.match(source, /p_search:\s*debouncedSearch \|\| null/);
 });
