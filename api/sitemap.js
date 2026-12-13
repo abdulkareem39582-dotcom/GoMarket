@@ -35,7 +35,7 @@ async function loadPage(config, offset, now) {
   endpoint.search = new URLSearchParams({
     select: "id,title,updated_at,created_at",
     status: "eq.active",
-    expires_at: "gt." + now,
+    or: "(expires_at.is.null,expires_at.gt." + now + ")",
     order: "created_at.desc,id.desc",
     limit: String(PAGE_SIZE),
     offset: String(offset)
