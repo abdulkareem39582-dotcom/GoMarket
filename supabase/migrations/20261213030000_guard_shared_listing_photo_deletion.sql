@@ -27,7 +27,7 @@ as $$
     select matches.parts[1] as path
     from pg_catalog.regexp_matches(
       coalesce(p_details, '{}'::jsonb)::text,
-      '/storage/v1/object/public/listing-photos/([^"[:space:]]+)',
+      '/storage/v1/object/public/listing-photos/([^"[:space:]?#]+)',
       'g'
     ) as matches(parts)
   ) as paths
@@ -94,11 +94,11 @@ declare
   v_user_id uuid := auth.uid();
 begin
   if v_user_id is null
-     or p_bucket_id <> 'listing-photos'
+     or p_bucket_id is distinct from 'listing-photos'
      or p_name is null
      or p_name = ''
-     or (storage.foldername(p_name))[1] <> v_user_id::text
-     or pg_catalog.array_length(storage.foldername(p_name), 1) <> 1 then
+     or coalesce((storage.foldername(p_name))[1], '') <> v_user_id::text
+     or coalesce(pg_catalog.array_length(storage.foldername(p_name), 1), 0) <> 1 then
     return false;
   end if;
 
