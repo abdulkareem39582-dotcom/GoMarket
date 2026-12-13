@@ -402,6 +402,33 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => { loadConversations(); }, [user.id]);
+
+  // Listen for incoming messages across every conversation the signed-in user can access.
+  // The selected-chat listener handles the open conversation, so exclude it here to avoid duplicates.
+  useEffect(() => {
+    const channel = supabase.channel("gomarket-inbox-notifications-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
+        const incoming = payload.new;
+        if (!incoming?.conversation_id || incoming.sender_id === user.id) return;
+        if (incoming.conversation_id === selectedIdRef.current) return;
+        if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
+        const conversation = conversationsRef.current.find(item => item.id === incoming.conversation_id);
+        if (!conversation) return;
+        try {
+          const notification = new Notification(t("New message on GoMarket"), {
+            body: t("Open GoMarket to read your new message."),
+            tag: `gomarket-chat-${incoming.conversation_id}`
+          });
+          notification.onclick = () => {
+            window.focus();
+            setSelectedId(incoming.conversation_id);
+            notification.close();
+          };
+        } catch {}
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user.id]);
   useEffect(() => {
     if (!photo) { setPhotoPreviewUrl(""); return; }
     const url = URL.createObjectURL(photo);
@@ -459,6 +486,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const conversationsRef = useRef(conversations);
+  conversationsRef.current = conversations;
   useEffect(() => () => {
     messagesRef.current.forEach(message => {
       if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
