@@ -751,3 +751,24 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "Вы достигли лимита загрузки вложений этого типа. Повторите попытку через 24 часа."
 });
+
+
+
+Object.assign(words.KA, {
+  "Listing performance":"განცხადებების შედეგები",
+  "Your most viewed ads":"თქვენი ყველაზე ნახვადი განცხადებები",
+  "Top 3":"ტოპ 3",
+  "Your listing performance will appear here after you post an ad.":"განცხადებების სტატისტიკა გამოჩნდება პირველი განცხადების გამოქვეყნების შემდეგ.",
+  "Sold":"გაყიდულია",
+  "Active":"აქტიური",
+  "Other status":"სხვა სტატუსი"
+});
+Object.assign(words.RU, {
+  "Listing performance":"Статистика объявлений",
+  "Your most viewed ads":"Ваши самые просматриваемые объявления",
+  "Top 3":"Топ-3",
+  "Your listing performance will appear here after you post an ad.":"Статистика появится после публикации объявления.",
+  "Sold":"Продано",
+  "Active":"Активно",
+  "Other status":"Другой статус"
+});

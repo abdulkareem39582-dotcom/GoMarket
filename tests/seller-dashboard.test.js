@@ -22,4 +22,8 @@ test("seller dashboard analytics labels are translated in all supported language
   }
   assert.equal(translate("KA", "Followers"), "გამომწერები");
   assert.equal(translate("RU", "Followers"), "Подписчики");
+  assert.equal(translate("KA", "Listing performance"), "განცხადებების შედეგები");
+  assert.equal(translate("RU", "Listing performance"), "Статистика объявлений");
+  assert.equal(translate("KA", "Your most viewed ads"), "თქვენი ყველაზე ნახვადი განცხადებები");
+  assert.equal(translate("RU", "Your most viewed ads"), "Ваши самые просматриваемые объявления");
 });
