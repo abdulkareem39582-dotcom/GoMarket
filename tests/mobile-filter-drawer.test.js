@@ -19,7 +19,7 @@ test("mobile listing filters open as an accessible drawer and can be dismissed",
 test("mobile filter drawer locks background scroll and restores it on close", () => {
   assert.match(appSource, /document\.body\.style\.overflow = "hidden"/);
   assert.match(appSource, /document\.body\.style\.overflow = previousOverflow/);
-  assert.match(appSource, /window\.removeEventListener\("keydown", handleFilterEscape\)/);
+  assert.match(appSource, /window\.removeEventListener\("keydown", handleFilterKeyDown\)/);
 });
 
 test("mobile filter drawer has a contained responsive panel and backdrop", () => {
