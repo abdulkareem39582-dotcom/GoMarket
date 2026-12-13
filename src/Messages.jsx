@@ -158,11 +158,14 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
     setCurrentTime(nextTime);
   }
 
+  // Keep the media source intact when src changes. React updates the src
+  // attribute before passive-effect cleanup; removing it here can erase the
+  // replacement source and leave the player silent. Release it only on unmount.
   useEffect(() => () => {
     const audio = audioRef.current;
     if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
     if (activeAudioRef?.current === audio) activeAudioRef.current = null;
-  }, [src, activeAudioRef]);
+  }, [activeAudioRef]);
 
   return (
     <div className="gomarket-audio-player" aria-label={label}>
