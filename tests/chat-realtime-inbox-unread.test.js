@@ -37,3 +37,16 @@ test("signed audio object URLs are released when leaving a chat or deleting its 
   assert.match(messages, /\}, \[selectedId\]\);/);
   assert.match(messages, /if \(message\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(message\.signedAudio\);\s*setMessages\(current=>current\.filter\(item=>item\.id!==message\.id\)\)/);
 });
+
+
+test("remote message deletion revokes its signed audio object URL", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const deletedMessage = messagesRef\.current\.find\(message => message\.id === deletedId\)/);
+  assert.match(messages, /if \(deletedMessage\?\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(deletedMessage\.signedAudio\)/);
+});
+
+test("audio URL cleanup uses one conversation-scoped unmount and switch cleanup", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.equal((messages.match(/URL\.revokeObjectURL\(message\.signedAudio\)/g) || []).length, 1);
+  assert.match(messages, /\}, \[selectedId\]\);/);
+});
