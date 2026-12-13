@@ -29,8 +29,9 @@ test("Vehicle filters support partial make, type, year range, fuel, transmission
 });
 
 test("Job filters match overlapping salary ranges, currency, employment and work mode", () => {
-  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
-  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", minSalary: "2000", maxSalary: "3000" }), true);
+  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", workSchedule: "Flexible", experience: "1–3 years", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
+  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", workSchedule: "Flexible", experience: "1–3 years", minSalary: "2000", maxSalary: "3000" }), true);
+  assert.equal(matchesCategoryFilters(job, { workSchedule: "Night shift" }), false);
   assert.equal(matchesCategoryFilters(job, { minSalary: "2700" }), false);
   assert.equal(matchesCategoryFilters(job, { maxSalary: "1500" }), false);
   assert.equal(matchesCategoryFilters({ category: "Jobs", details: { salaryMin: "1800" } }, { minSalary: "2000" }), true);
