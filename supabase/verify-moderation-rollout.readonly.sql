@@ -65,6 +65,7 @@ with expected(signature, function_name) as (
     ('public.admin_review_listing_risk_flag(uuid,text,text)', 'admin_review_listing_risk_flag'),
     ('public.admin_update_support_ticket(uuid,text,boolean,text)', 'admin_update_support_ticket'),
     ('public.admin_review_seller_verification(uuid,text,text)', 'admin_review_seller_verification'),
+    ('public.admin_clear_seller_verification_document(uuid,text)', 'admin_clear_seller_verification_document'),
     ('public.admin_record_user_warning(uuid,text)', 'admin_record_user_warning'),
     ('public.admin_record_report_evidence_view(uuid)', 'admin_record_report_evidence_view'),
     ('public.service_record_moderation_reconciliation_audit(uuid,uuid,uuid,text)', 'service_record_moderation_reconciliation_audit')
