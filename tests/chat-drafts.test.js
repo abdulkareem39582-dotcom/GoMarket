@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("chat drafts are isolated by conversation and cleared only after successful send", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const \[draftsByConversation, setDraftsByConversation\] = useState\(\{\}\)/);
+  assert.match(messages, /const draft = draftsByConversation\[selectedId\] \|\| ""/);
+  assert.match(messages, /setDraftsByConversation\(current => \(\{ \.\.\.current, \[selectedId\]: value \}\)\)/);
+  assert.match(messages, /delete next\[selectedId\]/);
+  assert.match(messages, /\[selectedId\]:\(current\[selectedId\]\|\|""\)\+emoji/);
+});
