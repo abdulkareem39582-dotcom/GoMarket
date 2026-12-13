@@ -20,6 +20,7 @@ export const CATEGORY_FILTERS = {
   Jobs: [
     { name: "employmentType", label: "Employment type", options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"] },
     { name: "workMode", label: "Work arrangement", options: ["On-site", "Remote", "Hybrid"] },
+    { name: "workSchedule", label: "Schedule", options: ["Day shift", "Night shift", "Flexible", "Rotating shifts"] },
     { name: "experience", label: "Experience", options: ["No experience", "1–3 years", "3–5 years", "5+ years"] },
     { name: "salaryCurrency", label: "Salary currency", options: ["GEL", "USD"] },
     { name: "minSalary", label: "Min salary", type: "number" },
@@ -68,7 +69,7 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     }
   }
   if (category === "Jobs") {
-    for (const key of ["employmentType", "workMode", "experience"]) {
+    for (const key of ["employmentType", "workMode", "workSchedule", "experience"]) {
       if (isSelected(filters, key) && details[key] !== filters[key]) return false;
     }
     if (isSelected(filters, "salaryCurrency") && (details.salaryCurrency || item.currency || "GEL") !== filters.salaryCurrency) return false;
