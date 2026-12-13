@@ -858,3 +858,11 @@ Object.assign(words.RU, {
   "GoMarket seller":"Продавец GoMarket",
   "Pre-owned smartphone, sneakers, film camera, headphones, wooden chair and car keys ready to sell on GoMarket":"Б/у смартфон, кроссовки, плёночная камера, наушники, деревянный стул и ключи от машины, готовые к продаже на GoMarket"
 });
+
+
+words.EN["Close filters"] = "Close filters";
+words.KA["Close filters"] = "ფილტრების დახურვა";
+words.RU["Close filters"] = "Закрыть фильтры";
+words.EN["Show results"] = "Show results";
+words.KA["Show results"] = "შედეგების ჩვენება";
+words.RU["Show results"] = "Показать результаты";
