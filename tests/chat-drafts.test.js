@@ -49,6 +49,7 @@ test("sending preserves newer text, photo, and reply changes made while upload i
   assert.match(send, /const photoToSend = photo/);
   assert.match(send, /const replyToSend = replyingTo/);
   assert.match(send, /if \(current\[conversationId\] !== draftToSend\) return current/);
-  assert.match(send, /photo === photoToSend/);
-  assert.match(send, /replyingTo\?\.id/);
+  assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);
+  assert.match(send, /contentType:photoToSend\.type/);
+  assert.match(send, /setReplyingTo\(current => \(current\?\.id \|\| null\) === \(replyToSend\?\.id \|\| null\)/);
 });
