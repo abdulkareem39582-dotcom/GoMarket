@@ -726,3 +726,16 @@ Object.assign(words.RU, {
   "Saved search deleted.":"Сохранённый поиск удалён.",
   "Could not update saved searches on this device.":"Не удалось обновить сохранённые поиски на этом устройстве."
 });
+
+
+
+// Seller identity-document upload limit guidance.
+Object.assign(words.EN, {
+  "You have reached the identity document upload limit. Please try again in 24 hours.": "You have reached the identity document upload limit. Please try again in 24 hours."
+});
+Object.assign(words.KA, {
+  "You have reached the identity document upload limit. Please try again in 24 hours.": "პირადობის დამადასტურებელი დოკუმენტის ატვირთვის ლიმიტი ამოიწურა. გთხოვთ, სცადოთ ხელახლა 24 საათის შემდეგ."
+});
+Object.assign(words.RU, {
+  "You have reached the identity document upload limit. Please try again in 24 hours.": "Вы достигли лимита загрузки документа, удостоверяющего личность. Повторите попытку через 24 часа."
+});
