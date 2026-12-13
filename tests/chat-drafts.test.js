@@ -29,7 +29,9 @@ test("sending a message cannot overwrite another conversation's active UI", asyn
   assert.match(send, /const conversationId = selectedId/);
   assert.match(send, /conversation_id:conversationId/);
   assert.match(send, /if \(selectedIdRef\.current === conversationId\) setMessages/);
-  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);\n  assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);\n  assert.match(send, /setReplyingTo\(current =>/);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);
+  assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);
+  assert.match(send, /setReplyingTo\(current =>/);
   assert.match(send, /delete next\[conversationId\]/);
 });
 
