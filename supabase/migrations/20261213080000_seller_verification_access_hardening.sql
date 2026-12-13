@@ -7,11 +7,23 @@ alter table public.seller_verification_requests enable row level security;
 
 revoke all privileges on table public.seller_verification_requests
   from public, anon, authenticated, service_role;
-grant select, insert on table public.seller_verification_requests
-  to authenticated;
+grant select on table public.seller_verification_requests to authenticated;
+-- Users may submit only the fields needed for a pending request. They cannot
+-- self-approve, set reviewer metadata, or forge a reviewed timestamp.
+grant insert (user_id, document_path, document_type)
+  on table public.seller_verification_requests to authenticated;
 
 drop policy if exists "Admins can review seller verification requests"
   on public.seller_verification_requests;
+drop policy if exists "Admins can view seller verification requests"
+  on public.seller_verification_requests;
+create policy "Admins can view seller verification requests"
+  on public.seller_verification_requests
+  for select to authenticated
+  using (exists (
+    select 1 from public.admin_users a
+    where a.user_id = (select auth.uid())
+  ));
 
 create or replace function public.admin_clear_seller_verification_document(
   p_request_id uuid,
