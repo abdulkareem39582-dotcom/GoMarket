@@ -848,3 +848,11 @@ Object.assign(words.KA, {
   "Enable desktop alerts":"დესკტოპ შეტყობინებების ჩართვა",
   "You are all caught up.":"ახალი შეტყობინებები არ არის"
 });
+
+
+words.EN["Close filters"] = "Close filters";
+words.KA["Close filters"] = "ფილტრების დახურვა";
+words.RU["Close filters"] = "Закрыть фильтры";
+words.EN["Show results"] = "Show results";
+words.KA["Show results"] = "შედეგების ჩვენება";
+words.RU["Show results"] = "Показать результаты";
