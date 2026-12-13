@@ -9,7 +9,7 @@ test("inbox notifications listen for inserts across accessible conversations", a
   assert.match(messages, /conversationsRef\.current\.find\(item => item\.id === incoming\.conversation_id\)/);
 });
 
-test("all-conversation notifications ignore own messages and the currently open chat", async () => {
+test("all-conversation notifications ignore own messages but include the currently open chat", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /incoming\.sender_id === user\.id/);
   assert.match(messages, /incoming\.conversation_id === selectedIdRef\.current/);
