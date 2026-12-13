@@ -63,3 +63,16 @@ test("message delete control has an accessible icon and visible in-progress stat
   assert.match(styles, /\.chat-message-delete:focus-visible/);
   assert.match(styles, /\.chat-delete-spinner/);
 });
+
+
+test("hiding a conversation is private to this device and supports restoring it", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /gomarket-hidden-chats:\$\{user\.id\}/);
+  assert.match(messages, /setHiddenConversationIds/);
+  assert.match(messages, /function hideSelectedConversation/);
+  assert.match(messages, /The other person will keep the chat and its messages/);
+  assert.match(messages, /function restoreConversation/);
+  assert.match(messages, /showHiddenConversations\?restoreConversation\(c\.id\):setSelectedId\(c\.id\)/);
+  assert.match(messages, /t\("Hide conversation"\)/);
+  assert.match(messages, /t\("Hidden"\)/);
+});
