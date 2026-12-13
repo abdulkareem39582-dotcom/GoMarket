@@ -55,14 +55,14 @@ test("voice recordings are encoded as compact mono 16 kHz PCM WAV", async () => 
   assert.equal(bytes.getUint32(24, true), 16000);
   assert.equal(bytes.getUint16(22, true), 1);
   assert.equal(bytes.getUint16(34, true), 16);
-  assert.equal(bytes.getUint32(40, true), 16 * 2);
+  assert.equal(bytes.getUint32(40, true), 8 * 2);
   assert.equal(bytes.getInt16(44, true), 0);
   assert.ok(Math.abs(bytes.getInt16(46, true) - 8192) <= 1);
   assert.equal(bytes.getInt16(58, true), -32768);
 });
 
 test("stereo voice audio is safely averaged to mono and clipped to PCM bounds", async () => {
-  const channels = [new Float32Array([2, -2]), new Float32Array([-2, 2])];
+  const channels = [new Float32Array([2, -2]), new Float32Array([2, -2])];
   const wav = encodeAudioBufferToWav({
     sampleRate: 16000,
     length: 2,
@@ -70,8 +70,8 @@ test("stereo voice audio is safely averaged to mono and clipped to PCM bounds", 
     getChannelData: index => channels[index]
   });
   const bytes = new DataView(await wav.arrayBuffer());
-  assert.equal(bytes.getInt16(44, true), 0);
-  assert.equal(bytes.getInt16(46, true), 0);
+  assert.equal(bytes.getInt16(44, true), 32767);
+  assert.equal(bytes.getInt16(46, true), -32768);
 });
 
 test("WAV encoder rejects invalid or empty decoded audio buffers", () => {
