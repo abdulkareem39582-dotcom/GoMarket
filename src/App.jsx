@@ -16,7 +16,7 @@ import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getCo
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
-import { matchesPriceFilters, matchesCategoryDetails } from "./lib/market-filter-utils.js";
+import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 
