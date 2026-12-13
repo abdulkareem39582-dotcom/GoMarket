@@ -1259,7 +1259,7 @@ export default function App() {
     const homeTitle = "GoMarket — Buy and Sell Across Georgia";
     const homeDescription = "Buy and sell across Georgia with GoMarket. Find local deals on cars, electronics, furniture, fashion, jobs and property in Batumi, Tbilisi and beyond.";
     const listing = selectedListing;
-    const categoryMatch = window.location.pathname.match(/^\\/category\\/([^/]+)/);
+    const categoryMatch = window.location.pathname.match(/^\/category\/([^/]+)/);
     const categoryName = categoryMatch
       ? Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0]
       : "";
