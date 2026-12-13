@@ -50,3 +50,10 @@ test("new accessible chat labels are translated in Georgian and Russian", async 
   assert.match(translations, /RU: \{[^}]*\"Search conversations\":\"Поиск переписок\"/);
   assert.match(translations, /RU: \{[^}]*\"Chat messages\":\"Сообщения чата\"/);
 });
+
+test("mobile chat search and message composer expose suitable keyboard hints", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /type="search" className="conversation-search"/);
+  assert.match(messages, /aria-current=\{selectedId===c\.id\?"true":undefined\}/);
+  assert.match(messages, /maxLength=\{4000\} enterKeyHint="send" autoCapitalize="sentences"/);
+});
