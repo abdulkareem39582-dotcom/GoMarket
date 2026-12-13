@@ -53,6 +53,6 @@ test("saved chat attachments are not deleted after playback or signing errors", 
   assert.match(voice, /messageSaved = true/);
   assert.match(voice, /playbackUrl = await loadChatAudio\(audioPath\)/);
   assert.match(voice, /audioPath && !messageSaved/);
-  assert.match(photo, /messageSaved = true/);
-  assert.match(photo, /imagePath && !messageSaved/);
+  assert.match(photo, /messageInserted = true/);
+  assert.match(photo, /imagePath && !messageInserted/);
 });
