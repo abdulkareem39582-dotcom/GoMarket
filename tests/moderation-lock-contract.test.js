@@ -36,7 +36,7 @@ const atomicReportMigrationSource = await readFile(
 );
 
 const adminAclMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261213030000_admin_users_acl_hardening.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020300_admin_users_acl_hardening.sql", import.meta.url),
   "utf8",
 );
 
@@ -210,7 +210,7 @@ test("admin allowlist is read-only to browser roles and scoped to the signed-in 
 
 
 const atomicSupportMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261213040000_atomic_admin_support_ticket.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020400_atomic_admin_support_ticket.sql", import.meta.url),
   "utf8",
 );
 
@@ -231,7 +231,7 @@ test("admin support-ticket updates and audit events are atomic", () => {
 
 
 const atomicVerificationMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261213050000_atomic_admin_seller_verification.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020500_atomic_admin_seller_verification.sql", import.meta.url),
   "utf8",
 );
 
