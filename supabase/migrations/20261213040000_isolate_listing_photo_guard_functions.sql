@@ -105,6 +105,7 @@ begin
     where p_name = any(
       listing_photo_guard.listing_photo_storage_paths(listing.photo_urls, listing.details)
     )
+       or pg_catalog.strpos(coalesce(listing.details, '{}'::jsonb)::text, p_name) > 0
   );
 end;
 $$;
