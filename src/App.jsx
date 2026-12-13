@@ -1472,6 +1472,7 @@ export default function App() {
                 <button type="button" className="saved-search-action danger" disabled={!selectedSavedSearchId} onClick={deleteSelectedSavedSearch}>{ui("Delete")}</button>
               </>}
             </div>
+            <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
