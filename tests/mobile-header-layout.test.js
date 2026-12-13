@@ -8,9 +8,9 @@ const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8")
 
 test("mobile header has no overflow menu and exposes all account actions directly", () => {
   assert.doesNotMatch(app, /mobile-more-trigger|mobile-more-menu|showMobileMenu/);
-  assert.match(app, /className="messages-button"/);
-  assert.match(app, /className="notification-button"/);
-  assert.match(app, /className="install-app-button"/);
+  assert.match(app, /className="[^"]*messages-button/);
+  assert.match(app, /className="[^"]*notification-button/);
+  assert.match(app, /className="[^"]*install-app-button/);
   assert.match(app, /ui\("My profile"\)/);
   assert.match(app, /ui\("My Ads"\)/);
   assert.match(app, /ui\("Log in \/ Sign up"\)/);
