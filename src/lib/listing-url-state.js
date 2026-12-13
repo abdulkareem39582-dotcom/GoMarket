@@ -11,7 +11,7 @@ function cleanText(value, maxLength = 100) {
 
 function cleanPrice(value) {
   const text = cleanText(value, 32);
-  if (!text || !/^\d+(?:\\.\d{1,2})?$/.test(text)) return "";
+  if (!text || !/^\d+(?:[.]\d{1,2})?$/.test(text)) return "";
   const number = Number(text);
   return Number.isFinite(number) && number >= 0 ? String(number) : "";
 }
@@ -24,7 +24,7 @@ function cleanDetails(category, rawDetails) {
     const value = cleanText(rawDetails[field.name], 100);
     if (!value || value === "All") continue;
     if (field.options && !field.options.includes(value)) continue;
-    if (field.type === "number" && !/^\d+(?:\\.\d{1,2})?$/.test(value)) continue;
+    if (field.type === "number" && !/^\d+(?:[.]\d{1,2})?$/.test(value)) continue;
     result[field.name] = value;
   }
   return result;
