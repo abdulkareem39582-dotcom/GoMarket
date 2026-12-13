@@ -976,7 +976,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if(photoToSend){
         if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
         const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photo.type,upsert:false});
+        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
         if(uploadError) throw uploadError;
         imagePath=path;
       }
@@ -991,8 +991,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const next={...current};delete next[conversationId];return next;
       });
       if (selectedIdRef.current === conversationId) {
-        if (photoToSend && photo === photoToSend) setPhoto(null);
-        if ((replyingTo?.id || null) === (replyToSend?.id || null)) setReplyingTo(null);
+        if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
+        setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
       loadConversations();
     } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
