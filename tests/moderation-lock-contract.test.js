@@ -375,11 +375,11 @@ test("chat and report API grants are least-privilege and report decisions use au
   assert.match(dashboardSource, /supabase\.rpc\("admin_update_listing_report"/);
 });
 
-test("seller verification RLS lets applicants read their own status but not other applicants", () => {
-  assert.match(sellerVerificationMigrationSource, /create policy "Admins can view seller verification requests"[\\s\\S]*public\\.admin_users/);
-  assert.match(sellerVerificationMigrationSource, /create policy "Users can view their own seller verification requests"[\\s\\S]*user_id = \\(select auth\\.uid\\(\\)\\)/);
-  assert.match(sellerVerificationMigrationSource, /grant insert \\(user_id, document_path, document_type\\)[\\s\\S]*to authenticated/);
+test("seller verification RLS lets applicants read their own status but not other applicants", async () => {
+  assert.match(sellerVerificationMigrationSource, /create policy "Admins can view seller verification requests"[\s\S]*public\.admin_users/);
+  assert.match(sellerVerificationMigrationSource, /create policy "Users can view their own seller verification requests"[\s\S]*user_id = \(select auth\.uid\(\)\)/);
+  assert.match(sellerVerificationMigrationSource, /grant insert \(user_id, document_path, document_type\)[\s\S]*to authenticated/);
   assert.match(moderationPreflightSource, /'seller_verification_requests'/);
   const sellerProfile = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
-  assert.match(sellerProfile, /from\\("seller_verification_requests"\\)\\.select\\("id,status,document_type,submitted_at,reviewed_at,admin_note"\\)\\.eq\\("user_id", user\\.id\\)/);
+  assert.match(sellerProfile, /from\("seller_verification_requests"\)\.select\("id,status,document_type,submitted_at,reviewed_at,admin_note"\)\.eq\("user_id", user\.id\)/);
 });
