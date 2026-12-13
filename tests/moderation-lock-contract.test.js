@@ -26,17 +26,17 @@ const lockRecoveryMigrationSource = await readFile(
 );
 
 const atomicListingMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261214000000_atomic_admin_listing_moderation.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213010000_atomic_admin_listing_moderation.sql", import.meta.url),
   "utf8",
 );
 
 const atomicReportMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261215000000_atomic_admin_report_review.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020000_atomic_admin_report_review.sql", import.meta.url),
   "utf8",
 );
 
 const adminAclMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261216000000_admin_users_acl_hardening.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213030000_admin_users_acl_hardening.sql", import.meta.url),
   "utf8",
 );
 
@@ -201,7 +201,7 @@ test("admin allowlist is read-only to browser roles and scoped to the signed-in 
 
 
 const atomicSupportMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261217000000_atomic_admin_support_ticket.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213040000_atomic_admin_support_ticket.sql", import.meta.url),
   "utf8",
 );
 
@@ -222,7 +222,7 @@ test("admin support-ticket updates and audit events are atomic", () => {
 
 
 const atomicVerificationMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261218000000_atomic_admin_seller_verification.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213050000_atomic_admin_seller_verification.sql", import.meta.url),
   "utf8",
 );
 
@@ -244,7 +244,7 @@ test("seller verification decisions and audit events are atomic", () => {
 
 
 const atomicWarningMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261219000000_atomic_admin_warning_record.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213060000_atomic_admin_warning_record.sql", import.meta.url),
   "utf8",
 );
 
@@ -266,7 +266,7 @@ test("admin warning records are authorized, report-bound, and written through th
 
 
 const auditIntegrityMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261220000000_admin_audit_log_integrity.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213070000_admin_audit_log_integrity.sql", import.meta.url),
   "utf8",
 );
 
@@ -286,7 +286,7 @@ test("admin audit log is append-only and browser writes use verified RPCs", () =
 
 
 const sellerVerificationAccessMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261221000000_seller_verification_access_hardening.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213080000_seller_verification_access_hardening.sql", import.meta.url),
   "utf8",
 );
 
@@ -307,7 +307,7 @@ test("seller verification requests expose only submit/read grants and secure doc
 
 
 const serviceAuditMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261222000000_service_moderation_audit_rpc.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213090000_service_moderation_audit_rpc.sql", import.meta.url),
   "utf8",
 );
 
@@ -322,7 +322,7 @@ test("service-role moderation reconciliation uses a narrow state-checked audit R
 
 
 const profileAccessMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261223000000_profile_column_privilege_hardening.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213100000_profile_column_privilege_hardening.sql", import.meta.url),
   "utf8",
 );
 
@@ -339,7 +339,7 @@ test("profile API grants expose only public fields and editable profile fields",
 
 
 const chatReportAccessMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261224000000_chat_report_api_privilege_hardening.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213110000_chat_report_api_privilege_hardening.sql", import.meta.url),
   "utf8",
 );
 
