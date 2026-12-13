@@ -3948,7 +3948,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   font-weight: 500;
 }
 @media (max-width: 680px) {
-  /* Keep the chat above the fixed mobile navigation and other page chrome. */
+  /* Use the entire phone viewport and keep chat above the fixed mobile navigation. */
   .messages-backdrop {
     z-index: 120 !important;
     padding: 0 !important;
