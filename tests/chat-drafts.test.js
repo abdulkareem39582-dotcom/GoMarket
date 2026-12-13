@@ -7,7 +7,7 @@ test("chat drafts are isolated by conversation and cleared only after successful
   assert.match(messages, /const \[draftsByConversation, setDraftsByConversation\] = useState\(\{\}\)/);
   assert.match(messages, /const draft = draftsByConversation\[selectedId\] \|\| ""/);
   assert.match(messages, /setDraftsByConversation\(current => \(\{ \.\.\.current, \[selectedId\]: value \}\)\)/);
-  assert.match(messages, /delete next\[selectedId\]/);
+  assert.match(messages, /delete next\[conversationId\]/);
   assert.match(messages, /\[selectedId\]:\(current\[selectedId\]\|\|""\)\+emoji/);
 });
 
@@ -29,7 +29,7 @@ test("sending a message cannot overwrite another conversation's active UI", asyn
   assert.match(send, /const conversationId = selectedId/);
   assert.match(send, /conversation_id:conversationId/);
   assert.match(send, /if \(selectedIdRef\.current === conversationId\) setMessages/);
-  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{ setPhoto\(null\); setReplyingTo\(null\); \}/);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);\n  assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);\n  assert.match(send, /setReplyingTo\(current =>/);
   assert.match(send, /delete next\[conversationId\]/);
 });
 
