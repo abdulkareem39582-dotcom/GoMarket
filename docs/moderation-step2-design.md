@@ -361,7 +361,7 @@ The admin dashboard previously updated a listing and then inserted its audit
 row as a separate browser request. A failed audit insert could therefore leave
 a completed hide/restore action without a corresponding audit event.
 
-The new branch-only migration `20261214000000_atomic_admin_listing_moderation.sql`
+The new branch-only migration `20261213010000_atomic_admin_listing_moderation.sql`
 adds `admin_moderate_listing(uuid,text)`. It derives the actor from `auth.uid()`,
 checks `admin_users`, locks the target listing, permits only active→hidden or
 unexpired hidden→active transitions, applies the moderation marker, and inserts
@@ -381,7 +381,7 @@ listing risk flags in one browser request, then inserted the corresponding
 audit event in another. This allowed a moderation decision to commit without
 its audit trail if the second request failed.
 
-The branch-only migration `20261215000000_atomic_admin_report_review.sql` adds
+The branch-only migration `20261213020000_atomic_admin_report_review.sql` adds
 three authenticated RPCs. Each derives the actor from `auth.uid()`, verifies
 admin membership, row-locks the report/flag, validates the requested status,
 updates the review record, and inserts its audit event in one transaction.
@@ -399,7 +399,7 @@ privileges granted to `anon` and `authenticated`, even though RLS currently
 exposes only a self-read policy. The absence of write policies prevented
 browser writes through RLS, but the grants were broader than necessary.
 
-The branch-only migration `20261216000000_admin_users_acl_hardening.sql`
+The branch-only migration `20261213030000_admin_users_acl_hardening.sql`
 revokes all table privileges from `PUBLIC`, `anon`, and `authenticated`,
 then grants authenticated users SELECT only. The SELECT policy remains
 restricted to `user_id = auth.uid()`. Administrator provisioning and
@@ -413,7 +413,7 @@ migration has not been applied to staging or production.
 
 Support-ticket replies, resolve, and reopen actions previously updated the ticket
 and wrote the audit event through separate browser requests. The branch-only
-migration `20261217000000_atomic_admin_support_ticket.sql` adds
+migration `20261213040000_atomic_admin_support_ticket.sql` adds
 `admin_update_support_ticket(uuid,text,boolean,text)`. It derives the actor
 from `auth.uid()`, verifies administrator membership, locks the ticket,
 validates the status and reply length, and writes the ticket change plus audit
@@ -428,7 +428,7 @@ atomic audit insertion, browser-role grants, and dashboard RPC usage.
 
 Seller identity approval/rejection previously changed the request row and wrote
 the audit event in separate browser requests. The branch-only migration
-`20261218000000_atomic_admin_seller_verification.sql` adds
+`20261213050000_atomic_admin_seller_verification.sql` adds
 `admin_review_seller_verification(uuid,text,text)`. It derives the actor from
 `auth.uid()`, verifies admin membership, locks the pending request, validates
 the decision and note length, and commits the status/reviewer fields plus audit
@@ -446,7 +446,7 @@ production.
 
 The dashboard's warning action previously inserted directly into the audit table
 from the browser. The branch-only migration
-`20261219000000_atomic_admin_warning_record.sql` adds
+`20261213060000_atomic_admin_warning_record.sql` adds
 `admin_record_user_warning(uuid,text)`. It derives the admin identity from
 `auth.uid()`, verifies the admin allowlist, locks the referenced user report,
 bounds the optional internal note to 1,000 characters, and inserts the warning
@@ -460,7 +460,7 @@ production.
 A read-only staging catalog inspection found that `admin_audit_logs` had
 broad table-level grants to API roles, even though its RLS policies limited
 normal authenticated access. The branch-only migration
-`20261220000000_admin_audit_log_integrity.sql` removes direct INSERT/UPDATE/
+`20261213070000_admin_audit_log_integrity.sql` removes direct INSERT/UPDATE/
 DELETE/TRUNCATE privileges from browser and service API roles, retains
 admin-filtered SELECT for the dashboard, removes the direct-insert policy,
 and adds a database trigger rejecting row updates/deletes. Existing
@@ -477,7 +477,7 @@ been applied to staging or production.
 
 A read-only staging catalog inspection found that the seller verification
 request table had broad API-role table grants, despite RLS restricting rows.
-The branch-only migration `20261221000000_seller_verification_access_hardening.sql`
+The branch-only migration `20261213080000_seller_verification_access_hardening.sql`
 revokes broad privileges and grants authenticated users only SELECT and INSERT,
 matching the seller submission/status view flows. Admin decisions remain on
 the administrator-verified review RPC rather than direct table UPDATE.
@@ -495,7 +495,7 @@ matching, audit logging, and removal of direct dashboard table updates.
 The audit-log grant tightening also required changing the moderation Edge
 Function: its reconciliation path previously inserted directly into
 `admin_audit_logs` with the service-role client. The branch-only migration
-`20261222000000_service_moderation_audit_rpc.sql` adds a narrow service-role
+`20261213090000_service_moderation_audit_rpc.sql` adds a narrow service-role
 RPC that verifies the administrator grant and the matching lock in
 `reconciling` state before appending the audit record. The Edge Function now
 uses that RPC; it no longer writes directly to the audit table. Regression
@@ -506,7 +506,7 @@ direct audit inserts. This migration and Edge Function change are not deployed.
 
 A read-only staging catalog review found broad table-level API grants on
 `profiles`, allowing more operations and columns than the UI needs. The
-branch-only migration `20261223000000_profile_column_privilege_hardening.sql`
+branch-only migration `20261213100000_profile_column_privilege_hardening.sql`
 revokes those grants and allows public profile reads only for the fields the
 website displays, while authenticated users can update only display name,
 avatar, bio, and location. Verification flags remain readable for the public
@@ -537,7 +537,7 @@ A read-only staging catalog review found broad table-level grants on the
 conversation, message, reaction, and report tables, including grants to the
 anonymous API role. RLS already denied anonymous access to the private rows,
 but the grants were wider than the application needs. The branch-only
-migration `20261224000000_chat_report_api_privilege_hardening.sql` removes
+migration `20261213110000_chat_report_api_privilege_hardening.sql` removes
 those broad grants and gives authenticated clients only the operations used
 by the website.
 
