@@ -1,10 +1,50 @@
-const SITE_URL = "https://go-market-one.vercel.app";
+const DEFAULT_SITE_URL = "https://go-market-one.vercel.app";
+const CATEGORY_SLUGS = ["vehicles", "real-estate", "electronics", "home-garden", "fashion", "sports", "jobs", "services"];
 const PAGE_SIZE = 1000;
+const MAX_URLS = 50000;
 
-function xmlEscape(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
+function safeDeploymentOrigin(value) {
+  if (typeof value !== "string" || !/^[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(value)) return "";
+  return "https://" + value;
+}
+
+function siteUrl() {
+  return safeDeploymentOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL) || DEFAULT_SITE_URL;
+}
+
+function escapeXml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
   })[char]);
+}
+
+function slugify(value) {
+  return String(value || "listing").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "listing";
+}
+
+function getConfig() {
+  return {
+    url: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
+    key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY
+  };
+}
+
+async function loadPage(config, offset, now) {
+  const endpoint = new URL("/rest/v1/listings", config.url);
+  endpoint.search = new URLSearchParams({
+    select: "id,title,updated_at,created_at",
+    status: "eq.active",
+    expires_at: "gt." + now,
+    order: "created_at.desc",
+    limit: String(PAGE_SIZE),
+    offset: String(offset)
+  }).toString();
+  const response = await fetch(endpoint, {
+    headers: { apikey: config.key, Authorization: "Bearer " + config.key, Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Sitemap listing query failed (" + response.status + ")");
+  return response.json();
 }
 
 export default async function handler(req, res) {
@@ -12,50 +52,46 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET, HEAD");
     return res.status(405).end("Method Not Allowed");
   }
-
-  const supabaseUrl = process.env.VITE_SUPABASE_URL;
-  const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !publishableKey) {
-    return res.status(503).setHeader("Cache-Control", "no-store").end("Sitemap temporarily unavailable");
+  const config = getConfig();
+  if (!config.url || !config.key) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(503).end("Sitemap temporarily unavailable");
   }
 
   try {
     const now = new Date().toISOString();
-    const rows = [];
-    for (let offset = 0; ; offset += PAGE_SIZE) {
-      const endpoint = new URL("/rest/v1/listings", supabaseUrl);
-      endpoint.searchParams.set("select", "id,updated_at,created_at");
-      endpoint.searchParams.set("status", "eq.active");
-      endpoint.searchParams.set("expires_at", `gt.${now}`);
-      endpoint.searchParams.set("order", "updated_at.desc");
-      const response = await fetch(endpoint, {
-        headers: {
-          apikey: publishableKey,
-
-          Range: `${offset}-${offset + PAGE_SIZE - 1}`,
-          "Range-Unit": "items"
-        }
-      });
-      if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
-      const page = await response.json();
-      rows.push(...page);
-      if (page.length < PAGE_SIZE) break;
+    const urls = [
+      { loc: siteUrl() + "/", priority: "1.0", changefreq: "daily" },
+      ...CATEGORY_SLUGS.map(slug => ({ loc: siteUrl() + "/category/" + slug, priority: "0.7", changefreq: "daily" }))
+    ];
+    for (let offset = 0; offset < MAX_URLS - urls.length; offset += PAGE_SIZE) {
+      const rows = await loadPage(config, offset, now);
+      for (const item of rows || []) {
+        if (!item.id || !item.title) continue;
+        urls.push({
+          loc: siteUrl() + "/ad/" + encodeURIComponent(String(item.id)) + "/" + slugify(item.title),
+          lastmod: item.updated_at || item.created_at,
+          priority: "0.6",
+          changefreq: "weekly"
+        });
+        if (urls.length >= MAX_URLS) break;
+      }
+      if (!rows || rows.length < PAGE_SIZE || urls.length >= MAX_URLS) break;
     }
 
-    const entries = [
-      `  <url>\n    <loc>${SITE_URL}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
-      ...rows.map((listing) => {
-        const lastmod = listing.updated_at || listing.created_at;
-        return `  <url>\n    <loc>${SITE_URL}/?listing=${encodeURIComponent(listing.id)}</loc>${lastmod ? `\n    <lastmod>${xmlEscape(new Date(lastmod).toISOString())}</lastmod>` : ""}\n  </url>`;
-      })
-    ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>`;
+    const body = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.map(entry => "  <url><loc>" + escapeXml(entry.loc) + "</loc>" +
+        (entry.lastmod ? "<lastmod>" + escapeXml(new Date(entry.lastmod).toISOString()) + "</lastmod>" : "") +
+        "<changefreq>" + entry.changefreq + "</changefreq><priority>" + entry.priority + "</priority></url>"
+      ).join("\n") + "\n</urlset>";
+
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
-    if (req.method === "HEAD") return res.status(200).end();
-    return res.status(200).send(xml);
+    res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=900");
+    return req.method === "HEAD" ? res.status(200).end() : res.status(200).end(body);
   } catch (error) {
-    console.error("GoMarket sitemap generation failed:", error.message);
-    return res.status(502).setHeader("Cache-Control", "no-store").end("Sitemap temporarily unavailable");
+    console.error("GoMarket sitemap generation failed:", error?.message || "unknown");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(503).end("Sitemap temporarily unavailable");
   }
 }
