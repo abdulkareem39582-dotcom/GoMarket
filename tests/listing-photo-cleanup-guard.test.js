@@ -11,8 +11,12 @@ test("listing photo cleanup delegates deletion to the guarded Edge Function", as
   assert.match(source, /browser-side scan is only an optimization/);
 });
 
-test("Edge Function verifies identity, listing ownership, and caller-scoped Storage deletion", async () => {
+test("Edge Function verifies identity, listing ownership, caller-scoped deletion, and explicit CORS origins", async () => {
   const source = await readFile(new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url), "utf8");
+  assert.match(source, /Deno\.env\.get\("APP_ORIGINS"\)/);
+  assert.ok(source.includes('"http://localhost:5173"'), "allow the Vite development origin");
+  assert.ok(source.includes('"http://127.0.0.1:5173"'), "allow the loopback Vite development origin");
+  assert.match(source, /\.split\(","\)[\s\S]*\.trim\(\)/, "support a comma-separated exact-origin allowlist");
   assert.match(source, /admin\.auth\.getUser\(token\)/);
   assert.match(source, /\.eq\("id", listingId\)/);
   assert.match(source, /listing\.user_id !== authData\.user\.id/);
