@@ -973,3 +973,30 @@ body { background: var(--gm-bg); }
   .app-shell .market-filter-bar input,
   .app-shell .market-filter-bar select { font-size: 12px; }
 }
+
+/* Keep the primary mobile filter action reachable while the filter list scrolls. */
+@media (max-width: 680px) {
+  .app-shell .mobile-filter-drawer-heading {
+    position: sticky;
+    top: -15px;
+    z-index: 2;
+    padding: 4px 0 8px;
+    background: var(--gm-surface);
+  }
+  .app-shell .mobile-filter-apply {
+    position: sticky;
+    bottom: -15px;
+    z-index: 2;
+    min-height: 48px;
+    margin: 4px -2px -2px;
+    box-shadow: 0 -8px 18px rgba(11, 37, 64, .08);
+  }
+}
+@media (max-width: 380px) {
+  .app-shell .market-filter-bar.is-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .market-filter-bar.is-open > * {
+    grid-column: 1 / -1;
+  }
+}
