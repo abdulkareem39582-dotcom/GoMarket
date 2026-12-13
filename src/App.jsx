@@ -1173,11 +1173,43 @@ export default function App() {
   }
 
   function openListingDetails(item) {
-    // Clear any previously opened seller profile so it cannot cover the listing details.
     setSellerProfileId(null);
     setSelectedPhotoIndex(0);
     setShowPhotoViewer(false);
+    const target = seoListingPath(item);
+    const nextUrl = target + window.location.search + window.location.hash;
+    if (window.location.pathname !== target) {
+      window.history.pushState({ gomarketAd: true }, "", nextUrl);
+    }
+    lastSyncedRouteRef.current = target + window.location.search;
     setSelectedListing(item);
+  }
+
+  function closeListingDetails() {
+    if (window.location.pathname.startsWith("/ad/")) {
+      if (window.history.state?.gomarketAd) {
+        window.history.back();
+      } else {
+        const nextUrl = "/" + window.location.search + window.location.hash;
+        window.history.replaceState({}, "", nextUrl);
+        lastSyncedRouteRef.current = "/" + window.location.search;
+      }
+    }
+    setSelectedListing(null);
+  }
+
+  function navigateToCategory(category) {
+    const target = category === "All" ? "/" : seoCategoryPath(category);
+    if (window.location.pathname !== target) {
+      window.history.pushState({ gomarketCategory: true }, "", target + window.location.search + window.location.hash);
+    }
+    lastSyncedRouteRef.current = target + window.location.search;
+    setSelectedListing(null);
+    setSelectedCategory(category);
+    setDetailFilters({});
+    const tile = categoryTiles.find(entry => entry.category === category);
+    setActiveCategoryTile(category === "All" ? "All" : tile?.label.EN || "");
+    setShowFavorites(false);
   }
 
   function changeListingPhoto(direction) {
@@ -1264,16 +1296,71 @@ export default function App() {
   }, [selectedListing]);
 
   useEffect(() => {
-    const listingId = new URLSearchParams(window.location.search).get("listing");
-    if (!listingId || !listings.length) return;
-    const sharedListing = listings.find((item) => String(item.id) === listingId);
-    if (sharedListing) {
-      setSelectedListing(sharedListing);
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete("listing");
-      window.history.replaceState({}, "", cleanUrl.toString());
-    }
-  }, [listings]);
+    if (loadingListings) return undefined;
+    let active = true;
+    const syncRoute = async (force = false) => {
+      const path = window.location.pathname;
+      const routeKey = path + window.location.search;
+      if (!force && lastSyncedRouteRef.current === routeKey) return;
+      lastSyncedRouteRef.current = routeKey;
+
+      const adMatch = path.match(/^\\/ad\\/([^/]+)/);
+      const queryListingId = new URLSearchParams(window.location.search).get("listing");
+      if (adMatch || queryListingId) {
+        let id = adMatch ? adMatch[1] : queryListingId;
+        try { id = decodeURIComponent(id); } catch {}
+        let item = listings.find(listing => String(listing.id) === id);
+        if (!item) {
+          const { data, error } = await supabase.from("listings").select("*")
+            .eq("id", id).eq("status", "active").gt("expires_at", new Date().toISOString()).maybeSingle();
+          if (error) console.warn("Could not load shared GoMarket listing:", error.message);
+          item = data;
+        }
+        if (!active) return;
+        if (item) {
+          setSelectedListing({
+            ...item,
+            emoji: categoryList.find(category => category.name === item.category)?.icon || "📦"
+          });
+          if (queryListingId && !adMatch) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("listing");
+            const target = seoListingPath(item);
+            window.history.replaceState({}, "", target + cleanUrl.search + cleanUrl.hash);
+            lastSyncedRouteRef.current = target + cleanUrl.search;
+          }
+        } else {
+          setSelectedListing(null);
+        }
+        return;
+      }
+
+      setSelectedListing(null);
+      const categoryMatch = path.match(/^\\/category\\/([^/]+)/);
+      if (categoryMatch) {
+        const category = Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0];
+        if (category) {
+          setSelectedCategory(category);
+          setDetailFilters({});
+          const tile = categoryTiles.find(entry => entry.category === category);
+          setActiveCategoryTile(tile?.label.EN || "");
+          setShowFavorites(false);
+          return;
+        }
+      }
+      if (path === "/") {
+        setSelectedCategory("All");
+        setActiveCategoryTile("All");
+      }
+    };
+    void syncRoute();
+    const handlePopState = () => { void syncRoute(true); };
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [listings, loadingListings]);
 
   function openPostForm() {
     if (!user) {
