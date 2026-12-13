@@ -37,3 +37,12 @@ test("drawer action labels have Georgian and Russian translations", () => {
     assert.ok(i18nSource.includes(`words.RU["${key}"]`));
   }
 });
+
+test("mobile filter drawer keeps its heading and results action reachable while scrolling", () => {
+  assert.match(cssSource, /\.app-shell \.mobile-filter-drawer-heading \{[\s\S]*?position: sticky/);
+  assert.match(cssSource, /\.app-shell \.mobile-filter-apply \{[\s\S]*?position: sticky[\s\S]*?min-height: 48px/);
+});
+
+test("narrow phones use a single-column filter drawer", () => {
+  assert.match(cssSource, /@media \(max-width: 380px\)[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
+});
