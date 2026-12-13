@@ -349,8 +349,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-  async function loadConversations() {
-    setLoading(true);
+  async function loadConversations({ silent = false } = {}) {
+    if (!silent) setLoading(true);
     setConversationLoadError("");
     const { data, error: conversationError } = await supabase.from("conversations").select("*")
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
@@ -402,6 +402,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => { loadConversations(); }, [user.id]);
+
+  // Refresh unread counts and latest-message previews when any other chat changes.
+  // The selected conversation already has its own realtime listener below.
+  useEffect(() => {
+    const channel = supabase.channel("gomarket-inbox-updates-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, payload => {
+        const changed = payload.new || payload.old;
+        const conversationId = changed?.conversation_id;
+        if (!conversationId || conversationId === selectedIdRef.current) return;
+        if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
+        void loadConversations({ silent: true });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user.id]);
 
   // Listen for incoming messages across every conversation the signed-in user can access.
   // The selected-chat listener handles the open conversation, so exclude it here to avoid duplicates.
