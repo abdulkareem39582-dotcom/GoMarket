@@ -231,6 +231,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showGlobalThemePicker, setShowGlobalThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
+  const initialConversationHandledRef = useRef(false);
   const activeThemeId = chatThemes[selectedId] || globalTheme;
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
 
@@ -418,7 +419,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
       setBlockedPairs(blockResult.data || []);
       setLoading(false);
-      if (initialConversationId) {
+      if (initialConversationId && !initialConversationHandledRef.current) {
+        initialConversationHandledRef.current = true;
         if (enriched.some(conversation => conversation.id === initialConversationId)) {
           setSelectedId(initialConversationId);
         } else {
