@@ -27,7 +27,7 @@ test("Escape closes the topmost chat panel before closing the inbox", async () =
 
 test("chat search and attachment controls have accessible names", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /className="conversation-search" aria-label=\{t\("Search conversations"\)\}/);
+  assert.match(messages, /type="search" className="conversation-search" aria-label=\{t\("Search conversations"\)\}/);
   assert.match(messages, /type="file" aria-label=\{t\("Attach photo"\)\}/);
   assert.match(messages, /aria-label=\{t\("Close messages"\)\}/);
 });
