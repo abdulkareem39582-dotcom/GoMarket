@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("chat contact details are fetched only for the other participant", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    setOtherContact(null);");
+  const end = messages.indexOf("\n\n  const blocked =", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const effect = messages.slice(start, end);
+  assert.match(effect, /if \(!otherParticipantId \|\| otherParticipantId === user\.id\) return/);
+  assert.match(effect, /\.eq\("user_id", otherParticipantId\)/);
+  assert.match(effect, /data && data\.user_id !== user\.id \? data : null/);
+  assert.match(effect, /\}, \[otherParticipantId, user\.id\]\)/);
+});
+
+test("the contact card never falls back to the signed-in user's private contact record", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    setOtherContact(null);");
+  const end = messages.indexOf("\n\n  const blocked =", start);
+  const effect = messages.slice(start, end);
+  assert.doesNotMatch(effect, /setOtherContact\(myContact\)/);
+  assert.doesNotMatch(effect, /setOtherContact\(contacts\[user\.id\]\)/);
+});
