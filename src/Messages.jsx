@@ -509,14 +509,33 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, []);
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
+    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
-    const {error: readError} = await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unseen);
-    if (readError) setError(t("Could not update message status. Please try again."));
-    else {
-      setMessages(current=>current.map(m=>unseen.includes(m.id)?{...m,read_at:new Date().toISOString()}:m));
-      setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
+
+    // Use one timestamp for the whole read batch and only update messages that
+    // are still unread. This avoids overwriting a read receipt from another tab.
+    const readAt = new Date().toISOString();
+    const { error: readError } = await supabase
+      .from("messages")
+      .update({ read_at: readAt })
+      .in("id", unseen)
+      .is("read_at", null);
+
+    if (readError) {
+      setError(t("Could not update message status. Please try again."));
+      return;
     }
+
+    setMessages(current => current.map(message =>
+      unseen.includes(message.id) && !message.read_at
+        ? { ...message, read_at: readAt }
+        : message
+    ));
+    setConversations(current => current.map(conversation =>
+      conversation.id === conversationId
+        ? { ...conversation, unreadCount: 0 }
+        : conversation
+    ));
   }
 
   useEffect(() => {
