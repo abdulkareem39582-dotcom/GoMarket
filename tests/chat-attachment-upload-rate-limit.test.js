@@ -50,9 +50,9 @@ test("saved chat attachments are not deleted after playback or signing errors", 
   const photoStart = messages.indexOf("async function sendMessage(event)");
   const voice = messages.slice(voiceStart, messages.indexOf("function discardVoiceMessage()", voiceStart));
   const photo = messages.slice(photoStart, messages.indexOf("async function toggleReaction", photoStart));
-  assert.match(voice, /messageSaved = true/);
-  assert.match(voice, /playbackUrl = await loadChatAudio\(audioPath\)/);
-  assert.match(voice, /audioPath && !messageSaved/);
+  assert.match(voice, /messageInserted = true/);
+  assert.match(voice, /next\.signedAudio = await loadChatAudio\(audioPath\)/);
+  assert.match(voice, /audioPath && !messageInserted/);
   assert.match(photo, /messageInserted = true/);
   assert.match(photo, /imagePath && !messageInserted/);
 });
