@@ -1057,8 +1057,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   // State is read from a ref so opening a picker does not reset keyboard focus.
   keyboardOverlayStateRef.current = {
     previewImage, showEmojiPicker, showChatMenu, showThemePicker,
-    showGlobalThemePicker, onClose, setPreviewImage, setShowEmojiPicker,
-    setShowChatMenu, setShowThemePicker, setShowGlobalThemePicker
+    showGlobalThemePicker, voicePreview, photo, showContactEditor,
+    onClose, discardVoiceMessage, setPhoto, setShowContactEditor,
+    setPreviewImage, setShowEmojiPicker, setShowChatMenu,
+    setShowThemePicker, setShowGlobalThemePicker
   };
   useEffect(() => {
     const previousActiveElement = document.activeElement;
@@ -1066,11 +1068,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const handleDialogKeyDown = event => {
       const state = keyboardOverlayStateRef.current;
       if (event.key === "Escape") {
+        event.preventDefault();
         if (state.previewImage) state.setPreviewImage("");
         else if (state.showEmojiPicker) state.setShowEmojiPicker(false);
         else if (state.showChatMenu) state.setShowChatMenu(false);
         else if (state.showThemePicker) state.setShowThemePicker(false);
         else if (state.showGlobalThemePicker) state.setShowGlobalThemePicker(false);
+        else if (state.voicePreview) state.discardVoiceMessage();
+        else if (state.photo) state.setPhoto(null);
+        else if (state.showContactEditor) state.setShowContactEditor(false);
         else state.onClose?.();
         return;
       }
