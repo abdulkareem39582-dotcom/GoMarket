@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { encodeAudioBufferToWav } from "../src/lib/chat-audio.js";
 
 test("a playback download failure cannot delete an already-sent voice recording", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
@@ -37,17 +38,54 @@ test("changing a voice source does not remove the replacement audio src", async 
   assert.ok(player.includes('audio.removeAttribute("src")'));
 });
 
-test("voice recordings are downsampled to compact mono 16 kHz WAV before upload", async () => {
+test("voice recordings are encoded as compact mono 16 kHz PCM WAV", async () => {
+  const channels = [
+    new Float32Array([0, 0.5, 1, -1]),
+    new Float32Array([0, 0.5, 1, -1])
+  ];
+  const decoded = {
+    sampleRate: 8000,
+    length: 4,
+    numberOfChannels: 2,
+    getChannelData: index => channels[index]
+  };
+  const wav = encodeAudioBufferToWav(decoded);
+  const bytes = new DataView(await wav.arrayBuffer());
+  assert.equal(wav.type, "audio/wav");
+  assert.equal(bytes.getUint32(24, true), 16000);
+  assert.equal(bytes.getUint16(22, true), 1);
+  assert.equal(bytes.getUint16(34, true), 16);
+  assert.equal(bytes.getUint32(40, true), 16 * 2);
+  assert.equal(bytes.getInt16(44, true), 0);
+  assert.ok(Math.abs(bytes.getInt16(46, true) - 8192) <= 1);
+  assert.equal(bytes.getInt16(58, true), -32768);
+});
+
+test("stereo voice audio is safely averaged to mono and clipped to PCM bounds", async () => {
+  const channels = [new Float32Array([2, -2]), new Float32Array([-2, 2])];
+  const wav = encodeAudioBufferToWav({
+    sampleRate: 16000,
+    length: 2,
+    numberOfChannels: 2,
+    getChannelData: index => channels[index]
+  });
+  const bytes = new DataView(await wav.arrayBuffer());
+  assert.equal(bytes.getInt16(44, true), 0);
+  assert.equal(bytes.getInt16(46, true), 0);
+});
+
+test("WAV encoder rejects invalid or empty decoded audio buffers", () => {
+  assert.throws(() => encodeAudioBufferToWav(null), TypeError);
+  assert.throws(() => encodeAudioBufferToWav({
+    sampleRate: 16000, length: 0, numberOfChannels: 1, getChannelData: () => new Float32Array()
+  }), TypeError);
+});
+
+test("chat recorder uses the shared WAV encoder and always closes its AudioContext", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const converterStart = messages.indexOf("async function convertAudioToWav(blob)");
-  const converterEnd = messages.indexOf("async function loadChatAudio", converterStart);
-  assert.ok(converterStart >= 0 && converterEnd > converterStart);
-  const converter = messages.slice(converterStart, converterEnd);
-  assert.ok(converter.includes("const targetRate = 16000"));
-  assert.ok(converter.includes("view.setUint16(22, 1, true)"));
-  assert.ok(converter.includes("view.setUint16(34, 16, true)"));
-  assert.ok(converter.includes("decoded.duration * targetRate"));
-  assert.ok(converter.includes("frame * decoded.sampleRate / targetRate"));
+  assert.match(messages, /import \{ encodeAudioBufferToWav \} from "\.\/lib\/chat-audio"/);
+  assert.match(messages, /return encodeAudioBufferToWav\(decoded\)/);
+  assert.match(messages, /finally \{\s*await context\.close\(\);\s*\}/);
 });
 
 test("voice send completion remains scoped to the conversation it started in", async () => {
