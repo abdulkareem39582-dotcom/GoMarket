@@ -399,7 +399,7 @@ privileges granted to `anon` and `authenticated`, even though RLS currently
 exposes only a self-read policy. The absence of write policies prevented
 browser writes through RLS, but the grants were broader than necessary.
 
-The branch-only migration `20261213030000_admin_users_acl_hardening.sql`
+The branch-only migration `20261213020300_admin_users_acl_hardening.sql`
 revokes all table privileges from `PUBLIC`, `anon`, and `authenticated`,
 then grants authenticated users SELECT only. The SELECT policy remains
 restricted to `user_id = auth.uid()`. Administrator provisioning and
@@ -413,7 +413,7 @@ migration has not been applied to staging or production.
 
 Support-ticket replies, resolve, and reopen actions previously updated the ticket
 and wrote the audit event through separate browser requests. The branch-only
-migration `20261213040000_atomic_admin_support_ticket.sql` adds
+migration `20261213020400_atomic_admin_support_ticket.sql` adds
 `admin_update_support_ticket(uuid,text,boolean,text)`. It derives the actor
 from `auth.uid()`, verifies administrator membership, locks the ticket,
 validates the status and reply length, and writes the ticket change plus audit
@@ -428,7 +428,7 @@ atomic audit insertion, browser-role grants, and dashboard RPC usage.
 
 Seller identity approval/rejection previously changed the request row and wrote
 the audit event in separate browser requests. The branch-only migration
-`20261213050000_atomic_admin_seller_verification.sql` adds
+`20261213020500_atomic_admin_seller_verification.sql` adds
 `admin_review_seller_verification(uuid,text,text)`. It derives the actor from
 `auth.uid()`, verifies admin membership, locks the pending request, validates
 the decision and note length, and commits the status/reviewer fields plus audit
