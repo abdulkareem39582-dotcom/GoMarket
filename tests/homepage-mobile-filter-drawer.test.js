@@ -20,7 +20,7 @@ test("drawer locks background scroll, traps focus, closes on Escape and restores
   assert.match(appSource, /document\.body\.style\.overflow = "hidden"/);
   assert.match(appSource, /document\.body\.style\.overflow = previousOverflow/);
   assert.match(appSource, /if \(event\.key === "Escape"\)/);
-  assert.match(appSource, /if \(event\.key !== "Tab\") return/);
+  assert.ok(appSource.includes('if (event.key !== "Tab") return;'));
   assert.match(appSource, /restoreTarget\.focus\(\)/);
 });
 
