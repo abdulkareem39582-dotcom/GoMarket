@@ -2,42 +2,40 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("inbox notifications listen for inserts across accessible conversations", async () => {
+test("desktop message notifications are owned by the app-wide listener, not the chat drawer", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /gomarket-inbox-notifications-/);
-  assert.match(messages, /event: "INSERT", schema: "public", table: "messages"/);
-  assert.match(messages, /conversationsRef\.current\.find\(item => item\.id === incoming\.conversation_id\)/);
+  assert.match(app, /gomarket-notifications-\$\{user\.id\}/);
+  assert.match(app, /event: "INSERT", schema: "public", table: "messages"/);
+  assert.doesNotMatch(messages, /gomarket-inbox-notifications-/);
 });
 
-test("all-conversation notifications ignore own messages but include the currently open chat", async () => {
-  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /incoming\.sender_id === user\.id/);
-  assert.doesNotMatch(messages, /incoming\.conversation_id === selectedIdRef\.current/);
+test("app-wide desktop notifications ignore own messages and validate conversation membership", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf('const channel = supabase.channel(`gomarket-notifications-');
+  const end = app.indexOf('table: "user_notifications"', start);
+  const listener = app.slice(start, end);
+  assert.match(listener, /message\?\.sender_id === user\.id/);
+  assert.match(listener, /\[conversation\.buyer_id, conversation\.seller_id\]\.includes\(user\.id\)/);
+  assert.match(listener, /!document\.hidden \|\| !\("Notification" in window\) \|\| Notification\.permission !== "granted"/);
 });
 
-test("all-conversation notifications require a hidden page and granted permission", async () => {
-  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /!document\.hidden \|\| !\("Notification" in window\) \|\| Notification\.permission !== "granted"/);
+test("desktop notification previews protect private message text and support opening the conversation", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf('const channel = supabase.channel(`gomarket-notifications-');
+  const end = app.indexOf('table: "user_notifications"', start);
+  const listener = app.slice(start, end);
+  assert.match(listener, /new Notification\(ui\("New message on GoMarket"\)/);
+  assert.match(listener, /body: ui\("Open GoMarket to read your new message\."\)/);
+  assert.doesNotMatch(listener, /message\.body|senderName|listing\.title/);
+  assert.match(listener, /setActiveConversationId\(conversation\.id\)/);
+  assert.match(listener, /setShowMessages\(true\)/);
 });
 
-test("clicking an inbox notification opens the matching conversation", async () => {
-  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /setSelectedId\(incoming\.conversation_id\)/);
-});
-
-test("all-conversation desktop notification text is translated in Georgian and Russian", async () => {
+test("desktop message notification text is translated in Georgian and Russian", async () => {
   const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
   assert.match(i18n, /"New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე"/);
   assert.match(i18n, /"Open GoMarket to read your new message\.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket\."/);
   assert.match(i18n, /"New message on GoMarket":"Новое сообщение в GoMarket"/);
-  assert.match(i18n, /"Open GoMarket to read your new message\.":"Откройте GoMarket, чтобы прочитать новое сообщение\."/);
-});
-
-test("desktop message notifications never expose the private message body", async () => {
-  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = messages.indexOf("// This inbox-wide listener covers the selected conversation too");
-  const end = messages.indexOf("  useEffect(() => {\n    if (!photo)", start);
-  const listener = messages.slice(start, end);
-  assert.match(listener, /body: t\("Open GoMarket to read your new message\."\)/);
-  assert.doesNotMatch(listener, /incoming\.body/);
+  assert.match(i18n, /"Open GoMarket to read your new message\.":"Откройте GoMarket, чтобы прочитать новое сообщение\.\."/);
 });
