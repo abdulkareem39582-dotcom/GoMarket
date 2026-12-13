@@ -12,7 +12,7 @@ test("inbox notifications listen for inserts across accessible conversations", a
 test("all-conversation notifications ignore own messages but include the currently open chat", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /incoming\.sender_id === user\.id/);
-  assert.match(messages, /incoming\.conversation_id === selectedIdRef\.current/);
+  assert.doesNotMatch(messages, /incoming\.conversation_id === selectedIdRef\.current/);
 });
 
 test("all-conversation notifications require a hidden page and granted permission", async () => {
