@@ -11,6 +11,6 @@ test("Android CI restores and saves Gradle dependency caches before APK compilat
   assert.match(workflow, /uses: actions\/cache@v4/);
   assert.match(workflow, /~\/\.gradle\/caches/);
   assert.match(workflow, /~\/\.gradle\/wrapper/);
-  assert.match(workflow, /hashFiles\('android\/\*\*\/\.gradle\*', 'android\/gradle\/wrapper\/gradle-wrapper\.properties'\)/);
+  assert.match(workflow, /hashFiles\('android\/\*\*\/\*\.gradle\*', 'android\/gradle\/wrapper\/gradle-wrapper\.properties'\)/);
   assert.match(workflow, /restore-keys:[\s\S]*runner\.os\}-gradle-/);
 });
