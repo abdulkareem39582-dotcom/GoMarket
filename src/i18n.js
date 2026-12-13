@@ -790,3 +790,24 @@ Object.assign(words.RU, {
   "Marking...":"Отмечаем...",
   "We couldn't mark notifications as read. Please try again.":"Не удалось отметить уведомления прочитанными. Попробуйте ещё раз."
 });
+
+
+
+Object.assign(words.EN, {
+  "Search saved to your account.":"Search saved to your account.",
+  "Search saved on this device. Account sync will retry when you return.":"Search saved on this device. Account sync will retry when you return.",
+  "Could not delete this saved search. Please try again.":"Could not delete this saved search. Please try again.",
+  "New listing matches your saved search":"New listing matches your saved search"
+});
+Object.assign(words.KA, {
+  "Search saved to your account.":"ძიება თქვენს ანგარიშში შეინახა.",
+  "Search saved on this device. Account sync will retry when you return.":"ძიება მოწყობილობაზე შეინახა. ანგარიშთან სინქრონიზაცია ხელახლა სცადეთ.",
+  "Could not delete this saved search. Please try again.":"შენახული ძიების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "New listing matches your saved search":"ახალი განცხადება ემთხვევა თქვენს შენახულ ძიებას"
+});
+Object.assign(words.RU, {
+  "Search saved to your account.":"Поиск сохранён в вашем аккаунте.",
+  "Search saved on this device. Account sync will retry when you return.":"Поиск сохранён на устройстве. Синхронизация с аккаунтом повторится при следующем входе.",
+  "Could not delete this saved search. Please try again.":"Не удалось удалить сохранённый поиск. Попробуйте ещё раз.",
+  "New listing matches your saved search":"Новое объявление соответствует вашему сохранённому поиску"
+});
