@@ -14,6 +14,8 @@ test("listing photo cleanup delegates deletion to the guarded Edge Function", as
 test("Edge Function verifies identity, listing ownership, caller-scoped deletion, and explicit CORS origins", async () => {
   const source = await readFile(new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url), "utf8");
   assert.match(source, /Deno\.env\.get\("APP_ORIGINS"\)/);
+  assert.match(source, /const primaryOrigin = \(Deno\.env\.get\("APP_ORIGIN"\) \|\| "https:\/\/go-market-one\.vercel\.app"\)\.trim\(\)/);
+  assert.match(source, /primaryOrigin,[\s\S]*configuredOrigins\.split\(","\)/);
   assert.ok(source.includes('"http://localhost:5173"'), "allow the Vite development origin");
   assert.ok(source.includes('"http://127.0.0.1:5173"'), "allow the loopback Vite development origin");
   assert.match(source, /\.split\(","\)[\s\S]*\.trim\(\)/, "support a comma-separated exact-origin allowlist");
