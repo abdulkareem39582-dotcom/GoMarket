@@ -79,6 +79,12 @@ test("WAV encoder rejects invalid or empty decoded audio buffers", () => {
   assert.throws(() => encodeAudioBufferToWav({
     sampleRate: 16000, length: 0, numberOfChannels: 1, getChannelData: () => new Float32Array()
   }), TypeError);
+  assert.throws(() => encodeAudioBufferToWav({
+    sampleRate: 16000.5, length: 1, numberOfChannels: 1, getChannelData: () => new Float32Array([0])
+  }), TypeError);
+  assert.throws(() => encodeAudioBufferToWav({
+    sampleRate: 16000, length: 1, numberOfChannels: 1, getChannelData: () => new Float32Array([0])
+  }, 16000.5), TypeError);
 });
 
 test("chat recorder uses the shared WAV encoder and always closes its AudioContext", async () => {
