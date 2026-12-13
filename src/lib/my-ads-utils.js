@@ -13,7 +13,10 @@ export function getMyAdStatus(item, now = Date.now()) {
   if (isSellerPaused(item)) return "Paused";
   if (item.status === "hidden") return "Hidden";
   if (item.status === "expired") return "Expired";
-  if (item.status === "active" && item.expires_at && new Date(item.expires_at).getTime() < now) return "Expired";
+  if (item.status === "active" && item.expires_at) {
+    const expiryTime = new Date(item.expires_at).getTime();
+    if (!Number.isFinite(expiryTime) || expiryTime <= now) return "Expired";
+  }
   return item.status === "active" ? "Active" : "Hidden";
 }
 
@@ -170,8 +173,13 @@ export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) 
   }
 }
 
-export function getActivePublicListings(listings) {
-  return (listings || []).filter((item) => item.status === "active");
+export function getActivePublicListings(listings, now = Date.now()) {
+  return (listings || []).filter((item) => {
+    if (item.status !== "active") return false;
+    if (!item.expires_at) return true;
+    const expiryTime = new Date(item.expires_at).getTime();
+    return Number.isFinite(expiryTime) && expiryTime > now;
+  });
 }
 
 export function buildAdminModerationUpdate(listing, status) {
