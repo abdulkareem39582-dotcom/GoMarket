@@ -63,7 +63,14 @@ begin
   where existing.user_id = new.user_id;
 
   if saved_count >= 10 then
-    raise exception using errcode = '23514', message = 'You can save up to 10 searches.';
+    delete from public.saved_searches oldest
+    where oldest.id = (
+      select existing.id
+      from public.saved_searches existing
+      where existing.user_id = new.user_id
+      order by existing.created_at asc, existing.id asc
+      limit 1
+    );
   end if;
 
   return new;
