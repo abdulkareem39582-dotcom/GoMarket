@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("listing photo cleanup delegates deletion to the guarded Edge Function", async () => {
+  const source = await readFile(new URL("../src/lib/my-ads-utils.js", import.meta.url), "utf8");
+  assert.match(source, /functions\.invoke\("cleanup-listing-photos"/);
+  assert.match(source, /listing_id: listingId, paths: orphanPaths/);
+  assert.match(source, /listing_id: null, paths: orphanPaths/);
+  assert.doesNotMatch(source, /storage\.from\("listing-photos"\)\.remove/);
+  assert.match(source, /browser-side scan is only an optimization/);
+});
+
+test("Edge Function verifies identity, listing ownership, and caller-scoped Storage deletion", async () => {
+  const source = await readFile(new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url), "utf8");
+  assert.match(source, /admin\.auth\.getUser\(token\)/);
+  assert.match(source, /\.eq\("id", listingId\)/);
+  assert.match(source, /listing\.user_id !== authData\.user\.id/);
+  assert.match(source, /path\.startsWith\(authData\.user\.id \+ "\/"\)/);
+  assert.match(source, /global: \{ headers: \{ Authorization: authorization \} \}/);
+  assert.match(source, /userClient\.storage\.from\("listing-photos"\)\.remove\(paths\)/);
+  assert.doesNotMatch(source, /admin\.storage\.from\("listing-photos"\)\.remove/);
+});
+
+test("Storage deletion policy checks all listing references and serializes concurrent attaches", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261213030000_guard_shared_listing_photo_deletion.sql", import.meta.url), "utf8");
+  assert.match(migration, /security definer[\s\S]*set search_path = ''/i);
+  assert.match(migration, /from public\.listings as listing[\s\S]*listing_photo_storage_paths/i);
+  assert.match(migration, /pg_advisory_xact_lock[\s\S]*hashtextextended/i);
+  assert.match(migration, /create trigger guard_listing_photo_reference_changes/i);
+  assert.match(migration, /storage\.objects[\s\S]*bucket_id = 'listing-photos'/i);
+  assert.match(migration, /grant execute on function public\.can_delete_unreferenced_listing_photo\(text, text\) to authenticated/i);
+  assert.match(migration, /revoke all on function public\.can_delete_unreferenced_listing_photo\(text, text\) from public, anon, authenticated, service_role/i);
+  assert.match(migration, /users delete photos in their own folder/i);
+  assert.match(migration, /users delete unreferenced listing photos in their own folder/i);
+});
