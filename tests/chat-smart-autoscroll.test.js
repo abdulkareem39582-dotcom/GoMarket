@@ -12,6 +12,6 @@ test("chat follows new messages only while the reader is near the bottom", async
 
 test("switching conversations resets chat auto-scroll to the latest message", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /setReplyingTo\(null\); shouldAutoScrollRef\.current = true/);
+  assert.match(messages, /setReplyingTo\(null\); setPhoto\(null\); setPreviewImage\(""\); shouldAutoScrollRef\.current = true/);
   assert.match(messages, /ref=\{chatMessagesRef\}/);
 });
