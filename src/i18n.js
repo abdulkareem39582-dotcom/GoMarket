@@ -739,3 +739,15 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "You have reached the identity document upload limit. Please try again in 24 hours.": "Вы достигли лимита загрузки документа, удостоверяющего личность. Повторите попытку через 24 часа."
 });
+
+
+// Chat attachment upload limit guidance.
+Object.assign(words.EN, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "You've reached the upload limit for this chat attachment type. Please try again after 24 hours."
+});
+Object.assign(words.KA, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია. გთხოვთ, სცადოთ ხელახლა 24 საათის შემდეგ."
+});
+Object.assign(words.RU, {
+  "You've reached the upload limit for this chat attachment type. Please try again after 24 hours.": "Вы достигли лимита загрузки вложений этого типа. Повторите попытку через 24 часа."
+});
