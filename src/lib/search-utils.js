@@ -9,9 +9,9 @@ const SEARCH_FIELDS = [
 export function normalizeSearchText(value) {
   return String(value ?? "")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -37,7 +37,7 @@ export function getListingSearchIndex(listing = {}) {
   const values = SEARCH_FIELDS.map((field) => listing[field]);
   collectDetailValues(listing.details, values);
   const text = normalizeSearchText(values.filter((value) => value != null).join(" "));
-  return { text, tokens: text.split(/\\s+/).filter(Boolean), compact: text.replace(/\\s+/g, "") };
+  return { text, tokens: text.split(/\s+/).filter(Boolean), compact: text.replace(/\s+/g, "") };
 }
 
 function tokenMatches(queryToken, listingTokens) {
@@ -51,17 +51,17 @@ function tokenMatches(queryToken, listingTokens) {
 export function matchesListingSearch(listing, query) {
   const normalizedQuery = normalizeSearchText(query);
   if (!normalizedQuery) return true;
-  const queryTokens = normalizedQuery.split(/\\s+/).filter(Boolean);
+  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
   const index = getListingSearchIndex(listing);
   if (queryTokens.every((token) => tokenMatches(token, index.tokens))) return true;
-  const compactQuery = normalizedQuery.replace(/\\s+/g, "");
+  const compactQuery = normalizedQuery.replace(/\s+/g, "");
   return compactQuery.length >= 4 && index.compact.includes(compactQuery);
 }
 
 export function getListingSearchScore(listing, query) {
   const normalizedQuery = normalizeSearchText(query);
   if (!normalizedQuery) return 0;
-  const queryTokens = normalizedQuery.split(/\\s+/).filter(Boolean);
+  const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
   const title = normalizeSearchText(listing?.title);
   const brandModel = normalizeSearchText([
     listing?.details?.brand, listing?.details?.make, listing?.details?.model,
@@ -72,8 +72,8 @@ export function getListingSearchScore(listing, query) {
   let score = queryTokens.length * 10;
   if (title === normalizedQuery) score += 1000;
   else if (title.startsWith(normalizedQuery)) score += 500;
-  else if (queryTokens.every((token) => tokenMatches(token, title.split(/\\s+/)))) score += 250;
-  if (queryTokens.every((token) => tokenMatches(token, brandModel.split(/\\s+/)))) score += 150;
-  if (index.compact.includes(normalizedQuery.replace(/\\s+/g, ""))) score += 75;
+  else if (queryTokens.every((token) => tokenMatches(token, title.split(/\s+/)))) score += 250;
+  if (queryTokens.every((token) => tokenMatches(token, brandModel.split(/\s+/)))) score += 150;
+  if (index.compact.includes(normalizedQuery.replace(/\s+/g, ""))) score += 75;
   return score;
 }
