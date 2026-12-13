@@ -30,4 +30,10 @@ grant update (
 drop policy if exists "Admins respond to support tickets" on public.support_tickets;
 revoke update on table public.support_tickets from public, anon, authenticated;
 
+-- Existing column-level grants survive a table-level REVOKE, so remove the
+-- legacy ticket-field grants explicitly as well.
+revoke update (status, admin_reply, updated_at)
+  on table public.support_tickets
+  from public, anon, authenticated;
+
 commit;
