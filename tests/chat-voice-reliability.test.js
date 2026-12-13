@@ -49,3 +49,14 @@ test("voice recordings are downsampled to compact mono 16 kHz WAV before upload"
   assert.ok(converter.includes("decoded.duration * targetRate"));
   assert.ok(converter.includes("frame * decoded.sampleRate / targetRate"));
 });
+
+test("voice send completion remains scoped to the conversation it started in", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function sendVoiceMessage() {");
+  const end = messages.indexOf("\n  async function ", start + 10);
+  const send = messages.slice(start, end);
+  assert.match(send, /const conversationId = selectedId/);
+  assert.match(send, /conversation_id: conversationId/);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);
+  assert.match(send, /current\?\.url === preview\.url/);
+});
