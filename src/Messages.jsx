@@ -962,29 +962,38 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function sendMessage(event) {
     event.preventDefault();
     const conversationId = selectedId;
-    if ((!draft.trim() && !photo) || !conversationId || sending || blocked) return;
-    const draftRisk = detectChatSafetyRisk(draft);
+    const draftToSend = draft;
+    const photoToSend = photo;
+    const replyToSend = replyingTo;
+    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    const draftRisk = detectChatSafetyRisk(draftToSend);
     if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
     setSending(true);setError("");
     let imagePath=null;
     let messageInserted = false;
     try {
-      if(photo){
-        if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${conversationId}/${Date.now()}-${photo.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photo,{contentType:photo.type,upsert:false});
+      if(photoToSend){
+        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photo.type,upsert:false});
         if(uploadError) throw uploadError;
         imagePath=path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draft.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyingTo?.id||null}).select().single();
+      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-      setDraftsByConversation(current=>{const next={...current};delete next[conversationId];return next;});
-      if (selectedIdRef.current === conversationId) { setPhoto(null); setReplyingTo(null); }
+      setDraftsByConversation(current=>{
+        if (current[conversationId] !== draftToSend) return current;
+        const next={...current};delete next[conversationId];return next;
+      });
+      if (selectedIdRef.current === conversationId) {
+        if (photoToSend && photo === photoToSend) setPhoto(null);
+        if ((replyingTo?.id || null) === (replyToSend?.id || null)) setReplyingTo(null);
+      }
       loadConversations();
     } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
