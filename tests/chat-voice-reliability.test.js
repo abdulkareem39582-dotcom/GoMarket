@@ -40,12 +40,12 @@ test("changing a voice source does not remove the replacement audio src", async 
 test("voice recordings are downsampled to compact mono 16 kHz WAV before upload", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const converterStart = messages.indexOf("async function convertAudioToWav(blob)");
-  const converterEnd = messages.indexOf("\\n\\nasync function loadChatAudio", converterStart);
+  const converterEnd = messages.indexOf("\n\nasync function loadChatAudio", converterStart);
   assert.ok(converterStart >= 0 && converterEnd > converterStart);
   const converter = messages.slice(converterStart, converterEnd);
-  assert.match(converter, /const targetRate = 16000/);
-  assert.match(converter, /view\\.setUint16\\(22, 1, true\\)/);
-  assert.match(converter, /view\\.setUint16\\(34, 16, true\\)/);
-  assert.match(converter, /decoded\\.duration \\* targetRate/);
-  assert.match(converter, /sourcePosition = frame \\* decoded\\.sampleRate \\/ targetRate/);
+  assert.ok(converter.includes("const targetRate = 16000"));
+  assert.ok(converter.includes("view.setUint16(22, 1, true)"));
+  assert.ok(converter.includes("view.setUint16(34, 16, true)"));
+  assert.ok(converter.includes("decoded.duration * targetRate"));
+  assert.ok(converter.includes("frame * decoded.sampleRate / targetRate"));
 });
