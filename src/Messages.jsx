@@ -480,7 +480,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setPhotoPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
-  useEffect(() => { setReplyingTo(null); shouldAutoScrollRef.current = true; }, [selectedId]);
+  useEffect(() => { setReplyingTo(null); setPhoto(null); setPreviewImage(""); shouldAutoScrollRef.current = true; }, [selectedId]);
 
   // Keep the page behind the inbox still; restore the exact prior styles on close.
   useEffect(() => {
