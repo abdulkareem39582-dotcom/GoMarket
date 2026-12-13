@@ -19,6 +19,10 @@ test("Edge Function verifies identity, listing ownership, caller-scoped deletion
   assert.ok(source.includes('"http://localhost:5173"'), "allow the Vite development origin");
   assert.ok(source.includes('"http://127.0.0.1:5173"'), "allow the loopback Vite development origin");
   assert.match(source, /\.split\(","\)[\s\S]*\.trim\(\)/, "support a comma-separated exact-origin allowlist");
+  assert.match(source, /"Vary": "Origin"/, "vary CORS responses by request origin");
+  assert.match(source, /Access-Control-Allow-Origin": allowed/, "return an allowlisted origin only");
+  assert.doesNotMatch(source, /Access-Control-Allow-Origin": "\*"/, "never allow every origin");
+  assert.match(source, /if \(!origin\) return null/, "requests without an origin receive no CORS grant");
   assert.match(source, /admin\.auth\.getUser\(token\)/);
   assert.match(source, /\.eq\("id", listingId\)/);
   assert.match(source, /listing\.user_id !== authData\.user\.id/);
