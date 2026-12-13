@@ -179,6 +179,7 @@ export default function App() {
   const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [isMarkingNotificationsRead, setIsMarkingNotificationsRead] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
@@ -668,6 +669,18 @@ export default function App() {
     setNotificationPermission(permission);
     if (permission !== "granted") setNotice(ui("Notifications are blocked by your browser. You can enable them in site settings."));
   }
+
+  useEffect(() => {
+    if (!showMobileFilters) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleFilterEscape = (event) => { if (event.key === "Escape") setShowMobileFilters(false); };
+    window.addEventListener("keydown", handleFilterEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleFilterEscape);
+    };
+  }, [showMobileFilters]);
 
   useEffect(() => {
     let active = true;
@@ -1528,8 +1541,10 @@ export default function App() {
         </section>
 
         <section className="listings-section">
-          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length}{totalListingCount > filteredListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
-          <div className="market-filter-bar">
+          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length}{totalListingCount > filteredListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" aria-expanded={showMobileFilters} aria-controls="market-filter-bar" onClick={() => setShowMobileFilters(value => !value)}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
+          {showMobileFilters && <button type="button" className="filter-drawer-backdrop" aria-label={ui("Close filters")} onClick={() => setShowMobileFilters(false)} />}
+          <div id="market-filter-bar" className={showMobileFilters ? "market-filter-bar is-open" : "market-filter-bar"}>
+            <div className="mobile-filter-drawer-heading"><strong>{ui("Filters")}</strong><button type="button" onClick={() => setShowMobileFilters(false)} aria-label={ui("Close filters")}>×</button></div>
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setDetailFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
@@ -1552,6 +1567,7 @@ export default function App() {
             </div>
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
+            <button type="button" className="mobile-filter-apply" onClick={() => setShowMobileFilters(false)}>{ui("Show results")} ({totalListingCount})</button>
           </div>
           {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
