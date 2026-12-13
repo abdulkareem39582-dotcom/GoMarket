@@ -1304,7 +1304,7 @@ export default function App() {
       if (!force && lastSyncedRouteRef.current === routeKey) return;
       lastSyncedRouteRef.current = routeKey;
 
-      const adMatch = path.match(/^\\/ad\\/([^/]+)/);
+      const adMatch = path.match(/^\/ad\/([^/]+)/);
       const queryListingId = new URLSearchParams(window.location.search).get("listing");
       if (adMatch || queryListingId) {
         let id = adMatch ? adMatch[1] : queryListingId;
@@ -1336,7 +1336,7 @@ export default function App() {
       }
 
       setSelectedListing(null);
-      const categoryMatch = path.match(/^\\/category\\/([^/]+)/);
+      const categoryMatch = path.match(/^\/category\/([^/]+)/);
       if (categoryMatch) {
         const category = Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0];
         if (category) {
