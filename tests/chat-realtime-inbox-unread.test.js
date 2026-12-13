@@ -53,3 +53,13 @@ test("audio cleanup uses a snapshot keyed to the conversation captured by the ef
   assert.match(messages, /useEffect\(\(\) => \{\s*if \(selectedId\) messagesByConversationRef\.current\.set\(selectedId, messages\);\s*\}, \[selectedId, messages\]\)/);
   assert.match(messages, /useEffect\(\(\) => \(\) => \{[\s\S]*?get\(selectedId\)[\s\S]*?\}, \[selectedId\]\)/);
 });
+
+
+test("message delete control has an accessible icon and visible in-progress state", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(messages, /className="chat-message-delete"[\s\S]*?aria-busy=\{deletingMessageId===m\.id\}/);
+  assert.match(messages, /className=\{deletingMessageId===m\.id\?"chat-delete-spinner":"chat-delete-icon"\}/);
+  assert.match(styles, /\.chat-message-delete:focus-visible/);
+  assert.match(styles, /\.chat-delete-spinner/);
+});
