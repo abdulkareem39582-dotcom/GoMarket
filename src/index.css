@@ -4960,3 +4960,139 @@ body { background: #F5F8F9; color: var(--ink); }
 @media(max-width:900px) { .category-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:560px) { .category-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .category-filter-grid label { font-size:10px; } .category-filter-grid input,.category-filter-grid select { min-height:40px; font-size:12px; } }
 @media(max-width:360px) { .category-filter-row { padding-top:10px; } .category-filter-grid { gap:7px; } .category-filter-grid input,.category-filter-grid select { padding:0 7px; font-size:11px; } }
+
+
+/* Mobile header: keep every account/navigation action visible in all locales. */
+@media (max-width: 680px) {
+  .topbar {
+    position: relative !important;
+    top: auto !important;
+    z-index: 10 !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    height: auto;
+    padding: 12px 12px 14px;
+    overflow: visible;
+  }
+
+  .topbar-search { display: none !important; }
+
+  .top-actions {
+    order: 2;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 0 100% !important;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    gap: 8px;
+    justify-content: stretch;
+    align-items: stretch;
+  }
+
+  .top-actions .city-label,
+  .top-actions .language-label { display: none !important; }
+
+  .top-actions .city-select,
+  .top-actions .language-select {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .top-actions > .secondary-button,
+  .top-actions > .primary-button,
+  .top-actions .notification-menu-wrap,
+  .top-actions .notification-menu-wrap > .notification-button {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 9px;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .top-actions .notification-menu-wrap {
+    position: relative;
+  }
+
+  .top-actions .notification-menu-wrap > .notification-button {
+    gap: 5px;
+  }
+
+  .top-actions .notification-popover {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 180 !important;
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(70dvh, 560px);
+    overflow-y: auto;
+  }
+
+  .top-actions .header-post { min-height: 42px; padding: 8px 10px; font-size: 12px; }
+  .mobile-more-trigger,
+  .mobile-more-menu { display: none !important; }
+
+  /* The mobile header is part of normal document flow, never a sticky overlay. */
+  main { min-width: 0; }
+  .hero,
+  .category-section,
+  .listings-section,
+  .seller-profile-page,
+  .my-ads-page,
+  .admin-dashboard { scroll-margin-top: 12px; }
+}
+
+/* The full-screen inbox must cover the header and mobile tab bar, not sit beneath them. */
+@media (max-width: 680px) {
+  .messages-backdrop {
+    position: fixed !important;
+    z-index: 300 !important;
+    inset: 0 !important;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0 !important;
+  }
+
+  .messages-window {
+    position: relative;
+    z-index: 301;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+
+  .mobile-bottom-nav { z-index: 80 !important; }
+  .gm-accessibility { display: none !important; }
+}
+
+/* Keep mobile action labels readable rather than clipping long Georgian words. */
+@media (max-width: 380px) {
+  .topbar { padding-left: 10px; padding-right: 10px; }
+  .top-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .top-actions .secondary-button,
+  .top-actions .primary-button,
+  .top-actions .notification-menu-wrap > .notification-button {
+    min-height: 44px;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+}
