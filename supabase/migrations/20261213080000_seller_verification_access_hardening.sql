@@ -25,6 +25,13 @@ create policy "Admins can view seller verification requests"
     where a.user_id = (select auth.uid())
   ));
 
+-- Sellers must be able to see their own submission status and reviewer note.
+-- This does not expose another seller's document or private verification data.
+create policy "Users can view their own seller verification requests"
+  on public.seller_verification_requests
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
 create or replace function public.admin_clear_seller_verification_document(
   p_request_id uuid,
   p_expected_document_path text
