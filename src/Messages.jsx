@@ -478,12 +478,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const messagesByConversationRef = useRef(new Map());
+  useEffect(() => {
+    if (selectedId) messagesByConversationRef.current.set(selectedId, messages);
+  }, [selectedId, messages]);
   useEffect(() => () => {
-    // Signed audio object URLs belong to the active conversation. Revoke them
-    // when switching chats so long inbox sessions do not retain old blobs.
-    messagesRef.current.forEach(message => {
+    // Read the snapshot saved under this effect's conversation ID. A ref to
+    // the current messages array may already point at the next chat by cleanup.
+    const previousMessages = messagesByConversationRef.current.get(selectedId) || [];
+    previousMessages.forEach(message => {
       if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
     });
+    messagesByConversationRef.current.delete(selectedId);
   }, [selectedId]);
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
