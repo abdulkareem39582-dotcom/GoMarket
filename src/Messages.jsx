@@ -929,7 +929,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       loadConversations();
     } catch (e) {
       if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
-      setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
+      if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
     } finally { setVoiceBusy(false); }
   }
 
