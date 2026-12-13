@@ -1259,13 +1259,23 @@ export default function App() {
     const homeTitle = "GoMarket — Buy and Sell Across Georgia";
     const homeDescription = "Buy and sell across Georgia with GoMarket. Find local deals on cars, electronics, furniture, fashion, jobs and property in Batumi, Tbilisi and beyond.";
     const listing = selectedListing;
+    const categoryMatch = window.location.pathname.match(/^\\/category\\/([^/]+)/);
+    const categoryName = categoryMatch
+      ? Object.entries(seoCategorySlugs).find(([, slug]) => slug === categoryMatch[1])?.[0]
+      : "";
     const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
-    const title = listing ? `${clean(listing.title) || "Local listing"} | GoMarket Georgia` : homeTitle;
+    const title = listing
+      ? `${clean(listing.title) || "Local listing"} | GoMarket Georgia`
+      : categoryName ? `Buy and Sell ${categoryName} in Georgia | GoMarket` : homeTitle;
     const description = listing
       ? clean([listing.title, listing.category, listing.city, listing.price != null ? `${listing.price} ${listing.currency || "GEL"}` : "", listing.description].filter(Boolean).join(" · ")).slice(0, 300)
-      : homeDescription;
-    const pageUrl = listing ? `${siteUrl}/?listing=${encodeURIComponent(listing.id)}` : `${siteUrl}/`;
-    const image = listing?.photo_urls?.find((url) => typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://"))) || `${siteUrl}/gomarket-logo.svg`;
+      : categoryName
+        ? `Browse ${categoryName.toLowerCase()} for sale across Georgia on GoMarket. Find local listings in Batumi, Tbilisi, Kutaisi and more.`
+        : homeDescription;
+    const pageUrl = listing
+      ? `${siteUrl}${window.location.pathname.startsWith("/ad/") ? window.location.pathname : seoListingPath(listing)}`
+      : categoryName ? `${siteUrl}/category/${categoryMatch[1]}` : `${siteUrl}/`;
+    const image = listing?.photo_urls?.find((url) => typeof url === "string" && url.startsWith("https://")) || `${siteUrl}/gomarket-logo.svg`;
     document.title = title;
     const setMeta = (selector, attribute, value) => {
       let element = document.head.querySelector(selector);
@@ -1284,13 +1294,14 @@ export default function App() {
     setMeta('meta[property="og:description"]', "property", description);
     setMeta('meta[property="og:url"]', "property", pageUrl);
     setMeta('meta[property="og:image"]', "property", image);
+    setMeta('meta[name="twitter:card"]', "name", "summary_large_image");
     setMeta('meta[name="twitter:title"]', "name", title);
     setMeta('meta[name="twitter:description"]', "name", description);
     return () => {
       document.title = homeTitle;
       canonical.href = `${siteUrl}/`;
     };
-  }, [selectedListing]);
+  }, [selectedListing, selectedCategory]);
 
   useEffect(() => {
     if (loadingListings) return undefined;
