@@ -52,6 +52,9 @@ order by expected.table_name, expected.column_name;
 with expected(signature, function_name) as (
   values
     ('public.acquire_user_moderation_lock(uuid,uuid,text,uuid)', 'acquire_user_moderation_lock'),
+    ('public.list_user_moderation_operation_locks(uuid)', 'list_user_moderation_operation_locks'),
+    ('public.begin_user_moderation_reconciliation(uuid,uuid,uuid,boolean)', 'begin_user_moderation_reconciliation'),
+    ('public.finish_user_moderation_reconciliation(uuid,uuid,uuid)', 'finish_user_moderation_reconciliation'),
     ('public.release_user_moderation_lock(uuid,uuid,uuid)', 'release_user_moderation_lock'),
     ('public.mark_user_moderation_reconciliation(uuid,uuid,uuid,text)', 'mark_user_moderation_reconciliation'),
     ('public.record_user_moderation_failure(uuid,uuid,text,text,uuid,text)', 'record_user_moderation_failure'),
@@ -63,6 +66,7 @@ with expected(signature, function_name) as (
     ('public.admin_update_support_ticket(uuid,text,boolean,text)', 'admin_update_support_ticket'),
     ('public.admin_review_seller_verification(uuid,text,text)', 'admin_review_seller_verification'),
     ('public.admin_record_user_warning(uuid,text)', 'admin_record_user_warning'),
+    ('public.admin_record_report_evidence_view(uuid)', 'admin_record_report_evidence_view'),
     ('public.service_record_moderation_reconciliation_audit(uuid,uuid,uuid,text)', 'service_record_moderation_reconciliation_audit')
 ), resolved as (
   select
@@ -103,6 +107,7 @@ select
 from (values
   ('user_moderation_events','moderation_events_immutable'),
   ('user_moderation_listing_snapshots','moderation_snapshots_guard'),
+  ('admin_audit_logs','admin_audit_logs_immutable'),
   ('listings','listings_block_suspended_activation')
 ) as expected(table_name,trigger_name)
 left join pg_trigger t
@@ -127,7 +132,21 @@ where table_schema = 'public'
   and grantee in ('anon','authenticated','service_role','PUBLIC')
 order by table_name, grantee, privilege_type;
 
+-- 6) Explicit effective table privileges for the append-only audit log.
+-- Expected after the integrity migration: authenticated SELECT only; no direct
+-- INSERT/UPDATE/DELETE/TRUNCATE for anon, authenticated, or service_role.
+select
+  role_name,
+  has_table_privilege(role_name, 'public.admin_audit_logs', 'SELECT') as can_select,
+  has_table_privilege(role_name, 'public.admin_audit_logs', 'INSERT') as can_insert,
+  has_table_privilege(role_name, 'public.admin_audit_logs', 'UPDATE') as can_update,
+  has_table_privilege(role_name, 'public.admin_audit_logs', 'DELETE') as can_delete,
+  has_table_privilege(role_name, 'public.admin_audit_logs', 'TRUNCATE') as can_truncate
+from (values ('anon'), ('authenticated'), ('service_role')) as roles(role_name)
+order by role_name;
+
 -- Review all rows before considering deployment. A missing object, unexpected
--- grant, disabled trigger, or RPC executable by anon/authenticated is a blocker.
+-- grant, enabled direct mutation privilege, disabled trigger, or RPC executable
+-- by anon/authenticated contrary to its intended contract is a blocker.
 -- This script does not prove the deployed Edge Function matches GitHub source;
 -- compare its deployed source/version separately in the Supabase Functions panel.
