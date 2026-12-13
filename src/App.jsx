@@ -179,7 +179,6 @@ export default function App() {
   const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [isMarkingNotificationsRead, setIsMarkingNotificationsRead] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
@@ -1466,26 +1465,14 @@ export default function App() {
         </form>
         <div className="top-actions">
           <label className="city-label" htmlFor="header-city">{ui("City")}</label>
-          <select id="header-city" className="city-select" value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <select id="header-city" className="city-select" aria-label={ui("City")} value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
             <option value="All">{ui("All Georgia")}</option>
             {cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}
           </select>
           <label className="language-label" htmlFor="language">{ui("Language")}</label>
-          <select id="language" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value)}>
+          <select id="language" className="language-select" aria-label={ui("Language")} value={language} onChange={(event) => setLanguage(event.target.value)}>
             <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
           </select>
-          <button type="button" className="mobile-more-trigger" aria-label={ui("More account options")} aria-expanded={showMobileMenu} onClick={() => { setShowMobileMenu(value => !value); setShowNotifications(false); }}>⋯</button>
-          {showMobileMenu && <div className="mobile-more-menu" role="menu">
-            {user ? <>
-              <button type="button" role="menuitem" onClick={() => { setSellerProfileId(user.id); setShowMobileMenu(false); }}>👤 {ui("My profile")}</button>
-              <button type="button" role="menuitem" onClick={() => { openMyAds(); setShowMobileMenu(false); }}>▣ {ui("My Ads")}</button>
-              <button type="button" role="menuitem" onClick={() => { setActiveConversationId(null); setShowMessages(true); setShowMobileMenu(false); }}>✉ {ui("Messages")}{unreadMessages > 0 ? " (" + (unreadMessages > 99 ? "99+" : unreadMessages) + ")" : ""}</button>
-              <button type="button" role="menuitem" onClick={() => { setShowNotifications(true); setShowMobileMenu(false); }}>♢ {ui("Notifications")}{notifications.length > 0 ? " (" + notifications.length + ")" : ""}</button>
-              {isAdmin && <button type="button" role="menuitem" onClick={() => { setShowAdmin(true); setShowMobileMenu(false); }}>⚙ {ui("Admin")}</button>}
-              <button type="button" role="menuitem" onClick={async () => { setShowMobileMenu(false); await supabase.auth.signOut(); }}>↪ {ui("Log out")}</button>
-            </> : <button type="button" role="menuitem" onClick={() => { setShowAuth(true); setShowMobileMenu(false); }}>👤 {ui("Log in / Sign up")}</button>}
-            {!isAppInstalled && <button type="button" role="menuitem" onClick={() => { installGoMarket(); setShowMobileMenu(false); }}>↓ {ui("Install app")}</button>}
-          </div>}
           {!isAppInstalled && <button type="button" className="secondary-button install-app-button" onClick={installGoMarket} title={language === "KA" ? "დააინსტალირე GoMarket" : language === "RU" ? "Установить GoMarket" : "Install GoMarket"}>⬇ {language === "KA" ? "აპის დაყენება" : language === "RU" ? "Установить" : "Install app"}</button>}
           {user ? (
             <button className="secondary-button" onClick={async () => { await supabase.auth.signOut(); }}>
@@ -1727,7 +1714,7 @@ export default function App() {
       
       {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
 
-      <div className="gm-accessibility">
+      {!showMessages && <div className="gm-accessibility">
         {showAccessibility && <section id="gm-accessibility-panel" className="gm-accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="gm-accessibility-title">
           <div className="gm-accessibility-heading">
             <strong id="gm-accessibility-title">{language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Специальные возможности" : "Accessibility"}</strong>
@@ -1748,7 +1735,7 @@ export default function App() {
         <button type="button" className="gm-accessibility-launcher" aria-expanded={showAccessibility} aria-controls="gm-accessibility-panel" onClick={() => setShowAccessibility((value) => !value)}>
           <span aria-hidden="true">◉</span> {language === "KA" ? "ხელმისაწვდომობა" : language === "RU" ? "Доступность" : "Accessibility"}
         </button>
-      </div>
+      </div>}
       {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label={ui("Messages")}>💬 <span>{ui("Messages")}</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
         <Messages
