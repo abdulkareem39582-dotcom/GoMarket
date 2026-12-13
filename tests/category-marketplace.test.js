@@ -20,6 +20,35 @@ test("Real Estate filters support type, offer, bedrooms, area bounds and distric
   assert.equal(matchesCategoryFilters(flat, { bedrooms: "Studio" }), false);
 });
 
+
+test("Real Estate filters include bathrooms, furnishing and rental period", () => {
+  const apartment = {
+    category: "Real Estate",
+    details: {
+      listingType: "For rent", propertyType: "Apartment", bedrooms: "2",
+      bathrooms: "2", areaSqm: "82", furnishing: "Furnished",
+      rentalPeriod: "Monthly", district: "New Boulevard"
+    }
+  };
+  assert.equal(matchesCategoryFilters(apartment, {
+    bathrooms: "2", furnishing: "Furnished", rentalPeriod: "Monthly"
+  }), true);
+  assert.equal(matchesCategoryFilters(apartment, { bathrooms: "4+" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { furnishing: "Unfurnished" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { rentalPeriod: "Daily" }), false);
+  assert.equal(matchesCategoryFilters({ ...apartment, details: { ...apartment.details, listingType: "For sale" } }, {
+    rentalPeriod: "Monthly"
+  }), false);
+});
+
+test("Real Estate area filters reject negative values and contradictory ranges", () => {
+  const property = { category: "Real Estate", details: { areaSqm: "75" } };
+  assert.equal(matchesCategoryFilters(property, { minArea: "80", maxArea: "60" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { maxArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "70", maxArea: "80" }), true);
+});
+
 test("Vehicle filters support partial make, type, year range, fuel, transmission, customs and steering", () => {
   const car = { category: "Vehicles", details: { vehicleType: "Car", make: "Toyota", model: "Prius", year: "2018", fuelType: "Hybrid", transmission: "Automatic", customsStatus: "Cleared", steeringWheel: "Left" } };
   assert.equal(matchesCategoryFilters(car, { vehicleType: "Car", make: "toy", minYear: "2015", maxYear: "2020", fuelType: "Hybrid", transmission: "Automatic", customsStatus: "Cleared", steeringWheel: "Left" }), true);
