@@ -27,6 +27,8 @@ create policy "Admins can view seller verification requests"
 
 -- Sellers must be able to see their own submission status and reviewer note.
 -- This does not expose another seller's document or private verification data.
+drop policy if exists "Users can view their own seller verification requests"
+  on public.seller_verification_requests;
 create policy "Users can view their own seller verification requests"
   on public.seller_verification_requests
   for select to authenticated
