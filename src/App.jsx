@@ -708,7 +708,7 @@ export default function App() {
       // Apply the stable, database-friendly filters before pagination so each
       // page represents the selected category/location/price range.
       if (selectedCategory !== "All") query = query.eq("category", selectedCategory);
-      if (filterCity !== "All") query = query.ilike("city", filterCity);
+      if (filterCity !== "All") query = query.ilike("city", `${filterCity}%`);
       if (filterCondition !== "All") query = query.eq("condition", filterCondition);
       if (filterCurrency !== "All") query = query.eq("currency", filterCurrency);
       if (filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice))) query = query.gte("price", Number(minPrice));
@@ -1002,6 +1002,7 @@ export default function App() {
       setListings((current) => editingListing
         ? current.map((item) => String(item.id) === String(newListing.id) ? newListing : item)
         : [newListing, ...current]);
+      if (!editingListing) setTotalListingCount((count) => count + 1);
       setMyAds((current) => editingListing
         ? current.map((item) => String(item.id) === String(newListing.id) ? newListing : item)
         : [newListing, ...current]);
