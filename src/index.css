@@ -3964,9 +3964,6 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
     overflow: hidden !important;
   }
   .messages-layout.chat-only {
