@@ -69,3 +69,14 @@ test("voice send errors and preview cleanup stay scoped to the originating chat"
   assert.match(send, /if \(selectedIdRef\.current === conversationId\) setError/);
   assert.match(messages.slice(end, end + 260), /URL\.revokeObjectURL\(voicePreview\.url\)/);
 });
+
+test("voice retry releases downloaded audio if its conversation changes or message disappears", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function retryChatAudio(message) {");
+  const end = messages.indexOf("\n  async function sendVoiceMessage", start);
+  const retry = messages.slice(start, end);
+  assert.match(retry, /const conversationId = selectedIdRef\.current/);
+  assert.match(retry, /if \(selectedIdRef\.current !== conversationId\) \{/);
+  assert.match(retry, /URL\.revokeObjectURL\(signedAudio\)/);
+  assert.match(retry, /if \(!current\.some\(item => item\.id === message\.id\)\)/);
+});
