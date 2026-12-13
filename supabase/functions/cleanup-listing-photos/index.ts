@@ -10,10 +10,12 @@ function allowedOrigin(origin: string | null): string | null {
 
   // Configure additional production/preview origins as a comma-separated
   // APP_ORIGINS value. Keep APP_ORIGIN compatible with existing deployments.
-  const configuredOrigins = Deno.env.get("APP_ORIGINS");
-  const appOrigins = configuredOrigins
-    ? configuredOrigins.split(",").map((value) => value.trim()).filter(Boolean)
-    : [Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app"];
+  const configuredOrigins = Deno.env.get("APP_ORIGINS") || "";
+  const primaryOrigin = (Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app").trim();
+  const appOrigins = [
+    primaryOrigin,
+    ...configuredOrigins.split(",").map((value) => value.trim()).filter(Boolean),
+  ].filter(Boolean);
   const localOrigins = [
     "capacitor://localhost",
     "http://localhost",
