@@ -1200,10 +1200,15 @@ export default function App() {
 
   function navigateToCategory(category) {
     const target = category === "All" ? "/" : seoCategoryPath(category);
-    if (window.location.pathname !== target) {
-      window.history.pushState({ gomarketCategory: true }, "", target + window.location.search + window.location.hash);
+    const nextUrl = new URL(target, window.location.origin);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("category");
+    nextUrl.search = params.toString();
+    nextUrl.hash = window.location.hash;
+    if (window.location.pathname + window.location.search !== nextUrl.pathname + nextUrl.search) {
+      window.history.pushState({ gomarketCategory: true }, "", nextUrl.pathname + nextUrl.search + nextUrl.hash);
     }
-    lastSyncedRouteRef.current = target + window.location.search;
+    lastSyncedRouteRef.current = nextUrl.pathname + nextUrl.search;
     setSelectedListing(null);
     setSelectedCategory(category);
     setDetailFilters({});
@@ -1356,7 +1361,7 @@ export default function App() {
           return;
         }
       }
-      if (path === "/") {
+      if (path === "/" && !new URLSearchParams(window.location.search).has("category")) {
         setSelectedCategory("All");
         setActiveCategoryTile("All");
       }
