@@ -89,3 +89,12 @@ test("hidden conversation filter exposes accessible selected state", async () =>
   assert.match(messages, /t\("Hidden"\)/);
   assert.match(messages, /t\("Click to restore"\)/);
 });
+
+
+test("hidden inbox controls are translated in Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(translations, /KA: \{[^}]*"Hide conversation":"საუბრის დამალვა"/);
+  assert.match(translations, /KA: \{[^}]*"Hidden":"დამალული"/);
+  assert.match(translations, /RU: \{[^}]*"Hide conversation":"Скрыть переписку"/);
+  assert.match(translations, /RU: \{[^}]*"Hidden":"Скрытые"/);
+});
