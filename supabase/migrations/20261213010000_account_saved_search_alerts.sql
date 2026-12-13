@@ -132,9 +132,9 @@ begin
     end if;
 
     if search_term <> ''
-       and pg_catalog.position(
-         pg_catalog.lower(search_term) in
-         pg_catalog.lower(pg_catalog.concat_ws(' ', new.title, new.description, new.details::text))
+       and pg_catalog.strpos(
+         pg_catalog.lower(pg_catalog.concat_ws(' ', new.title, new.description, new.details::text)),
+         pg_catalog.lower(search_term)
        ) = 0 then
       continue;
     end if;
