@@ -5107,3 +5107,27 @@ body { background: #F5F8F9; color: var(--ink); }
     font-size: 11px;
   }
 }
+
+
+/* Crawlable category navigation stays visually secondary to the category tiles. */
+.seo-category-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 18px auto 0;
+  max-width: 1100px;
+}
+.seo-category-links a {
+  color: #476354;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #b9d0c2;
+  text-underline-offset: 3px;
+}
+.seo-category-links a:hover { color: #08734c; }
+@media (max-width: 640px) {
+  .seo-category-links { gap: 8px 12px; padding: 0 8px; }
+  .seo-category-links a { font-size: 11px; }
+}
