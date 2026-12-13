@@ -104,8 +104,9 @@ export function mergeSavedSearches(...collections) {
       if (seen.has(key)) continue;
       seen.add(key);
       merged.push(item);
-      if (merged.length >= SAVED_SEARCH_LIMIT) return merged;
     }
   }
-  return merged;
+  return merged
+    .sort((left, right) => new Date(right.createdAt || 0).getTime() - new Date(left.createdAt || 0).getTime())
+    .slice(0, SAVED_SEARCH_LIMIT);
 }
