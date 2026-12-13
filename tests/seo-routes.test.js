@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const seoApi = await readFile(new URL("../api/seo.js", import.meta.url), "utf8");
+const sitemapApi = await readFile(new URL("../api/sitemap.js", import.meta.url), "utf8");
+const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+
+test("SEO API selects only public listing fields and excludes expired ads", () => {
+  assert.match(seoApi, /const LISTING_SELECT = "id,title,city,category,description,price,currency,condition,photo_urls,created_at,expires_at,details"/);
+  assert.doesNotMatch(seoApi, /select:\s*"\*"/);
+  assert.equal((seoApi.match(/expires_at: "gt\." \+ now/g) || []).length, 2);
+  assert.match(seoApi, /status: "eq\.active"/);
+});
+
+test("SEO shell fetch uses trusted deployment hosts, not incoming Host headers", () => {
+  assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_URL\)/);
+  assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_PROJECT_PRODUCTION_URL\)/);
+  assert.doesNotMatch(seoApi, /req\.headers\[?["'](?:host|x-forwarded-host|x-forwarded-proto)["']\]?/i);
+});
+
+test("SEO HTML escapes listing content and prevents JSON-LD script breakout", () => {
+  assert.match(seoApi, /function escapeHtml\(value\)/);
+  assert.match(seoApi, /JSON\.stringify\(options\.schema\)\.replace\(\/</);
+  assert.match(seoApi, /url\.protocol === "https:"/);
+  assert.match(seoApi, /req\.method !== "GET" && req\.method !== "HEAD"/);
+});
+
+test("listing and category routes load inside the app and canonicalize shared links", () => {
+  assert.ok(appSource.includes(String.raw`const adMatch = path.match(/^\/ad\/([^/]+)/);`));
+  assert.ok(appSource.includes(String.raw`const categoryMatch = path.match(/^\/category\/([^/]+)/);`));
+  assert.match(appSource, /supabase\.from\("listings"\)\.select\("\*"\)[\s\S]*\.eq\("status", "active"\)[\s\S]*\.gt\("expires_at", new Date\(\)\.toISOString\(\)\)/);
+  assert.match(appSource, /window\.history\.pushState\(\{ gomarketAd: true \}/);
+  assert.match(appSource, /window\.history\.pushState\(\{ gomarketCategory: true \}/);
+  assert.match(appSource, /window\.addEventListener\("popstate", handlePopState\)/);
+  assert.match(appSource, /lastSyncedRouteRef\.current = target/);
+});
+
+test("category pages have crawlable internal links and unique client metadata", () => {
+  assert.match(appSource, /className="seo-category-links"/);
+  assert.match(appSource, /href=\{seoCategoryPath\(category\.name\)\}/);
+  assert.match(appSource, /Buy and Sell \$\{categoryName\} in Georgia \| GoMarket/);
+  assert.match(appSource, /canonical\.href = pageUrl/);
+});
+
+test("shared listing URLs use stable readable paths", () => {
+  assert.match(appSource, /function seoListingPath\(item\)/);
+  assert.match(appSource, /const shareUrl = new URL\(seoListingPath\(listing\), window\.location\.origin\)/);
+  assert.match(appSource, /function closeListingDetails\(\)/);
+});
+
+test("sitemap includes only active, unexpired listings and respects protocol limits", () => {
+  assert.match(sitemapApi, /expires_at: "gt\." \+ now/);
+  assert.match(sitemapApi, /status: "eq\.active"/);
+  assert.match(sitemapApi, /const MAX_URLS = 50000/);
+  assert.match(sitemapApi, /for \(let offset = 0; offset < MAX_URLS - urls\.length; offset \+= PAGE_SIZE\)/);
+  assert.match(sitemapApi, /encodeURIComponent\(String\(item\.id\)\)/);
+});
+
+test("Vercel SEO rewrites preserve existing security headers", () => {
+  assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "Strict-Transport-Security")));
+  assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "X-Frame-Options")));
+  const rewrites = new Map(vercel.rewrites.map(rule => [rule.source, rule.destination]));
+  assert.equal(rewrites.get("/ad/:id/:slug"), "/api/seo?type=ad&id=:id");
+  assert.equal(rewrites.get("/ad/:id"), "/api/seo?type=ad&id=:id");
+  assert.equal(rewrites.get("/category/:slug"), "/api/seo?type=category&slug=:slug");
+  assert.equal(rewrites.get("/sitemap.xml"), "/api/sitemap");
+});
