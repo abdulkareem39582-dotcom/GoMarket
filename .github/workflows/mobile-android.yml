@@ -28,6 +28,15 @@ jobs:
       - run: npm run cap:android:add
       - run: npm run cap:assets
       - run: npx cap sync android
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - run: ./gradlew assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
