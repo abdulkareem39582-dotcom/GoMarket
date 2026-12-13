@@ -700,7 +700,7 @@ export default function App() {
   }, [listings]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim().slice(0, 256)), 250);
     return () => window.clearTimeout(timer);
   }, [search]);
 
@@ -795,7 +795,7 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    const term = search.trim();
+    const term = debouncedSearch.trim();
     const results = listings.filter((item) => {
       return matchesListingSearch(item, term)
         && (selectedCategory === "All" || item.category === selectedCategory)
@@ -814,7 +814,7 @@ export default function App() {
       }
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, search, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
