@@ -47,6 +47,6 @@ test("remote message deletion revokes its signed audio object URL", async () => 
 
 test("audio URL cleanup uses one conversation-scoped unmount and switch cleanup", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.equal((messages.match(/URL\.revokeObjectURL\(message\.signedAudio\)/g) || []).length, 1);
-  assert.match(messages, /\}, \[selectedId\]\);/);
+  assert.equal((messages.match(/messagesRef\.current\.forEach\(message => \{/g) || []).length, 1);
+  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)[\s\S]*?\}, \[selectedId\]\);/);
 });
