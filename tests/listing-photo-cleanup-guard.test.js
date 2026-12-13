@@ -34,3 +34,13 @@ test("Storage deletion policy checks all listing references and serializes concu
   assert.match(migration, /users delete photos in their own folder/i);
   assert.match(migration, /users delete unreferenced listing photos in their own folder/i);
 });
+
+test("SECURITY DEFINER photo guard functions are isolated from the exposed public schema", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261213040000_isolate_listing_photo_guard_functions.sql", import.meta.url), "utf8");
+  assert.match(migration, /create schema if not exists listing_photo_guard/i);
+  assert.match(migration, /grant usage on schema listing_photo_guard to authenticated/i);
+  assert.match(migration, /listing_photo_guard\.can_delete_unreferenced_listing_photo/i);
+  assert.match(migration, /revoke all on function listing_photo_guard\.can_delete_unreferenced_listing_photo\(text, text\) from public, anon, authenticated, service_role/i);
+  assert.match(migration, /grant execute on function listing_photo_guard\.can_delete_unreferenced_listing_photo\(text, text\) to authenticated/i);
+  assert.match(migration, /drop function public\.can_delete_unreferenced_listing_photo/i);
+});
