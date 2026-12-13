@@ -3948,12 +3948,21 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   font-weight: 500;
 }
 @media (max-width: 680px) {
+  /* Use the entire phone viewport without desktop modal gutters. */
+  .messages-backdrop {
+    padding: 0 !important;
+    place-items: stretch !important;
+  }
   .messages-window {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
     overflow: hidden !important;
   }
   .messages-layout.chat-only {
