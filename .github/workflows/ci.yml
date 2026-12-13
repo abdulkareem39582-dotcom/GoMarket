@@ -12,6 +12,11 @@ permissions:
 jobs:
   build-and-audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Safe build-only placeholders; browser tests do not access production services.
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -34,3 +39,24 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Install Playwright test runner
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.58.2
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/gomarket-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/gomarket-preview.log
+          exit 1
+
+      - name: Run Playwright browser smoke tests
+        run: npx playwright test tests/browser/homepage.spec.js --reporter=line
