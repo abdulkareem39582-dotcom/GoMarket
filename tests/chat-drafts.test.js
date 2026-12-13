@@ -10,3 +10,8 @@ test("chat drafts are isolated by conversation and cleared only after successful
   assert.match(messages, /delete next\[selectedId\]/);
   assert.match(messages, /\[selectedId\]:\(current\[selectedId\]\|\|""\)\+emoji/);
 });
+
+test("switching conversations clears a pending photo and reply target", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /useEffect\(\(\) => \{ setReplyingTo\(null\); setPhoto\(null\); setPreviewImage\(""\); shouldAutoScrollRef\.current = true; \}, \[selectedId\]\)/);
+});
