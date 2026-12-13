@@ -196,7 +196,7 @@ export default async function handler(req, res) {
         select: LISTING_SELECT,
         id: "eq." + id,
         status: "eq.active",
-        expires_at: "gt." + now,
+        or: "(expires_at.is.null,expires_at.gt." + now + ")",
         limit: "1"
       });
       const item = (await queryListings(params))?.[0];
@@ -240,7 +240,7 @@ export default async function handler(req, res) {
         select: LISTING_SELECT,
         category: "eq." + category,
         status: "eq.active",
-        expires_at: "gt." + now,
+        or: "(expires_at.is.null,expires_at.gt." + now + ")",
         order: "created_at.desc",
         limit: "30"
       });
