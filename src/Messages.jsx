@@ -319,7 +319,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [messageHistoryLoading, setMessageHistoryLoading] = useState(false);
   const [messageHistoryError, setMessageHistoryError] = useState("");
   const [messageHistoryRetry, setMessageHistoryRetry] = useState(0);
-  const [sending, setSending] = useState(false);
+  const [sendingConversationIds, setSendingConversationIds] = useState([]);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
@@ -349,9 +349,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [isTyping, setIsTyping] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceBusyConversationIds, setVoiceBusyConversationIds] = useState([]);
   const [voicePreview, setVoicePreview] = useState(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const sending = sendingConversationIds.includes(selectedId);
+  const voiceBusy = voiceBusyConversationIds.includes(selectedId);
   const recordingDurationRef = useRef(0);
   const recordingTimerRef = useRef(null);
   const recordingStreamRef = useRef(null);
@@ -903,7 +905,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const conversationId = selectedId;
     const preview = voicePreview;
     if (!preview || !conversationId || voiceBusy || blocked) return;
-    setVoiceBusy(true);
+    setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
     let messageInserted = false;
@@ -944,7 +946,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     } catch (e) {
       if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
       if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
-    } finally { setVoiceBusy(false); }
+    } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
   }
 
   function discardVoiceMessage() {
@@ -983,7 +985,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const draftRisk = detectChatSafetyRisk(draftToSend);
     if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
-    setSending(true);setError("");
+    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
     let imagePath=null;
     let messageInserted = false;
     try {
@@ -1010,7 +1012,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       loadConversations();
     } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSending(false);}
+    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
   }
 
   async function toggleReaction(message, reaction) {
