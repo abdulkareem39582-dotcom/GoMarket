@@ -14,4 +14,6 @@ test("mobile chat uses the full viewport without desktop backdrop padding", asyn
   assert.match(mobileBlock, /\.messages-window\s*\{[^}]*width:\s*100%\s*!important/s);
   assert.match(mobileBlock, /height:\s*100dvh\s*!important/);
   assert.match(mobileBlock, /border-radius:\s*0\s*!important/);
+  assert.match(mobileBlock, /z-index:\s*120\s*!important/);
+  assert.ok(mobileBlock.indexOf("z-index: 120") < mobileBlock.indexOf("padding: 0"), "chat overlay must sit above the fixed mobile navigation");
 });
