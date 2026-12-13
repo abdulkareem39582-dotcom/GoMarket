@@ -23,8 +23,9 @@ test("listing search and stable filters are sent to the database before paginati
   assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch\]/);
 });
 
-test("keyword input is debounced before requesting a new database page", async () => {
+test("keyword input is bounded and debounced before requesting a new database page", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\), 250\)/);
+  assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\.slice\(0, 256\)\), 250\)/);
   assert.match(source, /p_search:\s*debouncedSearch \|\| null/);
+  assert.match(source, /const term = debouncedSearch\.trim\(\)/);
 });
