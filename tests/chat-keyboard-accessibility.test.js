@@ -39,3 +39,14 @@ test("chat messages and selectable controls expose screen-reader state", async (
   assert.match(messages, /aria-pressed=\{unreadOnly\}/);
   assert.match(messages, /aria-label=\{t\("React"\)\+"\: "\+emoji\} aria-pressed=/);
 });
+
+test("new accessible chat labels are translated in Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(translations, /EN: \{\"Close messages\":\"Close messages\"/);
+  assert.match(translations, /KA: \{\"Close messages\":\"შეტყობინებების დახურვა\"/);
+  assert.match(translations, /KA: \{[^}]*\"Search conversations\":\"საუბრის ძიება\"/);
+  assert.match(translations, /KA: \{[^}]*\"Chat messages\":\"ჩატის შეტყობინებები\"/);
+  assert.match(translations, /RU: \{\"Close messages\":\"Закрыть сообщения\"/);
+  assert.match(translations, /RU: \{[^}]*\"Search conversations\":\"Поиск переписок\"/);
+  assert.match(translations, /RU: \{[^}]*\"Chat messages\":\"Сообщения чата\"/);
+});
