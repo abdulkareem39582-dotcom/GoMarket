@@ -18,3 +18,11 @@ test("chat supports a global default and a separate theme for each conversation"
   assert.match(messages, /function resetSelectedChatTheme\(\)/);
   assert.match(messages, /setChatThemes\(\{\}\)/);
 });
+
+test("switching accounts reloads only that account's saved theme preferences", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const cachedGlobal = localStorage\.getItem\(\`gomarket-chat-theme:\$\{themeStorageKey\}\`\)/);
+  assert.match(messages, /const cachedByChat = JSON\.parse\(localStorage\.getItem\(\`gomarket-chat-themes:\$\{themeStorageKey\}\`/);
+  assert.match(messages, /setGlobalTheme\(validThemeIds\.has\(savedGlobal\) \? savedGlobal : deviceGlobal\)/);
+  assert.match(messages, /\}, \[user\?\.id\]\)/);
+});
