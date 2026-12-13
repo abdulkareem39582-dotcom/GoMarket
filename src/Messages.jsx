@@ -986,7 +986,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setDraftsByConversation(current=>{const next={...current};delete next[conversationId];return next;});
       if (selectedIdRef.current === conversationId) { setPhoto(null); setReplyingTo(null); }
       loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
+    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
   }
 
