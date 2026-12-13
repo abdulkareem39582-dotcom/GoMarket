@@ -1331,7 +1331,7 @@ export default function App() {
         let item = listings.find(listing => String(listing.id) === id);
         if (!item) {
           const { data, error } = await supabase.from("listings").select("*")
-            .eq("id", id).eq("status", "active").gt("expires_at", new Date().toISOString()).maybeSingle();
+            .eq("id", id).eq("status", "active").or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).maybeSingle();
           if (error) console.warn("Could not load shared GoMarket listing:", error.message);
           item = data;
         }
