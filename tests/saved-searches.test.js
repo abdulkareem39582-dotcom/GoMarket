@@ -91,6 +91,9 @@ test("merging saved searches prioritizes account rows and deduplicates device co
   const guest = addSavedSearch([], { search: "BMW" }, { id: "guest-id", createdAt: "2026-12-11" });
   const merged = mergeSavedSearches(account, device, guest);
   assert.deepEqual(merged.map(item => item.id), ["account-id", "guest-id"]);
+  const newestDevice = addSavedSearch([], { search: "Tesla" }, { id: "newer-device", createdAt: "2026-12-14" });
+  const olderAccount = addSavedSearch([], { search: "Volvo" }, { id: "older-account", createdAt: "2026-12-10" });
+  assert.deepEqual(mergeSavedSearches(olderAccount, newestDevice).map(item => item.id), ["newer-device", "older-account"]);
 });
 
 test("merging saved searches respects the ten-search account limit", () => {
