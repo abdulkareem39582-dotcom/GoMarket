@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("inbox subscribes to message changes outside the selected conversation", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /gomarket-inbox-updates-/);
+  assert.match(messages, /event: "\*", schema: "public", table: "messages"/);
+  assert.match(messages, /conversationId === selectedIdRef\.current/);
+  assert.match(messages, /conversationsRef\.current\.some\(conversation => conversation\.id === conversationId\)/);
+});
+
+test("background conversation changes silently refresh latest message and unread totals", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /async function loadConversations\(\{ silent = false \} = \{\}\)/);
+  assert.match(messages, /if \(!silent\) setLoading\(true\)/);
+  assert.match(messages, /void loadConversations\(\{ silent: true \}\)/);
+  assert.match(messages, /unreadCount:unread\.get\(row\.id\)\|\|0/);
+  assert.match(messages, /lastMessage:latest\.get\(row\.id\)/);
+});
+
+test("inbox realtime subscription is cleaned up on unmount", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /return \(\) => \{ supabase\.removeChannel\(channel\); \};\s*\}, \[user\.id\]\);/);
+});
