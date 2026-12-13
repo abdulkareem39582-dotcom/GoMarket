@@ -212,6 +212,8 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
 
 export default function Messages({ language = "EN", user, initialConversationId, onClose, onOpenSellerProfile }) {
   const t = (value) => tr(language, value);
+  // Keep device-side theme preferences isolated between accounts sharing a browser.
+  const themeStorageKey = user?.id || "guest";
   const themeOptions = [
     { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
     { id: "blue", label: t("Ocean Blue"), bg: "#eaf3ff", mine: "#2878c8", theirs: "#ffffff" },
@@ -226,13 +228,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
     try {
-      const cached = localStorage.getItem("gomarket-chat-theme");
+      const cached = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
       return validThemeIds.has(cached) ? cached : "teal";
     } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
     try {
-      const cached = JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}");
+      const cached = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
       return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
     } catch { return {}; }
   });
@@ -258,8 +260,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function persistChatThemePreferences(nextGlobal, nextByChat) {
     try {
-      localStorage.setItem("gomarket-chat-theme", nextGlobal);
-      localStorage.setItem("gomarket-chat-themes", JSON.stringify(nextByChat));
+      localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
+      localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
     } catch {}
     const { error: preferenceError } = await supabase.auth.updateUser({
       data: {
@@ -294,10 +296,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => {
-    try { localStorage.setItem("gomarket-chat-theme", globalTheme); } catch {}
+    try { localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, globalTheme); } catch {}
   }, [globalTheme]);
   useEffect(() => {
-    try { localStorage.setItem("gomarket-chat-themes", JSON.stringify(chatThemes)); } catch {}
+    try { localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
