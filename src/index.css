@@ -5082,9 +5082,15 @@ body { background: #F5F8F9; color: var(--ink); }
 
   .mobile-bottom-nav { z-index: 80 !important; }
   .gm-accessibility {
-    position: static;
-    left: auto;
-    bottom: auto;
+    display: grid !important;
+    position: static !important;
+    inset: auto !important;
+    left: auto !important;
+    bottom: auto !important;
+    justify-self: start;
+    align-self: start;
+    width: max-content;
+    max-width: calc(100% - 24px);
     margin: 12px 12px 18px;
   }
 }
