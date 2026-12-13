@@ -55,3 +55,16 @@ test("sending preserves newer text, photo, and reply changes made while upload i
   assert.match(send, /contentType:photoToSend\.type/);
   assert.match(send, /setReplyingTo\(current => \(current\?\.id \|\| null\) === \(replyToSend\?\.id \|\| null\)/);
 });
+
+test("message uploads and inserts use the composer snapshot captured at send time", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function sendMessage(event) {");
+  const end = messages.indexOf("\n  async function toggleReaction", start);
+  const send = messages.slice(start, end);
+  assert.match(send, /const draftToSend = draft/);
+  assert.match(send, /const photoToSend = photo/);
+  assert.match(send, /const replyToSend = replyingTo/);
+  assert.match(send, /body:draftToSend\.trim\(\)/);
+  assert.match(send, /upload\(path,photoToSend,/);
+  assert.match(send, /reply_to_id:replyToSend\?\.id/);
+});
