@@ -34,7 +34,7 @@ test("mobile messages overlay covers sticky/header and bottom navigation layers"
 
 test("accessibility launcher is removed while the full-screen inbox is open", () => {
   assert.match(app, /\{!showMessages && <div className="gm-accessibility">/);
-  assert.match(css, /\.gm-accessibility\s*\{[\s\S]*?position: static;[\s\S]*?left: auto;[\s\S]*?bottom: auto;/);
+  assert.match(css, /\.gm-accessibility\s*\{[\s\S]*?display: grid !important;[\s\S]*?position: static !important;[\s\S]*?inset: auto !important;/);
 });
 
 test("Georgian and English header labels are available and controls remain named", () => {
