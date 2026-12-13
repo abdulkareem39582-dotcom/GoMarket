@@ -3962,7 +3962,6 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
     max-height: 100vh !important;
     max-height: 100dvh !important;
     border-radius: 0 !important;
-  }
     display: flex !important;
     flex-direction: column !important;
     width: 100vw !important;
