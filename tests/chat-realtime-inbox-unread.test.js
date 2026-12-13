@@ -91,7 +91,7 @@ test("chat history loads the newest page first and exposes older-message paginat
 
 test("loading older chat messages preserves the reader scroll anchor", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /pendingHistoryScrollRef\.current = \{\.\.\.scrollSnapshot, conversationId\}/);
+  assert.match(messages, /pendingHistoryScrollRef\.current = \{ \.\.\.scrollSnapshot, conversationId \}/);
   assert.match(messages, /current\.scrollTop = pending\.scrollTop \+ \(current\.scrollHeight - pending\.scrollHeight\)/);
   assert.match(messages, /if \(container && pending && pending\.conversationId === selectedId\)/);
   assert.match(messages, /olderMessagesError&&<p className="messages-error" role="status">/);
