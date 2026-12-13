@@ -352,7 +352,7 @@ test("chat and report API grants are least-privilege and report decisions use au
   assert.match(chatReportAccessMigrationSource, /grant insert \(listing_id, buyer_id, seller_id\) on table public\.conversations to authenticated/);
   assert.match(chatReportAccessMigrationSource, /grant insert \(conversation_id, sender_id, body, image_url, audio_url, reply_to_id\)[\s\S]*to authenticated/);
   assert.match(chatReportAccessMigrationSource, /grant update \(read_at\) on table public\.messages to authenticated/);
-  const messageUpdateGrants = [...chatReportAccessMigrationSource.matchAll(/grant update \(([^)]*)\) on table public\\.messages/gi)].map((match) => match[1].trim());
+  const messageUpdateGrants = [...chatReportAccessMigrationSource.matchAll(/grant update \(([^)]*)\) on table public\.messages/gi)].map((match) => match[1].trim());
   assert.deepEqual(messageUpdateGrants, ["read_at"]);
   assert.match(chatReportAccessMigrationSource, /grant insert \(message_id, user_id, reaction\)[\s\S]*to authenticated/);
   assert.match(chatReportAccessMigrationSource, /drop policy if exists "Admins can update user reports"/);
