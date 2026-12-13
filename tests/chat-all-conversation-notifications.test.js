@@ -34,8 +34,8 @@ test("desktop notification previews protect private message text and support ope
 
 test("desktop message notification text is translated in Georgian and Russian", async () => {
   const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
-  assert.match(i18n, /"New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე"/);
-  assert.match(i18n, /"Open GoMarket to read your new message\.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket\."/);
-  assert.match(i18n, /"New message on GoMarket":"Новое сообщение в GoMarket"/);
-  assert.match(i18n, /"Open GoMarket to read your new message\\.":"Откройте GoMarket, чтобы прочитать новое сообщение\\."/);
+  assert.ok(i18n.includes('"New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე"'));
+  assert.ok(i18n.includes('"Open GoMarket to read your new message.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket."'));
+  assert.ok(i18n.includes('"New message on GoMarket":"Новое сообщение в GoMarket"'));
+  assert.ok(i18n.includes('"Open GoMarket to read your new message.":"Откройте GoMarket, чтобы прочитать новое сообщение."'));
 });
