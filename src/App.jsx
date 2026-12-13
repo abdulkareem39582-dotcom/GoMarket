@@ -254,7 +254,7 @@ export default function App() {
       const pending = merged.filter(item => !accountFilterKeys.has(JSON.stringify(item.filters)));
       if (pending.length) {
         const { error: syncError } = await supabase.from("saved_searches").upsert(
-          pending.map(item => ({ user_id: user.id, name: item.name, filters: item.filters })),
+          pending.map(item => ({ user_id: user.id, name: item.name, filters: item.filters, created_at: item.createdAt || new Date().toISOString() })),
           { onConflict: "user_id,filters", ignoreDuplicates: true }
         );
         if (!active) return;
@@ -274,7 +274,10 @@ export default function App() {
       const finalSearches = reloadError ? merged : (syncedRows || []).map(toSavedSearch);
       setSavedSearches(finalSearches);
       writeSavedSearches(window.localStorage, userKey, finalSearches);
-      if (!reloadError && guestSearches.length) {
+      const guestSearchesTransferred = guestSearches.every(guest =>
+        finalSearches.some(saved => JSON.stringify(saved.filters) === JSON.stringify(guest.filters))
+      );
+      if (!reloadError && guestSearches.length && guestSearchesTransferred) {
         try { window.localStorage.removeItem(getSavedSearchStorageKey(null)); } catch {}
       }
     }
