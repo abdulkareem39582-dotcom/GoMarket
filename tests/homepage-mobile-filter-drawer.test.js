@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const cssSource = await readFile(new URL("../src/redesign.css", import.meta.url), "utf8");
+const mobileAppCssSource = await readFile(new URL("../src/mobile-app.css", import.meta.url), "utf8");
 const i18nSource = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
 
 test("homepage mobile filter trigger opens an accessible drawer", () => {
@@ -28,7 +29,7 @@ test("drawer is hidden by default and becomes a contained responsive sheet on mo
   assert.match(cssSource, /\.app-shell \.market-filter-bar \{ display: none; \}/);
   assert.match(cssSource, /\.app-shell \.market-filter-bar\.is-open[\s\S]*?position: fixed/);
   assert.match(cssSource, /overscroll-behavior: contain/);
-  assert.match(cssSource, /\.app-shell \.filter-drawer-backdrop[\s\S]*?z-index: 1200/);
+  assert.match(cssSource, /\.app-shell \.filter-drawer-backdrop[\s\S]*?z-index: 1301/);
 });
 
 test("drawer action labels have Georgian and Russian translations", () => {
@@ -45,4 +46,11 @@ test("mobile filter drawer keeps its heading and results action reachable while 
 
 test("narrow phones use a single-column filter drawer", () => {
   assert.match(cssSource, /@media \(max-width: 380px\)[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
+});
+
+
+test("mobile filter drawer and backdrop sit above the fixed bottom navigation", () => {
+  assert.match(mobileAppCssSource, /\.mobile-bottom-nav\{z-index:1300\}/);
+  assert.match(cssSource, /\.app-shell \.filter-drawer-backdrop[\s\S]*?z-index: 1301/);
+  assert.match(cssSource, /\.app-shell \.market-filter-bar\.is-open[\s\S]*?z-index: 1302/);
 });
