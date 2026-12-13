@@ -60,3 +60,12 @@ test("voice send completion remains scoped to the conversation it started in", a
   assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);
   assert.match(send, /current\?\.url === preview\.url/);
 });
+
+test("voice send errors and preview cleanup stay scoped to the originating chat", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("  async function sendVoiceMessage() {");
+  const end = messages.indexOf("\n  function discardVoiceMessage", start);
+  const send = messages.slice(start, end);
+  assert.match(send, /if \(selectedIdRef\.current === conversationId\) setError/);
+  assert.match(messages.slice(end, end + 260), /URL\.revokeObjectURL\(voicePreview\.url\)/);
+});
