@@ -5081,7 +5081,12 @@ body { background: #F5F8F9; color: var(--ink); }
   }
 
   .mobile-bottom-nav { z-index: 80 !important; }
-  .gm-accessibility { display: none !important; }
+  .gm-accessibility {
+    position: static;
+    left: auto;
+    bottom: auto;
+    margin: 12px 12px 18px;
+  }
 }
 
 /* Keep mobile action labels readable rather than clipping long Georgian words. */
