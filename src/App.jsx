@@ -19,6 +19,7 @@ import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload,
 import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
+import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
 
 const translations = {
   EN: {
@@ -158,6 +159,9 @@ function normalizeCityName(value) {
   return normalizeSearchText(String(value || "").split(/[,–—-]/)[0]);
 }
 export default function App() {
+  const [initialUrlFilters] = useState(() => parseListingFiltersFromUrl(typeof window !== "undefined" ? window.location.search : ""));
+  const urlRestorePending = useRef(false);
+  const urlInitialized = useRef(false);
   const [listings, setListings] = useState([]);
   const [loadingListings, setLoadingListings] = useState(true);
   const [loadingMoreListings, setLoadingMoreListings] = useState(false);
@@ -166,10 +170,10 @@ export default function App() {
   const listingRequestId = useRef(0);
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [activeCategoryTile, setActiveCategoryTile] = useState("All");
+  const [search, setSearch] = useState(initialUrlFilters.search);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialUrlFilters.search);
+  const [selectedCategory, setSelectedCategory] = useState(initialUrlFilters.selectedCategory);
+  const [activeCategoryTile, setActiveCategoryTile] = useState(initialUrlFilters.selectedCategory === "All" ? "All" : categoryTiles.find(item => item.category === initialUrlFilters.selectedCategory)?.label.EN || "");
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("gomarket-language") || "EN"; } catch { return "EN"; } });
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
@@ -213,13 +217,13 @@ export default function App() {
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [showFavorites, setShowFavorites] = useState(false);
-  const [filterCity, setFilterCity] = useState("All");
-  const [filterCondition, setFilterCondition] = useState("All");
-  const [filterCurrency, setFilterCurrency] = useState("All");
-  const [detailFilters, setDetailFilters] = useState({});
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
+  const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
+  const [filterCondition, setFilterCondition] = useState(initialUrlFilters.filterCondition);
+  const [filterCurrency, setFilterCurrency] = useState(initialUrlFilters.filterCurrency);
+  const [detailFilters, setDetailFilters] = useState(initialUrlFilters.detailFilters);
+  const [minPrice, setMinPrice] = useState(initialUrlFilters.minPrice);
+  const [maxPrice, setMaxPrice] = useState(initialUrlFilters.maxPrice);
+  const [sortBy, setSortBy] = useState(initialUrlFilters.sortBy);
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [accessibilityText, setAccessibilityText] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-text") || "normal"; } catch { return "normal"; } });
   const [accessibilityContrast, setAccessibilityContrast] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-contrast") === "true"; } catch { return false; } });
@@ -703,6 +707,45 @@ export default function App() {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim().slice(0, 256)), 250);
     return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    const restoreFromLocation = () => {
+      const filters = parseListingFiltersFromUrl(window.location.search);
+      urlRestorePending.current = true;
+      setSearch(filters.search);
+      setDebouncedSearch(filters.search);
+      setSelectedCategory(filters.selectedCategory);
+      setActiveCategoryTile(filters.selectedCategory === "All" ? "All" : categoryTiles.find(item => item.category === filters.selectedCategory)?.label.EN || "");
+      setFilterCity(filters.filterCity);
+      setFilterCondition(filters.filterCondition);
+      setFilterCurrency(filters.filterCurrency);
+      setDetailFilters(filters.detailFilters);
+      setMinPrice(filters.minPrice);
+      setMaxPrice(filters.maxPrice);
+      setSortBy(filters.sortBy);
+      setShowFavorites(false);
+    };
+    window.addEventListener("popstate", restoreFromLocation);
+    return () => window.removeEventListener("popstate", restoreFromLocation);
+  }, []);
+
+  useEffect(() => {
+    const filters = { search: debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters };
+    const nextSearch = serializeListingFiltersToSearch(filters);
+    const currentSearch = window.location.search;
+    if (urlRestorePending.current) {
+      urlRestorePending.current = false;
+      if (currentSearch !== nextSearch) window.history.replaceState(window.history.state, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
+      urlInitialized.current = true;
+      return;
+    }
+    if (!urlInitialized.current) {
+      urlInitialized.current = true;
+      if (currentSearch !== nextSearch) window.history.replaceState(window.history.state, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
+      return;
+    }
+    if (currentSearch !== nextSearch) window.history.pushState({ gomarketSearch: true }, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
+  }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters]);
 
   async function requestListingPage(offset, append, requestId) {
     if (append) setLoadingMoreListings(true);
