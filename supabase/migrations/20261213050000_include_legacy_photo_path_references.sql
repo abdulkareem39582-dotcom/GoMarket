@@ -30,6 +30,11 @@ begin
     where p_name = any(
       listing_photo_guard.listing_photo_storage_paths(listing.photo_urls, listing.details)
     )
+       or exists (
+         select 1
+         from pg_catalog.unnest(coalesce(listing.photo_urls, array[]::text[])) as photo(value)
+         where pg_catalog.strpos(coalesce(photo.value, ''), p_name) > 0
+       )
        or pg_catalog.strpos(coalesce(listing.details, '{}'::jsonb)::text, p_name) > 0
   );
 end;
