@@ -11,7 +11,7 @@ from information_schema.columns c
 where c.table_schema = 'public'
   and c.table_name in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
 order by c.table_name, c.ordinal_position;
 
@@ -27,7 +27,7 @@ join pg_namespace n on n.oid = t.relnamespace
 where n.nspname = 'public'
   and t.relname in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
 order by t.relname, con.contype, con.conname;
 
@@ -52,7 +52,7 @@ left join pg_policy p on p.polrelid = c.oid
 where n.nspname = 'public'
   and c.relname in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
 order by c.relname, p.polname;
 
@@ -75,7 +75,7 @@ where not tr.tgisinternal
   and n.nspname = 'public'
   and c.relname in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
 order by c.relname, tr.tgname;
 
@@ -86,7 +86,7 @@ from information_schema.role_table_grants
 where table_schema = 'public'
   and table_name in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
   and grantee in ('anon','authenticated','service_role','PUBLIC')
 order by table_name, grantee, privilege_type;
@@ -98,7 +98,7 @@ from pg_indexes
 where schemaname = 'public'
   and tablename in (
     'profiles','listings','listing_reports','user_reports',
-    'admin_users','user_moderation','admin_audit_logs'
+    'admin_users','user_moderation','admin_audit_logs','seller_verification_requests'
   )
 order by tablename, indexname;
 
