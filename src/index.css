@@ -5135,3 +5135,9 @@ body { background: #F5F8F9; color: var(--ink); }
     overflow: hidden !important;
   }
 }
+
+/* Private inbox hiding and restore affordance */
+.conversation-filters{flex-wrap:wrap}
+.conversation-restore-hint{display:block;margin-top:2px;color:#0d766e!important;font-size:10px!important;font-weight:700}
+.conversation-item:has(.conversation-restore-hint){border:1px dashed #b8d9d0}
+.conversation-item:has(.conversation-restore-hint):hover{background:#eaf6f2}
