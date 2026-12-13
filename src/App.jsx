@@ -1372,7 +1372,7 @@ export default function App() {
         setActiveCategoryTile("All");
       }
     };
-    void syncRoute();
+    void syncRoute(true);
     const handlePopState = () => { void syncRoute(true); };
     window.addEventListener("popstate", handlePopState);
     return () => {
