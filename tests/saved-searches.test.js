@@ -6,6 +6,7 @@ import {
   createSearchSnapshot,
   getSavedSearchStorageKey,
   hasSearchCriteria,
+  mergeSavedSearches,
   normalizeSavedSearches,
   readSavedSearches,
   removeSavedSearch,
