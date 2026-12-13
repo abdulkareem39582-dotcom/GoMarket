@@ -14,9 +14,10 @@ test("admin listing moderation has no direct UPDATE route while seller edits rem
   assert.doesNotMatch(migration, /grant update on table public\.listings/i);
 });
 
-test("admin support-ticket changes have no direct browser UPDATE route", () => {
+test("admin support-ticket changes revoke table and legacy column-level UPDATE grants", () => {
   assert.match(migration, /drop policy if exists "Admins respond to support tickets" on public\.support_tickets/i);
   assert.match(migration, /revoke update on table public\.support_tickets from public, anon, authenticated/i);
+  assert.match(migration, /revoke update \(status, admin_reply, updated_at\)\s+on table public\.support_tickets\s+from public, anon, authenticated/i);
   // Keep the check within a single SQL statement so an earlier listings grant
   // cannot accidentally satisfy the pattern across statement boundaries.
   assert.doesNotMatch(migration, /grant update\b[^;]*\bon table public\.support_tickets/i);
