@@ -361,7 +361,7 @@ The admin dashboard previously updated a listing and then inserted its audit
 row as a separate browser request. A failed audit insert could therefore leave
 a completed hide/restore action without a corresponding audit event.
 
-The new branch-only migration `20261213010000_atomic_admin_listing_moderation.sql`
+The new branch-only migration `20261213020100_atomic_admin_listing_moderation.sql`
 adds `admin_moderate_listing(uuid,text)`. It derives the actor from `auth.uid()`,
 checks `admin_users`, locks the target listing, permits only active→hidden or
 unexpired hidden→active transitions, applies the moderation marker, and inserts
@@ -381,7 +381,7 @@ listing risk flags in one browser request, then inserted the corresponding
 audit event in another. This allowed a moderation decision to commit without
 its audit trail if the second request failed.
 
-The branch-only migration `20261213020000_atomic_admin_report_review.sql` adds
+The branch-only migration `20261213020200_atomic_admin_report_review.sql` adds
 three authenticated RPCs. Each derives the actor from `auth.uid()`, verifies
 admin membership, row-locks the report/flag, validates the requested status,
 updates the review record, and inserts its audit event in one transaction.
