@@ -35,8 +35,8 @@ test("chat search and attachment controls have accessible names", async () => {
 test("chat messages and selectable controls expose screen-reader state", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /className="chat-messages" ref=\{chatMessagesRef\} role="log" aria-label=\{t\("Chat messages"\)\} aria-live="polite" aria-relevant="additions text"/);
-  assert.match(messages, /aria-pressed=\{!unreadOnly\}/);
-  assert.match(messages, /aria-pressed=\{unreadOnly\}/);
+  assert.match(messages, /aria-pressed=\{!showHiddenConversations&&!unreadOnly\}/);
+  assert.match(messages, /aria-pressed=\{!showHiddenConversations&&unreadOnly\}/);
   assert.match(messages, /aria-label=\{t\("React"\)\+"\: "\+emoji\} aria-pressed=/);
 });
 
@@ -80,4 +80,12 @@ test("voice recording toggle exposes its active recording state", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /className=\{recording\?"voice-record-button recording":"voice-record-button"\}[^>]*aria-pressed=\{recording\}/);
   assert.match(messages, /aria-label=\{recording\?t\("Stop recording"\):t\("Record voice message"\)\}/);
+});
+
+
+test("hidden conversation filter exposes accessible selected state", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /aria-pressed=\{showHiddenConversations\}/);
+  assert.match(messages, /t\("Hidden"\)/);
+  assert.match(messages, /t\("Click to restore"\)/);
 });
