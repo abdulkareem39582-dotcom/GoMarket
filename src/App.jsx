@@ -756,7 +756,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const filters = { search: debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters };
+    const categoryPathActive = window.location.pathname.startsWith("/category/");
+    const filters = {
+      search: debouncedSearch,
+      selectedCategory: categoryPathActive ? "All" : selectedCategory,
+      filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters
+    };
     const nextSearch = serializeListingFiltersToSearch(filters);
     const currentSearch = window.location.search;
     if (urlRestorePending.current) {
