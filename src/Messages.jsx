@@ -337,6 +337,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
+  const conversationLoadSequenceRef = useRef(0);
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
   useEffect(() => {
@@ -350,10 +351,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const audioChunksRef = useRef([]);
 
   async function loadConversations({ silent = false } = {}) {
+    const requestId = ++conversationLoadSequenceRef.current;
     if (!silent) setLoading(true);
     setConversationLoadError("");
     const { data, error: conversationError } = await supabase.from("conversations").select("*")
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
+    if (requestId !== conversationLoadSequenceRef.current) return;
     if (conversationError) {
       setConversations([]);
       setConversationLoadError(t("Could not load conversations. Please try again."));
@@ -370,6 +373,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
     ]);
+    if (requestId !== conversationLoadSequenceRef.current) return;
     const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
     const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
     const latest = new Map();
