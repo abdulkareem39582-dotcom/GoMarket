@@ -75,3 +75,9 @@ test("Escape discards unsent attachments and closes the contact editor before th
   assert.ok(handler.indexOf("else if (state.showContactEditor) state.setShowContactEditor(false)") < handler.indexOf("else state.onClose?.()"));
   assert.match(handler, /event\.preventDefault\(\)/);
 });
+
+test("voice recording toggle exposes its active recording state", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /className=\{recording\?"voice-record-button recording":"voice-record-button"\}[^>]*aria-pressed=\{recording\}/);
+  assert.match(messages, /aria-label=\{recording\?t\("Stop recording"\):t\("Record voice message"\)\}/);
+});
