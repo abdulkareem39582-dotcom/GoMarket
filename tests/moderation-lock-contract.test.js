@@ -291,7 +291,10 @@ const sellerVerificationAccessMigrationSource = await readFile(
 
 test("seller verification requests expose only submit/read grants and secure document cleanup", () => {
   assert.match(sellerVerificationAccessMigrationSource, /revoke all privileges on table public\.seller_verification_requests[\s\S]*from public, anon, authenticated, service_role/);
-  assert.match(sellerVerificationAccessMigrationSource, /grant select, insert on table public\.seller_verification_requests\s+to authenticated/);
+  assert.match(sellerVerificationAccessMigrationSource, /grant select on table public\.seller_verification_requests to authenticated/);
+  assert.match(sellerVerificationAccessMigrationSource, /grant insert \(user_id, document_path, document_type\)[\s\S]*to authenticated/);
+  assert.doesNotMatch(sellerVerificationAccessMigrationSource, /grant insert on table public\.seller_verification_requests/);
+  assert.match(sellerVerificationAccessMigrationSource, /create policy "Admins can view seller verification requests"[\s\S]*for select to authenticated[\s\S]*public\.admin_users/);
   assert.match(sellerVerificationAccessMigrationSource, /drop policy if exists "Admins can review seller verification requests"/);
   assert.match(sellerVerificationAccessMigrationSource, /v_admin_id uuid := auth\.uid\(\)/);
   assert.match(sellerVerificationAccessMigrationSource, /from public\.admin_users a where a\.user_id = v_admin_id/);
