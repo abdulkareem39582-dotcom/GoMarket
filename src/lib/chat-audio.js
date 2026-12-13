@@ -1,15 +1,15 @@
 // Pure PCM encoder shared by the chat recorder and its regression tests.
 export function encodeAudioBufferToWav(decoded, targetRate = 16000) {
-  if (!decoded || !Number.isFinite(decoded.sampleRate) || decoded.sampleRate <= 0
+  if (!decoded || !Number.isInteger(decoded.sampleRate) || decoded.sampleRate <= 0
       || !Number.isInteger(decoded.length) || decoded.length <= 0
       || !Number.isInteger(decoded.numberOfChannels) || decoded.numberOfChannels <= 0
       || typeof decoded.getChannelData !== "function"
-      || !Number.isFinite(targetRate) || targetRate <= 0) {
+      || !Number.isInteger(targetRate) || targetRate <= 0) {
     throw new TypeError("Invalid decoded audio buffer.");
   }
 
   const frames = Math.ceil(decoded.length / decoded.sampleRate * targetRate);
-  if (!Number.isSafeInteger(frames) || frames <= 0 || frames > 0x7ffffff0) {
+  if (!Number.isSafeInteger(frames) || frames <= 0 || frames > Math.floor((0xffffffff - 36) / 2)) {
     throw new RangeError("Audio recording is too large to encode.");
   }
   const channels = Array.from({ length: decoded.numberOfChannels }, (_, channel) => {
