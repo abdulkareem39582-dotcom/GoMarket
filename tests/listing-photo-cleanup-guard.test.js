@@ -44,3 +44,8 @@ test("SECURITY DEFINER photo guard functions are isolated from the exposed publi
   assert.match(migration, /grant execute on function listing_photo_guard\.can_delete_unreferenced_listing_photo\(text, text\) to authenticated/i);
   assert.match(migration, /drop function public\.can_delete_unreferenced_listing_photo/i);
 });
+
+test("legacy raw photo paths inside listing details also prevent deletion", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261213050000_include_legacy_photo_path_references.sql", import.meta.url), "utf8");
+  assert.match(migration, /strpos\(coalesce\(listing\.details, '\{\}'::jsonb\)::text, p_name\) > 0/i);
+});
