@@ -3948,8 +3948,9 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
   font-weight: 500;
 }
 @media (max-width: 680px) {
-  /* Use the entire phone viewport without desktop modal gutters. */
+  /* Keep the chat above the fixed mobile navigation and other page chrome. */
   .messages-backdrop {
+    z-index: 120 !important;
     padding: 0 !important;
     place-items: stretch !important;
   }
