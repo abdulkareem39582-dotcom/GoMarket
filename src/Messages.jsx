@@ -543,6 +543,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
           }
           return [...current,next];
         });
+        if (next.sender_id !== user.id && document.hidden && "Notification" in window && Notification.permission === "granted") {
+          try {
+            const notification = new Notification(t("New message on GoMarket"), {
+              body: t("Open GoMarket to read your new message."),
+              tag: `gomarket-chat-${selectedId}`
+            });
+            notification.onclick = () => {
+              window.focus();
+              notification.close();
+            };
+          } catch {}
+        }
         if(next.sender_id!==user.id) {
           await markConversationSeen(selectedId,[next]);
         }
