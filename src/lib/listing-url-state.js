@@ -5,25 +5,13 @@ const CITIES = ["All", "Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Go
 const CONDITIONS = ["All", "New", "Used"];
 const CURRENCIES = ["All", "GEL", "USD"];
 const SORTS = ["newest", "price-low", "price-high"];
-const DEFAULTS = Object.freeze({
-  search: "",
-  selectedCategory: "All",
-  filterCity: "All",
-  filterCondition: "All",
-  filterCurrency: "All",
-  minPrice: "",
-  maxPrice: "",
-  sortBy: "newest",
-  detailFilters: {}
-});
-
 function cleanText(value, maxLength = 100) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
 function cleanPrice(value) {
   const text = cleanText(value, 32);
-  if (!text || !/^\\d+(?:\\.\\d{1,2})?$/.test(text)) return "";
+  if (!text || !/^\d+(?:\\.\d{1,2})?$/.test(text)) return "";
   const number = Number(text);
   return Number.isFinite(number) && number >= 0 ? String(number) : "";
 }
@@ -36,7 +24,7 @@ function cleanDetails(category, rawDetails) {
     const value = cleanText(rawDetails[field.name], 100);
     if (!value || value === "All") continue;
     if (field.options && !field.options.includes(value)) continue;
-    if (field.type === "number" && !/^\\d+(?:\\.\\d{1,2})?$/.test(value)) continue;
+    if (field.type === "number" && !/^\d+(?:\\.\d{1,2})?$/.test(value)) continue;
     result[field.name] = value;
   }
   return result;
@@ -87,4 +75,3 @@ export function serializeListingFiltersToSearch(filters = {}) {
   return query ? `?${query}` : "";
 }
 
-export { DEFAULTS as LISTING_URL_DEFAULTS };
