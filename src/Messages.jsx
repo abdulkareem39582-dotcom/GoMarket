@@ -419,13 +419,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [user.id]);
 
   // Listen for incoming messages across every conversation the signed-in user can access.
-  // The selected-chat listener handles the open conversation, so exclude it here to avoid duplicates.
+  // This inbox-wide listener covers the selected conversation too, so notifications work in every chat.
   useEffect(() => {
     const channel = supabase.channel("gomarket-inbox-notifications-" + user.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, payload => {
         const incoming = payload.new;
         if (!incoming?.conversation_id || incoming.sender_id === user.id) return;
-        if (incoming.conversation_id === selectedIdRef.current) return;
         if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
         const conversation = conversationsRef.current.find(item => item.id === incoming.conversation_id);
         if (!conversation) return;
