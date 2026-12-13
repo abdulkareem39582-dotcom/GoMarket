@@ -68,6 +68,7 @@ test("malformed storage data is safely ignored and storage writes are bounded", 
   assert.equal(readSavedSearches(storage, "saved")[0].id, "car");
   const failingStorage = { getItem() { return "[]"; }, setItem() { throw new Error("quota exceeded"); } };
   assert.equal(writeSavedSearches(failingStorage, "saved", searches), false);
+  assert.equal(writeSavedSearches(null, "saved", searches), false);
 });
 
 test("restore snapshots return a safe copy and storage keys are user scoped", () => {
