@@ -360,6 +360,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const conversationLoadSequenceRef = useRef(0);
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
+  const dialogRef = useRef(null);
+  const keyboardOverlayStateRef = useRef({});
   const chatMessagesRef = useRef(null);
   const shouldAutoScrollRef = useRef(true);
   useEffect(() => {
@@ -1051,10 +1053,59 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
   }
 
-  return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></div></header>
+  // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
+  // State is read from a ref so opening a picker does not reset keyboard focus.
+  keyboardOverlayStateRef.current = {
+    previewImage, showEmojiPicker, showChatMenu, showThemePicker,
+    showGlobalThemePicker, onClose, setPreviewImage, setShowEmojiPicker,
+    setShowChatMenu, setShowThemePicker, setShowGlobalThemePicker
+  };
+  useEffect(() => {
+    const previousActiveElement = document.activeElement;
+    dialogRef.current?.focus();
+    const handleDialogKeyDown = event => {
+      const state = keyboardOverlayStateRef.current;
+      if (event.key === "Escape") {
+        if (state.previewImage) state.setPreviewImage("");
+        else if (state.showEmojiPicker) state.setShowEmojiPicker(false);
+        else if (state.showChatMenu) state.setShowChatMenu(false);
+        else if (state.showThemePicker) state.setShowThemePicker(false);
+        else if (state.showGlobalThemePicker) state.setShowGlobalThemePicker(false);
+        else state.onClose?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(element => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+    };
+  }, []);
+
+  return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
-      <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
+      <input className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
       </button>)}
@@ -1070,14 +1121,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
-      {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
+      {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input aria-label={t("Phone number")} placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input aria-label={t("WhatsApp number (with country code)")} placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" aria-label={t("Contact email")} placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
     </div><div className="chat-messages" ref={chatMessagesRef} aria-live="polite" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
       {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={t("Delete message")} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span aria-hidden="true">{deletingMessageId===m.id?"…":"🗑"}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
-      <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
+      <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
       <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
       <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
