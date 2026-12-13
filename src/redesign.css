@@ -840,6 +840,12 @@ body { background: var(--gm-bg); }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 680px) {
+  .app-shell .hero { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .hero-photo-wrap { width: 100%; max-width: 560px; justify-self: center; }
+  .app-shell .trust-strip { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .trust-strip > div { border-right: 0; border-bottom: 1px solid var(--gm-line); }
+  .app-shell .trust-strip > div:last-child { border-bottom: 0; }
+
   .app-shell .topbar { display: block; padding: 0; }
   .app-shell .topbar-main { gap: 12px; padding: 12px 14px; }
   .app-shell .topbar .brand { font-size: 21px; }
