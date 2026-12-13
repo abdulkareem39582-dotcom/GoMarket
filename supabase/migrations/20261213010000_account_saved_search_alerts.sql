@@ -153,8 +153,8 @@ begin
     values (
       saved.user_id,
       'saved_search_match',
-      'New listing for: ' || saved.name,
-      new.title || ' · ' || new.city || ' · ' || new.price::text || ' ' || new.currency,
+      'New listing matches your saved search',
+      saved.name || ' · ' || new.title || ' · ' || new.city || ' · ' || new.price::text || ' ' || new.currency,
       new.id,
       'saved-search:' || saved.id::text || ':' || new.id::text
     )
