@@ -408,7 +408,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   useEffect(() => {
     const channel = supabase.channel("gomarket-inbox-updates-" + user.id)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, payload => {
-        const changed = payload.new || payload.old;
+        const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         const conversationId = changed?.conversation_id;
         if (!conversationId || conversationId === selectedIdRef.current) return;
         if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
