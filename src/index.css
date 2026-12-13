@@ -5107,3 +5107,69 @@ body { background: #F5F8F9; color: var(--ink); }
     font-size: 11px;
   }
 }
+
+
+/* Mobile filter drawer: keep the full filter set usable without pushing listings far down the page. */
+.mobile-filter-drawer-heading, .mobile-filter-apply, .filter-drawer-backdrop { display: none; }
+@media (max-width: 680px) {
+  .listing-heading-actions { flex-direction: row; align-items: center; gap: 7px; }
+  .mobile-filter-jump { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 13px; border: 1px solid #d6e7da; border-radius: 999px; background: #edf7f0; color: #10583b; font-size: 12px; font-weight: 750; white-space: nowrap; }
+  .mobile-filter-jump:focus-visible { outline: 3px solid #16734c30; outline-offset: 2px; }
+  .market-filter-bar { display: none; }
+  .market-filter-bar.is-open {
+    display: grid;
+    position: fixed;
+    z-index: 1201;
+    inset: auto 10px calc(10px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    max-height: min(78dvh, 680px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 15px;
+    border: 1px solid #dbe8de;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 22px 70px rgba(12, 38, 22, .25);
+  }
+  .mobile-filter-drawer-heading {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    color: #20372a;
+    font-size: 16px;
+  }
+  .mobile-filter-drawer-heading button {
+    width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: #f1f6f2; color: #314b3b; font-size: 22px;
+  }
+  .market-filter-bar label { min-width: 0; font-size: 10px; }
+  .market-filter-bar input, .market-filter-bar select { width: 100%; min-width: 0; min-height: 42px; padding: 0 8px; font-size: 13px; }
+  .market-filter-bar .filter-reset, .mobile-filter-apply { min-height: 44px; font-size: 12px; }
+  .mobile-filter-apply {
+    display: block;
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 10px;
+    background: #16734c;
+    color: #fff;
+    font-weight: 800;
+  }
+  .filter-drawer-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 1200;
+    inset: 0;
+    width: 100%; height: 100%;
+    border: 0;
+    background: rgba(11, 25, 16, .42);
+  }
+}
+@media (max-width: 380px) {
+  .market-filter-bar.is-open { inset-inline: 7px; padding: 12px; gap: 8px; }
+  .market-filter-bar label { font-size: 9px; }
+  .market-filter-bar input, .market-filter-bar select { font-size: 12px; }
+}
