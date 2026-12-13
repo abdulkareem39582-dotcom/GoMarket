@@ -23,3 +23,8 @@ test("the contact card never falls back to the signed-in user's private contact 
   assert.doesNotMatch(effect, /setOtherContact\(myContact\)/);
   assert.doesNotMatch(effect, /setOtherContact\(contacts\[user\.id\]\)/);
 });
+
+test("photo attachment control is disabled when the conversation is blocked", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /className="chat-photo-picker"[^\n]*<input type="file"[^\n]*disabled=\{blocked\}/);
+});
