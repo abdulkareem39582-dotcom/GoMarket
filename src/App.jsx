@@ -573,23 +573,14 @@ export default function App() {
         loadNotifications();
         if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
         const { data: conversation } = await supabase.from("conversations")
-          .select("id,buyer_id,seller_id,listing_id")
+          .select("id,buyer_id,seller_id")
           .eq("id", message.conversation_id)
           .maybeSingle();
         if (!active || !conversation || ![conversation.buyer_id, conversation.seller_id].includes(user.id)) return;
-        const [{ data: sender }, { data: listing }] = await Promise.all([
-          supabase.from("profiles").select("display_name,avatar_url").eq("id", message.sender_id).maybeSingle(),
-          conversation.listing_id
-            ? supabase.from("listings").select("title").eq("id", conversation.listing_id).maybeSingle()
-            : Promise.resolve({ data: null })
-        ]);
-        if (!active) return;
-        const senderName = sender?.display_name || ui("GoMarket user");
-        const body = message.body || (message.audio_url ? ui("Voice message") : message.image_url ? ui("Photo message") : ui("You received a message"));
         try {
-          const notification = new Notification(senderName, {
-            body: listing?.title ? `${body} · ${listing.title}` : body,
-            icon: sender?.avatar_url || "/favicon.ico",
+          const notification = new Notification(ui("New message on GoMarket"), {
+            body: ui("Open GoMarket to read your new message."),
+            icon: "/favicon.ico",
             tag: `gomarket-message-${conversation.id}`
           });
           notification.onclick = () => {
