@@ -43,4 +43,5 @@ test("Georgian and English header labels are available and controls remain named
       assert.ok(translate(language, label), language + ": " + label);
     }
   }
+  assert.notEqual(translate("KA", "Notifications"), "Notifications");
 });
