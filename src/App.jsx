@@ -219,6 +219,7 @@ export default function App() {
   const [savingListing, setSavingListing] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const lastSyncedRouteRef = useRef("");
+  const routeSyncRequestRef = useRef(0);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
   const photoTouchStartX = useRef(0);
@@ -1316,6 +1317,7 @@ export default function App() {
     if (loadingListings) return undefined;
     let active = true;
     const syncRoute = async (force = false) => {
+      const requestId = ++routeSyncRequestRef.current;
       const path = window.location.pathname;
       const routeKey = path + window.location.search;
       if (!force && lastSyncedRouteRef.current === routeKey) return;
@@ -1333,7 +1335,7 @@ export default function App() {
           if (error) console.warn("Could not load shared GoMarket listing:", error.message);
           item = data;
         }
-        if (!active) return;
+        if (!active || requestId !== routeSyncRequestRef.current) return;
         if (item) {
           setSelectedListing({
             ...item,
