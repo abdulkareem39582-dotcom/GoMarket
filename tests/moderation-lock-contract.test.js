@@ -26,12 +26,12 @@ const lockRecoveryMigrationSource = await readFile(
 );
 
 const atomicListingMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261213010000_atomic_admin_listing_moderation.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020100_atomic_admin_listing_moderation.sql", import.meta.url),
   "utf8",
 );
 
 const atomicReportMigrationSource = await readFile(
-  new URL("../supabase/migrations/20261213020000_atomic_admin_report_review.sql", import.meta.url),
+  new URL("../supabase/migrations/20261213020200_atomic_admin_report_review.sql", import.meta.url),
   "utf8",
 );
 
