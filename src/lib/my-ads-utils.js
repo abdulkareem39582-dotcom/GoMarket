@@ -47,7 +47,7 @@ export function getSellerPauseUpdate(item, now = Date.now()) {
 export function buildListingPayload(form, categoryDetails, keptPhotoUrls, uploadedPhotoUrls) {
   return {
     title: form.title.trim(),
-    price: form.category === "Jobs" ? Number(categoryDetails.salaryMin || 0) : Number(form.price),
+    price: form.category === "Jobs" ? (categoryDetails.salaryMin !== "" && categoryDetails.salaryMin != null ? Number(categoryDetails.salaryMin) : Number(categoryDetails.salaryMax || 0)) : Number(form.price),
     currency: form.category === "Jobs" ? (categoryDetails.salaryCurrency === "USD" ? "USD" : "GEL") : (form.currency === "USD" ? "USD" : "GEL"),
     city: form.city,
     category: form.category,
