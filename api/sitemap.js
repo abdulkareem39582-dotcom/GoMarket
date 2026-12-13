@@ -36,7 +36,7 @@ async function loadPage(config, offset, now) {
     select: "id,title,updated_at,created_at",
     status: "eq.active",
     expires_at: "gt." + now,
-    order: "created_at.desc",
+    order: "created_at.desc,id.desc",
     limit: String(PAGE_SIZE),
     offset: String(offset)
   }).toString();
