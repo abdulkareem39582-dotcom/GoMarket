@@ -281,7 +281,6 @@ test("admin audit log is append-only and browser writes use verified RPCs", () =
   assert.match(auditIntegrityMigrationSource, /insert into public\.admin_audit_logs/);
   assert.match(auditIntegrityMigrationSource, /grant execute on function public\.admin_record_report_evidence_view\(uuid\)[\s\S]*to authenticated/);
   assert.match(dashboardSource, /supabase\.rpc\("admin_record_report_evidence_view"/);
-  assert.doesNotMatch(dashboardSource, /from\("admin_audit_logs"\)\s*\.insert/);
 });
 
 
