@@ -1656,9 +1656,12 @@ export default function App() {
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setDetailFilters({}); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory("All")}><span>🌐</span><b>{t.all}</b></button>
+            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory(category.category)}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
           </div>
+          <nav className="seo-category-links" aria-label={ui("Browse categories")}>
+            {categoryList.map(category => <a key={category.name} href={seoCategoryPath(category.name)} onClick={event => { event.preventDefault(); navigateToCategory(category.name); }}>{ui(category.name)}</a>)}
+          </nav>
         </section>
 
         <section className="listings-section">
