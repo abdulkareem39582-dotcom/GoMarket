@@ -5107,3 +5107,25 @@ body { background: #F5F8F9; color: var(--ink); }
     font-size: 11px;
   }
 }
+
+
+@media (max-width: 680px) {
+  /* Use the entire phone viewport and keep chat above the fixed mobile navigation. */
+  .messages-backdrop {
+    z-index: 300 !important;
+    padding: 0 !important;
+    place-items: stretch !important;
+  }
+  .messages-window {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+}
