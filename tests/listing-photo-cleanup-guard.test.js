@@ -49,3 +49,17 @@ test("legacy raw photo paths inside listing details also prevent deletion", asyn
   const migration = await readFile(new URL("../supabase/migrations/20261213050000_include_legacy_photo_path_references.sql", import.meta.url), "utf8");
   assert.match(migration, /strpos\(coalesce\(listing\.details, '\{\}'::jsonb\)::text, p_name\) > 0/i);
 });
+
+test("deleting a listing invokes guarded orphan cleanup only after the database delete succeeds", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf("async function deleteAd(item)");
+  const end = app.indexOf("\n  async function toggleFavorite", start);
+  assert.ok(start >= 0 && end > start, "deleteAd handler should exist");
+  const handler = app.slice(start, end);
+  const deleteIndex = handler.indexOf('supabase.from("listings").delete()');
+  const errorGuardIndex = handler.indexOf('if (error)');
+  const cleanupIndex = handler.indexOf("cleanupUploadedListingPhotos");
+  assert.ok(deleteIndex >= 0 && errorGuardIndex > deleteIndex && cleanupIndex > errorGuardIndex);
+  assert.match(handler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], user\.id\)/);
+  assert.match(handler, /uploadedPaths: removedPhotoPaths/);
+});
