@@ -35,6 +35,7 @@ test("listing and category routes load inside the app and canonicalize shared li
   assert.match(appSource, /window\.history\.pushState\(\{ gomarketCategory: true \}/);
   assert.match(appSource, /window\.addEventListener\("popstate", handlePopState\)/);
   assert.match(appSource, /lastSyncedRouteRef\.current = target/);
+  assert.match(appSource, /path === "\/" && !new URLSearchParams\(window\.location\.search\)\.has\("category"\)/);
 });
 
 test("category pages have crawlable internal links and unique client metadata", () => {
