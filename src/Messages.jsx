@@ -504,6 +504,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  useEffect(() => () => {
+    // Signed audio object URLs belong to the active conversation. Revoke them
+    // when switching chats so long inbox sessions do not retain old blobs.
+    messagesRef.current.forEach(message => {
+      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+    });
+  }, [selectedId]);
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
   useEffect(() => () => {
@@ -953,6 +960,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if(deleteError) throw deleteError;
       if(!deletedMessage) throw new Error("Message was not deleted.");
 
+      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
       setMessages(current=>current.filter(item=>item.id!==message.id));
       loadConversations();
 
