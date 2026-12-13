@@ -24,3 +24,11 @@ test("clicking an inbox notification opens the matching conversation", async () 
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /setSelectedId\(incoming\.conversation_id\)/);
 });
+
+test("all-conversation desktop notification text is translated in Georgian and Russian", async () => {
+  const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(i18n, /"New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე"/);
+  assert.match(i18n, /"Open GoMarket to read your new message\.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket\."/);
+  assert.match(i18n, /"New message on GoMarket":"Новое сообщение в GoMarket"/);
+  assert.match(i18n, /"Open GoMarket to read your new message\.":"Откройте GoMarket, чтобы прочитать новое сообщение\."/);
+});
