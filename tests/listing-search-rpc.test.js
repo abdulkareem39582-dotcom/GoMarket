@@ -23,17 +23,28 @@ test("search tokenization uses bound parameters and literal text matching, not d
   assert.match(migration, /pg_catalog\.left\(coalesce\(p_search, ''\), 256\)/);
 });
 
-test("search RPC applies all stable filters before a deterministic bounded page", () => {
+test("search RPC applies category, city, condition, currency, price and stable ordering before pagination", () => {
   for (const fragment of [
     "p_category is null or p_category = 'All' or l.category = p_category",
+    "p_city is null or p_city = 'All'",
     "p_condition is null or p_condition = 'All' or l.condition = p_condition",
     "p_currency is null or p_currency = 'All' or l.currency = p_currency",
     "l.price >= p_min_price",
     "l.price <= p_max_price",
+    "job_salary.salary_max >= p_min_price",
+    "job_salary.salary_min <= p_max_price",
     "f.created_at desc",
     "f.id desc",
     "limit least(greatest(coalesce(p_limit, 24), 1), 100)"
   ]) assert.ok(migration.toLowerCase().includes(fragment.toLowerCase()), `missing RPC contract: ${fragment}`);
+});
+
+test("job global price filters use overlapping salary ranges and reject invalid salary data", () => {
+  assert.match(migration, /details->>'salaryMin'/);
+  assert.match(migration, /details->>'salaryMax'/);
+  assert.match(migration, /job_salary\.salary_invalid/);
+  assert.match(migration, /salary_max is null or job_salary\.salary_max >= p_min_price/);
+  assert.match(migration, /salary_min is null or job_salary\.salary_min <= p_max_price/);
 });
 
 test("search RPC returns an exact total even when the requested page is empty", () => {
