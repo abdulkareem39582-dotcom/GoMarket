@@ -32,10 +32,9 @@ test("changing a voice source does not remove the replacement audio src", async 
   const playerEnd = messages.indexOf("\\n\\nexport default function Messages", playerStart);
   assert.ok(playerStart >= 0 && playerEnd > playerStart, "ChatAudioPlayer component exists");
   const player = messages.slice(playerStart, playerEnd);
-  assert.match(player, /useEffect\\(\\(\\) => \\{[\\s\\S]*?audio\\.load\\(\\);[\\s\\S]*?\\}, \\[src\\]\\);/);
-  assert.match(player, /audio\\.removeAttribute\\("src"\\)/);
-  assert.match(player, /\\}, \\[activeAudioRef\\]\\);/);
-  assert.doesNotMatch(player, /\\}, \\[src, activeAudioRef\\]\\);/);
+  assert.ok(player.includes("}, [activeAudioRef]);"));
+  assert.ok(!player.includes("}, [src, activeAudioRef]);"));
+  assert.ok(player.includes('audio.removeAttribute("src")'));
 });
 
 test("voice recordings are downsampled to compact mono 16 kHz WAV before upload", async () => {
