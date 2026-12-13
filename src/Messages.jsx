@@ -294,6 +294,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [showHiddenConversations, setShowHiddenConversations] = useState(false);
+  const [hiddenConversationIds, setHiddenConversationIds] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem(`gomarket-hidden-chats:${user?.id || "guest"}`) || "[]"); return Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []; }
+    catch { return []; }
+  });
   const [replyingTo, setReplyingTo] = useState(null);
   const [reactions, setReactions] = useState({});
   const [reactionMenuFor, setReactionMenuFor] = useState(null);
@@ -405,6 +410,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => { loadConversations(); }, [user.id]);
+  useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
+  function hideSelectedConversation() {
+    if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
+    setHiddenConversationIds(current => current.includes(selectedId) ? current : [...current, selectedId]);
+    setSelectedId(null); setShowChatMenu(false);
+  }
+  function restoreConversation(conversationId) { setHiddenConversationIds(current => current.filter(id => id !== conversationId)); }
 
   // Refresh unread counts and latest-message previews when any other chat changes.
   // The selected conversation already has its own realtime listener below.
@@ -905,7 +917,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
     setVoicePreview(null);
   }
-  const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
+  const visible = conversations.filter(c => hiddenConversationIds.includes(c.id) === showHiddenConversations && (!showHiddenConversations ? (!unreadOnly || c.unreadCount > 0) : true) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
   useEffect(() => {
     let active = true;
     setOtherContact(null);
@@ -1103,9 +1115,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
     <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
-      <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
-      {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button type="button" key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} aria-current={selectedId===c.id?"true":undefined} onClick={()=>setSelectedId(c.id)}>
+      <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!showHiddenConversations&&!unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&!unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(false);}}>{t("All chats")}</button><button type="button" className={!showHiddenConversations&&unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(true);}}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button><button type="button" className={showHiddenConversations?"active":""} aria-pressed={showHiddenConversations} onClick={()=>{setShowHiddenConversations(true);setUnreadOnly(false);}}>{t("Hidden")} {hiddenConversationIds.length>0&&<i>{hiddenConversationIds.length}</i>}</button></div>
+      {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{showHiddenConversations?t("No hidden conversations."):t("No conversations yet.")}</p>:visible.map(c=><button type="button" key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} aria-current={selectedId===c.id?"true":undefined} onClick={()=>setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
+        {showHiddenConversations&&<span className="conversation-restore"><button type="button" onClick={event=>{event.stopPropagation();restoreConversation(c.id);}}>{t("Restore")}</button></span>}
       </button>)}
     </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
@@ -1113,6 +1126,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" aria-expanded={showContactEditor} onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
+        <button type="button" className="danger-button" onClick={hideSelectedConversation}>{t("Hide conversation")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
       </div>}</div>
       {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
