@@ -57,3 +57,10 @@ test("mobile chat search and message composer expose suitable keyboard hints", a
   assert.match(messages, /aria-current=\{selectedId===c\.id\?"true":undefined\}/);
   assert.match(messages, /maxLength=\{4000\} enterKeyHint="send" autoCapitalize="sentences"/);
 });
+
+test("chat disclosure and sticker controls announce expanded and selected state", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /className="contact-details-toggle" aria-expanded=\{showContactDetails\}/);
+  assert.match(messages, /aria-expanded=\{showContactEditor\} onClick=\{\(\)=>\{setShowContactEditor/);
+  assert.match(messages, /key=\{pack\} type="button" className=\{activeStickerPack===pack\?"active":""\} aria-pressed=\{activeStickerPack===pack\}/);
+});
