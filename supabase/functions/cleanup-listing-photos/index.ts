@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
       || !path.startsWith(authData.user.id + "/")
       || path.split("/").length !== 2
       || path.endsWith("/")
-      || path.includes("\\\\")
+      || path.includes("\\")
       || path.split("/").some((segment) => segment === "." || segment === "..")
     )) {
       return respond(400, { error: "One or more photo paths are invalid or do not belong to your account." }, origin);
