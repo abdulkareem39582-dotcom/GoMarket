@@ -811,3 +811,18 @@ Object.assign(words.RU, {
   "Could not delete this saved search. Please try again.":"Не удалось удалить сохранённый поиск. Попробуйте ещё раз.",
   "New listing matches your saved search":"Новое объявление соответствует вашему сохранённому поиску"
 });
+
+
+
+Object.assign(words.EN, {
+  "Saved searches sync across your devices.":"Saved searches sync across your devices.",
+  "Saved searches stay on this device until you sign in.":"Saved searches stay on this device until you sign in."
+});
+Object.assign(words.KA, {
+  "Saved searches sync across your devices.":"შენახული ძიებები თქვენს მოწყობილობებს შორის სინქრონდება.",
+  "Saved searches stay on this device until you sign in.":"შენახული ძიებები ამ მოწყობილობაზე დარჩება ანგარიშში შესვლამდე."
+});
+Object.assign(words.RU, {
+  "Saved searches sync across your devices.":"Сохранённые поиски синхронизируются между вашими устройствами.",
+  "Saved searches stay on this device until you sign in.":"Сохранённые поиски останутся на этом устройстве до входа в аккаунт."
+});
