@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("inbox subscribes to message changes outside the selected conversation", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /gomarket-inbox-updates-/);
+  assert.match(messages, /event: "\*", schema: "public", table: "messages"/);
+  assert.match(messages, /conversationId === selectedIdRef\.current/);
+  assert.match(messages, /conversationsRef\.current\.some\(conversation => conversation\.id === conversationId\)/);
+});
+
+test("background conversation changes silently refresh latest message and unread totals", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /async function loadConversations\(\{ silent = false \} = \{\}\)/);
+  assert.match(messages, /if \(!silent\) setLoading\(true\)/);
+  assert.match(messages, /void loadConversations\(\{ silent: true \}\)/);
+  assert.match(messages, /unreadCount:unread\.get\(row\.id\)\|\|0/);
+  assert.match(messages, /lastMessage:latest\.get\(row\.id\)/);
+});
+
+test("inbox realtime subscription is cleaned up on unmount", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /return \(\) => \{ supabase\.removeChannel\(channel\); \};\s*\}, \[user\.id\]\);/);
+});
+
+test("overlapping inbox refreshes cannot overwrite a newer result", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const conversationLoadSequenceRef = useRef\(0\)/);
+  assert.match(messages, /const requestId = \+\+conversationLoadSequenceRef\.current/);
+  assert.equal((messages.match(/requestId !== conversationLoadSequenceRef\.current/g) || []).length, 2);
+});
+
+test("signed audio object URLs are released when leaving a chat or deleting its message", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?message\.signedAudio\?\.startsWith\("blob:"\)[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
+  assert.match(messages, /\}, \[selectedId\]\);/);
+  assert.match(messages, /if \(message\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(message\.signedAudio\);\s*setMessages\(current=>current\.filter\(item=>item\.id!==message\.id\)\)/);
+});
+
+
+test("remote message deletion revokes its signed audio object URL", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const deletedMessage = messagesRef\.current\.find\(message => message\.id === deletedId\)/);
+  assert.match(messages, /if \(deletedMessage\?\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(deletedMessage\.signedAudio\)/);
+});
+
+test("audio URL cleanup uses one conversation-scoped unmount and switch cleanup", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.equal((messages.match(/messagesRef\.current\.forEach\(message => \{/g) || []).length, 1);
+  assert.match(messages, /messagesRef\.current\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)[\s\S]*?\}, \[selectedId\]\);/);
+});
