@@ -934,7 +934,7 @@ body { background: var(--gm-bg); }
   .app-shell .mobile-filter-jump:focus-visible { outline: 3px solid var(--gm-orange); outline-offset: 2px; }
   .app-shell .market-filter-bar { display: none; }
   .app-shell .market-filter-bar.is-open {
-    display: grid; position: fixed; z-index: 1201;
+    display: grid; position: fixed; z-index: 1302;
     inset: auto 10px calc(10px + env(safe-area-inset-bottom));
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
     max-height: min(78dvh, 680px); overflow-y: auto; overscroll-behavior: contain;
@@ -963,7 +963,7 @@ body { background: var(--gm-bg); }
     background: var(--gm-teal); color: #fff; font-weight: 800;
   }
   .app-shell .filter-drawer-backdrop {
-    display: block; position: fixed; z-index: 1200; inset: 0;
+    display: block; position: fixed; z-index: 1301; inset: 0;
     width: 100%; height: 100%; border: 0; background: rgba(11, 37, 64, .48);
   }
 }
