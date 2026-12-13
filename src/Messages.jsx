@@ -349,59 +349,113 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-  async function loadConversations() {
-    setLoading(true);
+  const conversationRequestRef = useRef(0);
+
+  async function loadConversations({ showLoading = true } = {}) {
+    const requestId = ++conversationRequestRef.current;
+    if (showLoading) setLoading(true);
     setConversationLoadError("");
-    const { data, error: conversationError } = await supabase.from("conversations").select("*")
-      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
-    if (conversationError) {
-      setConversations([]);
-      setConversationLoadError(t("Could not load conversations. Please try again."));
-      setLoading(false);
-      return;
-    }
-    const rows = data || [];
-    const ids = rows.map((row) => row.id);
-    const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
-    const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
-      rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
-      ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
-    ]);
-    const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
-    const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
-    const latest = new Map();
-    const unread = new Map();
-    (messageResult.data || []).forEach(m => {
-      if (!latest.has(m.conversation_id)) latest.set(m.conversation_id,m);
-      if (m.sender_id !== user.id && !m.read_at) unread.set(m.conversation_id,(unread.get(m.conversation_id)||0)+1);
-    });
-    const enriched = rows.map(row => {
-      const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
-      return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
-        otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
-        otherAvatar:profileMap.get(other)?.avatar_url || "",
-        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
-        lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
-    }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
-    setConversations(enriched);
-    setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
-    setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    setBlockedPairs(blockResult.data || []);
-    setLoading(false);
-    if (initialConversationId) {
-      if (enriched.some(conversation => conversation.id === initialConversationId)) {
-        setSelectedId(initialConversationId);
-      } else {
-        setSelectedId(null);
-        setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+
+    try {
+      const pageSize = 500;
+      const rows = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error: conversationError } = await supabase.from("conversations").select("*")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("created_at", { ascending: false }).range(offset, offset + pageSize - 1);
+        if (conversationError) throw conversationError;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
       }
+      if (requestId !== conversationRequestRef.current) return;
+
+      const ids = rows.map((row) => row.id);
+      const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
+      const [listingResult, profileResult, contactResult, blockResult] = await Promise.all([
+        rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
+        userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
+        userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
+        userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
+      ]);
+
+      const messageRows = [];
+      for (let index = 0; index < ids.length; index += 100) {
+        const conversationIds = ids.slice(index, index + 100);
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error: messageError } = await supabase.from("messages")
+            .select("id,conversation_id,body,sender_id,created_at,read_at")
+            .in("conversation_id", conversationIds)
+            .order("created_at", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (messageError) throw messageError;
+          messageRows.push(...(data || []));
+          if (!data || data.length < pageSize) break;
+        }
+      }
+      if (requestId !== conversationRequestRef.current) return;
+
+      const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
+      const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
+      const latest = new Map();
+      const unread = new Map();
+      messageRows.forEach(message => {
+        if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
+        if (message.sender_id !== user.id && !message.read_at) {
+          unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
+        }
+      });
+      const enriched = rows.map(row => {
+        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+        return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
+          otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
+          otherAvatar:profileMap.get(other)?.avatar_url || "",
+          otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
+          lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
+      }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
+
+      setConversations(enriched);
+      setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
+      setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
+      setBlockedPairs(blockResult.data || []);
+      setLoading(false);
+      if (initialConversationId) {
+        if (enriched.some(conversation => conversation.id === initialConversationId)) {
+          setSelectedId(initialConversationId);
+        } else {
+          setSelectedId(null);
+          setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+        }
+      }
+    } catch (conversationError) {
+      if (requestId !== conversationRequestRef.current) return;
+      setConversationLoadError(t("Could not load conversations. Please try again."));
+      if (showLoading) setConversations([]);
+      setLoading(false);
     }
   }
 
+  const loadConversationsRef = useRef(null);
+  loadConversationsRef.current = loadConversations;
   useEffect(() => { loadConversations(); }, [user.id]);
+  useEffect(() => {
+    let active = true;
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (active) loadConversationsRef.current?.({ showLoading: false });
+      }, 220);
+    };
+    const channel = supabase.channel(`gomarket-inbox-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, scheduleRefresh)
+      .subscribe();
+    return () => {
+      active = false;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [user.id]);
   useEffect(() => {
     if (!photo) { setPhotoPreviewUrl(""); return; }
     const url = URL.createObjectURL(photo);
