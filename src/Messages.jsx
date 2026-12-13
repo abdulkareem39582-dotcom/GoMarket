@@ -935,7 +935,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   function discardVoiceMessage() {
     recordingCancelledRef.current = true;
-    if (voicePreview?.url) URL.revokeObjectURL(preview.url);
+    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
     setVoicePreview(null);
   }
   const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
