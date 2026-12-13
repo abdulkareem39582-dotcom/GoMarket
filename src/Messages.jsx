@@ -196,8 +196,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const t = (value) => tr(language, value);
   const themeOptions = [
     { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
-    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", theirs: "#ffffff" },
+    { id: "blue", label: t("Ocean Blue"), bg: "#eaf3ff", mine: "#2878c8", theirs: "#ffffff" },
+    { id: "purple", label: t("Lavender"), bg: "#f1edff", mine: "#7656c8", theirs: "#ffffff" },
+    { id: "rose", label: t("Rose"), bg: "#fff0f3", mine: "#d94f78", theirs: "#ffffff" },
     { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", theirs: "#ffffff" },
+    { id: "green", label: t("Forest Green"), bg: "#edf5e9", mine: "#4d8b45", theirs: "#ffffff" },
+    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", theirs: "#ffffff" },
+    { id: "dark", label: t("Midnight"), bg: "#18232e", mine: "#075e54", theirs: "#293947" },
     { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", theirs: "#ffffff" }
   ];
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
@@ -214,6 +219,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     } catch { return {}; }
   });
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [showGlobalThemePicker, setShowGlobalThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
   const activeThemeId = chatThemes[selectedId] || globalTheme;
@@ -900,7 +906,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></header>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></div></header>
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
