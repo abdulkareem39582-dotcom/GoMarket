@@ -7,10 +7,24 @@ const corsHeaders = {
 
 function allowedOrigin(origin: string | null): string | null {
   if (!origin) return null;
-  const appOrigin = Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app";
-  return origin === appOrigin || origin === "capacitor://localhost" || origin === "http://localhost"
-    ? origin
-    : null;
+
+  // Configure additional production/preview origins as a comma-separated
+  // APP_ORIGINS value. Keep APP_ORIGIN compatible with existing deployments.
+  const configuredOrigins = Deno.env.get("APP_ORIGINS");
+  const appOrigins = configuredOrigins
+    ? configuredOrigins.split(",").map((value) => value.trim()).filter(Boolean)
+    : [Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app"];
+  const localOrigins = [
+    "capacitor://localhost",
+    "http://localhost",
+    "http://localhost:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:4173",
+  ];
+
+  return [...new Set([...appOrigins, ...localOrigins])].includes(origin) ? origin : null;
 }
 
 function respond(status: number, body: Record<string, unknown>, origin: string | null) {
