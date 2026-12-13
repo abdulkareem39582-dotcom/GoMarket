@@ -41,3 +41,13 @@ test("job filters match employment type, work arrangement, and experience", () =
 test("category detail filters do not affect unrelated categories", () => {
   assert.equal(matchesCategoryDetails({ details: {} }, "Electronics", { propertyType: "House" }), true);
 });
+
+
+test("job price filters use overlapping salary ranges, including one-sided salaries", () => {
+  const job = { category: "Jobs", currency: "USD", details: { salaryMin: "1800", salaryMax: "2600" } };
+  assert.equal(matchesPriceFilters(job, { currency: "USD", minPrice: "2000", maxPrice: "3000" }), true);
+  assert.equal(matchesPriceFilters(job, { currency: "USD", minPrice: "2700" }), false);
+  assert.equal(matchesPriceFilters({ category: "Jobs", currency: "USD", details: { salaryMin: "1800" } }, { currency: "USD", minPrice: "2000" }), true);
+  assert.equal(matchesPriceFilters({ category: "Jobs", currency: "USD", details: { salaryMax: "2500" } }, { currency: "USD", maxPrice: "2000" }), true);
+  assert.equal(matchesPriceFilters({ category: "Jobs", currency: "USD", details: {} }, { currency: "USD", minPrice: "1" }), false);
+});
