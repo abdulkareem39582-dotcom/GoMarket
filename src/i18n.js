@@ -848,3 +848,13 @@ Object.assign(words.KA, {
   "Enable desktop alerts":"დესკტოპ შეტყობინებების ჩართვა",
   "You are all caught up.":"ახალი შეტყობინებები არ არის"
 });
+
+Object.assign(words.KA, {
+  "GoMarket seller":"GoMarket-ის გამყიდველი",
+  "Pre-owned smartphone, sneakers, film camera, headphones, wooden chair and car keys ready to sell on GoMarket":"GoMarket-ზე გასაყიდი მეორადი სმარტფონი, სპორტული ფეხსაცმელი, ფირის კამერა, ყურსასმენები, ხის სკამი და მანქანის გასაღები"
+});
+
+Object.assign(words.RU, {
+  "GoMarket seller":"Продавец GoMarket",
+  "Pre-owned smartphone, sneakers, film camera, headphones, wooden chair and car keys ready to sell on GoMarket":"Б/у смартфон, кроссовки, плёночная камера, наушники, деревянный стул и ключи от машины, готовые к продаже на GoMarket"
+});

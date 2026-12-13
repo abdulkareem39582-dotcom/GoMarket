@@ -11,6 +11,7 @@ import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
+import { ArrowRightIcon, CameraIcon, ClockIcon, GridIcon, HeartIcon, HomeIcon, MapPinIcon, MessageIcon, PlusIcon, SearchIcon, ShieldCheckIcon, StarIcon, TagIcon, UserIcon } from "./Icons.jsx";
 import CategoryFilterFields from "./CategoryFilterFields.js";
 import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields } from "./lib/category-marketplace.js";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
@@ -66,14 +67,20 @@ const categoryList = [
 ];
 
 const categoryTiles = [
-  { label: { EN: "Cars", KA: "მანქანები", RU: "Авто" }, category: "Vehicles", icon: "🚗" },
-  { label: { EN: "Real Estate", KA: "უძრავი ქონება", RU: "Недвижимость" }, category: "Real Estate", icon: "🏠" },
-  { label: { EN: "Electronics", KA: "ელექტრონიკა", RU: "Электроника" }, category: "Electronics", icon: "💻" },
-  { label: { EN: "Home & Garden", KA: "სახლი და ბაღი", RU: "Дом и сад" }, category: "Home & Garden", icon: "🛋️" },
-  { label: { EN: "Fashion", KA: "მода", RU: "Одежда" }, category: "Fashion", icon: "👕" },
-  { label: { EN: "Sports", KA: "სპორტი", RU: "Спорт" }, category: "Sports", icon: "⚽" },
-  { label: { EN: "Jobs", KA: "სამუშაო", RU: "Работа" }, category: "Jobs", icon: "💼" },
-  { label: { EN: "Services", KA: "სერვისები", RU: "Услуги" }, category: "Services", icon: "🛠️" }
+  { label: { EN: "Cars", KA: "მანქანები", RU: "Авто" }, category: "Vehicles", icon: "🚗", image: "/images/categories/vehicles.webp" },
+  { label: { EN: "Real Estate", KA: "უძრავი ქონება", RU: "Недвижимость" }, category: "Real Estate", icon: "🏠", image: "/images/categories/real-estate.webp" },
+  { label: { EN: "Electronics", KA: "ელექტრონიკა", RU: "Электроника" }, category: "Electronics", icon: "💻", image: "/images/categories/electronics.webp" },
+  { label: { EN: "Home & Garden", KA: "სახლი და ბაღი", RU: "Дом и сад" }, category: "Home & Garden", icon: "🛋️", image: "/images/categories/home-garden.webp" },
+  { label: { EN: "Fashion", KA: "მოდა", RU: "Одежда" }, category: "Fashion", icon: "👕", image: "/images/categories/fashion.webp" },
+  { label: { EN: "Sports", KA: "სპორტი", RU: "Спорт" }, category: "Sports", icon: "⚽", image: "/images/categories/sports.webp" },
+  { label: { EN: "Jobs", KA: "სამუშაო", RU: "Работа" }, category: "Jobs", icon: "💼", image: "/images/categories/jobs.webp" },
+  { label: { EN: "Services", KA: "სერვისები", RU: "Услуги" }, category: "Services", icon: "🛠️", image: "/images/categories/services.webp" }
+];
+
+const languageOptions = [
+  { code: "EN", lang: "en", label: "English" },
+  { code: "KA", lang: "ka", label: "ქართული" },
+  { code: "RU", lang: "ru", label: "Русский" }
 ];
 
 const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "Poti", "Telavi", "Other"];
@@ -675,13 +682,13 @@ export default function App() {
     if (!sellerIds.length) { setSellerTrust({}); return () => { active = false; }; }
     async function loadSellerTrust() {
       const [profilesResult, reviewsResult] = await Promise.all([
-        supabase.from("profiles").select("id,phone_verified,email_verified,identity_verified,created_at").in("id", sellerIds),
+        supabase.from("profiles").select("id,display_name,avatar_url,phone_verified,email_verified,identity_verified,created_at").in("id", sellerIds),
         supabase.from("seller_reviews").select("seller_id,rating").in("seller_id", sellerIds)
       ]);
       if (!active) return;
       const trust = {};
       (profilesResult.data || []).forEach(profile => {
-        trust[profile.id] = { phoneVerified: Boolean(profile.phone_verified), emailVerified: Boolean(profile.email_verified), identityVerified: Boolean(profile.identity_verified), createdAt: profile.created_at || null, reviewCount: 0, averageRating: 0 };
+        trust[profile.id] = { displayName: profile.display_name || "", avatarUrl: profile.avatar_url || "", phoneVerified: Boolean(profile.phone_verified), emailVerified: Boolean(profile.email_verified), identityVerified: Boolean(profile.identity_verified), createdAt: profile.created_at || null, reviewCount: 0, averageRating: 0 };
       });
       const totals = {};
       (reviewsResult.data || []).forEach(review => {
@@ -1458,20 +1465,26 @@ export default function App() {
   return (
     <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
       <header className="topbar">
+        <div className="topbar-main">
         <a className="brand" href="#" aria-label={ui("GoMarket home")}><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 15h24l-2 18H10L8 15Z" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinejoin="round"/><path d="M14 15v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round"/><path d="M20 20.5c-2.2 0-4 1.8-4 4.1 0 2.7 4 6.3 4 6.3s4-3.6 4-6.3c0-2.3-1.8-4.1-4-4.1Z" fill="#FFAD4D"/><circle cx="20" cy="24.5" r="1.25" fill="#0F5961"/><circle cx="31.5" cy="8.5" r="2.4" fill="#FFAD4D"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
         <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-          <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
+          <SearchIcon className="topbar-search-icon" size={20} /><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
           <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
         </form>
+        <div className="topbar-primary">
+          <div className="language-switch" role="group" aria-label={ui("Language")}>
+            {languageOptions.map((option) => <button key={option.code} type="button" lang={option.lang} className={language === option.code ? "language-option active" : "language-option"} aria-pressed={language === option.code} onClick={() => setLanguage(option.code)}>{option.label}</button>)}
+          </div>
+          <button className="primary-button header-post" onClick={openPostForm}><PlusIcon size={18} strokeWidth={2.6} /> {t.sell}</button>
+        </div>
+        </div>
+        <div className="topbar-sub">
+        <p className="topbar-tagline"><MapPinIcon size={15} /> {t.tagline}</p>
         <div className="top-actions">
           <label className="city-label" htmlFor="header-city">{ui("City")}</label>
           <select id="header-city" className="city-select" aria-label={ui("City")} value={filterCity} onChange={(event) => { setFilterCity(event.target.value); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
             <option value="All">{ui("All Georgia")}</option>
             {cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}
-          </select>
-          <label className="language-label" htmlFor="language">{ui("Language")}</label>
-          <select id="language" className="language-select" aria-label={ui("Language")} value={language} onChange={(event) => setLanguage(event.target.value)}>
-            <option value="EN">EN</option><option value="KA">ქართული</option><option value="RU">RU</option>
           </select>
           {!isAppInstalled && <button type="button" className="secondary-button install-app-button" onClick={installGoMarket} title={language === "KA" ? "დააინსტალირე GoMarket" : language === "RU" ? "Установить GoMarket" : "Install GoMarket"}>⬇ {language === "KA" ? "აპის დაყენება" : language === "RU" ? "Установить" : "Install app"}</button>}
           {user ? (
@@ -1488,7 +1501,7 @@ export default function App() {
           {user && isAdmin && <button className="secondary-button" onClick={() => setShowAdmin(true)}>{ui("Admin")}</button>}
           {user && <div className="notification-menu-wrap"><button className="secondary-button notification-button" onClick={() => setShowNotifications(value => !value)} aria-expanded={showNotifications}>♢ {ui("Notifications")}{notifications.length > 0 && <span className="unread-badge">{notifications.length > 99 ? "99+" : notifications.length}</span>}</button>{showNotifications && <div className="notification-popover"><div className="notification-popover-heading"><strong>{ui("Notifications")}</strong><div className="notification-heading-actions">{notifications.length > 0 && <button type="button" onClick={markAllNotificationsRead} disabled={isMarkingNotificationsRead}>{isMarkingNotificationsRead ? ui("Marking...") : ui("Mark all read")}</button>}<button type="button" onClick={requestNotificationPermission}>{notificationPermission === "granted" ? ui("Desktop alerts on") : ui("Enable desktop alerts")}</button><button type="button" className="notification-close" onClick={() => setShowNotifications(false)} aria-label={ui("Close")}>×</button></div></div>{notifications.length === 0 ? <p className="notification-empty">{ui("You are all caught up.")}</p> : notifications.map(item => <button type="button" className="notification-item" key={item.id} onClick={async () => { if (item.type === "message") { setActiveConversationId(item.conversation_id); setShowMessages(true); } else { await supabase.from("user_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); setNotifications(current => current.filter(n => n.id !== item.id)); if (item.type === "listing_expiring") { await openMyAds(); } else if (item.listing_id) { const { data } = await supabase.from("listings").select("*").eq("id", item.listing_id).maybeSingle(); if (data) setSelectedListing(data); } } setShowNotifications(false); }}><span className="notification-avatar">{item.senderAvatar ? <img src={item.senderAvatar} alt="" /> : "👤"}</span><span className="notification-copy"><strong>{item.senderName}</strong><small>{item.type === "message" ? (item.body || (item.audio_url ? ui("Voice message") : ui("Photo message"))) : ui(item.body)}</small>{item.type === "message" && <small>{ui("About")}: {item.listingTitle}</small>}</span><time>{formatTimeAgo(item.created_at, language)}</time></button>)}</div>}</div>}
           {user && <button className="secondary-button messages-button" onClick={() => { setActiveConversationId(null); setShowMessages(true); }}>{ui("Messages")}{unreadMessages > 0 && <span className="unread-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</button>}
-          <button className="primary-button header-post" onClick={openPostForm}>＋ {t.sell}</button>
+        </div>
         </div>
       </header>
 
@@ -1496,34 +1509,37 @@ export default function App() {
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> {ui("YOUR GEORGIA MARKETPLACE")}</span>
-            <h1>{t.heroTitle}<span className="hero-dot">.</span></h1>
+            <h1 className="text-balance">{t.heroTitle}<span className="hero-dot">.</span></h1>
             <p>{t.heroDescription}</p>
             <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-              <span className="search-icon" aria-hidden="true">⌕</span>
+              <SearchIcon className="search-icon" size={22} />
               <input aria-label={ui("Search listings")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label={ui("Clear search")}>×</button>}
-              <span className="search-location">📍 {ui("Georgia")}</span>
-              <button className="search-submit" type="submit">{ui("Search")} <span aria-hidden="true">→</span></button>
+              <span className="search-location"><MapPinIcon size={16} /> {ui("Georgia")}</span>
+              <button className="search-submit" type="submit">{ui("Search")} <ArrowRightIcon size={18} /></button>
             </form>
             <div className="hero-actions">
               <button className="browse-button" type="button" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setShowFavorites(false); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{t.browseAll}</button>
-              <button className="hero-post-button" type="button" onClick={openPostForm}>＋ {t.postFreeAd}</button>
+              <button className="hero-post-button" type="button" onClick={openPostForm}><PlusIcon size={18} strokeWidth={2.6} /> {t.postFreeAd}</button>
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{ui(term)}</button>)}</div>
           </div>
-          <div className="hero-photo-wrap"><img className="hero-photo" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1100&q=90" alt="A bright local shop with products ready to discover on GoMarket" fetchPriority="high" /></div>
+          <div className="hero-photo-wrap">
+            <img className="hero-photo" src="/images/hero-marketplace.webp" width="1200" height="900" alt={ui("Pre-owned smartphone, sneakers, film camera, headphones, wooden chair and car keys ready to sell on GoMarket")} fetchPriority="high" />
+            <div className="hero-note" aria-hidden="true"><span className="hero-note-icon"><MapPinIcon size={18} /></span><span><strong>{t.heroNoteTitle}</strong><small>{t.heroPin}</small></span></div>
+          </div>
         </section>
         <section className="trust-strip trust-strip-three" aria-label="GoMarket benefits">
-          <div><span>✓</span><strong>{t.sellerTrust}</strong><small>{t.sellerTrustDesc}</small></div>
-          <div><span>✉</span><strong>{t.safeMessaging}</strong><small>{t.safeMessagingDesc}</small></div>
-          <div><span>＋</span><strong>{t.freePost}</strong><small>{t.freePostDesc}</small></div>
+          <div><span><ShieldCheckIcon size={22} /></span><strong>{t.sellerTrust}</strong><small>{t.sellerTrustDesc}</small></div>
+          <div><span><MessageIcon size={22} /></span><strong>{t.safeMessaging}</strong><small>{t.safeMessagingDesc}</small></div>
+          <div><span><TagIcon size={22} /></span><strong>{t.freePost}</strong><small>{t.freePostDesc}</small></div>
         </section>
 
-        <section className="category-section">
-          <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
+        <section className="category-section" aria-labelledby="category-heading">
+          <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2 id="category-heading">{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setDetailFilters({}); setActiveCategoryTile(category.label.EN); }}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            <button type="button" aria-pressed={activeCategoryTile === "All"} className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory("All"); setActiveCategoryTile("All"); }}><span className="category-thumb category-thumb-all"><GridIcon size={28} /></span><b>{t.all}</b></button>
+            {categoryTiles.map((category) => <button type="button" key={category.label.EN} aria-pressed={activeCategoryTile === category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => { setSelectedCategory(category.category); setDetailFilters({}); setActiveCategoryTile(category.label.EN); }}><span className="category-thumb"><img src={category.image} alt="" width="360" height="360" loading="lazy" /></span><b>{category.label[language]}</b></button>)}
           </div>
         </section>
 
@@ -1553,32 +1569,32 @@ export default function App() {
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
-          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
+          {loadingListings ? <div className="empty-state loading-state" role="status"><span className="gm-spinner" aria-hidden="true"></span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span className="empty-state-icon"><SearchIcon size={28} /></span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
-              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge">★ {ui("Featured")}</span>}</button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
-              <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].identityVerified || sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0 || sellerTrust[item.user_id].createdAt) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].identityVerified && <span className="verification-badge identity">✓ {ui("Identity verified")}</span>}{!sellerTrust[item.user_id].identityVerified && sellerTrust[item.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span></button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
+              <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} loading="lazy" decoding="async" /> : <span className="listing-placeholder"><CameraIcon size={32} strokeWidth={1.6} /></span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge"><StarIcon size={12} /> {ui("Featured")}</span>}</button><button type="button" className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-pressed={favoriteIds.includes(String(item.id))} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}><HeartIcon size={19} filled={favoriteIds.includes(String(item.id))} /></button>
+              <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={`${ui("View seller reputation")}: ${sellerTrust[item.user_id].displayName || ui("GoMarket seller")}`}><span className="listing-seller-avatar" aria-hidden="true">{sellerTrust[item.user_id].avatarUrl ? <img src={sellerTrust[item.user_id].avatarUrl} alt="" loading="lazy" /> : (sellerTrust[item.user_id].displayName || "G").trim().charAt(0).toLocaleUpperCase()}</span><span className="listing-seller-copy"><span className="listing-seller-trust-name">{sellerTrust[item.user_id].displayName || ui("GoMarket seller")}{(sellerTrust[item.user_id].identityVerified || sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified) && <ShieldCheckIcon className="listing-seller-verified" size={14} />}</span><span className="listing-seller-badges">{sellerTrust[item.user_id].identityVerified && <span className="verification-badge identity">{ui("Identity verified")}</span>}{!sellerTrust[item.user_id].identityVerified && sellerTrust[item.user_id].emailVerified && <span className="verification-badge">{ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">{ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating"><StarIcon size={11} /> {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}{sellerTrust[item.user_id].createdAt && <span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span>}</span></span></button>}<div className="listing-bottom"><span className="listing-location"><MapPinIcon size={14} /> {ui(item.city)}</span><span className="listing-time"><ClockIcon size={13} /> {formatTimeAgo(item.created_at, language)}</span><button type="button" className="details-button" onClick={() => openListingDetails(item)}>{t.view} <ArrowRightIcon size={14} /></button></div></div>
             </article>)}</div>
           }
           {hasMoreListings && <div className="listing-pagination"><button type="button" className="filter-reset" onClick={loadMoreListings} disabled={loadingMoreListings || loadingListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button><span className="result-count">{listings.length} / {totalListingCount}</span></div>}
         </section>
-        <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
+        <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}><PlusIcon size={18} strokeWidth={2.6} /> {t.sell}</button></section>
       </main>
 
       <nav className="mobile-bottom-nav" aria-label={ui("Main navigation")}>
         <button type="button" aria-label={ui("Home")} aria-pressed={!showFavorites && !showMyAds && !showMessages} onClick={() => { setShowMessages(false); setShowFavorites(false); setShowMyAds(false); setSelectedCategory("All"); setActiveCategoryTile("All"); setSearch(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-          <span aria-hidden="true">⌂</span><small>{ui("Home")}</small>
+          <span aria-hidden="true"><HomeIcon size={22} /></span><small>{ui("Home")}</small>
         </button>
         <button type="button" aria-label={ui("Saved")} aria-pressed={showFavorites} onClick={() => { setShowMessages(false); setShowMyAds(false); setShowFavorites(true); setSelectedCategory("All"); setActiveCategoryTile("All"); window.setTimeout(() => document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
-          <span aria-hidden="true">♡</span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}
+          <span aria-hidden="true"><HeartIcon size={22} /></span><small>{ui("Saved")}</small>{favoriteIds.length > 0 && <i>{favoriteIds.length > 99 ? "99+" : favoriteIds.length}</i>}
         </button>
         <button type="button" className="mobile-nav-sell" aria-label={ui("Sell")} onClick={() => { setShowMessages(false); setShowMyAds(false); setShowFavorites(false); openPostForm(); }}>
-          <span aria-hidden="true">＋</span><small>{ui("Sell")}</small>
+          <span aria-hidden="true"><PlusIcon size={22} strokeWidth={2.6} /></span><small>{ui("Sell")}</small>
         </button>
         <button type="button" aria-label={ui("Messages")} aria-pressed={showMessages} onClick={() => { if (!user) { setShowAuth(true); return; } setShowMyAds(false); setShowFavorites(false); setActiveConversationId(null); setShowMessages(true); }}>
-          <span aria-hidden="true">▤</span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
+          <span aria-hidden="true"><MessageIcon size={22} /></span><small>{ui("Messages")}</small>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
         </button>
         <button type="button" aria-label={ui("Account")} aria-pressed={showMyAds} onClick={() => { if (!user) { setShowAuth(true); return; } setShowMessages(false); setShowFavorites(false); openMyAds(); }}>
-          <span aria-hidden="true">◉</span><small>{ui("Account")}</small>
+          <span aria-hidden="true"><UserIcon size={22} /></span><small>{ui("Account")}</small>
         </button>
       </nav>
 
