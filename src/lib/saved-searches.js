@@ -79,7 +79,8 @@ export function readSavedSearches(storage, key) {
 
 export function writeSavedSearches(storage, key, searches) {
   try {
-    storage?.setItem(key, JSON.stringify(normalizeSavedSearches(searches)));
+    if (!storage || typeof storage.setItem !== "function") return false;
+    storage.setItem(key, JSON.stringify(normalizeSavedSearches(searches)));
     return true;
   } catch {
     return false;
