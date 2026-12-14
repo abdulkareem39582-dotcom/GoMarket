@@ -1873,7 +1873,7 @@ export default function App() {
           onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
         />
       )}
-      {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} />}
+      {sellerProfileId && <SellerProfile key={sellerProfileId} language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} />}
     </div>
   );
 }
