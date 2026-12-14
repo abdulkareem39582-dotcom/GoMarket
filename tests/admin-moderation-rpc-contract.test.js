@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261214200000_atomic_admin_moderation_decisions.sql", import.meta.url),
+  "utf8",
+);
+const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+
+const adminFunctions = [
+  "admin_update_user_report",
+  "admin_update_listing_report",
+  "admin_review_listing_risk_flag",
+  "admin_review_seller_verification",
+  "admin_clear_seller_verification_document",
+  "admin_record_report_evidence_view",
+  "admin_moderate_listing",
+  "admin_update_support_ticket",
+  "admin_record_user_warning",
+  "admin_record_service_payment_review_note",
+];
+
+test("admin moderation RPCs are SECURITY DEFINER with a locked search path and server-derived admin identity", () => {
+  for (const name of adminFunctions) {
+    const start = migration.indexOf(`function public.${name}(`);
+    assert.notEqual(start, -1, `missing ${name}`);
+    const body = migration.slice(start, migration.indexOf("$function$;", start) + "$function$;".length);
+    assert.match(body, /security definer/i, `${name} must be SECURITY DEFINER`);
+    assert.match(body, /set search_path = ''/i, `${name} must lock search_path`);
+    assert.match(body, /auth\.uid\(\)/, `${name} must derive the actor from auth.uid()`);
+    assert.match(body, /public\.admin_users/, `${name} must check the admin allowlist`);
+  }
+});
+
+test("admin moderation RPCs are not executable by anon or service_role and are granted to authenticated", () => {
+  for (const name of adminFunctions) {
+    const signature = migration.match(new RegExp(`revoke all on function public\\.${name}\\(([^)]*)\\) from public,anon,service_role;`));
+    assert.ok(signature, `missing execute revoke for ${name}`);
+    assert.match(migration, new RegExp(`grant execute on function public\\.${name}\\(${signature[1].replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}\\) to authenticated;`));
+  }
+});
+
+test("admin dashboard uses protected RPCs instead of direct audit-log inserts", () => {
+  for (const name of adminFunctions) {
+    if (name === "admin_clear_seller_verification_document") {
+      assert.ok(dashboard.includes(`rpc("${name}"`));
+    } else if (name === "admin_moderate_listing") {
+      assert.ok(dashboard.includes(`rpc(\n      "${name}"`));
+    } else {
+      assert.ok(dashboard.includes(`rpc("${name}"`));
+    }
+  }
+  assert.doesNotMatch(dashboard, /from\(["']admin_audit_logs["']\)\.insert/);
+});
