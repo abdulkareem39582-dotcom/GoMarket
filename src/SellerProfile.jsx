@@ -124,6 +124,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         .eq("user_id", sellerId)
         .eq("status", "active")
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
       if (error) { failed = true; break; }
       const page = data || [];
@@ -157,6 +158,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
         .eq("seller_id", sellerId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
       if (error) { setReviews([]); return; }
       const page = data || [];
