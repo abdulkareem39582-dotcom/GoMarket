@@ -365,54 +365,114 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const requestId = ++conversationLoadSequenceRef.current;
     if (!silent) setLoading(true);
     setConversationLoadError("");
-    const { data, error: conversationError } = await supabase.from("conversations").select("*")
-      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
-    if (requestId !== conversationLoadSequenceRef.current) return;
-    if (conversationError) {
-      setConversations([]);
-      setConversationLoadError(t("Could not load conversations. Please try again."));
-      setLoading(false);
-      return;
-    }
-    const rows = data || [];
-    const ids = rows.map((row) => row.id);
-    const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
-    const [listingResult, profileResult, messageResult, ownContactResult] = await Promise.all([
-      rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
-      ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
-      supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle()
-    ]);
-    if (requestId !== conversationLoadSequenceRef.current) return;
-    const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
-    const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
-    const latest = new Map();
-    const unread = new Map();
-    (messageResult.data || []).forEach(m => {
-      if (!latest.has(m.conversation_id)) latest.set(m.conversation_id,m);
-      if (m.sender_id !== user.id && !m.read_at) unread.set(m.conversation_id,(unread.get(m.conversation_id)||0)+1);
-    });
-    const enriched = rows.map(row => {
-      const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
-      return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
-        otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
-        otherAvatar:profileMap.get(other)?.avatar_url || "",
-        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
-        lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
-    }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
-    setConversations(enriched);
-    setMyContact(ownContactResult.data || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    setLoading(false);
-    if (initialConversationId) {
-      if (enriched.some(conversation => conversation.id === initialConversationId)) {
-        setSelectedId(initialConversationId);
-      } else {
-        setSelectedId(null);
-        setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+
+    try {
+      const pageSize = 500;
+      const rows = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error: conversationError } = await supabase.from("conversations").select("*")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("created_at", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (conversationError) throw conversationError;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
       }
+      if (requestId !== conversationLoadSequenceRef.current) return;
+
+      const ids = rows.map(row => row.id);
+      const userIds = [...new Set(rows.flatMap(row => [row.buyer_id, row.seller_id]))];
+      const listingIds = [...new Set(rows.map(row => row.listing_id).filter(Boolean))];
+      const listingMap = new Map();
+      const profileMap = new Map();
+
+      for (let index = 0; index < listingIds.length; index += 100) {
+        const batch = listingIds.slice(index, index + 100);
+        const { data, error } = await supabase.from("listings")
+          .select("id,title,city,price").in("id", batch);
+        if (error) throw error;
+        (data || []).forEach(row => listingMap.set(row.id, row));
+      }
+      for (let index = 0; index < userIds.length; index += 100) {
+        const batch = userIds.slice(index, index + 100);
+        const { data, error } = await supabase.from("profiles")
+          .select("id,display_name,avatar_url,identity_verified").in("id", batch);
+        if (error) throw error;
+        (data || []).forEach(row => profileMap.set(row.id, row));
+      }
+
+      const { data: ownContact, error: contactError } = await supabase.from("user_contact_details")
+        .select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle();
+      if (contactError) throw contactError;
+
+      const latest = new Map();
+      const unread = new Map();
+      for (let index = 0; index < ids.length; index += 100) {
+        const conversationIds = ids.slice(index, index + 100);
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabase.from("messages")
+            .select("id,conversation_id,body,sender_id,created_at,read_at")
+            .in("conversation_id", conversationIds)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          (data || []).forEach(message => {
+            if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
+          });
+          if (conversationIds.every(id => latest.has(id)) || !data || data.length < pageSize) break;
+        }
+
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabase.from("messages")
+            .select("conversation_id")
+            .in("conversation_id", conversationIds)
+            .neq("sender_id", user.id)
+            .is("read_at", null)
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          (data || []).forEach(message => {
+            unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
+          });
+          if (!data || data.length < pageSize) break;
+        }
+        if (requestId !== conversationLoadSequenceRef.current) return;
+      }
+
+      const enriched = rows.map(row => {
+        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+        return {
+          ...row,
+          listing: listingMap.get(row.listing_id),
+          otherUserId: other,
+          otherName: profileMap.get(other)?.display_name || t("GoMarket user"),
+          otherAvatar: profileMap.get(other)?.avatar_url || "",
+          otherIdentityVerified: Boolean(profileMap.get(other)?.identity_verified),
+          lastMessage: latest.get(row.id),
+          unreadCount: unread.get(row.id) || 0
+        };
+      }).sort((a, b) => new Date(b.lastMessage?.created_at || b.created_at) - new Date(a.lastMessage?.created_at || a.created_at));
+
+      if (requestId !== conversationLoadSequenceRef.current) return;
+      setConversations(enriched);
+      setMyContact(ownContact || { phone: "", whatsapp: "", contact_email: user.email || "" });
+      setLoading(false);
+      if (initialConversationId && !initialConversationHandledRef.current) {
+        initialConversationHandledRef.current = true;
+        if (enriched.some(conversation => conversation.id === initialConversationId)) {
+          setSelectedId(initialConversationId);
+        } else {
+          setSelectedId(null);
+          setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+        }
+      }
+    } catch (conversationError) {
+      if (requestId !== conversationLoadSequenceRef.current) return;
+      setConversationLoadError(t("Could not load conversations. Please try again."));
+      if (!silent) setConversations([]);
+      setLoading(false);
     }
   }
-
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
     const { data, error: blockError } = await supabase.from("user_blocks")
