@@ -27,7 +27,7 @@ test("category-specific filters are applied inside the database query before pag
 
 test("job salary sorting uses salary ranges rather than the generic listing price", () => {
   assert.match(migration, /f\.category = 'Jobs'[\s\S]*salaryMin/);
-  assert.match(migration, /salaryMax/);
+  assert.match(migration, /salaryMax/);\n  assert.match(migration, /salary_invalid/);\n  assert.match(migration, /not d\\.salary_invalid/);
   assert.match(migration, /p_sort = 'price-low'[\s\S]*asc nulls last/i);
   assert.match(migration, /p_sort = 'price-high'[\s\S]*desc nulls last/i);
 });
