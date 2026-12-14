@@ -50,3 +50,12 @@ test("contact privacy fetches only the selected unblocked participant", () => {
   assert.ok(source.includes("setShowContactEditor(false);"));
   assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
 });
+
+test("inbox loading never bulk-fetches other users' private contact records", () => {
+  const start = source.indexOf("async function loadConversations()");
+  const end = source.indexOf("\n  useEffect(() => { loadConversations();", start);
+  const loader = source.slice(start, end);
+  assert.ok(!loader.includes('.in("user_id", userIds)'));
+  assert.ok(loader.includes('.eq("user_id", user.id).maybeSingle()'));
+  assert.ok(loader.includes("ownContactResult.data"));
+});
