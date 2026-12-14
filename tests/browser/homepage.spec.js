@@ -10,10 +10,10 @@ test("homepage renders without the application error screen", async ({ page }) =
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("homepage does not overflow common mobile widths", async ({ page }) => {
+test("homepage does not overflow mobile, tablet, and desktop widths", async ({ page }) => {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
 
-  for (const width of [320, 360, 375, 390, 414, 430]) {
+  for (const width of [320, 360, 375, 390, 414, 430, 768, 820, 860, 1024, 1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
