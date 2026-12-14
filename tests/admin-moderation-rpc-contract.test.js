@@ -108,12 +108,12 @@ test("chat evidence is not displayed unless the access audit RPC succeeds", () =
 });
 
 test("internal risk and support tables cannot be truncated or have triggers installed by browser roles", () => {
-  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\s\\S]*?public\.listing_risk_flags[\s\\S]*?from public, anon, authenticated/i);
-  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\s\\S]*?public\.support_tickets[\s\\S]*?from public, anon, authenticated/i);
+  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\s\S]*?public\.listing_risk_flags[\s\S]*?from public, anon, authenticated/i);
+  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\s\S]*?public\.support_tickets[\s\S]*?from public, anon, authenticated/i);
 });
 
 test("support ticket submissions can set only user-provided fields", () => {
   assert.match(privilegeFollowup, /revoke insert on table public\.support_tickets from public, anon, authenticated/i);
-  assert.match(privilegeFollowup, /grant insert \(user_id, email, subject, category, message\)[\s\\S]*?to authenticated/i);
-  assert.match(privilegeFollowup, /information_schema\\.column_privileges[\s\\S]*?table_name = 'support_tickets'[\s\\S]*?privilege_type = 'INSERT'/i);
+  assert.match(privilegeFollowup, /grant insert \(user_id, email, subject, category, message\)[\s\S]*?to authenticated/i);
+  assert.match(privilegeFollowup, /information_schema\.column_privileges[\s\S]*?table_name = 'support_tickets'[\s\S]*?privilege_type = 'INSERT'/i);
 });
