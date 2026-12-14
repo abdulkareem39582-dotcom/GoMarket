@@ -236,6 +236,7 @@ export default function App() {
   const [sellerProfileId, setSellerProfileId] = useState(null);
   const [reportingListing, setReportingListing] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const authUserIdRef = useRef(null);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -464,6 +465,17 @@ export default function App() {
     // INITIAL_SESSION supplies the persisted session; using it as the single
     // source avoids a getSession() race overwriting a newer auth event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (authUserIdRef.current !== null && authUserIdRef.current !== nextUserId) {
+        // Never keep the previous account's privileged dashboard visible while
+        // the next account's admin allowlist check is still in flight.
+        setIsAdmin(false);
+        setShowAdmin(false);
+        setShowMessages(false);
+        setShowSupport(false);
+        setActiveConversationId(null);
+      }
+      authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
 
       if (event === "INITIAL_SESSION" && !session?.user) {
