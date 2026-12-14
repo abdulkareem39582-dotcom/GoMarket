@@ -39,3 +39,19 @@ test("stale realtime refreshes cannot overwrite newer saved-list results", async
   assert.match(app, /while \(active && currentVersion === refreshVersion\)/);
   assert.match(app, /if \(!active \|\| currentVersion !== refreshVersion\) return/);
 });
+
+test("switching signed-in accounts clears previous saved listings before the next fetch", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf("let refreshVersion = 0");
+  const end = app.indexOf("useEffect(() => { try { localStorage", start);
+  const effect = app.slice(app.lastIndexOf("useEffect(() => {", start), end);
+  assert.match(effect, /setFavoriteIds\(\[\]\);\s*setFavoriteListings\(\[\]\);\s*let refreshVersion = 0/);
+});
+
+test("saved listing pages have deterministic ordering for tied timestamps", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf("let refreshVersion = 0");
+  const end = app.indexOf("useEffect(() => { try { localStorage", start);
+  const effect = app.slice(start, end);
+  assert.match(effect, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("listing_id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+});
