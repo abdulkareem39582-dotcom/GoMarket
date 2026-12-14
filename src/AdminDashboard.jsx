@@ -142,7 +142,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       fetchAllAdminRows(() => supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false })),
       fetchAllAdminRows(() => supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false })),
       supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
-      fetchAllAdminRows(() => supabase.from("profiles").select("id,display_name,created_at"))
+      fetchAllAdminRows(() => supabase.from("profiles").select("id,display_name,created_at")),
       supabase.from("admin_users").select("user_id,role"),
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
