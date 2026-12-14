@@ -760,6 +760,7 @@ export default function App() {
         p_min_price: filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice)) ? Number(minPrice) : null,
         p_max_price: filterCurrency !== "All" && maxPrice !== "" && Number.isFinite(Number(maxPrice)) ? Number(maxPrice) : null,
         p_sort: sortBy,
+        p_detail_filters: detailFilters || {},
         p_offset: offset,
         p_limit: LISTING_PAGE_SIZE
       });
@@ -802,7 +803,7 @@ export default function App() {
     return () => {
       if (listingRequestId.current === requestId) listingRequestId.current += 1;
     };
-  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch]);
+  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch, detailFilters]);
 
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
