@@ -51,7 +51,7 @@ function previousBanDuration(bannedUntil: string | null | undefined): string {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  const reply = (status: number, body: Record<string, unknown>) => reply(status, body, origin);
+  const reply = (status: number, body: Record<string, unknown>) => respond(status, body, origin);
   if (req.method === "OPTIONS") {
     const allowed = allowedOrigin(origin);
     return new Response("ok", {
