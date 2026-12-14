@@ -421,3 +421,13 @@ test("manual moderation recovery cannot claim a lock during the Edge Function re
   assert.match(staleRecoveryGuardMigrationSource, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)[\s\S]*from public,anon,authenticated/);
   assert.match(staleRecoveryGuardMigrationSource, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)[\s\S]*to service_role/);
 });
+
+test("unexpected recovery exceptions return the claimed lock to reconciliation state", () => {
+  const recoveryStart = functionSource.indexOf('if (action === "reconcile")');
+  const recoveryEnd = functionSource.indexOf("// A retry after a committed moderation event", recoveryStart);
+  const recoverySource = functionSource.slice(recoveryStart, recoveryEnd);
+  assert.ok(recoveryStart >= 0 && recoveryEnd > recoveryStart);
+  assert.match(recoverySource, /lockHeld = true;[\s\S]*activeTargetUserId = targetUserId;[\s\S]*activeOperationId = operationId;/);
+  assert.match(recoverySource, /lockHeld = false;[\s\S]*return reply\(200/);
+  assert.match(functionSource, /if \(lockHeld && activeAdminId && activeTargetUserId && activeOperationId\)[\s\S]*retainForReconciliation\([\s\S]*"unexpected_edge_function_error"/);
+});
