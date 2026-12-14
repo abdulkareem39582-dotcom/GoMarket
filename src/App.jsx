@@ -528,9 +528,13 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!user?.id) { setIsAdmin(false); return () => { active = false; }; }
+    // Clear the previous account's privileged UI immediately while the new
+    // account's allowlist membership is being checked.
+    setIsAdmin(false);
+    setShowAdmin(false);
+    if (!user?.id) return () => { active = false; };
     supabase.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle()
-      .then(({ data }) => { if (active) setIsAdmin(Boolean(data)); });
+      .then(({ data, error }) => { if (active) setIsAdmin(!error && Boolean(data)); });
     return () => { active = false; };
   }, [user?.id]);
 
