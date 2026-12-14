@@ -987,6 +987,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       ));
       setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
       setError(t("User unblocked. You can message each other again unless they have blocked you."));
+      void loadConversations();
     }
   }
 
