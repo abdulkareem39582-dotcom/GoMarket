@@ -155,3 +155,8 @@ test("Jobs salary sorting is enabled only for an explicit salary currency", asyn
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.equal((app.match(/detailFilters\.salaryCurrency !== "All"/g) || []).length, 2);
 });
+
+test("Jobs listing description is required in the posting form", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /<textarea name="description"[^>]*required=\{form\.category === "Jobs"\}/);
+});
