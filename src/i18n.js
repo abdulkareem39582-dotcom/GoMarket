@@ -55,6 +55,10 @@ Object.assign(words.RU, {
 Object.assign(words.KA, {"Checking your completed purchases…":"ვამოწმებთ თქვენს დასრულებულ შენაძენებს…"});
 Object.assign(words.RU, {"Checking your completed purchases…":"Проверяем ваши завершённые покупки…"});
 
+Object.assign(words.EN, {"Choose a valid salary period.":"Choose a valid salary period.","Choose a valid work schedule.":"Choose a valid work schedule."});
+Object.assign(words.KA, {"Choose a valid salary period.":"აირჩიეთ ხელფასის სწორი პერიოდი.","Choose a valid work schedule.":"აირჩიეთ სამუშაო გრაფიკის სწორი ტიპი."});
+Object.assign(words.RU, {"Choose a valid salary period.":"Выберите допустимый период оплаты.","Choose a valid work schedule.":"Выберите допустимый график работы."});
+
 export function translate(language, value) {
   const locale = words[language] || words.EN;
   return locale[value] || value;
