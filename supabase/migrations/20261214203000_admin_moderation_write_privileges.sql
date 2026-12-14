@@ -14,6 +14,10 @@ revoke all privileges on table public.support_tickets from anon;
 revoke insert, delete on table public.listing_risk_flags from authenticated;
 revoke delete on table public.support_tickets from authenticated;
 
+-- Reports are submitted once and managed by the moderation workflow.
+revoke delete on table public.user_reports from public, anon, authenticated;
+revoke delete on table public.listing_reports from public, anon, authenticated;
+
 revoke update on table public.user_reports from public, anon, authenticated;
 revoke update (status) on table public.user_reports from public, anon, authenticated;
 
