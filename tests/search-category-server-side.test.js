@@ -21,7 +21,7 @@ test("category-specific filters are applied inside the database query before pag
     "customsStatus", "steeringWheel", "employmentType", "workMode", "experience",
     "salaryCurrency", "minSalary", "maxSalary",
   ]) assert.ok(migration.includes("p_detail_filters->>'" + key + "'"), "missing server filter: " + key);
-  assert.match(migration, /from \(select pg_catalog\.count\(\)::bigint as total_count from filtered\) totals/i);
+  assert.match(migration, /from \(select pg_catalog\.count\(\*\)::bigint as total_count from filtered\) totals/i);
   assert.match(migration, /offset least\(greatest\(coalesce\(p_offset, 0\), 0\), 100000\)/i);
 });
 
