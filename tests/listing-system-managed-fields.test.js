@@ -8,6 +8,7 @@ const migration = await readFile(
   "utf8",
 );
 const normalizedMigration = migration.replace(/\\s+/g, " ").toLowerCase();
+const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
 test("authenticated sellers cannot write listing identity or lifecycle fields directly", () => {
   assert.match(normalizedMigration, /revoke insert \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
@@ -39,4 +40,9 @@ test("seller pause and resume updates do not write expiry directly", () => {
   const resumeUpdate = getSellerPauseUpdate(pausedListing);
   assert.equal(resumeUpdate.status, "active");
   assert.equal(Object.hasOwn(resumeUpdate, "expires_at"), false);
+});
+
+test("browser listing flows use database-managed expiry and the renewal RPC", () => {
+  assert.doesNotMatch(appSource, /expires_at\\s*:/);
+  assert.match(appSource, /rpc\\("renew_listing", \\{ p_listing_id: item\\.id \\}\\)/);
 });
