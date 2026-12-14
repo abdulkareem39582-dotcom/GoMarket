@@ -115,19 +115,29 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function loadSellerListings() {
     setListingsLoading(true);
-    const { data, error } = await supabase.from("listings")
-      .select("*")
-      .eq("user_id", sellerId)
-      .eq("status", "active")
-      .order("created_at", { ascending: false });
-    if (error) {
-      setSellerListings([]);
-    } else {
-      setSellerListings((data || []).map(item => ({
-        ...item,
-        emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
-      })));
+    const rows = [];
+    const pageSize = 500;
+    let failed = false;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("listings")
+        .select("*")
+        .eq("user_id", sellerId)
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) { failed = true; break; }
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) break;
     }
+    const now = Date.now();
+    const visibleRows = failed ? [] : rows.filter(item =>
+      !item.expires_at || new Date(item.expires_at).getTime() > now
+    );
+    setSellerListings(visibleRows.map(item => ({
+      ...item,
+      emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
+    })));
     setListingsLoading(false);
   }
 
@@ -140,17 +150,27 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadReviews() {
-    const { data, error } = await supabase.from("seller_reviews")
-      .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
-      .eq("seller_id", sellerId).order("created_at", { ascending: false });
-    if (error) { setReviews([]); return; }
-    const rows = data || [];
+    const rows = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("seller_reviews")
+        .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
+        .eq("seller_id", sellerId)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) { setReviews([]); return; }
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) break;
+    }
+
     const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
-    let reviewerMap = {};
-    if (reviewerIds.length) {
-      const { data: people } = await supabase.from("profiles")
-        .select("id,display_name,avatar_url").in("id", reviewerIds);
-      reviewerMap = Object.fromEntries((people || []).map(person => [person.id, person]));
+    const reviewerMap = {};
+    for (let offset = 0; offset < reviewerIds.length; offset += 100) {
+      const batch = reviewerIds.slice(offset, offset + 100);
+      const { data: people, error } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url").in("id", batch);
+      if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
     }
     setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
   }
