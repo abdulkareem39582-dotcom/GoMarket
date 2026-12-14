@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("public listing feed uses bounded RPC pages and exact totals", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /rpc\("search_public_listings"/);
+  assert.match(source, /rpc\("search_public_listings(?:_v2)?"/);
   assert.match(source, /p_offset:\s*offset/);
   assert.match(source, /p_limit:\s*LISTING_PAGE_SIZE/);
   assert.match(source, /const LISTING_PAGE_SIZE = 24/);
