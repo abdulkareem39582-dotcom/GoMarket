@@ -551,3 +551,25 @@ because admin decisions already use the atomic, audited report RPCs.
 The migration is branch-only and has not been applied to staging or production.
 Regression contracts cover anonymous-role revocations, narrow chat grants,
 read-status-only message updates, and removal of direct report updates.
+
+
+## Current-main consolidation — PR #149 (2026-12-15)
+
+The integration candidate is now the Draft PR:
+https://github.com/abdulkareem39582-dotcom/GoMarket/pull/149
+
+It is based on current `main` (base SHA `50fcdfbf37dae220245ac72f8f33342d0b0ab670`) and selectively ports moderation handlers rather than replacing the newer Admin Dashboard, Messages, or Seller Profile files wholesale. The current-main CSV exports, marketplace analytics, service-payment reconciliation/review notes, seller follows, chat themes/audio, and keyboard accessibility are retained.
+
+### Staging migration ledger cross-check
+
+A read-only `list_migrations` check against staging on 2026-12-15 shows that the following moderation work is already represented in staging history: initial moderation/operation-lock setup, expired-suspension recovery, lock recovery, atomic admin listing/report/support/verification/warning RPCs, audit-log integrity, seller-verification access hardening, service moderation audit RPC, profile/chat report privilege hardening, and admin direct-write hardening.
+
+The two new follow-up migrations below are **not** in staging history and remain unapplied:
+- `20261213120000_admin_audit_reconciliation_action.sql`
+- `20261213130000_require_stale_moderation_lock_for_recovery.sql`
+
+This ledger comparison is informational only; no migration or function deployment was performed. Before any rollout, compare exact migration SQL and live catalog definitions, because normalized migration history names do not prove that every branch file matches the applied SQL.
+
+### CI on the consolidated branch
+
+The first test run found a regression-test source reference pointing at the operation-lock migration instead of the expired-suspension recovery migration. The test was corrected to inspect `recoveryMigrationSource`. A fresh CI run is in progress; the current-main web build has passed, while CI and Android debug build are still running. Authenticated moderation flows still require a real staging two-account/admin runtime test.
