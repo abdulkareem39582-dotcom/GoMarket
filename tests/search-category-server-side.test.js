@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261214173025_search_category_jobs_and_bathrooms.sql", import.meta.url),
   "utf8",
 );
+const relevanceMigration = await readFile(
+  new URL("../supabase/migrations/20261215170000_rank_public_listing_search_before_pagination.sql", import.meta.url),
+  "utf8",
+);
 const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
 test("versioned search RPC receives category filters and refreshes when they change", () => {
@@ -42,10 +46,10 @@ test("versioned RPC preserves the original search function and has explicit gran
 });
 
 test("keyword relevance is ranked by the database before pagination", () => {
-  assert.match(migration, /as search_rank/i);
-  assert.match(migration, /p_sort = 'newest' and f\.search_rank > 0 then f\.search_rank end desc/i);
-  assert.match(migration, /lower\(coalesce\(l\.title, ''\)\) = pg_catalog\.lower\(n\.query_text\)/i);
-  assert.match(app, /supabase\.rpc\("search_public_listings_v2"/);
+  assert.match(relevanceMigration, /as search_rank/i);
+  assert.match(relevanceMigration, /p_sort = 'newest' and f\\.search_rank > 0 then f\\.search_rank end desc/i);
+  assert.match(relevanceMigration, /pg_catalog\\.lower\\(coalesce\\(l\\.title, ''\\)\\) = pg_catalog\\.lower\\(n\\.query_text\\)/i);
+  assert.match(app, /supabase\\.rpc\\("search_public_listings_v2"/);
   assert.doesNotMatch(app, /getListingSearchScore/);
 });
 
