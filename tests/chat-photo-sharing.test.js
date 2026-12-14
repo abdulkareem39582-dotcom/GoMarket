@@ -62,6 +62,7 @@ test("failed message insertion cleans up the uploaded photo, but successful mess
 test("sent photos render in the conversation and can be opened in the image lightbox", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(source, /className="chat-photo-open"/);
+  assert.match(source, /onError=\{\(\)=>setMessages\(current=>current\.map\(item=>item\.id===m\.id/);
   assert.match(source, /onClick=\{\(\)=>setPreviewImage\(m\.signedImage\)\}/);
   assert.match(source, /className="chat-image-lightbox"/);
   assert.match(source, /alt=\{t\("Shared chat attachment"\)\}/);
