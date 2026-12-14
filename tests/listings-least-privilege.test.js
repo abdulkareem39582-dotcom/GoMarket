@@ -6,7 +6,7 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261215090000_listings_least_privilege.sql", import.meta.url),
   "utf8",
 );
-const normalizedMigration = migration.replace(/\\s+/g, " ").toLowerCase();
+const normalizedMigration = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("anonymous listing access is read-only", () => {
   assert.ok(normalizedMigration.includes(
