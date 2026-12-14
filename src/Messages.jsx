@@ -468,12 +468,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function markConversationSeen(conversationId, list) {
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
     if (!unseen.length) return;
-    const {error: readError} = await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unseen);
-    if (readError) setError(t("Could not update message status. Please try again."));
-    else {
-      setMessages(current=>current.map(m=>unseen.includes(m.id)?{...m,read_at:new Date().toISOString()}:m));
-      setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
+    const readAt = new Date().toISOString();
+    for (let index = 0; index < unseen.length; index += 100) {
+      const batch = unseen.slice(index, index + 100);
+      const { error: readError } = await supabase.from("messages")
+        .update({ read_at: readAt })
+        .eq("conversation_id", conversationId)
+        .in("id", batch);
+      if (readError) {
+        setError(t("Could not update message status. Please try again."));
+        return;
+      }
     }
+    const seenIds = new Set(unseen);
+    setMessages(current=>current.map(m=>seenIds.has(m.id)?{...m,read_at:readAt}:m));
+    setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
   }
 
   useEffect(() => {
@@ -488,9 +497,20 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMessageHistoryLoading(true);
       setMessageHistoryError("");
       try {
-        const {data,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:true});
-        if (fetchError) throw fetchError;
-        const hydrated=await Promise.all((data||[]).map(async m=>{
+        const pageSize = 500;
+        const data = [];
+        for (let offset = 0; ; offset += pageSize) {
+          const { data: page, error: fetchError } = await supabase.from("messages")
+            .select("*")
+            .eq("conversation_id", selectedId)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (fetchError) throw fetchError;
+          data.push(...(page || []));
+          if (!page || page.length < pageSize) break;
+        }
+        const hydrated=await Promise.all(data.map(async m=>{
           const next = {...m};
           if (m.image_url) {
             const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
@@ -508,8 +528,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
           });
           return;
         }
-        setMessages(hydrated);
-        const messageIds = hydrated.map(message => message.id);
+        // Realtime INSERT events can arrive while history is loading. Merge
+        // them with the paginated snapshot instead of overwriting either set.
+        const historyIds = new Set(hydrated.map(message => message.id));
+        const liveMessages = messagesRef.current.filter(message =>
+          message.conversation_id === selectedId && !historyIds.has(message.id)
+        );
+        const completeHistory = [...hydrated, ...liveMessages].sort((a, b) =>
+          new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id))
+        );
+        setMessages(completeHistory);
+        const messageIds = completeHistory.map(message => message.id);
         if (messageIds.length) {
           const { data: reactionRows } = await supabase.from("message_reactions")
             .select("id,message_id,user_id,reaction").in("message_id", messageIds);
@@ -519,7 +548,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           setReactions(grouped);
         } else setReactions({});
         if (!alive) return;
-        await markConversationSeen(selectedId,data||[]);
+        await markConversationSeen(selectedId,completeHistory);
       } catch (historyError) {
         if (alive) setMessageHistoryError(t("Could not load messages. Please try again."));
       } finally {
