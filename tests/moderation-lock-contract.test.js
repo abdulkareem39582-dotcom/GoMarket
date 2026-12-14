@@ -433,12 +433,12 @@ test("unexpected recovery exceptions return the claimed lock to reconciliation s
 });
 
 test("restoration only reactivates unchanged, owned, hidden, unexpired listing snapshots", () => {
-  assert.match(migrationSource, /s\.suspension_event_id = v_suspension_event_id/);
-  assert.match(migrationSource, /s\.restored_at is null/);
-  assert.match(migrationSource, /l\.user_id = p_target_user_id/);
-  assert.match(migrationSource, /l\.status = 'hidden'/);
-  assert.match(migrationSource, /l\.updated_at is not distinct from s\.paused_updated_at/);
-  assert.match(migrationSource, /l\.expires_at is null or l\.expires_at > v_now/);
-  assert.match(migrationSource, /'owner_changed'[\s\S]*'status_changed'[\s\S]*'modified_after_pause'[\s\S]*'expired'/);
-  assert.match(migrationSource, /set restored_at=v_now,[\s\S]*restore_outcome=case/);
+  assert.match(recoveryMigrationSource, /s\.suspension_event_id = v_suspension_event_id/);
+  assert.match(recoveryMigrationSource, /s\.restored_at is null/);
+  assert.match(recoveryMigrationSource, /l\.user_id = p_target_user_id/);
+  assert.match(recoveryMigrationSource, /l\.status = 'hidden'/);
+  assert.match(recoveryMigrationSource, /l\.updated_at is not distinct from s\.paused_updated_at/);
+  assert.match(recoveryMigrationSource, /l\.expires_at is null or l\.expires_at > v_now/);
+  assert.match(recoveryMigrationSource, /'owner_changed'[\s\S]*'status_changed'[\s\S]*'modified_after_pause'[\s\S]*'expired'/);
+  assert.match(recoveryMigrationSource, /set restored_at=v_now,[\s\S]*restore_outcome=case/);
 });
