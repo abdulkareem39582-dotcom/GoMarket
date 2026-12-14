@@ -9,7 +9,7 @@ test("chat contact details are fetched only for the other participant", async ()
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const effect = messages.slice(start, end);
-  assert.match(effect, /if \(!otherParticipantId \|\| otherParticipantId === user\.id \|\| blocked\)/);
+  assert.match(effect, /if \(!blockRelationshipsLoaded \|\| !otherParticipantId \|\| otherParticipantId === user\.id \|\| blocked\)/);
   assert.match(effect, /\.eq\("user_id", otherParticipantId\)/);
   assert.match(effect, /data && data\.user_id === otherParticipantId && data\.user_id !== user\.id \? data : null/);
   assert.match(effect, /\}, \[otherParticipantId, user\.id, blocked\]\)/);
