@@ -121,7 +121,9 @@ export function validateCategoryDetails(category, details = {}, currentYear = ne
     if (floor !== null && totalFloors !== null && floor > totalFloors) return "Floor cannot exceed the total floors in the building.";
   }
   if (category === "Jobs") {
-    if (!String(details.companyName || "").trim() || details.employerConfirmed !== "yes") return "Confirm that you are authorized to publish this vacancy.";
+    const companyName = String(details.companyName || "").trim();
+    if (!companyName || details.employerConfirmed !== "yes") return "Confirm that you are authorized to publish this vacancy.";
+    if (companyName.length > 120) return "Company name must be 120 characters or fewer.";
     const min = numberOrNull(details.salaryMin);
     const max = numberOrNull(details.salaryMax);
     if ((min !== null && min < 0) || (max !== null && max < 0)) return "Salary cannot be negative.";
