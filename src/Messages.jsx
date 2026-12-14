@@ -252,14 +252,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
       localStorage.setItem("gomarket-chat-theme", nextGlobal);
       localStorage.setItem("gomarket-chat-themes", JSON.stringify(nextByChat));
     } catch {}
-    const { error: preferenceError } = await supabase.auth.updateUser({
-      data: {
-        ...(user?.user_metadata || {}),
-        chat_theme: nextGlobal,
-        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+
+    // Serialize profile metadata writes so rapid theme changes cannot finish out of order.
+    themeSaveQueueRef.current = themeSaveQueueRef.current.catch(() => {}).then(async () => {
+      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
+      if (userError || !currentUser) {
+        setError(t("Your theme was changed on this device but could not sync to your account."));
+        return;
       }
+      const { error: preferenceError } = await supabase.auth.updateUser({
+        data: {
+          ...(currentUser.user_metadata || {}),
+          chat_theme: nextGlobal,
+          chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+        }
+      });
+      if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
     });
-    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+    await themeSaveQueueRef.current;
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
@@ -344,6 +354,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return () => { componentMountedRef.current = false; };
   }, []);
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
+  const themeSaveQueueRef = useRef(Promise.resolve());
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
   const mediaRecorderRef = useRef(null);
