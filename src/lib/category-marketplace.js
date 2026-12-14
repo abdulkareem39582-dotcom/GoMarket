@@ -93,6 +93,8 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const salaryMax = numberOrNull(details.salaryMax);
     const requestedMin = numberOrNull(filters.minSalary);
     const requestedMax = numberOrNull(filters.maxSalary);
+    if (requestedMin !== null && requestedMin < 0) return false;
+    if (requestedMax !== null && requestedMax < 0) return false;
     if ((requestedMin !== null || requestedMax !== null) && salaryMin === null && salaryMax === null) return false;
     // Treat an omitted listing bound as open-ended and match overlapping ranges.
     if (requestedMin !== null && salaryMax !== null && salaryMax < requestedMin) return false;
@@ -142,6 +144,8 @@ export function validateCategoryDetails(category, details = {}, currentYear = ne
     const min = numberOrNull(details.salaryMin);
     const max = numberOrNull(details.salaryMax);
     if ((min !== null && min < 0) || (max !== null && max < 0)) return "Salary cannot be negative.";
+    if (details.salaryPeriod && !["Hourly", "Daily", "Weekly", "Monthly", "Yearly", "Negotiable"].includes(details.salaryPeriod)) return "Choose a valid salary period.";
+    if (details.workSchedule && !["Day shift", "Night shift", "Flexible", "Rotating shifts"].includes(details.workSchedule)) return "Choose a valid work schedule.";
     if (min !== null && max !== null && max < min) return "Maximum salary must be at least the minimum salary.";
   }
   return null;
