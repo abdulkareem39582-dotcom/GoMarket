@@ -21,6 +21,8 @@ alter table public.seller_verification_requests enable row level security;
 revoke all privileges on table public.seller_verification_requests
   from public, anon, authenticated;
 grant select on table public.seller_verification_requests to authenticated;
+revoke insert (status, reviewed_at, reviewed_by, admin_note)
+  on table public.seller_verification_requests from public, anon, authenticated;
 grant insert (user_id, document_path, document_type)
   on table public.seller_verification_requests to authenticated;
 revoke update (status, reviewed_at, reviewed_by, admin_note, document_path)
