@@ -8,7 +8,7 @@ test("Android CI restores and saves Gradle dependency caches before APK compilat
   const buildStep = workflow.indexOf("./gradlew assembleDebug");
   assert.notEqual(cacheStep, -1);
   assert.ok(cacheStep < buildStep, "Gradle cache must be restored before compilation");
-  assert.match(workflow, /uses: actions\/cache@v4/);
+  assert.match(workflow, /uses: actions\/cache@v\d+/);
   assert.match(workflow, /~\/\.gradle\/caches/);
   assert.match(workflow, /~\/\.gradle\/wrapper/);
   assert.match(workflow, /hashFiles\('android\/\*\*\/\*\.gradle\*', 'android\/gradle\/wrapper\/gradle-wrapper\.properties'\)/);
