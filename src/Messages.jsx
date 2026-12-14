@@ -975,6 +975,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
         ? current
         : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
+      setOtherContact(null);
+      setShowContactDetails(false);
+      setShowContactEditor(false);
       setError(t("User blocked. Messaging is disabled for this conversation."));
     }
   }
