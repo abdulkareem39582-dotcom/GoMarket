@@ -822,10 +822,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoicePreview(null);
   }
   const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
+  const blockedByMe = selected ? blockedPairs.some(x => x.blocker_id === user.id && x.blocked_id === selected.otherUserId) : false;
+  const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
+  const blocked = blockedByMe || blockedByOther;
+
+  // Only request the selected participant's contact details, and never while
+  // either participant has blocked the other. Do not preload private contacts
+  // for every person in the inbox.
   useEffect(() => {
     let active = true;
     setOtherContact(null);
-    if (!otherParticipantId || otherParticipantId === user.id) return () => { active = false; };
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    if (!otherParticipantId || otherParticipantId === user.id || blocked) {
+      return () => { active = false; };
+    }
     async function loadOtherContact() {
       const { data, error: contactError } = await supabase
         .from("user_contact_details")
@@ -834,15 +845,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .maybeSingle();
       if (!active) return;
       if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id !== user.id ? data : null);
+      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
     }
     loadOtherContact();
     return () => { active = false; };
-  }, [otherParticipantId, user.id]);
-
-  const blockedByMe = selected ? blockedPairs.some(x => x.blocker_id === user.id && x.blocked_id === selected.otherUserId) : false;
-  const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
-  const blocked = blockedByMe || blockedByOther;
+  }, [otherParticipantId, user.id, blocked]);
 
   async function sendMessage(event) {
     event.preventDefault();
