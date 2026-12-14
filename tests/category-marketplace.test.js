@@ -109,6 +109,10 @@ test("server-side category search bounds numeric casts against malformed oversiz
   assert.ok((migration.match(/\^\[0-9\]\{1,4\}\$/g) || []).length >= 4, "integer casts should have bounded digit lengths");
   assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
   assert.doesNotMatch(migration, /\^\[0-9\]\+\$/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'salaryCurrency'\),''\)/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'vehicleType'\),''\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'make',''\)\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'district',''\)\)/);
 });
 
 
