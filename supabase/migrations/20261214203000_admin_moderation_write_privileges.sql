@@ -69,6 +69,11 @@ begin
 end;
 $block$;
 
+-- Restore only the seller-facing submission and read privileges.
+grant select on table public.seller_verification_requests to authenticated;
+grant insert (user_id, document_path, document_type)
+  on table public.seller_verification_requests to authenticated;
+
 grant select on table public.admin_audit_logs to authenticated;
 
 create or replace function private.reject_admin_audit_mutation()
