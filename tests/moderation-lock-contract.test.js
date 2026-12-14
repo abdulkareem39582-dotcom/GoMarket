@@ -407,3 +407,17 @@ test("manual moderation reconciliation can append its audit action", () => {
   assert.match(reconciliationAuditMigrationSource, /add constraint admin_audit_logs_action_check/);
   assert.match(auditIntegrityMigrationSource, /before update or delete on public\.admin_audit_logs/);
 });
+
+const staleRecoveryGuardMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261213130000_require_stale_moderation_lock_for_recovery.sql", import.meta.url),
+  "utf8",
+);
+
+test("manual moderation recovery cannot claim a lock during the Edge Function request window", () => {
+  assert.match(staleRecoveryGuardMigrationSource, /p_confirm_no_active_request is distinct from true/);
+  assert.match(staleRecoveryGuardMigrationSource, /acquired_at <= pg_catalog\.now\(\) - interval '180 seconds'/);
+  assert.match(staleRecoveryGuardMigrationSource, /state in \('in_progress','needs_reconciliation'\)/);
+  assert.match(staleRecoveryGuardMigrationSource, /Wait at least 3 minutes/);
+  assert.match(staleRecoveryGuardMigrationSource, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)[\s\S]*from public,anon,authenticated/);
+  assert.match(staleRecoveryGuardMigrationSource, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)[\s\S]*to service_role/);
+});
