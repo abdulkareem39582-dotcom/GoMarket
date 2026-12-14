@@ -14,6 +14,10 @@ const privilegeFollowup = await readFile(
   new URL("../supabase/migrations/20261214210000_admin_moderation_privilege_followup.sql", import.meta.url),
   "utf8",
 );
+const transitionGuards = await readFile(
+  new URL("../supabase/migrations/20261214213000_admin_moderation_transition_guards.sql", import.meta.url),
+  "utf8",
+);
 const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
 
 const adminFunctions = [
@@ -124,4 +128,27 @@ test("support ticket submissions can set only user-provided fields", () => {
   assert.ok(privilegeFollowup.includes("information_schema.column_privileges"));
   assert.ok(privilegeFollowup.includes("table_name = 'support_tickets'"));
   assert.ok(privilegeFollowup.includes("privilege_type = 'INSERT'"));
+});
+
+
+test("report and risk moderation RPCs reject changes to terminal records", () => {
+  for (const name of ["admin_update_user_report", "admin_update_listing_report"]) {
+    const start = transitionGuards.indexOf(`function public.${name}(`);
+    const body = transitionGuards.slice(start, transitionGuards.indexOf("$function$;", start));
+    assert.match(body, /status not in \('open','reviewing'\)/i, `${name} must reject terminal reports`);
+  }
+  const riskStart = transitionGuards.indexOf("function public.admin_review_listing_risk_flag(");
+  const riskBody = transitionGuards.slice(riskStart, transitionGuards.indexOf("$function$;", riskStart));
+  assert.match(riskBody, /v_flag\.status <> 'open'/i, "risk flags may only be reviewed once while open");
+});
+
+test("chat evidence access is audited before conversation and message content is fetched", () => {
+  const start = dashboard.indexOf("async function viewReportEvidence(report)");
+  const end = dashboard.indexOf("async function moderateListing", start);
+  const handler = dashboard.slice(start, end);
+  const audit = handler.indexOf('rpc("admin_record_report_evidence_view"');
+  const conversationRead = handler.indexOf('.from("conversations")');
+  const messageRead = handler.indexOf('.from("messages")');
+  assert.ok(audit >= 0 && audit < conversationRead && audit < messageRead);
+  assert.match(handler, /if \(auditError\)[\s\S]*?setEvidenceLoading\("");[\s\S]*?return;/);
 });
