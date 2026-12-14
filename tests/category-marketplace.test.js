@@ -109,3 +109,9 @@ test("server-side category search bounds numeric casts against malformed oversiz
   assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
   assert.doesNotMatch(migration, /\^\[0-9\]\+\$/);
 });
+
+
+test("Jobs salary sorting is enabled only for an explicit salary currency", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.equal((app.match(/detailFilters\.salaryCurrency !== "All"/g) || []).length, 2);
+});
