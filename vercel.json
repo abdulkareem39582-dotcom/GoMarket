@@ -32,6 +32,18 @@
   ],
   "rewrites": [
     {
+      "source": "/category/:slug",
+      "destination": "/api/seo?type=category&slug=:slug"
+    },
+    {
+      "source": "/ad/:id",
+      "destination": "/api/seo?type=ad&id=:id"
+    },
+    {
+      "source": "/ad/:id/:slug",
+      "destination": "/api/seo?type=ad&id=:id"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     }
