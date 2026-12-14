@@ -1396,6 +1396,7 @@ export default function App() {
       const { data, error } = await supabase.from("listings").select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
       if (error) {
         setNotice(ui("Could not load your ads."));
