@@ -34,3 +34,17 @@ test("admin authorization remains a single-user lookup, not a paginated list", (
     /fetchAllAdminRows\(\(\) => supabase\.from\("admin_users"\)/,
   );
 });
+
+test("admin pagination uses a deterministic primary-key tie-breaker for every page", () => {
+  for (const expression of [
+    /from\("user_reports"\)[^\n]*\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("listing_reports"\)[^\n]*\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("listings"\)[^\n]*\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("profiles"\)[^\n]*\.order\("id", \{ ascending: true \}\)/,
+    /from\("admin_audit_logs"\)[^\n]*\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("support_tickets"\)[^\n]*\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("seller_verification_requests"\)[^\n]*\.order\("submitted_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/,
+    /from\("listing_risk_flags"\)[^\n]*\.order\("detected_at", \{ ascending: false \}\)\.order\("id", \{ ascending: true \}\)/
+  ]) assert.match(source, expression);
+  assert.match(source, /from\("user_blocks"\)[^\n]*\.order\("blocker_id", \{ ascending: true \}\)\.order\("blocked_id", \{ ascending: true \}\)/);
+});
