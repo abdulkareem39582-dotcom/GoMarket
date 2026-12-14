@@ -35,6 +35,7 @@ test("Real Estate filters include bathrooms, furnishing and rental period", () =
     bathrooms: "2", furnishing: "Furnished", rentalPeriod: "Monthly"
   }), true);
   assert.equal(matchesCategoryFilters(apartment, { bathrooms: "4+" }), false);
+  assert.equal(matchesCategoryFilters({ ...apartment, details: { ...apartment.details, bathrooms: "4+" } }, { bathrooms: "4+" }), true);
   assert.equal(matchesCategoryFilters(apartment, { furnishing: "Unfurnished" }), false);
   assert.equal(matchesCategoryFilters(apartment, { rentalPeriod: "Daily" }), false);
   assert.equal(matchesCategoryFilters({ ...apartment, details: { ...apartment.details, listingType: "For sale" } }, {
@@ -139,7 +140,7 @@ test("Category labels and validation messages are translated in English, Georgia
 
 
 test("server-side category search bounds numeric casts against malformed oversized JSON values", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261214160000_search_category_jobs_and_bathrooms.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261214173025_search_category_jobs_and_bathrooms.sql", import.meta.url), "utf8");
   assert.ok((migration.match(/\^\[0-9\]\{1,12\}/g) || []).length >= 10, "numeric casts should have bounded digit lengths");
   assert.ok((migration.match(/\^\[0-9\]\{1,4\}\$/g) || []).length >= 4, "integer casts should have bounded digit lengths");
   assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
