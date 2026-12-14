@@ -227,6 +227,12 @@ Deno.serve(async (req: Request) => {
         return reply(409, { error: "This moderation lock could not be claimed for recovery. Refresh and try again." });
       }
 
+      // Track the claimed recovery lock so the outer catch can move it back
+      // to needs_reconciliation if any unexpected exception interrupts recovery.
+      lockHeld = true;
+      activeTargetUserId = targetUserId;
+      activeOperationId = operationId;
+
       const { data: moderationState, error: stateError } = await adminClient
         .from("user_moderation")
         .select("status,suspended_until,current_event_id")
@@ -311,9 +317,11 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_lock_release_failed",
         });
+        lockHeld = false;
         return reply(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
       }
 
+      lockHeld = false;
       return reply(200, {
         ok: true,
         message: "The moderation lock was reconciled and cleared. Auth now matches the database moderation state.",
