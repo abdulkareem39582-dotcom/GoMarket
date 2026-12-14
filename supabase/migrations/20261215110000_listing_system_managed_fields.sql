@@ -4,10 +4,10 @@ begin;
 
 revoke insert (id, created_at, updated_at, expires_at)
   on table public.listings from authenticated;
-revoke update (id, created_at, updated_at, expires_at)
+revoke update (id, created_at, updated_at)
   on table public.listings from authenticated;
 
--- Status transitions may reactivate a listing, but clients cannot choose its expiry.
+-- Status transitions reactivate a listing with a server-calculated 30-day expiry.
 create or replace function public.refresh_listing_expiry_on_reactivation()
 returns trigger
 language plpgsql
@@ -22,12 +22,32 @@ begin
 end;
 $function$;
 
--- Renewal is the only seller-facing operation that can extend expiry.
--- SECURITY DEFINER is narrowly scoped and ownership is checked explicitly.
+-- Sellers may request a renewal, but the database chooses the actual expiry.
+-- RLS still applies because this trigger function is SECURITY INVOKER.
+create or replace function public.guard_listing_expiry_write()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+begin
+  if auth.uid() is not null
+     and new.expires_at is distinct from old.expires_at then
+    new.expires_at := pg_catalog.now() + interval '30 days';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists listings_guard_expiry_write on public.listings;
+create trigger listings_guard_expiry_write
+before update of expires_at on public.listings
+for each row execute function public.guard_listing_expiry_write();
+
+-- SECURITY INVOKER: the caller's RLS policies and column grants remain in force.
 create or replace function public.renew_listing(p_listing_id uuid)
 returns public.listings
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $function$
 declare
@@ -39,8 +59,7 @@ begin
   end if;
 
   update public.listings
-     set status = 'active',
-         expires_at = pg_catalog.now() + interval '30 days'
+     set expires_at = pg_catalog.now()
    where id = p_listing_id
      and user_id = actor_id
   returning * into renewed_listing;
