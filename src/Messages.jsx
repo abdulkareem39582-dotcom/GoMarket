@@ -809,7 +809,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return () => { active = false; };
   }, [otherParticipantId, user.id]);
 
-  const blocked = selected ? blockedPairs.some(x => (x.blocker_id===user.id && x.blocked_id===selected.otherUserId) || (x.blocked_id===user.id && x.blocker_id===selected.otherUserId)) : false;
+  const blockedByMe = selected ? blockedPairs.some(x => x.blocker_id === user.id && x.blocked_id === selected.otherUserId) : false;
+  const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
+  const blocked = blockedByMe || blockedByOther;
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -904,16 +906,53 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function reportUser(){
-    const reason=window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if(!reason?.trim())return;
-    const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:reason.trim()});
-    setError(reportError?t("Could not submit your report. Please try again."):t("Report submitted. Thank you for helping keep GoMarket safe."));
+    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
+    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
+    if (reason === null) return;
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 3 || cleanReason.length > 1000) {
+      setError(t("Please enter a report reason between 3 and 1000 characters."));
+      return;
+    }
+    const { error: reportError } = await supabase.from("user_reports").insert({
+      reporter_id: user.id,
+      reported_user_id: selected.otherUserId,
+      conversation_id: selected.id,
+      reason: cleanReason
+    });
+    setError(reportError
+      ? t("Could not submit your report. Please try again.")
+      : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
-    if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
-    const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
+    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
+    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+    const { error: blockError } = await supabase.from("user_blocks")
+      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
+    if (blockError) {
+      setError(t("Could not block this user. Please try again."));
+    } else {
+      setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
+        ? current
+        : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
+      setError(t("User blocked. Messaging is disabled for this conversation."));
+    }
+  }
+
+  async function unblockUser(){
+    if (!selected?.otherUserId || !blockedByMe) return;
+    const { error: unblockError } = await supabase.from("user_blocks").delete()
+      .eq("blocker_id", user.id)
+      .eq("blocked_id", selected.otherUserId);
+    if (unblockError) {
+      setError(t("Could not unblock this user. Please try again."));
+    } else {
+      setBlockedPairs(current => current.filter(row =>
+        !(row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
+      ));
+      setError(t("User unblocked. You can message each other again unless they have blocked you."));
+    }
   }
 
   return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
@@ -929,14 +968,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
-        <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
+        {blockedByMe
+          ? <button type="button" className="danger-button" onClick={()=>{unblockUser();setShowChatMenu(false);}}>{t("Unblock user")}</button>
+          : blockedByOther
+            ? <button type="button" disabled>{t("This user has blocked you")}</button>
+            : <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
       </div>}</div>
       {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
-    </div><div className="chat-messages" aria-live="polite">{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
+    </div>{blockedByMe&&<p className="chat-block-status" role="status">{t("You blocked this user. Unblock them from Conversation options to resume messaging.")}</p>}{blockedByOther&&<p className="chat-block-status" role="status">{t("This user has blocked you. Messaging is unavailable.")}</p>}<div className="chat-messages" aria-live="polite">{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
