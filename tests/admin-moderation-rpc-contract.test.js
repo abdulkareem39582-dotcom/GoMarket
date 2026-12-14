@@ -150,5 +150,8 @@ test("chat evidence access is audited before conversation and message content is
   const conversationRead = handler.indexOf('.from("conversations")');
   const messageRead = handler.indexOf('.from("messages")');
   assert.ok(audit >= 0 && audit < conversationRead && audit < messageRead);
-  assert.match(handler, /if \(auditError\)[\s\S]*?setEvidenceLoading\("");[\s\S]*?return;/);
+  const auditFailure = handler.indexOf("if (auditError)");
+  const stopLoading = handler.indexOf('setEvidenceLoading("");', auditFailure);
+  const earlyReturn = handler.indexOf("return;", stopLoading);
+  assert.ok(auditFailure >= 0 && stopLoading > auditFailure && earlyReturn > stopLoading);
 });
