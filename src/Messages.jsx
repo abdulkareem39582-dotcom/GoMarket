@@ -202,6 +202,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       return validThemeIds.has(cached) ? cached : "teal";
     } catch { return "teal"; }
   });
+  const themeSaveQueueRef = useRef(Promise.resolve());
   const [chatThemes, setChatThemes] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
@@ -242,14 +243,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
       localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
       localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
     } catch {}
-    const { error: preferenceError } = await supabase.auth.updateUser({
-      data: {
-        ...(user?.user_metadata || {}),
-        chat_theme: nextGlobal,
-        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+    if (!user?.id) return;
+
+    // Serialize writes and read the latest auth metadata before merging theme fields.
+    // The user-ID guard prevents a queued write from leaking into a newly signed-in account.
+    themeSaveQueueRef.current = themeSaveQueueRef.current.catch(() => {}).then(async () => {
+      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
+      if (userError || !currentUser || currentUser.id !== user.id) {
+        setError(t("Your theme was changed on this device but could not sync to your account."));
+        return;
       }
+      const { error: preferenceError } = await supabase.auth.updateUser({
+        data: {
+          ...(currentUser.user_metadata || {}),
+          chat_theme: nextGlobal,
+          chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+        }
+      });
+      if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
     });
-    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+    await themeSaveQueueRef.current;
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
