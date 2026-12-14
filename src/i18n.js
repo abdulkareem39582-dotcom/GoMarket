@@ -884,3 +884,8 @@ Object.assign(words.RU, {
   "Not applicable":"Не применимо", "Valid warranty":"Действующая гарантия", "No warranty":"Без гарантии", "Unknown":"Неизвестно",
   "e.g. Toyota":"например, Toyota", "e.g. Prius":"например, Prius", "e.g. 2018":"например, 2018", "e.g. 85000":"например, 85000", "e.g. 1.8":"например, 1.8", "e.g. Apple, Samsung, Sony":"например, Apple, Samsung, Sony", "e.g. iPhone 15 Pro":"например, iPhone 15 Pro", "e.g. Black":"например, чёрный", "Brand (optional)":"Бренд (необязательно)", "e.g. Wood, metal":"например, дерево, металл", "e.g. 120 × 60 × 75 cm":"например, 120 × 60 × 75 см", "e.g. White":"например, белый", "e.g. M, EU 42":"например, M, EU 42", "e.g. L, 27.5 inch":"например, L, 27,5 дюйма", "e.g. Batumi and nearby areas":"например, Батуми и окрестности"
 });
+
+
+words.EN["Skip to main content"] = "Skip to main content";
+words.KA["Skip to main content"] = "მთავარ შინაარსზე გადასვლა";
+words.RU["Skip to main content"] = "Перейти к основному содержимому";
