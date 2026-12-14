@@ -43,8 +43,8 @@ test("blocked conversations expose an unblock action and unblock only the curren
   const unblock = source.slice(start, end);
   assert.match(unblock, /\.delete\(\)\.eq\("blocker_id", user\.id\)\.eq\("blocked_id", selected\.otherUserId\)/);
   assert.match(unblock, /current\.filter\(pair => !\(pair\.blocker_id === user\.id && pair\.blocked_id === selected\.otherUserId\)\)/);
-  assert.match(source, /blockedByMe\\s*\\?/);
-  assert.match(source, /blockedByOther\\s*\\?/);
+  assert.match(source, /blockedByMe\s*\?/);
+  assert.match(source, /blockedByOther\s*\?/);
 });
 
 test("chat reports are limited to a non-empty reason of at most 1000 characters", async () => {
@@ -61,9 +61,9 @@ test("chat reports are limited to a non-empty reason of at most 1000 characters"
 
 test("message sending remains disabled client-side when either participant has blocked the other", async () => {
   const source = await sourcePromise;
-  assert.match(source, /const blockedByMe = selected \\? blockedPairs\\.some/);
-  assert.match(source, /const blockedByOther = selected \\? blockedPairs\\.some/);
-  assert.match(source, /const blocked = blockedByMe \\|\\| blockedByOther/);
+  assert.match(source, /const blockedByMe = selected \? blockedPairs\.some/);
+  assert.match(source, /const blockedByOther = selected \? blockedPairs\.some/);
+  assert.match(source, /const blocked = blockedByMe \|\| blockedByOther/);
   assert.match(source, /if \(\(!draft\.trim\(\) && !photo\) \|\| !selectedId \|\| sending \|\| blocked\) return/);
   assert.match(source, /\.upsert\(\{ blocker_id: user\.id, blocked_id: selected\.otherUserId \}/);
 });
