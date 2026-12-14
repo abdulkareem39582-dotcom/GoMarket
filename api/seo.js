@@ -132,8 +132,11 @@ function renderListing(item) {
 }
 
 function renderCategory(category, listings) {
-  const title = "Buy and Sell " + category + " in Georgia";
-  const intro = "Browse " + category.toLowerCase() + " for sale across Georgia. Discover local listings from sellers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket.";
+  const isJobs = category === "Jobs";
+  const title = isJobs ? "Jobs in Georgia" : "Buy and Sell " + category + " in Georgia";
+  const intro = isJobs
+    ? "Find job opportunities across Georgia. Explore vacancies from employers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket."
+    : "Browse " + category.toLowerCase() + " for sale across Georgia. Discover local listings from sellers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket.";
   const cards = listings.map(item => {
     const image = safeImage(Array.isArray(item.photo_urls) ? item.photo_urls[0] : "");
     const appLink = "/?listing=" + encodeURIComponent(String(item.id));
