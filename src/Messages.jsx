@@ -788,7 +788,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoicePreview(null);
   }
   const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
-  const blocked = selected ? blockedPairs.some(x => (x.blocker_id === user.id && x.blocked_id === selected.otherUserId) || (x.blocked_id === user.id && x.blocker_id === selected.otherUserId)) : false;
+  const blockedByMe = selected ? blockedPairs.some(pair => pair.blocker_id === user.id && pair.blocked_id === selected.otherUserId) : false;
+  const blockedByOther = selected ? blockedPairs.some(pair => pair.blocker_id === selected.otherUserId && pair.blocked_id === user.id) : false;
+  const blocked = blockedByMe || blockedByOther;
   useEffect(() => {
     let active = true;
     setOtherContact(null);
@@ -956,9 +958,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{void reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
-        {blocked
+        {blockedByMe
           ? <button type="button" onClick={()=>{void unblockUser();setShowChatMenu(false);}}>{t("Unblock user")}</button>
-          : <button type="button" className="danger-button" onClick={()=>{void blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
+          : blockedByOther
+            ? <span className="chat-block-notice" role="status">{t("This user has blocked you.")}</span>
+            : <button type="button" className="danger-button" onClick={()=>{void blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
       </div>}</div>
       {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
