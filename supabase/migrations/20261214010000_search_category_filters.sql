@@ -78,26 +78,26 @@ as $function$
           and (d.salary_min is not null or d.salary_max is not null)
           and (d.salary_min is null or d.salary_min <= p_max_price))
       )
-      and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'listingType','') = '' or l.details->>'listingType' = p_detail_filters->>'listingType')
-      and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'propertyType','') = '' or l.details->>'propertyType' = p_detail_filters->>'propertyType')
-      and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'bedrooms','') = '' or
+      and (l.category <> 'Real Estate' or coalesce(nullif(p_detail_filters->>'listingType','All'),'') = '' or l.details->>'listingType' = p_detail_filters->>'listingType')
+      and (l.category <> 'Real Estate' or coalesce(nullif(p_detail_filters->>'propertyType','All'),'') = '' or l.details->>'propertyType' = p_detail_filters->>'propertyType')
+      and (l.category <> 'Real Estate' or coalesce(nullif(p_detail_filters->>'bedrooms','All'),'') = '' or
         (p_detail_filters->>'bedrooms' = '4+' and (d.bedroom_count >= 4 or l.details->>'bedrooms' = '4+')) or
         (p_detail_filters->>'bedrooms' <> '4+' and l.details->>'bedrooms' = p_detail_filters->>'bedrooms'))
       and (l.category <> 'Real Estate' or d.min_area is null or (d.area_sqm is not null and d.area_sqm >= d.min_area))
       and (l.category <> 'Real Estate' or d.max_area is null or (d.area_sqm is not null and d.area_sqm <= d.max_area))
       and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'district','') = '' or pg_catalog.lower(coalesce(l.details->>'district','')) like '%' || pg_catalog.lower(p_detail_filters->>'district') || '%')
-      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'vehicleType','') = '' or coalesce(l.details->>'vehicleType',l.details->>'subcategory') = p_detail_filters->>'vehicleType')
+      and (l.category <> 'Vehicles' or coalesce(nullif(p_detail_filters->>'vehicleType','All'),'') = '' or coalesce(l.details->>'vehicleType',l.details->>'subcategory') = p_detail_filters->>'vehicleType')
       and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'make','') = '' or pg_catalog.lower(coalesce(l.details->>'make','')) like '%' || pg_catalog.lower(p_detail_filters->>'make') || '%')
       and (l.category <> 'Vehicles' or d.min_year is null or (d.vehicle_year is not null and d.vehicle_year >= d.min_year))
       and (l.category <> 'Vehicles' or d.max_year is null or (d.vehicle_year is not null and d.vehicle_year <= d.max_year))
-      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'fuelType','') = '' or l.details->>'fuelType' = p_detail_filters->>'fuelType')
-      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'transmission','') = '' or l.details->>'transmission' = p_detail_filters->>'transmission')
-      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'customsStatus','') = '' or l.details->>'customsStatus' = p_detail_filters->>'customsStatus')
-      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'steeringWheel','') = '' or l.details->>'steeringWheel' = p_detail_filters->>'steeringWheel')
-      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'employmentType','') = '' or l.details->>'employmentType' = p_detail_filters->>'employmentType')
-      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'workMode','') = '' or l.details->>'workMode' = p_detail_filters->>'workMode')
-      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'experience','') = '' or l.details->>'experience' = p_detail_filters->>'experience')
-      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'salaryCurrency','') = '' or coalesce(l.details->>'salaryCurrency',l.currency,'GEL') = p_detail_filters->>'salaryCurrency')
+      and (l.category <> 'Vehicles' or coalesce(nullif(p_detail_filters->>'fuelType','All'),'') = '' or l.details->>'fuelType' = p_detail_filters->>'fuelType')
+      and (l.category <> 'Vehicles' or coalesce(nullif(p_detail_filters->>'transmission','All'),'') = '' or l.details->>'transmission' = p_detail_filters->>'transmission')
+      and (l.category <> 'Vehicles' or coalesce(nullif(p_detail_filters->>'customsStatus','All'),'') = '' or l.details->>'customsStatus' = p_detail_filters->>'customsStatus')
+      and (l.category <> 'Vehicles' or coalesce(nullif(p_detail_filters->>'steeringWheel','All'),'') = '' or l.details->>'steeringWheel' = p_detail_filters->>'steeringWheel')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'employmentType','All'),'') = '' or l.details->>'employmentType' = p_detail_filters->>'employmentType')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'workMode','All'),'') = '' or l.details->>'workMode' = p_detail_filters->>'workMode')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'experience','All'),'') = '' or l.details->>'experience' = p_detail_filters->>'experience')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') = '' or coalesce(l.details->>'salaryCurrency',l.currency,'GEL') = p_detail_filters->>'salaryCurrency')
       and (l.category <> 'Jobs' or (d.requested_min_salary is null and d.requested_max_salary is null and (p_min_price is null or p_currency is null or p_currency = 'All')) or (not d.salary_invalid and (d.salary_min is not null or d.salary_max is not null)))
       and (l.category <> 'Jobs' or d.requested_min_salary is null or (d.salary_max is null or d.salary_max >= d.requested_min_salary))
       and (l.category <> 'Jobs' or d.requested_max_salary is null or (d.salary_min is null or d.salary_min <= d.requested_max_salary))
@@ -118,13 +118,13 @@ as $function$
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end desc nulls last,
       case when p_sort = 'price-low' and f.category = 'Jobs'
-        and ((p_currency is not null and p_currency <> 'All') or coalesce(p_detail_filters->>'salaryCurrency','') <> '')
+        and ((p_currency is not null and p_currency <> 'All') or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') <> '')
         then coalesce(
           case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMin')::numeric end,
           case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMax')::numeric end
         ) end asc nulls last,
       case when p_sort = 'price-high' and f.category = 'Jobs'
-        and ((p_currency is not null and p_currency <> 'All') or coalesce(p_detail_filters->>'salaryCurrency','') <> '')
+        and ((p_currency is not null and p_currency <> 'All') or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') <> '')
         then coalesce(
           case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMin')::numeric end,
           case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMax')::numeric end
