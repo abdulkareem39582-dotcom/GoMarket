@@ -291,3 +291,12 @@ test("notification center can mark unread notifications and incoming messages as
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
 });
+
+test("deleting an ad triggers safe cleanup for its now-unreferenced listing photos", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const deleteHandler = app.slice(app.indexOf("async function deleteAd(item)"), app.indexOf("async function toggleFavorite", app.indexOf("async function deleteAd(item)")));
+  assert.match(deleteHandler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], user\.id\)/);
+  assert.match(deleteHandler, /cleanupRemovedListingPhotos\(\{[\s\S]*?listingId: item\.id[\s\S]*?removedPaths: removedPhotoPaths/);
+  assert.match(deleteHandler, /if \(cleanupResult\.error\)[\s\S]*?console\.warn/);
+  assert.ok(deleteHandler.indexOf("if (error)") < deleteHandler.indexOf("cleanupRemovedListingPhotos"), "photo cleanup only runs after the listing delete succeeds");
+});
