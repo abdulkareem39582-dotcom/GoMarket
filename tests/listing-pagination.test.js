@@ -31,3 +31,12 @@ test("keyword input is bounded and debounced before requesting a new database pa
   assert.match(source, /Search, category filters, sorting, and pagination are applied by the database RPC/);
   assert.doesNotMatch(source, /const term = debouncedSearch\.trim\(\)/);
 });
+
+
+test("search relevance is preserved within each database page without re-filtering its membership", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(source, /getListingSearchScore\(right, term\) - getListingSearchScore\(left, term\)/);
+  assert.match(source, /if \(!term \|\| sortBy !== "newest"\) return visible/);
+  assert.match(source, /return \[\.\.\.visible\]\.sort/);
+  assert.doesNotMatch(source, /matchesCategoryFilters\(item, detailFilters/);
+});
