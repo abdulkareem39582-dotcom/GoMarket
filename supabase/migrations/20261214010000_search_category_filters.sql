@@ -103,6 +103,8 @@ as $function$
       and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'employmentType','All'),'') = '' or l.details->>'employmentType' = p_detail_filters->>'employmentType')
       and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'workMode','All'),'') = '' or l.details->>'workMode' = p_detail_filters->>'workMode')
       and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'experience','All'),'') = '' or l.details->>'experience' = p_detail_filters->>'experience')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'workSchedule','All'),'') = '' or l.details->>'workSchedule' = p_detail_filters->>'workSchedule')
+      and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'salaryPeriod','All'),'') = '' or l.details->>'salaryPeriod' = p_detail_filters->>'salaryPeriod')
       and (l.category <> 'Jobs' or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') = '' or coalesce(nullif(pg_catalog.btrim(l.details->>'salaryCurrency'),''),nullif(pg_catalog.btrim(l.currency),''),'GEL') = pg_catalog.btrim(p_detail_filters->>'salaryCurrency'))
       and (l.category <> 'Jobs' or (d.requested_min_salary is null and d.requested_max_salary is null and (p_min_price is null or p_currency is null or p_currency = 'All')) or (not d.salary_invalid and (d.salary_min is not null or d.salary_max is not null)))
       and (l.category <> 'Jobs' or d.requested_min_salary is null or (d.salary_max is null or d.salary_max >= d.requested_min_salary))
