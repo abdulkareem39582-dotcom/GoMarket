@@ -59,3 +59,12 @@ test("inbox loading never bulk-fetches other users' private contact records", ()
   assert.ok(loader.includes('.eq("user_id", user.id).maybeSingle()'));
   assert.ok(loader.includes("ownContactResult.data"));
 });
+
+test("blocking immediately clears previously loaded contact details and editor state", () => {
+  const start = source.indexOf("async function blockUser()");
+  const end = source.indexOf("\n  async function unblockUser", start);
+  const block = source.slice(start, end);
+  assert.ok(block.includes("setOtherContact(null)"));
+  assert.ok(block.includes("setShowContactDetails(false)"));
+  assert.ok(block.includes("setShowContactEditor(false)"));
+});
