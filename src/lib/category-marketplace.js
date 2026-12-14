@@ -3,6 +3,9 @@ export const CATEGORY_FILTERS = {
     { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
     { name: "propertyType", label: "Property type", options: ["Apartment", "House", "Land", "Commercial", "Office", "Hotel"] },
     { name: "bedrooms", label: "Bedrooms", options: ["Studio", "1", "2", "3", "4+"] },
+    { name: "bathrooms", label: "Bathrooms", options: ["1", "2", "3", "4+"] },
+    { name: "furnishing", label: "Furnishing", options: ["Furnished", "Unfurnished", "Partly furnished"] },
+    { name: "rentalPeriod", label: "Rental period", options: ["Daily", "Monthly", "Yearly"] },
     { name: "minArea", label: "Min area (m²)", type: "number" },
     { name: "maxArea", label: "Max area (m²)", type: "number" },
     { name: "district", label: "District", type: "text" }
@@ -21,7 +24,9 @@ export const CATEGORY_FILTERS = {
     { name: "employmentType", label: "Employment type", options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"] },
     { name: "workMode", label: "Work arrangement", options: ["On-site", "Remote", "Hybrid"] },
     { name: "experience", label: "Experience", options: ["No experience", "1–3 years", "3–5 years", "5+ years"] },
+    { name: "workSchedule", label: "Schedule", options: ["Day shift", "Night shift", "Flexible", "Rotating shifts"] },
     { name: "salaryCurrency", label: "Salary currency", options: ["GEL", "USD"] },
+    { name: "salaryPeriod", label: "Salary period", options: ["Hourly", "Daily", "Weekly", "Monthly", "Yearly", "Negotiable"] },
     { name: "minSalary", label: "Min salary", type: "number" },
     { name: "maxSalary", label: "Max salary", type: "number" }
   ]
@@ -50,8 +55,20 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const area = numberOrNull(details.areaSqm);
     const minArea = numberOrNull(filters.minArea);
     const maxArea = numberOrNull(filters.maxArea);
+    if (minArea !== null && minArea < 0) return false;
+    if (maxArea !== null && maxArea < 0) return false;
+    if (minArea !== null && maxArea !== null && minArea > maxArea) return false;
     if (minArea !== null && (area === null || area < minArea)) return false;
     if (maxArea !== null && (area === null || area > maxArea)) return false;
+    const bathrooms = numberOrNull(details.bathrooms);
+    if (isSelected(filters, "bathrooms")) {
+      if (filters.bathrooms === "4+") {
+        if (bathrooms === null || bathrooms < 4) return false;
+      } else if (bathrooms !== Number(filters.bathrooms)) return false;
+    }
+    if (isSelected(filters, "furnishing") && details.furnishing !== filters.furnishing) return false;
+    if (isSelected(filters, "rentalPeriod")
+      && (details.listingType !== "For rent" || details.rentalPeriod !== filters.rentalPeriod)) return false;
     if (isSelected(filters, "district") && !text(details.district).includes(text(filters.district))) return false;
   }
   if (category === "Vehicles") {
@@ -68,7 +85,7 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     }
   }
   if (category === "Jobs") {
-    for (const key of ["employmentType", "workMode", "experience"]) {
+    for (const key of ["employmentType", "workMode", "experience", "workSchedule", "salaryPeriod"]) {
       if (isSelected(filters, key) && details[key] !== filters[key]) return false;
     }
     if (isSelected(filters, "salaryCurrency") && (details.salaryCurrency || item.currency || "GEL") !== filters.salaryCurrency) return false;
