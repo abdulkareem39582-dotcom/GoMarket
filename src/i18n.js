@@ -889,3 +889,17 @@ Object.assign(words.RU, {
 words.EN["Skip to main content"] = "Skip to main content";
 words.KA["Skip to main content"] = "მთავარ შინაარსზე გადასვლა";
 words.RU["Skip to main content"] = "Перейти к основному содержимому";
+
+
+words.EN["Refresh"] = "Refresh";
+words.KA["Refresh"] = "განახლება";
+words.RU["Refresh"] = "Обновить";
+words.EN["Refresh dashboard"] = "Refresh dashboard";
+words.KA["Refresh dashboard"] = "პანელის განახლება";
+words.RU["Refresh dashboard"] = "Обновить панель";
+words.EN["Search admin records"] = "Search admin records";
+words.KA["Search admin records"] = "ადმინისტრაციის ჩანაწერების ძებნა";
+words.RU["Search admin records"] = "Поиск записей панели";
+words.EN["No listings match your search."] = "No listings match your search.";
+words.KA["No listings match your search."] = "ძიების შესაბამისი განცხადებები ვერ მოიძებნა.";
+words.RU["No listings match your search."] = "По вашему запросу объявления не найдены.";
