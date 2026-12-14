@@ -47,3 +47,11 @@ test("Jobs schedule and salary-period filters are applied server-side", () => {
   assert.match(migration, /workSchedule/);
   assert.match(migration, /salaryPeriod/);
 });
+
+test("search migration is a single complete SQL transaction", () => {
+  assert.equal((migration.match(/\\$function\\$/g) || []).length, 2);
+  assert.equal((migration.match(/^commit;\\s*$/gm) || []).length, 1);
+  assert.match(migration, /case when coalesce\\(l\\.details->>'bedrooms', ''\\) ~ '\\^\\[0-9\\]\\{1,4\\}\\$' then \\(l\\.details->>'bedrooms'\\)::integer end as bedroom_count/);
+  assert.match(migration, /case when coalesce\\(l\\.details->>'bathrooms', ''\\) ~ '\\^\\[0-9\\]\\{1,4\\}\\$' then \\(l\\.details->>'bathrooms'\\)::integer end as bathroom_count/);
+  assert.ok(migration.trimEnd().endsWith("commit;"));
+});
