@@ -32,3 +32,10 @@ test("contact details remain behind an explicit user action", () => {
   assert.match(source, /showContactDetails&&<div className="contact-card"/);
   assert.match(source, /View contact details/);
 });
+
+test("blocked users remain manageable after a blocked conversation leaves the inbox", () => {
+  assert.match(source, /from\("user_blocks"\)\s*\.select\("blocker_id,blocked_id"\)\s*\.or\(/);
+  assert.match(source, /const blockedIds = rows\.filter\(row => row\.blocker_id === user\.id\)/);
+  assert.match(source, /People you blocked/);
+  assert.match(source, /onClick=\{\(\)=>unblockUser\(person\.id\)\}/);
+});
