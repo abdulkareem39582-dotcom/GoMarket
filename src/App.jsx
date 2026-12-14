@@ -838,12 +838,19 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    // Search, category filters, sorting, and pagination are applied by the database RPC.
-    // Only favourites remain a client-side view over the already-fetched page.
-    return showFavorites
+    // Search membership, category filters, price sorting, and pagination are applied by the database RPC.
+    // Preserve the existing relevance ordering within the fetched page without changing its membership or total.
+    const visible = showFavorites
       ? listings.filter((item) => favoriteIds.includes(String(item.id)))
       : listings;
-  }, [listings, showFavorites, favoriteIds]);
+    const term = debouncedSearch.trim();
+    if (!term || sortBy !== "newest") return visible;
+    return [...visible].sort((left, right) => {
+      const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
+      if (relevance) return relevance;
+      return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
+    });
+  }, [listings, showFavorites, favoriteIds, debouncedSearch, sortBy]);
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
