@@ -324,6 +324,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
+  const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
@@ -423,6 +424,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     }
     const rows = data || [];
     setBlockedPairs(rows);
+    setBlockRelationshipsLoaded(true);
     const blockedIds = rows.filter(row => row.blocker_id === user.id).map(row => row.blocked_id);
     if (!blockedIds.length) {
       setBlockedUsers([]);
@@ -1048,7 +1050,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setOtherContact(null);
     setShowContactDetails(false);
     setShowContactEditor(false);
-    if (!otherParticipantId || otherParticipantId === user.id || blocked) {
+    if (!blockRelationshipsLoaded || !otherParticipantId || otherParticipantId === user.id || blocked) {
       return () => { active = false; };
     }
     async function loadOtherContact() {
@@ -1063,7 +1065,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     }
     loadOtherContact();
     return () => { active = false; };
-  }, [otherParticipantId, user.id, blocked]);
+  }, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);
 
   async function sendMessage(event) {
     event.preventDefault();
