@@ -318,13 +318,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   };
   const [activeStickerPack, setActiveStickerPack] = useState("Quick reactions");
 
-  const [contacts, setContacts] = useState({});
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
+  const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState([]);
+  const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -363,115 +365,87 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const requestId = ++conversationLoadSequenceRef.current;
     if (!silent) setLoading(true);
     setConversationLoadError("");
-
-    try {
-      const pageSize = 500;
-      const rows = [];
-      for (let offset = 0; ; offset += pageSize) {
-        const { data, error: conversationError } = await supabase.from("conversations").select("*")
-          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
-          .order("created_at", { ascending: false })
-          .range(offset, offset + pageSize - 1);
-        if (conversationError) throw conversationError;
-        rows.push(...(data || []));
-        if (!data || data.length < pageSize) break;
-      }
-      if (requestId !== conversationLoadSequenceRef.current) return;
-
-      const ids = rows.map(row => row.id);
-      const userIds = [...new Set(rows.flatMap(row => [row.buyer_id, row.seller_id]))];
-      const listingIds = [...new Set(rows.map(row => row.listing_id).filter(Boolean))];
-      const listingMap = new Map();
-      const profileMap = new Map();
-
-      for (let index = 0; index < listingIds.length; index += 100) {
-        const batch = listingIds.slice(index, index + 100);
-        const { data, error } = await supabase.from("listings")
-          .select("id,title,city,price").in("id", batch);
-        if (error) throw error;
-        (data || []).forEach(row => listingMap.set(row.id, row));
-      }
-      for (let index = 0; index < userIds.length; index += 100) {
-        const batch = userIds.slice(index, index + 100);
-        const { data, error } = await supabase.from("profiles")
-          .select("id,display_name,avatar_url,identity_verified").in("id", batch);
-        if (error) throw error;
-        (data || []).forEach(row => profileMap.set(row.id, row));
-      }
-
-      const { data: ownContact, error: contactError } = await supabase.from("user_contact_details")
-        .select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle();
-      if (contactError) throw contactError;
-
-      const latest = new Map();
-      const unread = new Map();
-      for (let index = 0; index < ids.length; index += 100) {
-        const conversationIds = ids.slice(index, index + 100);
-        for (let offset = 0; ; offset += pageSize) {
-          const { data, error } = await supabase.from("messages")
-            .select("id,conversation_id,body,sender_id,created_at,read_at")
-            .in("conversation_id", conversationIds)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .range(offset, offset + pageSize - 1);
-          if (error) throw error;
-          (data || []).forEach(message => {
-            if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
-          });
-          if (conversationIds.every(id => latest.has(id)) || !data || data.length < pageSize) break;
-        }
-
-        for (let offset = 0; ; offset += pageSize) {
-          const { data, error } = await supabase.from("messages")
-            .select("conversation_id")
-            .in("conversation_id", conversationIds)
-            .neq("sender_id", user.id)
-            .is("read_at", null)
-            .range(offset, offset + pageSize - 1);
-          if (error) throw error;
-          (data || []).forEach(message => {
-            unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
-          });
-          if (!data || data.length < pageSize) break;
-        }
-        if (requestId !== conversationLoadSequenceRef.current) return;
-      }
-
-      const enriched = rows.map(row => {
-        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
-        return {
-          ...row,
-          listing: listingMap.get(row.listing_id),
-          otherUserId: other,
-          otherName: profileMap.get(other)?.display_name || t("GoMarket user"),
-          otherAvatar: profileMap.get(other)?.avatar_url || "",
-          otherIdentityVerified: Boolean(profileMap.get(other)?.identity_verified),
-          lastMessage: latest.get(row.id),
-          unreadCount: unread.get(row.id) || 0
-        };
-      }).sort((a, b) => new Date(b.lastMessage?.created_at || b.created_at) - new Date(a.lastMessage?.created_at || a.created_at));
-
-      if (requestId !== conversationLoadSequenceRef.current) return;
-      setConversations(enriched);
-      setMyContact(ownContact || { phone: "", whatsapp: "", contact_email: user.email || "" });
-      setLoading(false);
-      if (initialConversationId && !initialConversationHandledRef.current) {
-        initialConversationHandledRef.current = true;
-        if (enriched.some(conversation => conversation.id === initialConversationId)) {
-          setSelectedId(initialConversationId);
-        } else {
-          setSelectedId(null);
-          setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
-        }
-      }
-    } catch (conversationError) {
-      if (requestId !== conversationLoadSequenceRef.current) return;
+    const { data, error: conversationError } = await supabase.from("conversations").select("*")
+      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
+    if (requestId !== conversationLoadSequenceRef.current) return;
+    if (conversationError) {
+      setConversations([]);
       setConversationLoadError(t("Could not load conversations. Please try again."));
-      if (!silent) setConversations([]);
       setLoading(false);
+      return;
+    }
+    const rows = data || [];
+    const ids = rows.map((row) => row.id);
+    const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
+    const [listingResult, profileResult, messageResult, ownContactResult] = await Promise.all([
+      rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
+      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
+      ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
+      supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle()
+    ]);
+    if (requestId !== conversationLoadSequenceRef.current) return;
+    const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
+    const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
+    const latest = new Map();
+    const unread = new Map();
+    (messageResult.data || []).forEach(m => {
+      if (!latest.has(m.conversation_id)) latest.set(m.conversation_id,m);
+      if (m.sender_id !== user.id && !m.read_at) unread.set(m.conversation_id,(unread.get(m.conversation_id)||0)+1);
+    });
+    const enriched = rows.map(row => {
+      const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+      return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
+        otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
+        otherAvatar:profileMap.get(other)?.avatar_url || "",
+        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
+        lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
+    }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
+    setConversations(enriched);
+    setMyContact(ownContactResult.data || {phone:"",whatsapp:"",contact_email:user.email || ""});
+    setLoading(false);
+    if (initialConversationId) {
+      if (enriched.some(conversation => conversation.id === initialConversationId)) {
+        setSelectedId(initialConversationId);
+      } else {
+        setSelectedId(null);
+        setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+      }
     }
   }
+
   useEffect(() => { loadConversations(); }, [user.id]);
+  async function loadBlockRelationships() {
+    const { data, error: blockError } = await supabase.from("user_blocks")
+      .select("blocker_id,blocked_id")
+      .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+    if (blockError) {
+      setError(t("Could not load your blocked users. Please try again."));
+      return;
+    }
+    const rows = data || [];
+    setBlockedPairs(rows);
+    setBlockRelationshipsLoaded(true);
+    const blockedIds = rows.filter(row => row.blocker_id === user.id).map(row => row.blocked_id);
+    if (!blockedIds.length) {
+      setBlockedUsers([]);
+      return;
+    }
+    const { data: profiles, error: profileError } = await supabase.from("profiles")
+      .select("id,display_name,avatar_url")
+      .in("id", blockedIds);
+    if (profileError) {
+      setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
+      return;
+    }
+    const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+    setBlockedUsers(blockedIds.map(id => ({
+      id,
+      name: profileMap.get(id)?.display_name || t("GoMarket user"),
+      avatar: profileMap.get(id)?.avatar_url || ""
+    })));
+  }
+
+  useEffect(() => { loadBlockRelationships(); }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
     if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
@@ -490,6 +464,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (!conversationId || conversationId === selectedIdRef.current) return;
         if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
         void loadConversations({ silent: true });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, payload => {
+        const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
+        if (changed?.blocker_id === user.id || changed?.blocked_id === user.id) {
+          void loadBlockRelationships();
+        }
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -1066,10 +1046,19 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoicePreview(null);
   }
   const visible = conversations.filter(c => hiddenConversationIds.includes(c.id) === showHiddenConversations && (!showHiddenConversations ? (!unreadOnly || c.unreadCount > 0) : true) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
+  const blockedByMe = selected ? blockedPairs.some(x => x.blocker_id === user.id && x.blocked_id === selected.otherUserId) : false;
+  const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
+  const blocked = blockedByMe || blockedByOther;
+
+  // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
     setOtherContact(null);
-    if (!otherParticipantId || otherParticipantId === user.id) return () => { active = false; };
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    if (!blockRelationshipsLoaded || !otherParticipantId || otherParticipantId === user.id || blocked) {
+      return () => { active = false; };
+    }
     async function loadOtherContact() {
       const { data, error: contactError } = await supabase
         .from("user_contact_details")
@@ -1078,13 +1067,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .maybeSingle();
       if (!active) return;
       if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id !== user.id ? data : null);
+      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
     }
     loadOtherContact();
     return () => { active = false; };
-  }, [otherParticipantId, user.id]);
-
-  const blocked = selected ? blockedPairs.some(x => (x.blocker_id===user.id && x.blocked_id===selected.otherUserId) || (x.blocked_id===user.id && x.blocker_id===selected.otherUserId)) : false;
+  }, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -1189,20 +1176,65 @@ export default function Messages({ language = "EN", user, initialConversationId,
     event.preventDefault();
     const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
     const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setContacts(current=>({...current,[user.id]:payload}));setShowContactEditor(false);}
+    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
   }
 
   async function reportUser(){
-    const reason=window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if(!reason?.trim())return;
-    const {error:reportError}=await supabase.from("user_reports").insert({reporter_id:user.id,reported_user_id:selected.otherUserId,conversation_id:selected.id,reason:reason.trim()});
-    setError(reportError?t("Could not submit your report. Please try again."):t("Report submitted. Thank you for helping keep GoMarket safe."));
+    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
+    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
+    if (reason === null) return;
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 3 || cleanReason.length > 1000) {
+      setError(t("Please enter a report reason between 3 and 1000 characters."));
+      return;
+    }
+    const { error: reportError } = await supabase.from("user_reports").insert({
+      reporter_id: user.id,
+      reported_user_id: selected.otherUserId,
+      conversation_id: selected.id,
+      reason: cleanReason
+    });
+    setError(reportError
+      ? t("Could not submit your report. Please try again.")
+      : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
-    if(!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`))return;
-    const {error:blockError}=await supabase.from("user_blocks").upsert({blocker_id:user.id,blocked_id:selected.otherUserId},{onConflict:"blocker_id,blocked_id"});
-    if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
+    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
+    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+    const { error: blockError } = await supabase.from("user_blocks")
+      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
+    if (blockError) {
+      setError(t("Could not block this user. Please try again."));
+    } else {
+      setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
+        ? current
+        : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
+      setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
+        ? current
+        : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
+      setOtherContact(null);
+      setShowContactDetails(false);
+      setShowContactEditor(false);
+      setError(t("User blocked. Messaging is disabled for this conversation."));
+    }
+  }
+
+  async function unblockUser(targetUserId = selected?.otherUserId){
+    if (!targetUserId || !blockedPairs.some(row => row.blocker_id === user.id && row.blocked_id === targetUserId)) return;
+    const { error: unblockError } = await supabase.from("user_blocks").delete()
+      .eq("blocker_id", user.id)
+      .eq("blocked_id", targetUserId);
+    if (unblockError) {
+      setError(t("Could not unblock this user. Please try again."));
+    } else {
+      setBlockedPairs(current => current.filter(row =>
+        !(row.blocker_id === user.id && row.blocked_id === targetUserId)
+      ));
+      setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
+      setError(t("User unblocked. You can message each other again unless they have blocked you."));
+      void loadConversations();
+    }
   }
 
   // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
@@ -1261,7 +1293,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, []);
 
   return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button type="button" className="messages-global-theme-button" onClick={()=>setShowBlockedUsers(value=>!value)} aria-expanded={showBlockedUsers} aria-controls="messages-blocked-users-panel">{t("People you blocked")}</button><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
+    {showBlockedUsers&&<div id="messages-blocked-users-panel" className="messages-blocked-users-panel" style={{padding:"12px 18px",borderBottom:"1px solid var(--border-color, #e5e7eb)",background:"var(--surface, #fff)"}}><strong>{t("People you blocked")}</strong>{blockedUsers.length===0?<p>{t("You have not blocked anyone.")}</p>:blockedUsers.map(person=><div key={person.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"8px 0"}}><span style={{display:"flex",alignItems:"center",gap:8}}>{person.avatar?<img src={person.avatar} alt="" style={{width:32,height:32,borderRadius:"50%",objectFit:"cover"}}/>:<span aria-hidden="true">👤</span>}<span>{person.name}</span></span><button type="button" className="secondary-button" onClick={()=>unblockUser(person.id)}>{t("Unblock")}</button></div>)}</div>}
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!showHiddenConversations&&!unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&!unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(false);}}>{t("All chats")}</button><button type="button" className={!showHiddenConversations&&unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(true);}}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button><button type="button" className={showHiddenConversations?"active":""} aria-pressed={showHiddenConversations} onClick={()=>{setShowHiddenConversations(true);setUnreadOnly(false);}}>{t("Hidden")} {hiddenConversationIds.length>0&&<i>{hiddenConversationIds.length}</i>}</button></div>
       {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{showHiddenConversations?t("No hidden conversations."):t("No conversations yet.")}</p>:visible.map(c=><button type="button" key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} aria-current={selectedId===c.id?"true":undefined} onClick={()=>showHiddenConversations?restoreConversation(c.id):setSelectedId(c.id)}>
@@ -1275,14 +1308,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <button type="button" aria-expanded={showContactEditor} onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
         <button type="button" className="danger-button" onClick={hideSelectedConversation}>{t("Hide conversation")}</button>
-        <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
+        {blockedByMe
+          ? <button type="button" className="danger-button" onClick={()=>{unblockUser();setShowChatMenu(false);}}>{t("Unblock user")}</button>
+          : blockedByOther
+            ? <button type="button" disabled>{t("This user has blocked you")}</button>
+            : <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
       </div>}</div>
       {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" aria-expanded={showContactDetails} onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
       {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input aria-label={t("Phone number")} placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input aria-label={t("WhatsApp number (with country code)")} placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" aria-label={t("Contact email")} placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
-    </div><div className="chat-messages" ref={chatMessagesRef} role="log" aria-label={t("Chat messages")} aria-live="polite" aria-relevant="additions text" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{!messageHistoryLoading&&!messageHistoryError&&hasOlderMessages&&<div className="chat-history-pagination"><button type="button" className="secondary-button" onClick={loadOlderMessages} disabled={olderMessagesLoading}>{olderMessagesLoading?t("Loading older messages…"):t("Load older messages")}</button>{olderMessagesError&&<p className="messages-error" role="status">{olderMessagesError}</p>}</div>}{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
+    </div>{blockedByMe&&<p className="chat-block-status" role="status">{t("You blocked this user. Unblock them from Conversation options to resume messaging.")}</p>}{blockedByOther&&<p className="chat-block-status" role="status">{t("This user has blocked you. Messaging is unavailable.")}</p>}<div className="chat-messages" ref={chatMessagesRef} role="log" aria-label={t("Chat messages")} aria-live="polite" aria-relevant="additions text" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{!messageHistoryLoading&&!messageHistoryError&&hasOlderMessages&&<div className="chat-history-pagination"><button type="button" className="secondary-button" onClick={loadOlderMessages} disabled={olderMessagesLoading}>{olderMessagesLoading?t("Loading older messages…"):t("Load older messages")}</button>{olderMessagesError&&<p className="messages-error" role="status">{olderMessagesError}</p>}</div>}{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
