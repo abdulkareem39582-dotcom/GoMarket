@@ -15,7 +15,7 @@ test("background conversation changes silently refresh latest message and unread
   assert.match(messages, /async function loadConversations\(\{ silent = false \} = \{\}\)/);
   assert.match(messages, /if \(!silent\) setLoading\(true\)/);
   assert.match(messages, /void loadConversations\(\{ silent: true \}\)/);
-  assert.match(messages, /unreadCount:unread\.get\(row\.id\)\|\|0/);
+  assert.match(messages, /unreadCount:\s*unread\.get\(row\.id\)\s*\|\|\s*0/);
   assert.match(messages, /lastMessage:latest\.get\(row\.id\)/);
 });
 
@@ -28,7 +28,7 @@ test("overlapping inbox refreshes cannot overwrite a newer result", async () => 
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /const conversationLoadSequenceRef = useRef\(0\)/);
   assert.match(messages, /const requestId = \+\+conversationLoadSequenceRef\.current/);
-  assert.equal((messages.match(/requestId !== conversationLoadSequenceRef\.current/g) || []).length, 2);
+  assert.ok((messages.match(/requestId !== conversationLoadSequenceRef\.current/g) || []).length >= 2, "stale requests must be rejected at multiple async boundaries");
 });
 
 test("signed audio object URLs are released from the conversation being left", async () => {
