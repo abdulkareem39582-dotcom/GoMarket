@@ -5,6 +5,12 @@ begin;
 -- Remove table-wide grants first; explicit per-column seller grants remain in place.
 revoke insert, update on table public.listings from authenticated;
 
+-- Re-grant only the fields used by seller listing creation and editing.
+grant insert (user_id, title, price, currency, city, category, condition, description, photo_urls, details)
+  on table public.listings to authenticated;
+grant update (title, price, city, category, condition, description, photo_urls, status, details, expires_at, currency)
+  on table public.listings to authenticated;
+
 revoke insert (id, created_at, updated_at, expires_at)
   on table public.listings from authenticated;
 revoke update (id, created_at, updated_at)
