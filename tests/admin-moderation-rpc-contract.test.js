@@ -60,14 +60,13 @@ test("admin dashboard uses protected RPCs instead of direct audit-log inserts", 
 
 test("moderation tables and audit logs cannot be directly mutated by browser roles", () => {
   for (const table of ["user_reports", "listing_reports", "listing_risk_flags", "support_tickets"]) {
-    assert.match(
-      privileges,
-      new RegExp(`revoke update on table public\\.${table} from public, anon, authenticated;`),
+    assert.ok(
+      privileges.includes(`revoke update on table public.${table} from public, anon, authenticated;`),
       `direct UPDATE must be revoked for ${table}`,
     );
   }
-  assert.match(privileges, /revoke insert, update, delete on table public\\.admin_audit_logs/i);
-  assert.match(privileges, /before update or delete on public\\.admin_audit_logs/i);
-  assert.match(privileges, /grant insert \\(user_id, document_path, document_type\\)[\\s\\S]*?to authenticated/i);
-  assert.match(privileges, /revoke insert \\(status, reviewed_at, reviewed_by, admin_note\\)/i);
+  assert.match(privileges, /revoke insert, update, delete on table public\.admin_audit_logs/i);
+  assert.match(privileges, /before update or delete on public\.admin_audit_logs/i);
+  assert.match(privileges, /grant insert \(user_id, document_path, document_type\)[\s\S]*?to authenticated/i);
+  assert.match(privileges, /revoke insert \(status, reviewed_at, reviewed_by, admin_note\)/i);
 });
