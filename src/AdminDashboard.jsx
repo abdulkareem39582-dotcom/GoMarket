@@ -301,45 +301,42 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function updateReport(report, status) {
-    const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "report_resolved" : status === "dismissed" ? "report_dismissed" : "report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-      action, notes: `Report marked ${status}`
+    const { error } = await supabase.rpc("admin_update_user_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function updateListingReport(report, status) {
-    const { error: updateError } = await supabase.from("listing_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "listing_report_resolved" : status === "dismissed" ? "listing_report_dismissed" : "listing_report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: report.listings?.user_id || null,
-      action,
-      notes: `Listing report ${report.id} for "${report.listings?.title || "deleted listing"}" marked ${status}. Reason: ${report.reason}. ${report.details || ""}`
+    const { error } = await supabase.rpc("admin_update_listing_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function reviewRiskFlag(flag, status) {
     const note = window.prompt(t("Add an internal review note (optional):"), "");
     if (note === null) return;
-    const { error: updateError } = await supabase.from("listing_risk_flags").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, review_note: note.trim() || null
-    }).eq("id", flag.id);
-    if (updateError) { setError(t("Could not update this risk flag. Please try again.")); return; }
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, target_user_id: flag.seller_id,
-      action: status === "dismissed" ? "listing_risk_dismissed" : "listing_risk_reviewed",
-      notes: `Risk flag ${flag.signal} for listing ${flag.listing_id}: ${note.trim() || status}.`
+    const { error } = await supabase.rpc("admin_review_listing_risk_flag", {
+      p_flag_id: flag.id,
+      p_status: status,
+      p_review_note: note.trim() || null,
     });
-    if (logError) setError(t("Risk flag updated, but its audit log could not be saved."));
-    else setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
+    if (error) {
+      setError(error.message || t("Could not update this risk flag. Please try again."));
+      return;
+    }
+    setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
     await loadDashboard();
   }
 
@@ -367,10 +364,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load chat evidence.") } }));
     } else {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }));
-      const { error: auditError } = await supabase.from("admin_audit_logs").insert({
-        admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-        action: "report_evidence_viewed",
-        notes: `Admin opened chat evidence for report ${report.id}.`
+      const { error: auditError } = await supabase.rpc("admin_record_report_evidence_view", {
+        p_report_id: report.id,
       });
       if (auditError) setError(t("Evidence loaded, but the audit log could not be saved."));
     }
@@ -423,25 +418,48 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function reviewVerificationRequest(request, status) {
     const note = window.prompt(t(status === "approved" ? "Optional note for the seller:" : "Explain why this document was not approved:"));
     if (note === null) return;
-    if (status === "rejected" && !note.trim()) { setError(t("Please provide a reason when rejecting a verification request.")); return; }
-    const { error: updateError } = await supabase.from("seller_verification_requests").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, admin_note: note.trim() || null
-    }).eq("id", request.id).eq("status", "pending");
-    if (updateError) { setError(t("Could not update this verification request.")); return; }
-    let documentCleanupFailed = false;
-    if (request.document_path) {
-      const { error: removeError } = await supabase.storage.from("seller-verification").remove([request.document_path]);
-      if (removeError) documentCleanupFailed = true;
-      else await supabase.from("seller_verification_requests").update({ document_path: null }).eq("id", request.id);
+    if (status === "rejected" && !note.trim()) {
+      setError(t("Please provide a reason when rejecting a verification request."));
+      return;
     }
+    setError("");
+    setNotice("");
+    const { data: decision, error: updateError } = await supabase.rpc("admin_review_seller_verification", {
+      p_request_id: request.id,
+      p_status: status,
+      p_admin_note: note.trim() || null,
+    });
+    if (updateError || !decision) {
+      setError(updateError?.message || t("Could not update this verification request."));
+      return;
+    }
+
+    let documentCleanupFailed = false;
+    if (decision.document_path) {
+      const { error: removeError } = await supabase.storage.from("seller-verification").remove([decision.document_path]);
+      if (removeError) {
+        documentCleanupFailed = true;
+      } else {
+        const { error: clearPathError } = await supabase.rpc("admin_clear_seller_verification_document", {
+          p_request_id: request.id,
+          p_expected_document_path: decision.document_path,
+        });
+        if (clearPathError) documentCleanupFailed = true;
+      }
+    }
+
     const approved = status === "approved";
-    const [{ error: logError }, { error: notificationError }] = await Promise.all([
-      supabase.from("admin_audit_logs").insert({ admin_id: user.id, target_user_id: request.user_id, action: approved ? "seller_identity_verified" : "seller_identity_verification_rejected", notes: note.trim() || (approved ? "Seller identity verification approved." : "Seller identity verification rejected.") }),
-      supabase.from("user_notifications").insert({ user_id: request.user_id, type: approved ? "identity_verified" : "identity_verification_rejected", title: approved ? "Your identity is verified" : "Identity verification needs attention", body: approved ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge." : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile.") })
-    ]);
+    const { error: notificationError } = await supabase.from("user_notifications").insert({
+      user_id: decision.user_id,
+      type: approved ? "identity_verified" : "identity_verification_rejected",
+      title: approved ? "Your identity is verified" : "Identity verification needs attention",
+      body: approved
+        ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge."
+        : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile."),
+    });
     await loadDashboard({ quiet: true });
-    if (logError || notificationError) setError(t("The verification decision was saved, but an audit entry or notification could not be saved."));
-    else if (documentCleanupFailed) setError(t("Decision saved, but the identity document could not be deleted. Please remove it from private storage."));
+    if (notificationError) setError(t("The verification decision and audit entry were saved, but the seller notification could not be sent."));
+    else if (documentCleanupFailed) setError(t("Decision and audit entry saved, but the identity document could not be fully removed from private storage."));
     else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
   }
 
