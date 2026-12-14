@@ -72,14 +72,12 @@ test("moderation tables and audit logs cannot be directly mutated by browser rol
 });
 
 test("report and support-ticket submission INSERT grants are preserved", () => {
+  const insertScope = privileges.slice(privileges.indexOf("privilege_type = 'INSERT'"));
   assert.match(
-    privileges,
-    /privilege_type = 'INSERT'[\s\S]*?table_name in \('listing_risk_flags', 'seller_verification_requests', 'admin_audit_logs'\)/,
+    insertScope,
+    /table_name in \('listing_risk_flags', 'seller_verification_requests', 'admin_audit_logs'\)/,
   );
-  assert.doesNotMatch(
-    privileges,
-    /table_name in \([^)]*'user_reports'[^)]*\)[\s\S]*?privilege_type = 'INSERT'/,
-  );
+  assert.doesNotMatch(insertScope, /table_name in \([^)]*'user_reports'[^)]*\)/);
 });
 
 test("optional service payment table is resolved only when its audit RPC is called", () => {
