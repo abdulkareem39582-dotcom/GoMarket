@@ -31,3 +31,11 @@ test("saved listing state is cleared when the account signs out", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /if \(!user\?\.id\) \{[\s\S]*?setFavoriteIds\(\[\]\);[\s\S]*?setFavoriteListings\(\[\]\)/);
 });
+
+test("stale realtime refreshes cannot overwrite newer saved-list results", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /let refreshVersion = 0/);
+  assert.match(app, /const currentVersion = \+\+refreshVersion/);
+  assert.match(app, /while \(active && currentVersion === refreshVersion\)/);
+  assert.match(app, /if \(!active \|\| currentVersion !== refreshVersion\) return/);
+});
