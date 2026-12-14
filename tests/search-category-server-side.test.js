@@ -11,7 +11,7 @@ const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 test("versioned search RPC receives category filters and refreshes when they change", () => {
   assert.match(app, /supabase\.rpc\("search_public_listings_v2"/);
   assert.match(app, /p_detail_filters:\s*detailFilters\s*\|\|\s*\{\}/);
-  assert.match(app, /\[selectedCategory,[^\]]*debouncedSearch, detailFilters\]\);/);
+  assert.match(app, /\[[^\]]*selectedCategory[^\]]*debouncedSearch[^\]]*detailFilters[^\]]*\]\);/);
 });
 
 test("category-specific filters are applied inside the database query before pagination", () => {
