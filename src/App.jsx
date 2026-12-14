@@ -751,7 +751,7 @@ export default function App() {
     else setLoadingListings(true);
 
     try {
-      const { data, error } = await supabase.rpc("search_public_listings", {
+      const { data, error } = await supabase.rpc("search_public_listings_v2", {
         p_search: debouncedSearch || null,
         p_category: selectedCategory === "All" ? null : selectedCategory,
         p_city: filterCity === "All" ? null : filterCity,
