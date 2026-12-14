@@ -43,9 +43,13 @@ test("admin moderation RPCs are SECURITY DEFINER with a locked search path and s
 
 test("admin moderation RPCs are not executable by anon or service_role and are granted to authenticated", () => {
   for (const name of adminFunctions) {
-    const signature = migration.match(new RegExp(`revoke all on function public\.${name}\(([^)]*)\) from public,anon,service_role;`));
-    assert.ok(signature, `missing execute revoke for ${name}`);
-    assert.ok(migration.includes(`grant execute on function public.${name}(${signature[1]}) to authenticated;`), `missing authenticated grant for ${name}`);
+    const revokeLine = migration.split("\n").find(line =>
+      line.startsWith(`revoke all on function public.${name}(`) &&
+      line.endsWith(" from public,anon,service_role;")
+    );
+    assert.ok(revokeLine, `missing execute revoke for ${name}`);
+    const signature = revokeLine.slice(revokeLine.indexOf("(") + 1, revokeLine.indexOf(")"));
+    assert.ok(migration.includes(`grant execute on function public.${name}(${signature}) to authenticated;`), `missing authenticated grant for ${name}`);
   }
 });
 
