@@ -6,7 +6,7 @@ const source = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.u
 
 test("admin dashboard paginates every potentially large management dataset", () => {
   for (const table of ["user_reports","listing_reports","listings","user_blocks","profiles","admin_audit_logs","support_tickets","seller_verification_requests","listing_risk_flags"]) {
-    assert.match(source, new RegExp('fetchAllAdminRows\\(\\(\\) => supabase\\.from\\("' + table + '" ')) ;
+    assert.match(source, new RegExp('fetchAllAdminRows\\(\\(\\) => supabase\\.from\\("' + table + '"\\)'));
   }
 });
 
