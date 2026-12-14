@@ -383,3 +383,15 @@ test("seller verification RLS lets applicants read their own status but not othe
   const sellerProfile = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
   assert.match(sellerProfile, /from\("seller_verification_requests"\)\.select\("id,status,document_type,submitted_at,reviewed_at,admin_note"\)\.eq\("user_id", user\.id\)/);
 });
+
+
+test("moderation Edge Function restricts CORS to configured exact origins", () => {
+  assert.match(functionSource, /Deno\\.env\\.get\\("APP_ORIGINS"\\)/);
+  assert.match(functionSource, /Deno\\.env\\.get\\("APP_ORIGIN"\\)/);
+  assert.match(functionSource, /const reply = \\(status: number, body: Record<string, unknown>\\) => respond\\(status, body, origin\\)/);
+  assert.match(functionSource, /"Vary": "Origin"/);
+  assert.match(functionSource, /Access-Control-Allow-Origin": allowed/);
+  assert.doesNotMatch(functionSource, /Access-Control-Allow-Origin": "\\*"/);
+  assert.match(functionSource, /if \\(!origin\\) return null/);
+  assert.match(functionSource, /if \\(req\\.method === "OPTIONS"\\)/);
+});
