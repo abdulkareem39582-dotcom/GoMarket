@@ -66,6 +66,7 @@ test("moderation tables and audit logs cannot be directly mutated by browser rol
     );
   }
   assert.match(privileges, /revoke insert, update, delete on table public\.admin_audit_logs/i);
+  assert.match(privileges, /revoke truncate on table public\\.admin_audit_logs/i);
   assert.match(privileges, /revoke delete on table public\.user_reports from public, anon, authenticated/i);
   assert.match(privileges, /revoke delete on table public\.listing_reports from public, anon, authenticated/i);
   assert.match(privileges, /before update or delete on public\.admin_audit_logs/i);
