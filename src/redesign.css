@@ -1006,3 +1006,29 @@ body { background: var(--gm-bg); }
     grid-column: 1 / -1;
   }
 }
+
+
+/* Keyboard navigation and consistent reduced-motion support. */
+.app-shell .skip-link {
+  position: absolute; left: 12px; top: 8px; z-index: 2000;
+  transform: translateY(-160%); padding: 10px 14px; border-radius: 8px;
+  background: var(--gm-navy); color: #fff; font-weight: 700;
+}
+.app-shell .skip-link:focus { transform: translateY(0); }
+.app-shell #main-content:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.app-shell.gm-reduced-motion *,
+.app-shell.gm-reduced-motion *::before,
+.app-shell.gm-reduced-motion *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
