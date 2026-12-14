@@ -52,7 +52,7 @@ test("seller pause hides from public active feed and reactivation restores it", 
 
   const reactivateUpdate = getSellerPauseUpdate({ ...paused, details: { ...paused.details, color: "blue" } }, NOW);
   assert.equal(reactivateUpdate.status, "active");
-  assert.equal(reactivateUpdate.expires_at, new Date(NOW + 30 * DAY).toISOString());
+  assert.equal(Object.hasOwn(reactivateUpdate, "expires_at"), false, "the database assigns the new expiry on reactivation");
   assert.equal("_sellerPaused" in reactivateUpdate.details, false);
   assert.equal("_sellerPauseModerationClear" in reactivateUpdate.details, false);
 
