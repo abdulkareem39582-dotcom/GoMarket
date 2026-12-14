@@ -3,6 +3,8 @@
 
 begin;
 
+alter table public.admin_audit_logs enable row level security;
+
 revoke update on table public.user_reports from public, anon, authenticated;
 revoke update (status) on table public.user_reports from public, anon, authenticated;
 
