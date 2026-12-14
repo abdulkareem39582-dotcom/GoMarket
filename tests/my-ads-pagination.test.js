@@ -43,7 +43,7 @@ test("My Ads and seller profile pagination use stable timestamp-plus-ID ordering
   assert.match(myAds, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
   for (const name of ["async function loadSellerListings()", "async function loadReviews()"]) {
     const start = seller.indexOf(name);
-    const end = seller.indexOf("\\n  async function ", start + 10);
+    const end = seller.indexOf("\n  async function ", start + 10);
     const block = seller.slice(start, end < 0 ? seller.length : end);
     assert.match(block, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
   }
