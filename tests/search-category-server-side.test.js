@@ -57,10 +57,9 @@ test("search migration is a single complete SQL transaction", () => {
 });
 
 test("changing category detail filters reloads the server-side listing results", () => {
-  const requestEffectStart = app.indexOf("requestListingPage(0, false, requestId);");
-  assert.notEqual(requestEffectStart, -1, "listing request effect must exist");
-  const requestEffectEnd = app.indexOf("\n  }, [", requestEffectStart);
-  assert.notEqual(requestEffectEnd, -1, "listing request effect dependency array must exist");
-  const requestEffect = app.slice(requestEffectStart, requestEffectEnd + 5);
-  assert.match(requestEffect, /detailFilters/, "detailFilters must trigger a fresh RPC request");
+  assert.match(
+    app,
+    /requestListingPage\(0, false, requestId\);[\s\S]*?\}, \[[^\]]*detailFilters[^\]]*\]\);/,
+    "detailFilters must be a dependency of the effect that reloads the first listing page"
+  );
 });
