@@ -47,6 +47,12 @@ test("category pages have crawlable internal links and unique client metadata", 
   assert.match(appSource, /canonical\.href = pageUrl/);
 });
 
+test("Jobs SEO category copy describes job opportunities, not items for sale", () => {
+  assert.match(seoApi, /const isJobs = category === "Jobs"/);
+  assert.match(seoApi, /Find job opportunities across Georgia/);
+  assert.doesNotMatch(seoApi, /const intro = "Browse " \+ category\.toLowerCase\(\) \+ " for sale/);
+});
+
 test("shared listing URLs use stable readable paths", () => {
   assert.match(appSource, /function seoListingPath\(item\)/);
   assert.match(appSource, /const shareUrl = new URL\(seoListingPath\(listing\), window\.location\.origin\)/);
