@@ -967,6 +967,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
         ? current
         : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
+      setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
+        ? current
+        : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
       setError(t("User blocked. Messaging is disabled for this conversation."));
     }
   }
