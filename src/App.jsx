@@ -1539,6 +1539,25 @@ export default function App() {
       setNotice(ui("Could not delete this ad."));
       return;
     }
+
+    // The listing row is gone; now remove only its photos that no other listing references.
+    const removedPhotoPaths = getRemovedListingStoragePaths(item.photo_urls || [], [], user.id);
+    if (removedPhotoPaths.length) {
+      try {
+        const cleanupResult = await cleanupRemovedListingPhotos({
+          supabase,
+          listingId: item.id,
+          updatedDetails: {},
+          removedPaths: removedPhotoPaths
+        });
+        if (cleanupResult.error) {
+          console.warn("Listing deleted, but photo cleanup was safely skipped or incomplete:", cleanupResult.error.message);
+        }
+      } catch (cleanupError) {
+        console.warn("Listing deleted, but photo cleanup could not finish:", cleanupError);
+      }
+    }
+
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setNotice(ui("Your ad has been deleted."));
