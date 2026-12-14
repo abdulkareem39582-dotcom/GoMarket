@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+// Guard the inbox pagination and private-contact boundary on the combined branch.
+
 test("chat inbox paginates conversations and batches listing and profile lookups", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = source.indexOf("async function loadConversations({ silent = false } = {})");
