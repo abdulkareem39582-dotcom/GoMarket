@@ -827,7 +827,7 @@ export default function App() {
     return () => {
       if (listingRequestId.current === requestId) listingRequestId.current += 1;
     };
-  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch]);
+  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch, detailFilters]);
 
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
