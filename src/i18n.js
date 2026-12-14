@@ -866,3 +866,21 @@ words.RU["Close filters"] = "Закрыть фильтры";
 words.EN["Show results"] = "Show results";
 words.KA["Show results"] = "შედეგების ჩვენება";
 words.RU["Show results"] = "Показать результаты";
+
+
+// Category-specific listing form labels and examples.
+Object.assign(words.KA, {
+  "Car":"მანქანა", "SUV":"ჯიპი", "Motorcycle":"მოტოციკლი", "Truck":"სატვირთო მანქანა", "Van":"ფურგონი", "Bus":"ავტობუსი", "Special machinery":"სპეციალური ტექნიკა",
+  "LPG":"თხევადი გაზი (LPG)", "CNG":"შეკუმშული ბუნებრივი აირი (CNG)", "CVT":"ვარიატორი", "Semi-automatic":"ნახევრად ავტომატური", "FWD":"წინა წამყვანი", "RWD":"უკანა წამყვანი", "AWD":"ყველა წამყვანი", "4WD":"ოთხივე წამყვანი (4WD)",
+  "64 GB":"64 GB", "128 GB":"128 GB", "256 GB":"256 GB", "512 GB":"512 GB", "1 TB":"1 TB", "2 TB":"2 TB",
+  "Not applicable":"არ გამოიყენება", "Valid warranty":"მოქმედი გარანტია", "No warranty":"გარანტიის გარეშე", "Unknown":"უცნობია",
+  "e.g. Toyota":"მაგ., Toyota", "e.g. Prius":"მაგ., Prius", "e.g. 2018":"მაგ., 2018", "e.g. 85000":"მაგ., 85000", "e.g. 1.8":"მაგ., 1.8", "e.g. Apple, Samsung, Sony":"მაგ., Apple, Samsung, Sony", "e.g. iPhone 15 Pro":"მაგ., iPhone 15 Pro", "e.g. Black":"მაგ., შავი", "Brand (optional)":"ბრენდი (არასავალდებულო)", "e.g. Wood, metal":"მაგ., ხე, ლითონი", "e.g. 120 × 60 × 75 cm":"მაგ., 120 × 60 × 75 სმ", "e.g. White":"მაგ., თეთრი", "e.g. M, EU 42":"მაგ., M, EU 42", "e.g. L, 27.5 inch":"მაგ., L, 27.5 დუიმი", "e.g. Batumi and nearby areas":"მაგ., ბათუმი და მიმდებარე ტერიტორია"
+});
+
+Object.assign(words.RU, {
+  "Car":"Автомобиль", "SUV":"Внедорожник", "Motorcycle":"Мотоцикл", "Truck":"Грузовик", "Van":"Фургон", "Bus":"Автобус", "Special machinery":"Спецтехника",
+  "LPG":"Сжиженный газ (LPG)", "CNG":"Сжатый природный газ (CNG)", "CVT":"Вариатор", "Semi-automatic":"Полуавтоматическая", "FWD":"Передний привод", "RWD":"Задний привод", "AWD":"Полный привод", "4WD":"Полный привод 4×4",
+  "64 GB":"64 GB", "128 GB":"128 GB", "256 GB":"256 GB", "512 GB":"512 GB", "1 TB":"1 TB", "2 TB":"2 TB",
+  "Not applicable":"Не применимо", "Valid warranty":"Действующая гарантия", "No warranty":"Без гарантии", "Unknown":"Неизвестно",
+  "e.g. Toyota":"например, Toyota", "e.g. Prius":"например, Prius", "e.g. 2018":"например, 2018", "e.g. 85000":"например, 85000", "e.g. 1.8":"например, 1.8", "e.g. Apple, Samsung, Sony":"например, Apple, Samsung, Sony", "e.g. iPhone 15 Pro":"например, iPhone 15 Pro", "e.g. Black":"например, чёрный", "Brand (optional)":"Бренд (необязательно)", "e.g. Wood, metal":"например, дерево, металл", "e.g. 120 × 60 × 75 cm":"например, 120 × 60 × 75 см", "e.g. White":"например, белый", "e.g. M, EU 42":"например, M, EU 42", "e.g. L, 27.5 inch":"например, L, 27,5 дюйма", "e.g. Batumi and nearby areas":"например, Батуми и окрестности"
+});
