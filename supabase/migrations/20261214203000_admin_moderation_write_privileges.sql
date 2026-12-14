@@ -62,7 +62,13 @@ begin
         'seller_verification_requests',
         'admin_audit_logs'
       )
-      and privilege_type in ('INSERT', 'UPDATE')
+      and (
+        privilege_type = 'UPDATE'
+        or (
+          privilege_type = 'INSERT'
+          and table_name in ('listing_risk_flags', 'seller_verification_requests', 'admin_audit_logs')
+        )
+      )
       and grantee in ('PUBLIC', 'anon', 'authenticated')
   loop
     if v_grant.grantee = 'PUBLIC' then
