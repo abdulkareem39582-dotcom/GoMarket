@@ -60,10 +60,11 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     if (minArea !== null && maxArea !== null && minArea > maxArea) return false;
     if (minArea !== null && (area === null || area < minArea)) return false;
     if (maxArea !== null && (area === null || area > maxArea)) return false;
-    const bathrooms = numberOrNull(details.bathrooms);
+    const bathroomValue = String(details.bathrooms || "");
+    const bathrooms = numberOrNull(bathroomValue);
     if (isSelected(filters, "bathrooms")) {
       if (filters.bathrooms === "4+") {
-        if (bathrooms === null || bathrooms < 4) return false;
+        if (bathroomValue !== "4+" && (bathrooms === null || bathrooms < 4)) return false;
       } else if (bathrooms !== Number(filters.bathrooms)) return false;
     }
     if (isSelected(filters, "furnishing") && details.furnishing !== filters.furnishing) return false;
