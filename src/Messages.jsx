@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { encodeAudioBufferToWav } from "./lib/chat-audio";
 
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
@@ -30,32 +31,7 @@ async function convertAudioToWav(blob) {
   const context = new AudioContextClass();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-    const channels = Math.min(decoded.numberOfChannels, 2);
-    const frames = decoded.length;
-    const bytesPerSample = 2;
-    const blockAlign = channels * bytesPerSample;
-    const buffer = new ArrayBuffer(44 + frames * blockAlign);
-    const view = new DataView(buffer);
-    const write = (offset, value) => {
-      for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
-    };
-    write(0, "RIFF"); view.setUint32(4, 36 + frames * blockAlign, true);
-    write(8, "WAVE"); write(12, "fmt "); view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); view.setUint16(22, channels, true);
-    view.setUint32(24, decoded.sampleRate, true);
-    view.setUint32(28, decoded.sampleRate * blockAlign, true);
-    view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
-    write(36, "data"); view.setUint32(40, frames * blockAlign, true);
-    const channelData = Array.from({ length: channels }, (_, channel) => decoded.getChannelData(channel));
-    let offset = 44;
-    for (let frame = 0; frame < frames; frame++) {
-      for (let channel = 0; channel < channels; channel++) {
-        const sample = Math.max(-1, Math.min(1, channelData[channel][frame]));
-        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-        offset += 2;
-      }
-    }
-    return new Blob([buffer], { type: "audio/wav" });
+    return encodeAudioBufferToWav(decoded);
   } finally {
     await context.close();
   }
@@ -158,11 +134,14 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
     setCurrentTime(nextTime);
   }
 
+  // Keep the media source intact when src changes. React updates the src
+  // attribute before passive-effect cleanup; removing it here can erase the
+  // replacement source and leave the player silent. Release it only on unmount.
   useEffect(() => () => {
     const audio = audioRef.current;
     if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
     if (activeAudioRef?.current === audio) activeAudioRef.current = null;
-  }, [src, activeAudioRef]);
+  }, [activeAudioRef]);
 
   return (
     <div className="gomarket-audio-player" aria-label={label}>
@@ -203,6 +182,8 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
 
 export default function Messages({ language = "EN", user, initialConversationId, onClose, onOpenSellerProfile }) {
   const t = (value) => tr(language, value);
+  // Keep device-side theme preferences isolated between accounts sharing a browser.
+  const themeStorageKey = user?.id || "guest";
   const themeOptions = [
     { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
     { id: "blue", label: t("Ocean Blue"), bg: "#eaf3ff", mine: "#2878c8", theirs: "#ffffff" },
@@ -217,13 +198,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
     try {
-      const cached = localStorage.getItem("gomarket-chat-theme");
+      const cached = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
       return validThemeIds.has(cached) ? cached : "teal";
     } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
     try {
-      const cached = JSON.parse(localStorage.getItem("gomarket-chat-themes") || "{}");
+      const cached = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
       return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
     } catch { return {}; }
   });
@@ -236,21 +217,30 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   useEffect(() => {
     const metadata = user?.user_metadata || {};
+    let deviceGlobal = "teal";
+    let deviceByChat = {};
+    try {
+      const cachedGlobal = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
+      if (validThemeIds.has(cachedGlobal)) deviceGlobal = cachedGlobal;
+      const cachedByChat = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
+      if (cachedByChat && typeof cachedByChat === "object" && !Array.isArray(cachedByChat)) {
+        deviceByChat = Object.fromEntries(Object.entries(cachedByChat)
+          .filter(([, themeId]) => validThemeIds.has(themeId)).slice(-30));
+      }
+    } catch {}
     const savedGlobal = metadata.chat_theme;
     const savedByChat = metadata.chat_themes_by_id;
-    if (validThemeIds.has(savedGlobal)) setGlobalTheme(savedGlobal);
-    if (savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)) {
-      const safeEntries = Object.entries(savedByChat)
-        .filter(([, themeId]) => validThemeIds.has(themeId))
-        .slice(-30);
-      setChatThemes(Object.fromEntries(safeEntries));
-    }
+    setGlobalTheme(validThemeIds.has(savedGlobal) ? savedGlobal : deviceGlobal);
+    const safeEntries = savedByChat && typeof savedByChat === "object" && !Array.isArray(savedByChat)
+      ? Object.entries(savedByChat).filter(([, themeId]) => validThemeIds.has(themeId)).slice(-30)
+      : Object.entries(deviceByChat);
+    setChatThemes(Object.fromEntries(safeEntries));
   }, [user?.id]);
 
   async function persistChatThemePreferences(nextGlobal, nextByChat) {
     try {
-      localStorage.setItem("gomarket-chat-theme", nextGlobal);
-      localStorage.setItem("gomarket-chat-themes", JSON.stringify(nextByChat));
+      localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
+      localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
     } catch {}
     const { error: preferenceError } = await supabase.auth.updateUser({
       data: {
@@ -285,24 +275,35 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => {
-    try { localStorage.setItem("gomarket-chat-theme", globalTheme); } catch {}
+    try { localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, globalTheme); } catch {}
   }, [globalTheme]);
   useEffect(() => {
-    try { localStorage.setItem("gomarket-chat-themes", JSON.stringify(chatThemes)); } catch {}
+    try { localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
   const [messages, setMessages] = useState([]);
-  const [draft, setDraft] = useState("");
+  const [draftsByConversation, setDraftsByConversation] = useState({});
+  const draft = draftsByConversation[selectedId] || "";
   const [photo, setPhoto] = useState(null);
   const [loading, setLoading] = useState(true);
   const [conversationLoadError, setConversationLoadError] = useState("");
   const [messageHistoryLoading, setMessageHistoryLoading] = useState(false);
   const [messageHistoryError, setMessageHistoryError] = useState("");
   const [messageHistoryRetry, setMessageHistoryRetry] = useState(0);
-  const [sending, setSending] = useState(false);
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const [olderMessagesLoading, setOlderMessagesLoading] = useState(false);
+  const [olderMessagesError, setOlderMessagesError] = useState("");
+  const pendingHistoryScrollRef = useRef(null);
+  const messageHistoryPageSize = 50;
+  const [sendingConversationIds, setSendingConversationIds] = useState([]);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [showHiddenConversations, setShowHiddenConversations] = useState(false);
+  const [hiddenConversationIds, setHiddenConversationIds] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem(`gomarket-hidden-chats:${user?.id || "guest"}`) || "[]"); return Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []; }
+    catch { return []; }
+  });
   const [replyingTo, setReplyingTo] = useState(null);
   const [reactions, setReactions] = useState({});
   const [reactionMenuFor, setReactionMenuFor] = useState(null);
@@ -328,17 +329,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [isTyping, setIsTyping] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceBusyConversationIds, setVoiceBusyConversationIds] = useState([]);
   const [voicePreview, setVoicePreview] = useState(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const sending = sendingConversationIds.includes(selectedId);
+  const voiceBusy = voiceBusyConversationIds.includes(selectedId);
   const recordingDurationRef = useRef(0);
   const recordingTimerRef = useRef(null);
   const recordingStreamRef = useRef(null);
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
+  const conversationLoadSequenceRef = useRef(0);
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
+  const dialogRef = useRef(null);
+  const keyboardOverlayStateRef = useRef({});
+  const chatMessagesRef = useRef(null);
+  const shouldAutoScrollRef = useRef(true);
   useEffect(() => {
     componentMountedRef.current = true;
     return () => { componentMountedRef.current = false; };
@@ -346,14 +354,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [notificationsEnabled, setNotificationsEnabled] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted");
   const typingChannelRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const typingBroadcastTimerRef = useRef(null);
+  const isBroadcastingTypingRef = useRef(false);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-  async function loadConversations() {
-    setLoading(true);
+  async function loadConversations({ silent = false } = {}) {
+    const requestId = ++conversationLoadSequenceRef.current;
+    if (!silent) setLoading(true);
     setConversationLoadError("");
     const { data, error: conversationError } = await supabase.from("conversations").select("*")
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
+    if (requestId !== conversationLoadSequenceRef.current) return;
     if (conversationError) {
       setConversations([]);
       setConversationLoadError(t("Could not load conversations. Please try again."));
@@ -370,6 +382,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
     ]);
+    if (requestId !== conversationLoadSequenceRef.current) return;
     const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
     const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
     const latest = new Map();
@@ -402,13 +415,36 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => { loadConversations(); }, [user.id]);
+  useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
+  function hideSelectedConversation() {
+    if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
+    setHiddenConversationIds(current => current.includes(selectedId) ? current : [...current, selectedId]);
+    setSelectedId(null); setShowChatMenu(false);
+  }
+  function restoreConversation(conversationId) { setHiddenConversationIds(current => current.filter(id => id !== conversationId)); }
+
+  // Refresh unread counts and latest-message previews when any other chat changes.
+  // The selected conversation already has its own realtime listener below.
+  useEffect(() => {
+    const channel = supabase.channel("gomarket-inbox-updates-" + user.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, payload => {
+        const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
+        const conversationId = changed?.conversation_id;
+        if (!conversationId || conversationId === selectedIdRef.current) return;
+        if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
+        void loadConversations({ silent: true });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user.id]);
+
   useEffect(() => {
     if (!photo) { setPhotoPreviewUrl(""); return; }
     const url = URL.createObjectURL(photo);
     setPhotoPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
-  useEffect(() => { setReplyingTo(null); }, [selectedId]);
+  useEffect(() => { setReplyingTo(null); setPhoto(null); setPreviewImage(""); shouldAutoScrollRef.current = true; }, [selectedId]);
 
   // Keep the page behind the inbox still; restore the exact prior styles on close.
   useEffect(() => {
@@ -459,21 +495,50 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const messagesByConversationRef = useRef(new Map());
+  useEffect(() => {
+    if (selectedId) messagesByConversationRef.current.set(selectedId, messages);
+  }, [selectedId, messages]);
   useEffect(() => () => {
-    messagesRef.current.forEach(message => {
+    // Read the snapshot saved under this effect's conversation ID. A ref to
+    // the current messages array may already point at the next chat by cleanup.
+    const previousMessages = messagesByConversationRef.current.get(selectedId) || [];
+    previousMessages.forEach(message => {
       if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
     });
-  }, []);
+    messagesByConversationRef.current.delete(selectedId);
+  }, [selectedId]);
+  const conversationsRef = useRef(conversations);
+  conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
+    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
-    const {error: readError} = await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unseen);
-    if (readError) setError(t("Could not update message status. Please try again."));
-    else {
-      setMessages(current=>current.map(m=>unseen.includes(m.id)?{...m,read_at:new Date().toISOString()}:m));
-      setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
+
+    // Use one timestamp for the whole read batch and only update messages that
+    // are still unread. This avoids overwriting a read receipt from another tab.
+    const readAt = new Date().toISOString();
+    const { error: readError } = await supabase
+      .from("messages")
+      .update({ read_at: readAt })
+      .in("id", unseen)
+      .is("read_at", null);
+
+    if (readError) {
+      setError(t("Could not update message status. Please try again."));
+      return;
     }
+
+    setMessages(current => current.map(message =>
+      unseen.includes(message.id) && !message.read_at
+        ? { ...message, read_at: readAt }
+        : message
+    ));
+    setConversations(current => current.map(conversation =>
+      conversation.id === conversationId
+        ? { ...conversation, unreadCount: 0 }
+        : conversation
+    ));
   }
 
   useEffect(() => {
@@ -481,16 +546,27 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setMessages([]);
       setMessageHistoryError("");
       setMessageHistoryLoading(false);
+      setHasOlderMessages(false);
+      setOlderMessagesLoading(false);
+      setOlderMessagesError("");
+      pendingHistoryScrollRef.current = null;
       return;
     }
     let alive = true;
     async function fetchMessages() {
       setMessageHistoryLoading(true);
       setMessageHistoryError("");
+      setHasOlderMessages(false);
+      setOlderMessagesLoading(false);
+      setOlderMessagesError("");
+      pendingHistoryScrollRef.current = null;
       try {
-        const {data,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:true});
+        const {data: newestFirst,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(messageHistoryPageSize);
         if (fetchError) throw fetchError;
-        const hydrated=await Promise.all((data||[]).map(async m=>{
+        const data = [...(newestFirst || [])].reverse();
+        if (!alive) return;
+        setHasOlderMessages((newestFirst || []).length === messageHistoryPageSize);
+        const hydrated=await Promise.all(data.map(async m=>{
           const next = {...m};
           if (m.image_url) {
             const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
@@ -543,6 +619,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
           }
           return [...current,next];
         });
+        if (next.sender_id !== user.id && document.hidden && "Notification" in window && Notification.permission === "granted") {
+          try {
+            const notification = new Notification(t("New message on GoMarket"), {
+              body: t("Open GoMarket to read your new message."),
+              tag: `gomarket-chat-${selectedId}`
+            });
+            notification.onclick = () => {
+              window.focus();
+              notification.close();
+            };
+          } catch {}
+        }
         if(next.sender_id!==user.id) {
           await markConversationSeen(selectedId,[next]);
         }
@@ -558,7 +646,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       })
       .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},payload=>{
         const deletedId=payload.old?.id;
-        if(deletedId) setMessages(current=>current.filter(message=>message.id!==deletedId));
+        if(deletedId) {
+          const deletedMessage = messagesRef.current.find(message => message.id === deletedId);
+          if (deletedMessage?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(deletedMessage.signedAudio);
+          setMessages(current=>current.filter(message=>message.id!==deletedId));
+        }
         loadConversations();
       })
       .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},async()=>{
@@ -573,7 +665,89 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return ()=>{alive=false;supabase.removeChannel(channel);};
   },[selectedId,messageHistoryRetry]);
 
+  async function loadOlderMessages() {
+    if (!selectedId || olderMessagesLoading || !hasOlderMessages || !messages.length) return;
+    const conversationId = selectedId;
+    const oldest = messages[0];
+    const container = chatMessagesRef.current;
+    const scrollSnapshot = container ? { scrollHeight: container.scrollHeight, scrollTop: container.scrollTop } : null;
+    setOlderMessagesLoading(true);
+    setOlderMessagesError("");
+    let hydratedForCleanup = [];
+    try {
+      const { data, error: fetchError } = await supabase.from("messages").select("*")
+        .eq("conversation_id", conversationId)
+        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(messageHistoryPageSize);
+      if (fetchError) throw fetchError;
+      const olderRows = data || [];
+      const hydrated = await Promise.all(olderRows.map(async message => {
+        const next = { ...message };
+        if (message.image_url) {
+          const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(message.image_url, 3600);
+          next.signedImage = signed?.signedUrl || "";
+        }
+        if (message.audio_url) {
+          try { next.signedAudio = await loadChatAudio(message.audio_url); }
+          catch (audioError) { next.audioLoadError = t(audioError.message || t("Could not load voice recording.")); }
+        }
+        return next;
+      }));
+      hydratedForCleanup = hydrated;
+      if (selectedIdRef.current !== conversationId) {
+        hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+        hydratedForCleanup = [];
+        return;
+      }
+      const messageIds = hydrated.map(message => message.id);
+      if (messageIds.length) {
+        const { data: reactionRows, error: reactionError } = await supabase.from("message_reactions")
+          .select("id,message_id,user_id,reaction").in("message_id", messageIds);
+        if (reactionError) throw reactionError;
+        const grouped = {};
+        (reactionRows || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
+        setReactions(current => ({ ...current, ...grouped }));
+      }
+      if (selectedIdRef.current !== conversationId) {
+        hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+        hydratedForCleanup = [];
+        return;
+      }
+      if (scrollSnapshot) pendingHistoryScrollRef.current = { ...scrollSnapshot, conversationId };
+      const olderInChronologicalOrder = hydrated.reverse();
+      setMessages(current => {
+        const existingIds = new Set(current.map(message => message.id));
+        return [...olderInChronologicalOrder.filter(message => !existingIds.has(message.id)), ...current];
+      });
+      setHasOlderMessages(olderRows.length === messageHistoryPageSize);
+      hydratedForCleanup = [];
+    } catch (historyError) {
+      hydratedForCleanup.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+      if (selectedIdRef.current === conversationId) setOlderMessagesError(t("Could not load older messages. Please try again."));
+    } finally {
+      if (selectedIdRef.current === conversationId) setOlderMessagesLoading(false);
+    }
+  }
+
   const selected = useMemo(()=>conversations.find(c=>c.id===selectedId)||null,[conversations,selectedId]);
+
+  // Preserve the visible message anchor when older history is prepended.
+  useEffect(() => {
+    const container = chatMessagesRef.current;
+    const pending = pendingHistoryScrollRef.current;
+    if (container && pending && pending.conversationId === selectedId) {
+      pendingHistoryScrollRef.current = null;
+      requestAnimationFrame(() => {
+        if (selectedIdRef.current !== pending.conversationId || !chatMessagesRef.current) return;
+        const current = chatMessagesRef.current;
+        current.scrollTop = pending.scrollTop + (current.scrollHeight - pending.scrollHeight);
+      });
+      return;
+    }
+    // Follow incoming messages only while the reader is already near the bottom.
+    if (!container || messageHistoryLoading || messageHistoryError || !shouldAutoScrollRef.current) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: messages.length > 1 ? "smooth" : "auto" });
+  }, [messages, messageHistoryLoading, messageHistoryError, selectedId]);
 
   const otherParticipantId = selected
     ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
@@ -607,18 +781,37 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       });
     return () => {
-      typingChannelRef.current = null;
+      if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+      if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
+      isBroadcastingTypingRef.current = false;
       supabase.removeChannel(channel);
       setIsTyping(false);
     };
   }, [selectedId, otherParticipantId, user.id]);
 
-  async function handleDraftChange(value) {
-    setDraft(value);
+  function handleDraftChange(value) {
+    setDraftsByConversation(current => ({ ...current, [selectedId]: value }));
     const channel = typingChannelRef.current;
     if (!channel || !selectedId) return;
-    await channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: Boolean(value.trim()) } });
+    if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
+    const typing = Boolean(value.trim());
+    if (typing && !isBroadcastingTypingRef.current) {
+      isBroadcastingTypingRef.current = true;
+      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: true } });
+    }
+    if (!typing && isBroadcastingTypingRef.current) {
+      isBroadcastingTypingRef.current = false;
+      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      return;
+    }
+    if (typing) {
+      typingBroadcastTimerRef.current = window.setTimeout(() => {
+        if (typingChannelRef.current !== channel || !isBroadcastingTypingRef.current) return;
+        isBroadcastingTypingRef.current = false;
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      }, 1800);
+    }
   }
 
   async function enableNotifications() {
@@ -734,34 +927,50 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function retryChatAudio(message) {
-    if (!message?.audio_url) return;
+    if (!message?.audio_url || !selectedIdRef.current) return;
+    const conversationId = selectedIdRef.current;
     setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
+    let signedAudio = "";
     try {
-      const signedAudio = await loadChatAudio(message.audio_url);
-      setMessages(current => current.map(item => {
-        if (item.id !== message.id) return item;
-        if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
-        return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
-      }));
+      signedAudio = await loadChatAudio(message.audio_url);
+      if (selectedIdRef.current !== conversationId) {
+        URL.revokeObjectURL(signedAudio);
+        return;
+      }
+      setMessages(current => {
+        if (!current.some(item => item.id === message.id)) {
+          URL.revokeObjectURL(signedAudio);
+          return current;
+        }
+        return current.map(item => {
+          if (item.id !== message.id) return item;
+          if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
+          return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
+        });
+      });
     } catch (audioError) {
+      if (signedAudio.startsWith("blob:")) URL.revokeObjectURL(signedAudio);
+      if (selectedIdRef.current !== conversationId) return;
       setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
     }
   }
 
   async function sendVoiceMessage() {
-    if (!voicePreview || !selectedId || voiceBusy || blocked) return;
-    setVoiceBusy(true);
+    const conversationId = selectedId;
+    const preview = voicePreview;
+    if (!preview || !conversationId || voiceBusy || blocked) return;
+    setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
     let messageInserted = false;
     try {
-      if (voicePreview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
-      if (voicePreview.conversionError) throw new Error(voicePreview.conversionError);
+      if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
+      if (preview.conversionError) throw new Error(preview.conversionError);
       const extension = "wav";
-      audioPath = user.id + "/" + selectedId + "/" + Date.now() + "." + extension;
-      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, voicePreview.blob, { contentType: "audio/wav", upsert: false });
+      audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
+      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
-      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: selectedId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
+      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
       messageInserted = true;
       // Persisting the message is the send operation. A temporary playback
@@ -769,20 +978,29 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next = { ...data };
       try { next.signedAudio = await loadChatAudio(audioPath); }
       catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
-      setMessages(current => {
-        const existing = current.find(message => message.id === data.id);
-        if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
-        return existing
-          ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
-          : [...current, next];
-      });
-      URL.revokeObjectURL(voicePreview.url);
-      setVoicePreview(null);
+      if (selectedIdRef.current === conversationId) {
+        setMessages(current => {
+          const existing = current.find(message => message.id === data.id);
+          if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
+          return existing
+            ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
+            : [...current, next];
+        });
+        setVoicePreview(current => {
+          if (current?.url === preview.url) {
+            URL.revokeObjectURL(current.url);
+            return null;
+          }
+          return current;
+        });
+      } else if (preview.url) {
+        URL.revokeObjectURL(preview.url);
+      }
       loadConversations();
     } catch (e) {
       if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
-      setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
-    } finally { setVoiceBusy(false); }
+      if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
+    } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
   }
 
   function discardVoiceMessage() {
@@ -790,7 +1008,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
     setVoicePreview(null);
   }
-  const visible = conversations.filter(c=>(!unreadOnly || c.unreadCount > 0) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
+  const visible = conversations.filter(c => hiddenConversationIds.includes(c.id) === showHiddenConversations && (!showHiddenConversations ? (!unreadOnly || c.unreadCount > 0) : true) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
   useEffect(() => {
     let active = true;
     setOtherContact(null);
@@ -813,29 +1031,42 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function sendMessage(event) {
     event.preventDefault();
-    if ((!draft.trim() && !photo) || !selectedId || sending || blocked) return;
-    const draftRisk = detectChatSafetyRisk(draft);
+    const conversationId = selectedId;
+    const draftToSend = draft;
+    const photoToSend = photo;
+    const replyToSend = replyingTo;
+    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    const draftRisk = detectChatSafetyRisk(draftToSend);
     if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
-    setSending(true);setError("");
+    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
     let imagePath=null;
     let messageInserted = false;
     try {
-      if(photo){
-        if(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${selectedId}/${Date.now()}-${photo.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photo,{contentType:photo.type,upsert:false});
+      if(photoToSend){
+        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
         if(uploadError) throw uploadError;
         imagePath=path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:selectedId,sender_id:user.id,body:draft.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyingTo?.id||null}).select().single();
+      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSending(false);}
+      if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
+      setDraftsByConversation(current=>{
+        if (current[conversationId] !== draftToSend) return current;
+        const next={...current};delete next[conversationId];return next;
+      });
+      if (selectedIdRef.current === conversationId) {
+        if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
+        setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
+      }
+      loadConversations();
+    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
+    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
   }
 
   async function toggleReaction(message, reaction) {
@@ -875,6 +1106,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if(deleteError) throw deleteError;
       if(!deletedMessage) throw new Error("Message was not deleted.");
 
+      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
       setMessages(current=>current.filter(item=>item.id!==message.id));
       loadConversations();
 
@@ -916,42 +1148,99 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if(blockError)setError(t("Could not block this user. Please try again."));else{setBlockedPairs(current=>[...current,{blocker_id:user.id,blocked_id:selected.otherUserId}]);setError(t("User blocked. Messaging is disabled for this conversation."));}
   }
 
-  return <div className="messages-backdrop"><section className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Messages")}>×</button></div></header>
+  // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
+  // State is read from a ref so opening a picker does not reset keyboard focus.
+  keyboardOverlayStateRef.current = {
+    previewImage, showEmojiPicker, showChatMenu, showThemePicker,
+    showGlobalThemePicker, voicePreview, photo, showContactEditor,
+    onClose, discardVoiceMessage, setPhoto, setShowContactEditor,
+    setPreviewImage, setShowEmojiPicker, setShowChatMenu,
+    setShowThemePicker, setShowGlobalThemePicker
+  };
+  useEffect(() => {
+    const previousActiveElement = document.activeElement;
+    dialogRef.current?.focus();
+    const handleDialogKeyDown = event => {
+      const state = keyboardOverlayStateRef.current;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (state.previewImage) state.setPreviewImage("");
+        else if (state.showEmojiPicker) state.setShowEmojiPicker(false);
+        else if (state.showChatMenu) state.setShowChatMenu(false);
+        else if (state.showThemePicker) state.setShowThemePicker(false);
+        else if (state.showGlobalThemePicker) state.setShowGlobalThemePicker(false);
+        else if (state.voicePreview) state.discardVoiceMessage();
+        else if (state.photo) state.setPhoto(null);
+        else if (state.showContactEditor) state.setShowContactEditor(false);
+        else state.onClose?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(element => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+    };
+  }, []);
+
+  return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
-      <input className="conversation-search" value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!unreadOnly?"active":""} onClick={()=>setUnreadOnly(false)}>{t("All chats")}</button><button type="button" className={unreadOnly?"active":""} onClick={()=>setUnreadOnly(true)}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button></div>
-      {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{t("No conversations yet.")}</p>:visible.map(c=><button key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} onClick={()=>setSelectedId(c.id)}>
+      <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!showHiddenConversations&&!unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&!unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(false);}}>{t("All chats")}</button><button type="button" className={!showHiddenConversations&&unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(true);}}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button><button type="button" className={showHiddenConversations?"active":""} aria-pressed={showHiddenConversations} onClick={()=>{setShowHiddenConversations(true);setUnreadOnly(false);}}>{t("Hidden")} {hiddenConversationIds.length>0&&<i>{hiddenConversationIds.length}</i>}</button></div>
+      {conversationLoadError && <p className="messages-error" role="status">{conversationLoadError}</p>}{loading?<p className="messages-muted">{t("Loading conversations…")}</p>:visible.length===0?<p className="messages-muted">{showHiddenConversations?t("No hidden conversations."):t("No conversations yet.")}</p>:visible.map(c=><button type="button" key={c.id} className={selectedId===c.id?"conversation-item selected":"conversation-item"} aria-current={selectedId===c.id?"true":undefined} onClick={()=>showHiddenConversations?restoreConversation(c.id):setSelectedId(c.id)}>
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
+        {showHiddenConversations&&<small className="conversation-restore-hint">{t("Click to restore")}</small>}
       </button>)}
     </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
-        <button type="button" onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
+        <button type="button" aria-expanded={showContactEditor} onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
+        <button type="button" className="danger-button" onClick={hideSelectedConversation}>{t("Hide conversation")}</button>
         <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
-    <button type="button" className="contact-details-toggle" onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
+    <button type="button" className="contact-details-toggle" aria-expanded={showContactDetails} onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
-      {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
-    </div><div className="chat-messages" aria-live="polite">{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
+      {showContactEditor&&<form className="contact-editor" onSubmit={saveContact}><input aria-label={t("Phone number")} placeholder={t("Phone number")} value={myContact.phone||""} onChange={e=>setMyContact(v=>({...v,phone:e.target.value}))}/><input aria-label={t("WhatsApp number (with country code)")} placeholder={t("WhatsApp number (with country code)")} value={myContact.whatsapp||""} onChange={e=>setMyContact(v=>({...v,whatsapp:e.target.value}))}/><input type="email" aria-label={t("Contact email")} placeholder={t("Contact email")} value={myContact.contact_email||""} onChange={e=>setMyContact(v=>({...v,contact_email:e.target.value}))}/><button className="primary-button">{t("Save contact details")}</button></form>}
+    </div><div className="chat-messages" ref={chatMessagesRef} role="log" aria-label={t("Chat messages")} aria-live="polite" aria-relevant="additions text" onScroll={event => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120; }}>{!messageHistoryLoading&&!messageHistoryError&&hasOlderMessages&&<div className="chat-history-pagination"><button type="button" className="secondary-button" onClick={loadOlderMessages} disabled={olderMessagesLoading}>{olderMessagesLoading?t("Loading older messages…"):t("Load older messages")}</button>{olderMessagesError&&<p className="messages-error" role="status">{olderMessagesError}</p>}</div>}{messageHistoryLoading?<p className="messages-muted">{t("Loading messages…")}</p>:messageHistoryError?<div className="messages-empty" role="status"><p>{messageHistoryError}</p><button type="button" className="secondary-button" onClick={() => setMessageHistoryRetry(current => current + 1)}>{t("Retry")}</button></div>:null}<aside className="chat-safety-banner"><span>🛡️</span><div><strong>{t("Stay safe on GoMarket")}</strong><p>{t("Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.")}</p></div></aside>{messageHistoryLoading||messageHistoryError?null:messages.length===0?<p className="messages-muted">{t("Say hello and start the conversation.")}</p>:messages.map(m=><div key={m.id} className={(m.sender_id===user.id?"chat-bubble mine":"chat-bubble") + (m.body && /^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(m.body) ? " sticker-message" : "")}>
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
-      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={t("Delete message")} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span aria-hidden="true">{deletingMessageId===m.id?"…":"🗑"}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
+      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")+": "+emoji} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} aria-label={t("React")+": "+emoji} aria-pressed={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={deletingMessageId===m.id?t("Deleting message"):t("Delete message")} aria-busy={deletingMessageId===m.id} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span className={deletingMessageId===m.id?"chat-delete-spinner":"chat-delete-icon"} aria-hidden="true">{deletingMessageId===m.id?"":<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
-      <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
+      <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
-      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
-      <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
+      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
+      <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
     {showEmojiPicker&&<div className="chat-emoji-picker sticker-picker" role="group" aria-label={t("Sticker packs")}>
       <div className="sticker-picker-heading"><div><strong>{t("Sticker packs")}</strong><span>{t("Tap a sticker to add it to your message")}</span></div><button type="button" className="sticker-picker-close" onClick={()=>setShowEmojiPicker(false)} aria-label={t("Close stickers")} title={t("Close")}>×</button></div>
-      <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
-      <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraft(value=>value+emoji)}><span>{emoji}</span></button>)}</div>
+      <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} aria-pressed={activeStickerPack===pack} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
+      <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraftsByConversation(current=>({...current,[selectedId]:(current[selectedId]||"")+emoji}))}><span>{emoji}</span></button>)}</div>
     </div>}
     {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
     {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
