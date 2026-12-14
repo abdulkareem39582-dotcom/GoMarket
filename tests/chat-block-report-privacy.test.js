@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+
+test("chat blocking distinguishes my block from the other user's block", () => {
+  assert.ok(source.includes("const blockedByMe = selected ? blockedPairs.some"));
+  assert.ok(source.includes("const blockedByOther = selected ? blockedPairs.some"));
+  assert.ok(source.includes('t("Unblock user")'));
+  assert.ok(source.includes('t("This user has blocked you")'));
+});
+
+test("unblocking deletes only the current user's block relationship", () => {
+  assert.ok(source.includes('.eq("blocker_id", user.id)'));
+  assert.ok(source.includes('.eq("blocked_id", targetUserId)'));
+  assert.ok(source.includes("current => current.filter(row =>"));
+  assert.ok(source.includes("row.blocker_id === user.id && row.blocked_id === targetUserId"));
+});
+
+test("reports reject self-reporting and enforce the database reason length", () => {
+  assert.ok(source.includes("selected.otherUserId === user.id"));
+  assert.ok(source.includes("cleanReason.length < 3 || cleanReason.length > 1000"));
+  assert.ok(source.includes("reported_user_id: selected.otherUserId"));
+});
+
+test("blocked conversations cannot send text or voice messages", () => {
+  assert.ok(source.includes("|| blocked) return"));
+  assert.ok(source.includes("disabled={blocked||voiceBusy"));
+  assert.ok(source.includes("disabled={sending||blocked"));
+});
+
+test("contact details remain behind an explicit user action", () => {
+  assert.ok(source.includes('showContactDetails&&<div className="contact-card"'));
+  assert.ok(source.includes("View contact details"));
+});
+
+test("blocked users remain manageable after a blocked conversation leaves the inbox", () => {
+  assert.ok(source.includes('.select("blocker_id,blocked_id")'));
+  assert.ok(source.includes("const blockedIds = rows.filter(row => row.blocker_id === user.id)"));
+  assert.ok(source.includes("People you blocked"));
+  assert.ok(source.includes("onClick={()=>unblockUser(person.id)}"));
+});
+
+test("contact privacy fetches only the selected unblocked participant", () => {
+  assert.ok(source.includes("const blocked = blockedByMe || blockedByOther;"));
+  assert.ok(source.includes("if (!otherParticipantId || otherParticipantId === user.id || blocked)"));
+  assert.ok(source.includes("}, [otherParticipantId, user.id, blocked]);"));
+  assert.ok(source.includes("setShowContactDetails(false);"));
+  assert.ok(source.includes("setShowContactEditor(false);"));
+  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
+});
+
+test("inbox loading never bulk-fetches other users' private contact records", () => {
+  const start = source.indexOf("async function loadConversations");
+  const end = source.indexOf("\n  useEffect(() => { loadConversations();", start);
+  const loader = source.slice(start, end);
+  assert.ok(!loader.includes('.in("user_id", userIds)'));
+  assert.ok(loader.includes('.eq("user_id", user.id).maybeSingle()'));
+  assert.ok(loader.includes("ownContactResult.data"));
+});
+
+test("blocking immediately clears previously loaded contact details and editor state", () => {
+  const start = source.indexOf("async function blockUser()");
+  const end = source.indexOf("\n  async function unblockUser", start);
+  const block = source.slice(start, end);
+  assert.ok(block.includes("setOtherContact(null)"));
+  assert.ok(block.includes("setShowContactDetails(false)"));
+  assert.ok(block.includes("setShowContactEditor(false)"));
+});
+
+test("blocked-users manager has an accessible header toggle", () => {
+  assert.ok(source.includes("setShowBlockedUsers(value=>!value)"));
+  assert.ok(source.includes("aria-expanded={showBlockedUsers}"));
+  assert.ok(source.includes('aria-controls="messages-blocked-users-panel"'));
+  assert.ok(source.includes('id="messages-blocked-users-panel"'));
+});
