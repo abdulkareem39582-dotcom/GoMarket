@@ -34,28 +34,7 @@ as $function$
     where split.token <> ''
   ),
   filtered as (
-    select l.*,
-      case
-        when n.query_text is null then 0
-        else
-          (case
-            when pg_catalog.lower(coalesce(l.title, '')) = pg_catalog.lower(n.query_text) then 1000
-            when pg_catalog.strpos(pg_catalog.lower(coalesce(l.title, '')), pg_catalog.lower(n.query_text)) = 1 then 500
-            else 0
-          end)
-          + (case
-            when not exists (
-              select 1 from search_terms title_terms
-              where pg_catalog.strpos(pg_catalog.lower(coalesce(l.title, '')), title_terms.token) = 0
-            ) then 250 else 0
-          end)
-          + (case
-            when pg_catalog.strpos(
-              pg_catalog.regexp_replace(pg_catalog.lower(coalesce(l.title, '')), '[^[:alnum:]]+', '', 'g'),
-              n.compact_query
-            ) > 0 then 75 else 0
-          end)
-      end as search_rank
+    select l.*
     from public.listings l
     cross join normalized n
     cross join lateral (
@@ -145,7 +124,6 @@ as $function$
     select pg_catalog.to_jsonb(f) as listing
     from filtered f
     order by
-      case when p_sort = 'newest' and f.search_rank > 0 then f.search_rank end desc nulls last,
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end desc nulls last,
       case when p_sort = 'price-low' and f.category = 'Jobs'
