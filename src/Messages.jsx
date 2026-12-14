@@ -466,13 +466,23 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, []);
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m=>m.id);
+    const unseen = list.filter(message => message.conversation_id === conversationId
+      && message.sender_id !== user.id && !message.read_at).map(message => message.id);
     if (!unseen.length) return;
-    const {error: readError} = await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unseen);
-    if (readError) setError(t("Could not update message status. Please try again."));
-    else {
-      setMessages(current=>current.map(m=>unseen.includes(m.id)?{...m,read_at:new Date().toISOString()}:m));
-      setConversations(current=>current.map(c=>c.id===conversationId?{...c,unreadCount:0}:c));
+    const readAt = new Date().toISOString();
+    const { error: readError } = await supabase.from("messages")
+      .update({ read_at: readAt })
+      .in("id", unseen)
+      .eq("conversation_id", conversationId)
+      .neq("sender_id", user.id)
+      .is("read_at", null);
+    if (readError) {
+      setError(t("Could not update message status. Please try again."));
+    } else {
+      setMessages(current => current.map(message => unseen.includes(message.id)
+        ? { ...message, read_at: message.read_at || readAt } : message));
+      setConversations(current => current.map(conversation => conversation.id === conversationId
+        ? { ...conversation, unreadCount: 0 } : conversation));
     }
   }
 
@@ -614,11 +624,19 @@ export default function Messages({ language = "EN", user, initialConversationId,
     };
   }, [selectedId, otherParticipantId, user.id]);
 
-  async function handleDraftChange(value) {
-    setDraft(value);
+  async function sendTypingState(typing) {
     const channel = typingChannelRef.current;
     if (!channel || !selectedId) return;
-    await channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: Boolean(value.trim()) } });
+    try {
+      await channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: Boolean(typing) } });
+    } catch {
+      // Typing indicators are best-effort and must never interrupt messaging.
+    }
+  }
+
+  async function handleDraftChange(value) {
+    setDraft(value);
+    await sendTypingState(Boolean(value.trim()));
   }
 
   async function enableNotifications() {
@@ -833,7 +851,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       messageInserted = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);loadConversations();
+      setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);setDraft("");setPhoto(null);setReplyingTo(null);void sendTypingState(false);loadConversations();
     } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
     finally{setSending(false);}
   }
@@ -944,7 +962,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
-      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
+      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} onBlur={()=>{void sendTypingState(false);}} maxLength={4000} placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
       <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
