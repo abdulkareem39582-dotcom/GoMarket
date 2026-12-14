@@ -24,9 +24,9 @@ function siteUrl() {
 }
 
 function appOrigin() {
-  // Vercel supplies this hostname. Never construct an internal fetch target
-  // from an incoming Host or forwarded-host header.
-  return safeDeploymentOrigin(process.env.VERCEL_URL) || siteUrl();
+  // Use the canonical public shell. VERCEL_URL can point to a protected preview
+  // deployment, whose authentication wrapper is not the GoMarket HTML template.
+  return siteUrl();
 }
 
 function escapeHtml(value) {
@@ -75,7 +75,7 @@ async function queryListings(params) {
 
 function replaceMeta(html, attribute, key, value) {
   const escaped = escapeHtml(value);
-  const pattern = new RegExp("<meta\\s+" + attribute + "=[\\"']" + key + "[\\"'][^>]*>", "i");
+  const pattern = new RegExp('<meta\\s+' + attribute + '=[\\x22\\x27]' + key + '[\\x22\\x27][^>]*>', "i");
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escaped + '" />';
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
@@ -132,8 +132,11 @@ function renderListing(item) {
 }
 
 function renderCategory(category, listings) {
-  const title = "Buy and Sell " + category + " in Georgia";
-  const intro = "Browse " + category.toLowerCase() + " for sale across Georgia. Discover local listings from sellers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket.";
+  const isJobs = category === "Jobs";
+  const title = isJobs ? "Jobs in Georgia" : "Buy and Sell " + category + " in Georgia";
+  const intro = isJobs
+    ? "Find job opportunities across Georgia. Explore vacancies from employers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket."
+    : "Browse " + category.toLowerCase() + " for sale across Georgia. Discover local listings from sellers in Batumi, Tbilisi, Kutaisi and other cities on GoMarket.";
   const cards = listings.map(item => {
     const image = safeImage(Array.isArray(item.photo_urls) ? item.photo_urls[0] : "");
     const appLink = "/?listing=" + encodeURIComponent(String(item.id));

@@ -14,10 +14,11 @@ test("SEO API selects only public listing fields and excludes expired ads", () =
   assert.match(seoApi, /status: "eq\.active"/);
 });
 
-test("SEO shell fetch uses trusted deployment hosts, not incoming Host headers", () => {
-  assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_URL\)/);
+test("SEO shell fetch uses the canonical public host, not protected preview hosts", () => {
+  assert.match(seoApi, /function appOrigin\(\)\s*\{[\s\S]*?return siteUrl\(\)/);
   assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_PROJECT_PRODUCTION_URL\)/);
-  assert.doesNotMatch(seoApi, /req\.headers\[?["'](?:host|x-forwarded-host|x-forwarded-proto)["']\]?/i);
+  assert.doesNotMatch(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_URL\)/);
+  assert.doesNotMatch(seoApi, /req\.headers\[?["\x27](?:host|x-forwarded-host|x-forwarded-proto)["\x27]\]?/i);
 });
 
 test("SEO HTML escapes listing content and prevents JSON-LD script breakout", () => {
@@ -44,6 +45,12 @@ test("category pages have crawlable internal links and unique client metadata", 
   assert.match(appSource, /href=\{seoCategoryPath\(category\.name\)\}/);
   assert.match(appSource, /Buy and Sell \$\{categoryName\} in Georgia \| GoMarket/);
   assert.match(appSource, /canonical\.href = pageUrl/);
+});
+
+test("Jobs SEO category copy describes job opportunities, not items for sale", () => {
+  assert.match(seoApi, /const isJobs = category === "Jobs"/);
+  assert.match(seoApi, /Find job opportunities across Georgia/);
+  assert.doesNotMatch(seoApi, /const intro = "Browse " \+ category\.toLowerCase\(\) \+ " for sale/);
 });
 
 test("shared listing URLs use stable readable paths", () => {
