@@ -838,26 +838,12 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    const term = debouncedSearch.trim();
-    const results = listings.filter((item) => {
-      return matchesListingSearch(item, term)
-        && (selectedCategory === "All" || item.category === selectedCategory)
-        && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
-        && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
-        && matchesPriceFilters(item, { currency: filterCurrency, minPrice, maxPrice })
-        && matchesCategoryFilters(item, detailFilters, selectedCategory)
-        && (!showFavorites || favoriteIds.includes(String(item.id)));
-    });
-    return results.sort((left, right) => {
-      if ((filterCurrency !== "All" || (selectedCategory === "Jobs" && detailFilters.salaryCurrency)) && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
-      if ((filterCurrency !== "All" || (selectedCategory === "Jobs" && detailFilters.salaryCurrency)) && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
-      if (term) {
-        const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
-        if (relevance) return relevance;
-      }
-      return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
-    });
-  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+    // Search, category filters, sorting, and pagination are applied by the database RPC.
+    // Only favourites remain a client-side view over the already-fetched page.
+    return showFavorites
+      ? listings.filter((item) => favoriteIds.includes(String(item.id)))
+      : listings;
+  }, [listings, showFavorites, favoriteIds]);
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
