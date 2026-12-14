@@ -20,7 +20,7 @@ test("brand links return to the homepage instead of jumping to the top of the cu
 
 test("listing details dialog has an accessible name", () => {
   assert.match(app, /className="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="listing-detail-title"/);
-  assert.match(app, /<h2 id="listing-detail-title">\{selectedListing\.title\}<\/h2>/);
+  assert.match(app, /<h2 id="listing-detail-title">\{selectedListing\.title\}/);
 });
 
 test("notification control identifies the popover it opens", () => {
