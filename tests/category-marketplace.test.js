@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,6 +19,35 @@ test("Real Estate filters support type, offer, bedrooms, area bounds and distric
   assert.equal(matchesCategoryFilters(flat, { minArea: "80" }), false);
   assert.equal(matchesCategoryFilters({ category: "Real Estate", details: {} }, { minArea: "1" }), false);
   assert.equal(matchesCategoryFilters(flat, { bedrooms: "Studio" }), false);
+});
+
+
+test("Real Estate filters include bathrooms, furnishing and rental period", () => {
+  const apartment = {
+    category: "Real Estate",
+    details: {
+      listingType: "For rent", propertyType: "Apartment", bedrooms: "2",
+      bathrooms: "2", areaSqm: "82", furnishing: "Furnished",
+      rentalPeriod: "Monthly", district: "New Boulevard"
+    }
+  };
+  assert.equal(matchesCategoryFilters(apartment, {
+    bathrooms: "2", furnishing: "Furnished", rentalPeriod: "Monthly"
+  }), true);
+  assert.equal(matchesCategoryFilters(apartment, { bathrooms: "4+" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { furnishing: "Unfurnished" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { rentalPeriod: "Daily" }), false);
+  assert.equal(matchesCategoryFilters({ ...apartment, details: { ...apartment.details, listingType: "For sale" } }, {
+    rentalPeriod: "Monthly"
+  }), false);
+});
+
+test("Real Estate area filters reject negative values and contradictory ranges", () => {
+  const property = { category: "Real Estate", details: { areaSqm: "75" } };
+  assert.equal(matchesCategoryFilters(property, { minArea: "80", maxArea: "60" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { maxArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "70", maxArea: "80" }), true);
 });
 
 test("Vehicle filters support partial make, type, year range, fuel, transmission, customs and steering", () => {
@@ -91,12 +121,31 @@ test("Price filters compare job compensation using the salary range and currency
 });
 
 test("Category labels and validation messages are translated in English, Georgian and Russian", () => {
-  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary."];
-  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება."];
-  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной."];
+  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary.", "Bathrooms", "Furnishing", "Rental period", "Furnished", "Unfurnished", "Partly furnished", "Daily", "Monthly", "Yearly"];
+  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება.", "სააბაზანოები", "ავეჯი", "ქირავნობის პერიოდი", "ავეჯით", "ავეჯის გარეშე", "ნაწილობრივ ავეჯით", "დღიურად", "ყოველთვიურად", "წლიურად"];
+  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной.", "Ванные комнаты", "Меблировка", "Период аренды", "С мебелью", "Без мебели", "Частично меблирована", "Посуточно", "Ежемесячно", "Ежегодно"];
   keys.forEach((key, index) => {
     assert.equal(translate("EN", key), key);
     assert.equal(translate("KA", key), georgian[index]);
     assert.equal(translate("RU", key), russian[index]);
   });
+});
+
+
+test("server-side category search bounds numeric casts against malformed oversized JSON values", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261214010000_search_category_filters.sql", import.meta.url), "utf8");
+  assert.ok((migration.match(/\^\[0-9\]\{1,12\}/g) || []).length >= 10, "numeric casts should have bounded digit lengths");
+  assert.ok((migration.match(/\^\[0-9\]\{1,4\}\$/g) || []).length >= 4, "integer casts should have bounded digit lengths");
+  assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
+  assert.doesNotMatch(migration, /\^\[0-9\]\+\$/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'salaryCurrency'\),''\)/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'vehicleType'\),''\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'make',''\)\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'district',''\)\)/);
+});
+
+
+test("Jobs salary sorting is enabled only for an explicit salary currency", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.equal((app.match(/detailFilters\.salaryCurrency !== "All"/g) || []).length, 2);
 });
