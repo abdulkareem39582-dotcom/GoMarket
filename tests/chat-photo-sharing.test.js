@@ -22,7 +22,7 @@ test("photo previews use a temporary object URL and revoke it when replaced or r
 
 test("photo links are generated for history, realtime arrivals, and newly sent photos", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const signingCalls = source.match(/createSignedUrl\([^\n]+, 3600\)/g) || [];
+  const signingCalls = source.match(/createSignedUrl\([^\n]+,\s*3600\)/g) || [];
   assert.ok(signingCalls.length >= 4, "history, realtime, send and retry each generate a viewing link");
   assert.match(source, /if \(m\.image_url\) \{/);
   assert.match(source, /if\(next\.image_url\)\{/);
