@@ -75,7 +75,7 @@ async function queryListings(params) {
 
 function replaceMeta(html, attribute, key, value) {
   const escaped = escapeHtml(value);
-  const pattern = new RegExp("<meta\\s+" + attribute + "=[\\"']" + key + "[\\"'][^>]*>", "i");
+  const pattern = new RegExp('<meta\\s+' + attribute + '=[\\x22\\x27]' + key + '[\\x22\\x27][^>]*>', "i");
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escaped + '" />';
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "    " + tag + "\n  </head>");
 }
