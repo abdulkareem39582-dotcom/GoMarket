@@ -10,6 +10,10 @@ const privileges = await readFile(
   new URL("../supabase/migrations/20261214203000_admin_moderation_write_privileges.sql", import.meta.url),
   "utf8",
 );
+const privilegeFollowup = await readFile(
+  new URL("../supabase/migrations/20261214210000_admin_moderation_privilege_followup.sql", import.meta.url),
+  "utf8",
+);
 const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
 
 const adminFunctions = [
@@ -101,4 +105,15 @@ test("chat evidence is not displayed unless the access audit RPC succeeds", () =
   assert.notEqual(display, -1);
   assert.ok(audit < display, "audit must succeed before evidence is placed in display state");
   assert.match(handler, /if \(auditError\)[\s\S]*?The evidence was not displayed/);
+});
+
+test("internal risk and support tables cannot be truncated or have triggers installed by browser roles", () => {
+  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\\s\\S]*?public\\.listing_risk_flags[\\s\\S]*?from public, anon, authenticated/i);
+  assert.match(privilegeFollowup, /revoke truncate, trigger, references[\\s\\S]*?public\\.support_tickets[\\s\\S]*?from public, anon, authenticated/i);
+});
+
+test("support ticket submissions can set only user-provided fields", () => {
+  assert.match(privilegeFollowup, /revoke insert on table public\\.support_tickets from public, anon, authenticated/i);
+  assert.match(privilegeFollowup, /grant insert \\(user_id, email, subject, category, message\\)[\\s\\S]*?to authenticated/i);
+  assert.match(privilegeFollowup, /information_schema\\.column_privileges[\\s\\S]*?table_name = 'support_tickets'[\\s\\S]*?privilege_type = 'INSERT'/i);
 });
