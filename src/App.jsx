@@ -822,12 +822,14 @@ export default function App() {
       return () => { active = false; };
     }
 
+    let refreshVersion = 0;
     const refreshFavorites = async () => {
+      const currentVersion = ++refreshVersion;
       setLoadingFavoriteListings(true);
       const rows = [];
       const pageSize = 500;
       let offset = 0;
-      while (active) {
+      while (active && currentVersion === refreshVersion) {
         const { data, error } = await supabase.from("favorites")
           .select("listing_id, listing:listings(*)")
           .eq("user_id", user.id)
@@ -835,7 +837,7 @@ export default function App() {
           .range(offset, offset + pageSize - 1);
         if (error) {
           console.warn("Could not load saved listings:", error.message);
-          if (active) setLoadingFavoriteListings(false);
+          if (active && currentVersion === refreshVersion) setLoadingFavoriteListings(false);
           return;
         }
         const page = data || [];
@@ -843,7 +845,7 @@ export default function App() {
         if (page.length < pageSize) break;
         offset += pageSize;
       }
-      if (!active) return;
+      if (!active || currentVersion !== refreshVersion) return;
 
       const now = Date.now();
       const saved = getActivePublicListings(rows.map((row) => row.listing).filter(Boolean))
