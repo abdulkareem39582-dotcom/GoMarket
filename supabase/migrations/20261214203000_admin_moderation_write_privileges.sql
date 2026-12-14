@@ -5,6 +5,15 @@ begin;
 
 alter table public.admin_audit_logs enable row level security;
 
+-- These tables have no anonymous use case. Keep service-role processing intact.
+revoke all privileges on table public.listing_risk_flags from anon;
+revoke all privileges on table public.support_tickets from anon;
+
+-- Authenticated users may submit and read reports/tickets under RLS, but must
+-- not create/delete internal risk flags or delete support tickets.
+revoke insert, delete on table public.listing_risk_flags from authenticated;
+revoke delete on table public.support_tickets from authenticated;
+
 revoke update on table public.user_reports from public, anon, authenticated;
 revoke update (status) on table public.user_reports from public, anon, authenticated;
 
