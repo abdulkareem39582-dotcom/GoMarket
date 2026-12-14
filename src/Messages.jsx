@@ -465,6 +465,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
         void loadConversations({ silent: true });
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, payload => {
+        const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
+        if (changed?.blocker_id === user.id || changed?.blocked_id === user.id) {
+          void loadBlockRelationships();
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user.id]);
