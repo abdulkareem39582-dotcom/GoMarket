@@ -3,6 +3,9 @@ export const CATEGORY_FILTERS = {
     { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
     { name: "propertyType", label: "Property type", options: ["Apartment", "House", "Land", "Commercial", "Office", "Hotel"] },
     { name: "bedrooms", label: "Bedrooms", options: ["Studio", "1", "2", "3", "4+"] },
+    { name: "bathrooms", label: "Bathrooms", options: ["1", "2", "3", "4+"] },
+    { name: "furnishing", label: "Furnishing", options: ["Furnished", "Unfurnished", "Partly furnished"] },
+    { name: "rentalPeriod", label: "Rental period", options: ["Daily", "Monthly", "Yearly"] },
     { name: "minArea", label: "Min area (m²)", type: "number" },
     { name: "maxArea", label: "Max area (m²)", type: "number" },
     { name: "district", label: "District", type: "text" }
@@ -21,7 +24,9 @@ export const CATEGORY_FILTERS = {
     { name: "employmentType", label: "Employment type", options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"] },
     { name: "workMode", label: "Work arrangement", options: ["On-site", "Remote", "Hybrid"] },
     { name: "experience", label: "Experience", options: ["No experience", "1–3 years", "3–5 years", "5+ years"] },
+    { name: "workSchedule", label: "Schedule", options: ["Day shift", "Night shift", "Flexible", "Rotating shifts"] },
     { name: "salaryCurrency", label: "Salary currency", options: ["GEL", "USD"] },
+    { name: "salaryPeriod", label: "Salary period", options: ["Hourly", "Daily", "Weekly", "Monthly", "Yearly", "Negotiable"] },
     { name: "minSalary", label: "Min salary", type: "number" },
     { name: "maxSalary", label: "Max salary", type: "number" }
   ]
@@ -50,8 +55,21 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const area = numberOrNull(details.areaSqm);
     const minArea = numberOrNull(filters.minArea);
     const maxArea = numberOrNull(filters.maxArea);
+    if (minArea !== null && minArea < 0) return false;
+    if (maxArea !== null && maxArea < 0) return false;
+    if (minArea !== null && maxArea !== null && minArea > maxArea) return false;
     if (minArea !== null && (area === null || area < minArea)) return false;
     if (maxArea !== null && (area === null || area > maxArea)) return false;
+    const bathroomValue = String(details.bathrooms || "");
+    const bathrooms = numberOrNull(bathroomValue);
+    if (isSelected(filters, "bathrooms")) {
+      if (filters.bathrooms === "4+") {
+        if (bathroomValue !== "4+" && (bathrooms === null || bathrooms < 4)) return false;
+      } else if (bathrooms !== Number(filters.bathrooms)) return false;
+    }
+    if (isSelected(filters, "furnishing") && details.furnishing !== filters.furnishing) return false;
+    if (isSelected(filters, "rentalPeriod")
+      && (details.listingType !== "For rent" || details.rentalPeriod !== filters.rentalPeriod)) return false;
     if (isSelected(filters, "district") && !text(details.district).includes(text(filters.district))) return false;
   }
   if (category === "Vehicles") {
@@ -68,7 +86,7 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     }
   }
   if (category === "Jobs") {
-    for (const key of ["employmentType", "workMode", "experience"]) {
+    for (const key of ["employmentType", "workMode", "experience", "workSchedule", "salaryPeriod"]) {
       if (isSelected(filters, key) && details[key] !== filters[key]) return false;
     }
     if (isSelected(filters, "salaryCurrency") && (details.salaryCurrency || item.currency || "GEL") !== filters.salaryCurrency) return false;
@@ -76,6 +94,8 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const salaryMax = numberOrNull(details.salaryMax);
     const requestedMin = numberOrNull(filters.minSalary);
     const requestedMax = numberOrNull(filters.maxSalary);
+    if (requestedMin !== null && requestedMin < 0) return false;
+    if (requestedMax !== null && requestedMax < 0) return false;
     if ((requestedMin !== null || requestedMax !== null) && salaryMin === null && salaryMax === null) return false;
     // Treat an omitted listing bound as open-ended and match overlapping ranges.
     if (requestedMin !== null && salaryMax !== null && salaryMax < requestedMin) return false;
@@ -125,6 +145,8 @@ export function validateCategoryDetails(category, details = {}, currentYear = ne
     const min = numberOrNull(details.salaryMin);
     const max = numberOrNull(details.salaryMax);
     if ((min !== null && min < 0) || (max !== null && max < 0)) return "Salary cannot be negative.";
+    if (details.salaryPeriod && !["Hourly", "Daily", "Weekly", "Monthly", "Yearly", "Negotiable"].includes(details.salaryPeriod)) return "Choose a valid salary period.";
+    if (details.workSchedule && !["Day shift", "Night shift", "Flexible", "Rotating shifts"].includes(details.workSchedule)) return "Choose a valid work schedule.";
     if (min !== null && max !== null && max < min) return "Maximum salary must be at least the minimum salary.";
   }
   return null;
