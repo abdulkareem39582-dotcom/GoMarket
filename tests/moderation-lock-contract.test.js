@@ -386,12 +386,12 @@ test("seller verification RLS lets applicants read their own status but not othe
 
 
 test("moderation Edge Function restricts CORS to configured exact origins", () => {
-  assert.match(functionSource, /Deno\\.env\\.get\\("APP_ORIGINS"\\)/);
-  assert.match(functionSource, /Deno\\.env\\.get\\("APP_ORIGIN"\\)/);
-  assert.match(functionSource, /const reply = \\(status: number, body: Record<string, unknown>\\) => respond\\(status, body, origin\\)/);
-  assert.match(functionSource, /"Vary": "Origin"/);
-  assert.match(functionSource, /Access-Control-Allow-Origin": allowed/);
-  assert.doesNotMatch(functionSource, /Access-Control-Allow-Origin": "\\*"/);
-  assert.match(functionSource, /if \\(!origin\\) return null/);
-  assert.match(functionSource, /if \\(req\\.method === "OPTIONS"\\)/);
+  assert.ok(functionSource.includes('Deno.env.get("APP_ORIGINS")'));
+  assert.ok(functionSource.includes('Deno.env.get("APP_ORIGIN")'));
+  assert.ok(functionSource.includes('const reply = (status: number, body: Record<string, unknown>) => respond(status, body, origin);'));
+  assert.ok(functionSource.includes('"Vary": "Origin"'));
+  assert.ok(functionSource.includes('"Access-Control-Allow-Origin": allowed'));
+  assert.doesNotMatch(functionSource, /"Access-Control-Allow-Origin"\\s*:\\s*"\\*"/);
+  assert.ok(functionSource.includes("if (!origin) return null;"));
+  assert.ok(functionSource.includes('if (req.method === "OPTIONS")'));
 });
