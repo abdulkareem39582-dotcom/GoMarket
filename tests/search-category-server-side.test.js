@@ -42,8 +42,8 @@ test("versioned RPC preserves the original search function and has explicit gran
 });
 
 test("Jobs schedule and salary-period filters are applied server-side", () => {
-  assert.match(migration, /p_detail_filters->>'workSchedule'[\\s\\S]*l\.details->>'workSchedule'/);
-  assert.match(migration, /p_detail_filters->>'salaryPeriod'[\\s\\S]*l\.details->>'salaryPeriod'/);
+  assert.match(migration, /p_detail_filters->>'workSchedule'[\s\S]*l\.details->>'workSchedule'/);
+  assert.match(migration, /p_detail_filters->>'salaryPeriod'[\s\S]*l\.details->>'salaryPeriod'/);
   assert.match(migration, /workSchedule/);
   assert.match(migration, /salaryPeriod/);
 });
