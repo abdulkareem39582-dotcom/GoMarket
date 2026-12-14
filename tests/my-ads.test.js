@@ -41,6 +41,34 @@ test("USD prices render with $ and edit payload retains USD", () => {
   assert.equal(payload.photo_urls[0], "cover.jpg");
 });
 
+
+test("expiry boundary and invalid dates are treated as expired and excluded from public listings", () => {
+  const expiresAt = new Date(NOW).toISOString();
+  assert.equal(getMyAdStatus({ status: "active", expires_at: expiresAt }, NOW), "Expired");
+  assert.equal(getMyAdStatus({ status: "active", expires_at: "not-a-date" }, NOW), "Expired");
+  assert.equal(getMyAdStatus({ status: "active", expires_at: new Date(NOW + 1).toISOString() }, NOW), "Active");
+
+  const visible = getActivePublicListings([
+    { id: "future", status: "active", expires_at: new Date(NOW + 1).toISOString() },
+    { id: "no-expiry", status: "active", expires_at: null },
+    { id: "boundary", status: "active", expires_at: expiresAt },
+    { id: "past", status: "active", expires_at: new Date(NOW - 1).toISOString() },
+    { id: "invalid", status: "active", expires_at: "not-a-date" },
+    { id: "hidden", status: "hidden" },
+    { id: "sold", status: "sold" }
+  ], NOW);
+  assert.deepEqual(visible.map((item) => item.id), ["future", "no-expiry"]);
+});
+
+test("My Ads row does not display invalid expiry dates", () => {
+  const html = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "invalid-expiry", title: "Bad date", status: "active", expires_at: "not-a-date", city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.equal(html.includes("Invalid Date"), false);
+  assert.equal(html.includes("NaN"), false);
+});
+
 test("seller pause hides from public active feed and reactivation restores it", () => {
   const pauseUpdate = getSellerPauseUpdate({ id: "a1", status: "active", details: { color: "blue" } }, NOW);
   assert.equal(pauseUpdate.status, "hidden");
