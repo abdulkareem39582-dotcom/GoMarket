@@ -849,8 +849,8 @@ export default function App() {
         && (!showFavorites || favoriteIds.includes(String(item.id)));
     });
     return results.sort((left, right) => {
-      if (filterCurrency !== "All" && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
-      if (filterCurrency !== "All" && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
+      if ((filterCurrency !== "All" || (selectedCategory === "Jobs" && detailFilters.salaryCurrency)) && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
+      if ((filterCurrency !== "All" || (selectedCategory === "Jobs" && detailFilters.salaryCurrency)) && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
       if (term) {
         const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
         if (relevance) return relevance;
@@ -1538,7 +1538,7 @@ export default function App() {
             <label>{ui("Currency")}<select value={filterCurrency} onChange={(event) => { const nextCurrency = event.target.value; setFilterCurrency(nextCurrency); setMinPrice(""); setMaxPrice(""); if (nextCurrency === "All") setSortBy("newest"); }}><option value="All">{ui("All currencies")}</option><option value="GEL">GEL (₾)</option><option value="USD">USD ($)</option></select></label>
             <label>{ui("Min price")}<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Max price")}<input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
-            <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
+            <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All" && !(selectedCategory === "Jobs" && detailFilters.salaryCurrency)}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All" && !(selectedCategory === "Jobs" && detailFilters.salaryCurrency)}>{ui("Price: high to low")}</option></select></label>
             {filterCurrency === "All" && <p className="filter-hint" role="note">{priceFilterHint}</p>}
             <div className="saved-search-controls">
               <button type="button" className="save-search-button" disabled={!hasSearchCriteria(getCurrentSearchFilters())} onClick={saveCurrentSearch}>{ui("Save this search")}</button>
