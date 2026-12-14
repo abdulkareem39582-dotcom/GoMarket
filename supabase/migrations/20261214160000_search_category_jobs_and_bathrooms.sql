@@ -1,5 +1,5 @@
 -- Apply category-specific filters and salary-aware sorting before pagination.
--- This is a new overload so existing callers remain compatible until the app update is deployed.
+-- Replaces the existing 11-argument function with additional predicates; the signature stays unchanged.
 begin;
 
 create or replace function public.search_public_listings_v2(
