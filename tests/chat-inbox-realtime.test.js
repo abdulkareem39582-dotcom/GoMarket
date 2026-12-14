@@ -8,7 +8,7 @@ test("chat inbox paginates conversations and messages beyond Supabase's default 
   assert.match(source, /\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(source, /for \(let offset = 0; ; offset \+= pageSize\)/);
   assert.match(source, /for \(let index = 0; index < ids\.length; index \+= 100\)/);
-  assert.match(source, /messageRows\.forEach\(message =>/);
+  assert.match(source, /conversationIds\.every\(conversationId => latest\.has\(conversationId\)\)/);\n  assert.match(source, /\.is\("read_at", null\)/);
   assert.match(source, /unread\.set\(message\.conversation_id/);
 });
 
