@@ -89,3 +89,15 @@ test("optional service payment table is resolved only when its audit RPC is call
   );
   assert.doesNotMatch(migration, /service_payment_orders%rowtype/i);
 });
+
+test("chat evidence is not displayed unless the access audit RPC succeeds", () => {
+  const start = dashboard.indexOf("async function viewReportEvidence(report)");
+  const end = dashboard.indexOf("async function moderateListing", start);
+  const handler = dashboard.slice(start, end);
+  const audit = handler.indexOf('rpc("admin_record_report_evidence_view"');
+  const display = handler.indexOf("setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }))");
+  assert.notEqual(audit, -1);
+  assert.notEqual(display, -1);
+  assert.ok(audit < display, "audit must succeed before evidence is placed in display state");
+  assert.match(handler, /if \(auditError\)[\s\S]*?The evidence was not displayed/);
+});
