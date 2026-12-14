@@ -3,6 +3,9 @@ export const CATEGORY_FILTERS = {
     { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
     { name: "propertyType", label: "Property type", options: ["Apartment", "House", "Land", "Commercial", "Office", "Hotel"] },
     { name: "bedrooms", label: "Bedrooms", options: ["Studio", "1", "2", "3", "4+"] },
+    { name: "bathrooms", label: "Bathrooms", options: ["1", "2", "3", "4+"] },
+    { name: "furnishing", label: "Furnishing", options: ["Furnished", "Unfurnished", "Partly furnished"] },
+    { name: "rentalPeriod", label: "Rental period", options: ["Daily", "Monthly", "Yearly"] },
     { name: "minArea", label: "Min area (m²)", type: "number" },
     { name: "maxArea", label: "Max area (m²)", type: "number" },
     { name: "district", label: "District", type: "text" }
@@ -50,8 +53,20 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
     const area = numberOrNull(details.areaSqm);
     const minArea = numberOrNull(filters.minArea);
     const maxArea = numberOrNull(filters.maxArea);
+    if (minArea !== null && minArea < 0) return false;
+    if (maxArea !== null && maxArea < 0) return false;
+    if (minArea !== null && maxArea !== null && minArea > maxArea) return false;
     if (minArea !== null && (area === null || area < minArea)) return false;
     if (maxArea !== null && (area === null || area > maxArea)) return false;
+    const bathrooms = numberOrNull(details.bathrooms);
+    if (isSelected(filters, "bathrooms")) {
+      if (filters.bathrooms === "4+") {
+        if (bathrooms === null || bathrooms < 4) return false;
+      } else if (bathrooms !== Number(filters.bathrooms)) return false;
+    }
+    if (isSelected(filters, "furnishing") && details.furnishing !== filters.furnishing) return false;
+    if (isSelected(filters, "rentalPeriod")
+      && (details.listingType !== "For rent" || details.rentalPeriod !== filters.rentalPeriod)) return false;
     if (isSelected(filters, "district") && !text(details.district).includes(text(filters.district))) return false;
   }
   if (category === "Vehicles") {
