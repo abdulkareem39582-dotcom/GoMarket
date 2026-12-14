@@ -1,4 +1,4 @@
-const CACHE_NAME = "gomarket-shell-v1";
+const CACHE_NAME = "gomarket-shell-v2";
 const APP_SHELL = ["/", "/offline.html", "/gomarket-icon.svg", "/gomarket-logo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/assets/") || ["/gomarket-icon.svg", "/gomarket-logo.svg"].includes(url.pathname)) {
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/images/") || ["/gomarket-icon.svg", "/gomarket-logo.svg"].includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
         if (response.ok) {
