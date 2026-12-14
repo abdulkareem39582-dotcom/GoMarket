@@ -10,21 +10,23 @@ const migration = await readFile(
 const normalizedMigration = migration.replace(/\s+/g, " ").toLowerCase();
 const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
-test("authenticated sellers cannot write listing identity or lifecycle fields directly", () => {
+test("authenticated sellers cannot write listing identity or creation/update timestamps", () => {
   assert.match(normalizedMigration, /revoke insert \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
-  assert.match(normalizedMigration, /revoke update \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
+  assert.match(normalizedMigration, /revoke update \(id, created_at, updated_at\) on table public\.listings from authenticated/);
 });
 
-test("database assigns a fresh expiry on listing activation", () => {
+test("database assigns expiry on activation and normalizes seller renewal requests", () => {
   assert.match(normalizedMigration, /new\.expires_at := pg_catalog\.now\(\) \+ interval '30 days'/);
-  assert.match(normalizedMigration, /old\.status is distinct from 'active'/);
+  assert.match(normalizedMigration, /new\.expires_at is distinct from old\.expires_at/);
+  assert.match(normalizedMigration, /create trigger listings_guard_expiry_write/);
 });
 
-test("renewal RPC verifies ownership and is callable only by authenticated users", () => {
-  assert.match(normalizedMigration, /security definer/);
+test("renewal RPC is SECURITY INVOKER and remains owner-scoped by RLS", () => {
+  assert.match(normalizedMigration, /security invoker/);
   assert.match(normalizedMigration, /user_id = actor_id/);
   assert.match(normalizedMigration, /revoke all on function public\.renew_listing\(uuid\) from public, anon/);
   assert.match(normalizedMigration, /grant execute on function public\.renew_listing\(uuid\) to authenticated/);
+  assert.doesNotMatch(normalizedMigration, /security definer/);
 });
 
 test("seller pause and resume updates do not write expiry directly", () => {
