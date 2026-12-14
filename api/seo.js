@@ -24,9 +24,9 @@ function siteUrl() {
 }
 
 function appOrigin() {
-  // Vercel supplies this hostname. Never construct an internal fetch target
-  // from an incoming Host or forwarded-host header.
-  return safeDeploymentOrigin(process.env.VERCEL_URL) || siteUrl();
+  // Use the canonical public shell. VERCEL_URL can point to a protected preview
+  // deployment, whose authentication wrapper is not the GoMarket HTML template.
+  return siteUrl();
 }
 
 function escapeHtml(value) {
