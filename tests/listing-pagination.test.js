@@ -27,5 +27,5 @@ test("keyword input is bounded and debounced before requesting a new database pa
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\.slice\(0, 256\)\), 250\)/);
   assert.match(source, /p_search:\s*debouncedSearch \|\| null/);
-  assert.match(source, /const term = debouncedSearch\.trim\(\)/);
+  assert.doesNotMatch(source, /getListingSearchScore/);
 });
