@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { getSellerPauseUpdate } from "../src/lib/my-ads-utils.js";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261215110000_listing_system_managed_fields.sql", import.meta.url),
+  "utf8",
+);
+const normalizedMigration = migration.replace(/\\s+/g, " ").toLowerCase();
+
+test("authenticated sellers cannot write listing identity or lifecycle fields directly", () => {
+  assert.match(normalizedMigration, /revoke insert \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
+  assert.match(normalizedMigration, /revoke update \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
+});
+
+test("database assigns a fresh expiry on listing activation", () => {
+  assert.match(normalizedMigration, /new\.expires_at := pg_catalog\.now\(\) \+ interval '30 days'/);
+  assert.match(normalizedMigration, /old\.status is distinct from 'active'/);
+});
+
+test("renewal RPC verifies ownership and is callable only by authenticated users", () => {
+  assert.match(normalizedMigration, /security definer/);
+  assert.match(normalizedMigration, /user_id = actor_id/);
+  assert.match(normalizedMigration, /revoke all on function public\.renew_listing\(uuid\) from public, anon/);
+  assert.match(normalizedMigration, /grant execute on function public\.renew_listing\(uuid\) to authenticated/);
+});
+
+test("seller pause and resume updates do not write expiry directly", () => {
+  const activeListing = { status: "active", details: {} };
+  const pauseUpdate = getSellerPauseUpdate(activeListing);
+  assert.equal(pauseUpdate.status, "hidden");
+  assert.equal(Object.hasOwn(pauseUpdate, "expires_at"), false);
+
+  const pausedListing = {
+    status: "hidden",
+    details: { _sellerPaused: true, _sellerPauseModerationClear: true },
+  };
+  const resumeUpdate = getSellerPauseUpdate(pausedListing);
+  assert.equal(resumeUpdate.status, "active");
+  assert.equal(Object.hasOwn(resumeUpdate, "expires_at"), false);
+});
