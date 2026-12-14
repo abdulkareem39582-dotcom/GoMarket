@@ -75,3 +75,15 @@ test("blocked-users manager has an accessible header toggle", () => {
   assert.ok(source.includes('aria-controls="messages-blocked-users-panel"'));
   assert.ok(source.includes('id="messages-blocked-users-panel"'));
 });
+
+test("private contact lookup waits until block relationships have loaded", () => {
+  const stateIndex = source.indexOf("const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false)");
+  const loaderIndex = source.indexOf("setBlockRelationshipsLoaded(true)");
+  const contactEffectIndex = source.indexOf("if (!blockRelationshipsLoaded || !otherParticipantId");
+  assert.ok(stateIndex >= 0);
+  assert.ok(loaderIndex > stateIndex);
+  assert.ok(contactEffectIndex > loaderIndex);
+  assert.ok(source.includes("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);"));
+  const blockLoader = source.slice(source.indexOf("async function loadBlockRelationships"), source.indexOf("useEffect(() => { loadBlockRelationships();"));
+  assert.ok(blockLoader.indexOf("if (blockError)") < blockLoader.indexOf("setBlockRelationshipsLoaded(true)"));
+});
