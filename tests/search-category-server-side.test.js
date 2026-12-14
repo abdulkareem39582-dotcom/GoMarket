@@ -47,12 +47,11 @@ test("versioned RPC preserves the original search function and has explicit gran
 
 test("keyword relevance is ranked by the database before pagination", () => {
   assert.match(relevanceMigration, /as search_rank/i);
-  assert.match(relevanceMigration, /p_sort = 'newest' and f\\.search_rank > 0 then f\\.search_rank end desc/i);
-  assert.match(relevanceMigration, /pg_catalog\\.lower\\(coalesce\\(l\\.title, ''\\)\\) = pg_catalog\\.lower\\(n\\.query_text\\)/i);
-  assert.match(app, /supabase\\.rpc\\("search_public_listings_v2"/);
+  assert.match(relevanceMigration, /p_sort = 'newest' and f\.search_rank > 0 then f\.search_rank end desc/i);
+  assert.match(relevanceMigration, /pg_catalog\.lower\(coalesce\(l\.title, ''\)\) = pg_catalog\.lower\(n\.query_text\)/i);
+  assert.match(app, /supabase\.rpc\("search_public_listings_v2"/);
   assert.doesNotMatch(app, /getListingSearchScore/);
 });
-
 test("Jobs schedule and salary-period filters are applied server-side", () => {
   assert.match(migration, /p_detail_filters->>'workSchedule'[\s\S]*l\.details->>'workSchedule'/);
   assert.match(migration, /p_detail_filters->>'salaryPeriod'[\s\S]*l\.details->>'salaryPeriod'/);
