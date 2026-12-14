@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,6 +21,35 @@ test("Real Estate filters support type, offer, bedrooms, area bounds and distric
   assert.equal(matchesCategoryFilters(flat, { bedrooms: "Studio" }), false);
 });
 
+
+test("Real Estate filters include bathrooms, furnishing and rental period", () => {
+  const apartment = {
+    category: "Real Estate",
+    details: {
+      listingType: "For rent", propertyType: "Apartment", bedrooms: "2",
+      bathrooms: "2", areaSqm: "82", furnishing: "Furnished",
+      rentalPeriod: "Monthly", district: "New Boulevard"
+    }
+  };
+  assert.equal(matchesCategoryFilters(apartment, {
+    bathrooms: "2", furnishing: "Furnished", rentalPeriod: "Monthly"
+  }), true);
+  assert.equal(matchesCategoryFilters(apartment, { bathrooms: "4+" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { furnishing: "Unfurnished" }), false);
+  assert.equal(matchesCategoryFilters(apartment, { rentalPeriod: "Daily" }), false);
+  assert.equal(matchesCategoryFilters({ ...apartment, details: { ...apartment.details, listingType: "For sale" } }, {
+    rentalPeriod: "Monthly"
+  }), false);
+});
+
+test("Real Estate area filters reject negative values and contradictory ranges", () => {
+  const property = { category: "Real Estate", details: { areaSqm: "75" } };
+  assert.equal(matchesCategoryFilters(property, { minArea: "80", maxArea: "60" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { maxArea: "-1" }), false);
+  assert.equal(matchesCategoryFilters(property, { minArea: "70", maxArea: "80" }), true);
+});
+
 test("Vehicle filters support partial make, type, year range, fuel, transmission, customs and steering", () => {
   const car = { category: "Vehicles", details: { vehicleType: "Car", make: "Toyota", model: "Prius", year: "2018", fuelType: "Hybrid", transmission: "Automatic", customsStatus: "Cleared", steeringWheel: "Left" } };
   assert.equal(matchesCategoryFilters(car, { vehicleType: "Car", make: "toy", minYear: "2015", maxYear: "2020", fuelType: "Hybrid", transmission: "Automatic", customsStatus: "Cleared", steeringWheel: "Left" }), true);
@@ -29,8 +59,12 @@ test("Vehicle filters support partial make, type, year range, fuel, transmission
 });
 
 test("Job filters match overlapping salary ranges, currency, employment and work mode", () => {
-  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
-  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", minSalary: "2000", maxSalary: "3000" }), true);
+  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", workSchedule: "Flexible", salaryPeriod: "Monthly", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
+  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", workSchedule: "Flexible", salaryPeriod: "Monthly", minSalary: "2000", maxSalary: "3000" }), true);
+  assert.equal(matchesCategoryFilters(job, { salaryPeriod: "Yearly" }), false);
+  assert.equal(matchesCategoryFilters(job, { workSchedule: "Night shift" }), false);
+  assert.equal(matchesCategoryFilters(job, { minSalary: "-1" }), false);
+  assert.equal(matchesCategoryFilters(job, { maxSalary: "-1" }), false);
   assert.equal(matchesCategoryFilters(job, { minSalary: "2700" }), false);
   assert.equal(matchesCategoryFilters(job, { maxSalary: "1500" }), false);
   assert.equal(matchesCategoryFilters({ category: "Jobs", details: { salaryMin: "1800" } }, { minSalary: "2000" }), true);
@@ -47,6 +81,8 @@ test("Category-specific listing validation rejects invalid vehicle, property and
   assert.match(validateCategoryDetails("Real Estate", { listingType: "For sale", propertyType: "Apartment", floor: "5", totalFloors: "3" }), /Floor cannot exceed/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", salaryMin: "2000", salaryMax: "1000" }), /at least the minimum/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "" }), /authorized to publish/i);
+  assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", salaryPeriod: "Never" }), /valid salary period/i);
+  assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", workSchedule: "Never" }), /valid work schedule/i);
 });
 
 test("Job salaries format in the selected currency and support open-ended ranges", () => {
@@ -91,12 +127,31 @@ test("Price filters compare job compensation using the salary range and currency
 });
 
 test("Category labels and validation messages are translated in English, Georgian and Russian", () => {
-  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary."];
-  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება."];
-  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной."];
+  const keys = ["More filters", "Vehicle type", "Steering wheel", "Salary currency", "Minimum salary", "Maximum salary", "Customs status", "Maximum salary must be at least the minimum salary.", "Bathrooms", "Furnishing", "Rental period", "Furnished", "Unfurnished", "Partly furnished", "Daily", "Monthly", "Yearly"];
+  const georgian = ["დამატებითი ფილტრები", "სატრანსპორტო საშუალების ტიპი", "საჭის მდებარეობა", "ხელფასის ვალუტა", "მინიმალური ხელფასი", "მაქსიმალური ხელფასი", "საბაჟო სტატუსი", "მაქსიმალური ხელფასი მინიმალურზე ნაკლები ვერ იქნება.", "სააბაზანოები", "ავეჯი", "ქირავნობის პერიოდი", "ავეჯით", "ავეჯის გარეშე", "ნაწილობრივ ავეჯით", "დღიური", "თვიური", "წლიური"];
+  const russian = ["Дополнительные фильтры", "Тип транспорта", "Расположение руля", "Валюта зарплаты", "Минимальная зарплата", "Максимальная зарплата", "Таможенный статус", "Максимальная зарплата должна быть не меньше минимальной.", "Ванные комнаты", "Меблировка", "Период аренды", "С мебелью", "Без мебели", "Частично меблирована", "Ежедневная", "Ежемесячная", "Ежегодная"];
   keys.forEach((key, index) => {
     assert.equal(translate("EN", key), key);
     assert.equal(translate("KA", key), georgian[index]);
     assert.equal(translate("RU", key), russian[index]);
   });
+});
+
+
+test("server-side category search bounds numeric casts against malformed oversized JSON values", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261214160000_search_category_jobs_and_bathrooms.sql", import.meta.url), "utf8");
+  assert.ok((migration.match(/\^\[0-9\]\{1,12\}/g) || []).length >= 10, "numeric casts should have bounded digit lengths");
+  assert.ok((migration.match(/\^\[0-9\]\{1,4\}\$/g) || []).length >= 4, "integer casts should have bounded digit lengths");
+  assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
+  assert.doesNotMatch(migration, /\^\[0-9\]\+\$/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'salaryCurrency'\),''\)/);
+  assert.match(migration, /nullif\(pg_catalog\.btrim\(l\.details->>'vehicleType'\),''\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'make',''\)\)/);
+  assert.match(migration, /pg_catalog\.strpos\(pg_catalog\.lower\(coalesce\(l\.details->>'district',''\)\)/);
+});
+
+
+test("Jobs salary sorting is enabled only for an explicit salary currency", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.equal((app.match(/detailFilters\.salaryCurrency !== "All"/g) || []).length, 2);
 });

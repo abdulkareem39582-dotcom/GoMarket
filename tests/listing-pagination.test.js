@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("public listing feed uses bounded RPC pages and exact totals", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /rpc\("search_public_listings"/);
+  assert.match(source, /rpc\("search_public_listings(?:_v2)?"/);
   assert.match(source, /p_offset:\s*offset/);
   assert.match(source, /p_limit:\s*LISTING_PAGE_SIZE/);
   assert.match(source, /const LISTING_PAGE_SIZE = 24/);
@@ -20,12 +20,23 @@ test("listing search and stable filters are sent to the database before paginati
   assert.match(source, /requestId !== listingRequestId\.current/);
   assert.match(source, /setListings\(\(current\) => \{/);
   assert.match(source, /Load more listings/);
-  assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch\]/);
+  assert.match(source, /\[[^\]]*debouncedSearch[^\]]*selectedCategory[^\]]*detailFilters[^\]]*\]/);
 });
 
 test("keyword input is bounded and debounced before requesting a new database page", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\.slice\(0, 256\)\), 250\)/);
   assert.match(source, /p_search:\s*debouncedSearch \|\| null/);
+  assert.match(source, /const filteredListings = useMemo\(\(\) => \{/);
+  assert.match(source, /Search, category filters, sorting, and pagination are applied by the database RPC/);
   assert.match(source, /const term = debouncedSearch\.trim\(\)/);
+});
+
+
+test("search relevance is preserved within each database page without re-filtering its membership", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(source, /getListingSearchScore\(right, term\) - getListingSearchScore\(left, term\)/);
+  assert.match(source, /if \(!term \|\| sortBy !== "newest"\) return visible/);
+  assert.match(source, /return \[\.\.\.visible\]\.sort/);
+  assert.doesNotMatch(source, /matchesCategoryFilters\(item, detailFilters/);
 });
