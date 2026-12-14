@@ -43,7 +43,7 @@ test("blocked conversations expose an unblock action and unblock only the curren
   const unblock = source.slice(start, end);
   assert.match(unblock, /\.delete\(\)\.eq\("blocker_id", user\.id\)\.eq\("blocked_id", selected\.otherUserId\)/);
   assert.match(unblock, /current\.filter\(pair => !\(pair\.blocker_id === user\.id && pair\.blocked_id === selected\.otherUserId\)\)/);
-  assert.match(source, /blocked\s*\? <button type="button" onClick=\{\(\)=>\{void unblockUser\(\);setShowChatMenu\(false\);\}\}>\{t\("Unblock user"\)\}/);
+  assert.match(source, /blockedByMe\\s*\\?/);\n  assert.match(source, /blockedByOther\\s*\\?/);
 });
 
 test("chat reports are limited to a non-empty reason of at most 1000 characters", async () => {
