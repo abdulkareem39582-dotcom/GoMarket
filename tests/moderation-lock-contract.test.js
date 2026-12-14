@@ -391,7 +391,7 @@ test("moderation Edge Function restricts CORS to configured exact origins", () =
   assert.ok(functionSource.includes('const reply = (status: number, body: Record<string, unknown>) => respond(status, body, origin);'));
   assert.ok(functionSource.includes('"Vary": "Origin"'));
   assert.ok(functionSource.includes('"Access-Control-Allow-Origin": allowed'));
-  assert.doesNotMatch(functionSource, /"Access-Control-Allow-Origin"\\s*:\\s*"\\*"/);
+  assert.equal(functionSource.includes('"Access-Control-Allow-Origin": "*"'), false);
   assert.ok(functionSource.includes("if (!origin) return null;"));
   assert.ok(functionSource.includes('if (req.method === "OPTIONS")'));
 });
