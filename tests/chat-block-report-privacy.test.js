@@ -68,3 +68,10 @@ test("blocking immediately clears previously loaded contact details and editor s
   assert.ok(block.includes("setShowContactDetails(false)"));
   assert.ok(block.includes("setShowContactEditor(false)"));
 });
+
+test("blocked-users manager has an accessible header toggle", () => {
+  assert.ok(source.includes("setShowBlockedUsers(value=>!value)"));
+  assert.ok(source.includes("aria-expanded={showBlockedUsers}"));
+  assert.ok(source.includes('aria-controls="messages-blocked-users-panel"'));
+  assert.ok(source.includes('id="messages-blocked-users-panel"'));
+});
