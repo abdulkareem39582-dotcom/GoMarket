@@ -395,3 +395,15 @@ test("moderation Edge Function restricts CORS to configured exact origins", () =
   assert.ok(functionSource.includes("if (!origin) return null;"));
   assert.ok(functionSource.includes('if (req.method === "OPTIONS")'));
 });
+
+const reconciliationAuditMigrationSource = await readFile(
+  new URL("../supabase/migrations/20261213120000_admin_audit_reconciliation_action.sql", import.meta.url),
+  "utf8",
+);
+
+test("manual moderation reconciliation can append its audit action", () => {
+  assert.match(reconciliationAuditMigrationSource, /drop constraint if exists admin_audit_logs_action_check/);
+  assert.match(reconciliationAuditMigrationSource, /'moderation_lock_reconciled'/);
+  assert.match(reconciliationAuditMigrationSource, /add constraint admin_audit_logs_action_check/);
+  assert.match(auditIntegrityMigrationSource, /before update or delete on public\.admin_audit_logs/);
+});
