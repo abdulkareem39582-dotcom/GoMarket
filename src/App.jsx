@@ -845,6 +845,11 @@ export default function App() {
       return () => { active = false; };
     }
 
+    // Never leave the previous account's saved listings visible while the
+    // next account's favorites are loading.
+    setFavoriteIds([]);
+    setFavoriteListings([]);
+
     let refreshVersion = 0;
     const refreshFavorites = async () => {
       const currentVersion = ++refreshVersion;
@@ -857,6 +862,7 @@ export default function App() {
           .select("listing_id, listing:listings(*)")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
+          .order("listing_id", { ascending: false })
           .range(offset, offset + pageSize - 1);
         if (error) {
           console.warn("Could not load saved listings:", error.message);
