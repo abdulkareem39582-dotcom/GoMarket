@@ -1,19 +1,44 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+function allowedOrigin(origin: string | null): string | null {
+  if (!origin) return null;
+  const configuredOrigins = Deno.env.get("APP_ORIGINS") || "";
+  const primaryOrigin = (Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app").trim();
+  const appOrigins = [
+    primaryOrigin,
+    ...configuredOrigins.split(",").map((value) => value.trim()).filter(Boolean),
+  ].filter(Boolean);
+  const localOrigins = [
+    "capacitor://localhost",
+    "http://localhost",
+    "http://localhost:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:4173",
+  ];
+  return [...new Set([...appOrigins, ...localOrigins])].includes(origin) ? origin : null;
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_DURATIONS = new Set([24, 168, 720]);
 const PERMANENT_BAN_DURATION = "876000h";
 
-function respond(status: number, body: Record<string, unknown>) {
+function respond(status: number, body: Record<string, unknown>, origin: string | null) {
+  const allowed = allowedOrigin(origin);
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Vary": "Origin",
+      ...(allowed ? { "Access-Control-Allow-Origin": allowed } : {}),
+    },
   });
 }
 
@@ -25,20 +50,31 @@ function previousBanDuration(bannedUntil: string | null | undefined): string {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return respond(405, { error: "Method not allowed." });
+  const origin = req.headers.get("Origin");
+  const reply = (status: number, body: Record<string, unknown>) => reply(status, body, origin);
+  if (req.method === "OPTIONS") {
+    const allowed = allowedOrigin(origin);
+    return new Response("ok", {
+      headers: {
+        ...corsHeaders,
+        "Vary": "Origin",
+        ...(allowed ? { "Access-Control-Allow-Origin": allowed } : {}),
+      },
+    });
+  }
+  if (req.method !== "POST") return reply(405, { error: "Method not allowed." });
 
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token || token === authorization) {
-    return respond(401, { error: "A valid sign-in is required." });
+    return reply(401, { error: "A valid sign-in is required." });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
     console.error("Missing Supabase server environment configuration.");
-    return respond(500, { error: "Moderation service is not configured." });
+    return reply(500, { error: "Moderation service is not configured." });
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -85,7 +121,7 @@ Deno.serve(async (req: Request) => {
     // Verify the caller's JWT with Supabase Auth; never trust a client-supplied admin ID.
     const { data: callerData, error: callerError } = await adminClient.auth.getUser(token);
     if (callerError || !callerData.user) {
-      return respond(401, { error: "Your session is invalid. Please sign in again." });
+      return reply(401, { error: "Your session is invalid. Please sign in again." });
     }
     const adminId = callerData.user.id;
     activeAdminId = adminId;
@@ -96,12 +132,12 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", adminId)
       .maybeSingle();
     if (grantError || !adminGrant) {
-      return respond(403, { error: "Administrator access is required." });
+      return reply(403, { error: "Administrator access is required." });
     }
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return respond(400, { error: "A valid JSON request body is required." });
+      return reply(400, { error: "A valid JSON request body is required." });
     }
 
     const action = body.action;
@@ -112,7 +148,7 @@ Deno.serve(async (req: Request) => {
         .order("updated_at", { ascending: false });
       if (error) {
         console.error("Moderation list query failed:", error.code || "unknown");
-        return respond(500, { error: "Could not load account moderation records." });
+        return reply(500, { error: "Could not load account moderation records." });
       }
       const { data: operationLocks, error: lockListError } = await adminClient.rpc(
         "list_user_moderation_operation_locks",
@@ -120,9 +156,9 @@ Deno.serve(async (req: Request) => {
       );
       if (lockListError) {
         console.error("Could not load moderation operation locks:", lockListError.code || "unknown");
-        return respond(500, { error: "Could not load moderation recovery records." });
+        return reply(500, { error: "Could not load moderation recovery records." });
       }
-      return respond(200, {
+      return reply(200, {
         ok: true,
         moderation: data || [],
         operation_locks: operationLocks || [],
@@ -130,7 +166,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!["suspend", "ban", "restore", "reconcile"].includes(action)) {
-      return respond(400, { error: "Unsupported moderation action." });
+      return reply(400, { error: "Unsupported moderation action." });
     }
 
     const targetUserId = typeof body.target_user_id === "string" ? body.target_user_id : "";
@@ -138,23 +174,23 @@ Deno.serve(async (req: Request) => {
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
 
     if (!UUID_RE.test(targetUserId)) {
-      return respond(400, { error: "A valid target user is required." });
+      return reply(400, { error: "A valid target user is required." });
     }
     if (!UUID_RE.test(operationId)) {
-      return respond(400, { error: "A valid operation ID is required. Please retry the action." });
+      return reply(400, { error: "A valid operation ID is required. Please retry the action." });
     }
     if (targetUserId === adminId) {
-      return respond(403, { error: "You cannot moderate your own administrator account." });
+      return reply(403, { error: "You cannot moderate your own administrator account." });
     }
     if (action !== "restore" && action !== "reconcile" && reason.length < 3) {
-      return respond(400, { error: "Please provide a moderation reason of at least 3 characters." });
+      return reply(400, { error: "Please provide a moderation reason of at least 3 characters." });
     }
 
     let durationHours: number | null = null;
     if (action === "suspend") {
       durationHours = Number(body.duration_hours);
       if (!ALLOWED_DURATIONS.has(durationHours)) {
-        return respond(400, { error: "Choose a suspension of 24 hours, 7 days, or 30 days." });
+        return reply(400, { error: "Choose a suspension of 24 hours, 7 days, or 30 days." });
       }
     }
 
@@ -164,15 +200,15 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", targetUserId)
       .maybeSingle();
     if (targetAdminError) {
-      return respond(500, { error: "Could not verify the target account's role." });
+      return reply(500, { error: "Could not verify the target account's role." });
     }
     if (targetAdmin) {
-      return respond(403, { error: "Administrator accounts cannot be moderated from this screen." });
+      return reply(403, { error: "Administrator accounts cannot be moderated from this screen." });
     }
 
     if (action === "reconcile") {
       if (body.confirm_no_active_request !== true) {
-        return respond(400, {
+        return reply(400, {
           error: "Confirm that the original moderation request has stopped before starting recovery.",
         });
       }
@@ -188,7 +224,7 @@ Deno.serve(async (req: Request) => {
       );
       if (beginError || !recoveryLock) {
         console.error("Could not begin moderation lock recovery:", beginError?.code || "lock_not_available");
-        return respond(409, { error: "This moderation lock could not be claimed for recovery. Refresh and try again." });
+        return reply(409, { error: "This moderation lock could not be claimed for recovery. Refresh and try again." });
       }
 
       const { data: moderationState, error: stateError } = await adminClient
@@ -201,7 +237,7 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_database_state_read_failed",
         });
-        return respond(500, { error: "Could not read the database moderation state. The lock remains held." });
+        return reply(500, { error: "Could not read the database moderation state. The lock remains held." });
       }
 
       const now = Date.now();
@@ -223,7 +259,7 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_auth_update_failed",
         });
-        return respond(502, { error: "Supabase Auth could not be reconciled. The lock remains held for another review." });
+        return reply(502, { error: "Supabase Auth could not be reconciled. The lock remains held for another review." });
       }
 
       const { data: verifiedAuth, error: verifyError } =
@@ -242,7 +278,7 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_auth_state_verification_failed",
         });
-        return respond(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
+        return reply(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
       }
 
       const { error: auditError } = await adminClient.rpc(
@@ -259,7 +295,7 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_audit_log_failed",
         });
-        return respond(500, { error: "Auth matches the database, but the audit log failed. The lock remains held." });
+        return reply(500, { error: "Auth matches the database, but the audit log failed. The lock remains held." });
       }
 
       const { data: released, error: finishError } = await adminClient.rpc(
@@ -275,10 +311,10 @@ Deno.serve(async (req: Request) => {
           p_admin_id: adminId, p_target_user_id: targetUserId,
           p_operation_id: operationId, p_error: "recovery_lock_release_failed",
         });
-        return respond(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
+        return reply(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
       }
 
-      return respond(200, {
+      return reply(200, {
         ok: true,
         message: "The moderation lock was reconciled and cleared. Auth now matches the database moderation state.",
         database_status: moderationState?.status || "active",
@@ -297,14 +333,14 @@ Deno.serve(async (req: Request) => {
 
     if (priorOperationError) {
       console.error("Could not check moderation operation idempotency:", priorOperationError.code || "unknown");
-      return respond(500, { error: "Could not verify whether this moderation action was already completed." });
+      return reply(500, { error: "Could not verify whether this moderation action was already completed." });
     }
 
     if (priorOperation) {
       if (priorOperation.target_user_id !== targetUserId || priorOperation.action !== action) {
-        return respond(409, { error: "This operation ID was already used for a different moderation action." });
+        return reply(409, { error: "This operation ID was already used for a different moderation action." });
       }
-      return respond(200, {
+      return reply(200, {
         ...(priorOperation.details || {}),
         ok: true,
         event_id: priorOperation.id,
@@ -325,10 +361,10 @@ Deno.serve(async (req: Request) => {
     );
     if (lockError) {
       console.error("Could not acquire moderation operation lock:", lockError.code || "unknown");
-      return respond(500, { error: "Could not safely start this moderation action. Please retry." });
+      return reply(500, { error: "Could not safely start this moderation action. Please retry." });
     }
     if (!lockResult?.acquired) {
-      return respond(409, {
+      return reply(409, {
         error: lockResult?.state === "needs_reconciliation"
           ? "A previous moderation operation for this account needs manual reconciliation before another action can run."
           : "Another moderation operation is already running for this account. Please wait and retry.",
@@ -344,7 +380,7 @@ Deno.serve(async (req: Request) => {
     if (targetError || !targetResult.user) {
       const released = await releaseOperationLock(adminId, targetUserId, operationId);
       if (!released) await retainForReconciliation(adminId, targetUserId, operationId, "target_lookup_failed_lock_release_failed");
-      return respond(404, { error: "The target account could not be found." });
+      return reply(404, { error: "The target account could not be found." });
     }
 
     const priorBanUntil = targetResult.user.banned_until || null;
@@ -383,7 +419,7 @@ Deno.serve(async (req: Request) => {
         adminId, targetUserId, operationId,
         failureLogError ? "auth_update_and_failure_log_uncertain" : "auth_update_uncertain",
       );
-      return respond(502, {
+      return reply(502, {
         error: "Supabase Auth could not confirm the account restriction. This account is locked for manual reconciliation before another moderation action.",
         operation_id: operationId,
         manual_reconciliation_required: true,
@@ -409,7 +445,7 @@ Deno.serve(async (req: Request) => {
         await retainForReconciliation(
           adminId, targetUserId, operationId, "database_rpc_outcome_uncertain",
         );
-        return respond(502, {
+        return reply(502, {
           error: "The database response was interrupted, so the final moderation state is uncertain. This account is locked for manual reconciliation.",
           operation_id: operationId,
           manual_reconciliation_required: true,
@@ -452,7 +488,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      return respond(502, {
+      return reply(502, {
         error: rollbackError || failureLogError
           ? "Moderation failed and could not be fully reconciled. This account remains locked until manual reconciliation."
           : "The database moderation step failed. The previous Auth restriction was restored; no successful moderation event was committed.",
@@ -464,13 +500,13 @@ Deno.serve(async (req: Request) => {
     const released = await releaseOperationLock(adminId, targetUserId, operationId);
     if (!released) {
       await retainForReconciliation(adminId, targetUserId, operationId, "lock_release_failed_after_success");
-      return respond(200, {
+      return reply(200, {
         ...moderationResult,
         manual_reconciliation_required: true,
         warning: "The moderation action completed, but its operation lock could not be cleared. Manual reconciliation is required before another action.",
       });
     }
-    return respond(200, moderationResult);
+    return reply(200, moderationResult);
   } catch (error) {
     console.error("Unexpected moderation service error:", error);
     if (lockHeld && activeAdminId && activeTargetUserId && activeOperationId) {
@@ -478,6 +514,6 @@ Deno.serve(async (req: Request) => {
         activeAdminId, activeTargetUserId, activeOperationId, "unexpected_edge_function_error",
       );
     }
-    return respond(500, { error: "An unexpected moderation error occurred. If this involved a seller account, its moderation lock may require manual reconciliation." });
+    return reply(500, { error: "An unexpected moderation error occurred. If this involved a seller account, its moderation lock may require manual reconciliation." });
   }
 });
