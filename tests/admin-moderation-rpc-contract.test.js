@@ -37,7 +37,7 @@ test("admin moderation RPCs are not executable by anon or service_role and are g
   for (const name of adminFunctions) {
     const signature = migration.match(new RegExp(`revoke all on function public\\.${name}\\(([^)]*)\\) from public,anon,service_role;`));
     assert.ok(signature, `missing execute revoke for ${name}`);
-    assert.match(migration, new RegExp(`grant execute on function public\\.${name}\\(${signature[1].replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}\\) to authenticated;`));
+    assert.ok(migration.includes(`grant execute on function public.${name}(${signature[1]}) to authenticated;`), `missing authenticated grant for ${name}`);
   }
 });
 
