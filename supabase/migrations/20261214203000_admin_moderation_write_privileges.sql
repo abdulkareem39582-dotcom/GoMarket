@@ -32,6 +32,43 @@ revoke update (status, reviewed_at, reviewed_by, admin_note, document_path)
 -- SELECT policy, but all writes must go through SECURITY DEFINER RPCs.
 revoke insert, update, delete on table public.admin_audit_logs
   from public, anon, authenticated;
+
+-- Table-level REVOKE does not remove column-level grants. Remove any
+-- previously granted column writes for the browser roles as well.
+do $block$
+declare
+  v_grant record;
+begin
+  for v_grant in
+    select distinct table_name, column_name, grantee, privilege_type
+    from information_schema.column_privileges
+    where table_schema = 'public'
+      and table_name in (
+        'user_reports',
+        'listing_reports',
+        'listing_risk_flags',
+        'support_tickets',
+        'seller_verification_requests',
+        'admin_audit_logs'
+      )
+      and privilege_type in ('INSERT', 'UPDATE')
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  loop
+    if v_grant.grantee = 'PUBLIC' then
+      execute pg_catalog.format(
+        'revoke %s (%I) on table public.%I from PUBLIC',
+        v_grant.privilege_type, v_grant.column_name, v_grant.table_name
+      );
+    else
+      execute pg_catalog.format(
+        'revoke %s (%I) on table public.%I from %I',
+        v_grant.privilege_type, v_grant.column_name, v_grant.table_name, v_grant.grantee
+      );
+    end if;
+  end loop;
+end;
+$block$;
+
 grant select on table public.admin_audit_logs to authenticated;
 
 create or replace function private.reject_admin_audit_mutation()
