@@ -111,9 +111,9 @@ as $function$
     order by
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end desc nulls last,
-      case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+      case when p_sort = 'price-low' and (f.category = 'Jobs' and coalesce(p_detail_filters->>'salaryCurrency','') <> '')
         then coalesce(case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)? end asc nulls last,
-      case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+      case when p_sort = 'price-high' and (f.category = 'Jobs' and coalesce(p_detail_filters->>'salaryCurrency','') <> '')
         then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
       f.created_at desc,
       f.id desc
@@ -132,7 +132,7 @@ grant execute on function public.search_public_listings_v2(text,text,text,text,t
 
 commit;
  then (f.details->>'salaryMin')::numeric end, case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)? end asc nulls last,
-      case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+      case when p_sort = 'price-high' and (f.category = 'Jobs' and coalesce(p_detail_filters->>'salaryCurrency','') <> '')
         then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
       f.created_at desc,
       f.id desc
@@ -151,7 +151,7 @@ grant execute on function public.search_public_listings_v2(text,text,text,text,t
 
 commit;
  then (f.details->>'salaryMax')::numeric end) end asc nulls last,
-      case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+      case when p_sort = 'price-high' and (f.category = 'Jobs' and coalesce(p_detail_filters->>'salaryCurrency','') <> '')
         then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
       f.created_at desc,
       f.id desc
