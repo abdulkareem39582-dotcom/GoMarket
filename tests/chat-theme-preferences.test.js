@@ -26,3 +26,14 @@ test("switching accounts reloads only that account's saved theme preferences", a
   assert.match(messages, /setGlobalTheme\(validThemeIds\.has\(savedGlobal\) \? savedGlobal : deviceGlobal\)/);
   assert.match(messages, /\}, \[user\?\.id\]\)/);
 });
+
+
+test("chat theme account metadata writes are serialized and cannot cross account switches", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /const themeSaveQueueRef = useRef\(Promise\.resolve\(\)\)/);
+  assert.match(messages, /themeSaveQueueRef\.current = themeSaveQueueRef\.current\.catch\(\(\) => \{\}\)\.then\(async \(\) =>/);
+  assert.match(messages, /supabase\.auth\.getUser\(\)/);
+  assert.match(messages, /currentUser\.id !== user\.id/);
+  assert.match(messages, /\.\.\.\(currentUser\.user_metadata \|\| \{\}\)/);
+  assert.match(messages, /await themeSaveQueueRef\.current/);
+});
