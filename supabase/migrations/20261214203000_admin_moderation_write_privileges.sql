@@ -47,6 +47,8 @@ revoke update (status, reviewed_at, reviewed_by, admin_note, document_path)
 -- SELECT policy, but all writes must go through SECURITY DEFINER RPCs.
 revoke insert, update, delete on table public.admin_audit_logs
   from public, anon, authenticated;
+revoke truncate on table public.admin_audit_logs
+  from public, anon, authenticated;
 
 -- Table-level REVOKE does not remove column-level grants. Remove any
 -- previously granted column writes for the browser roles as well.
