@@ -838,3 +838,18 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "More filters":"Дополнительные фильтры","Any":"Любой","Offer type":"Тип предложения","Property type":"Тип недвижимости","Bedrooms":"Спальни","Min area (m²)":"Мин. площадь (м²)","Max area (m²)":"Макс. площадь (м²)","District":"Район","Vehicle type":"Тип транспорта","Make / brand":"Марка / бренд","Min year":"Год от","Max year":"Год до","Fuel type":"Тип топлива","Transmission":"Коробка передач","Employment type":"Тип занятости","Work arrangement":"Формат работы","Experience":"Опыт","Min salary":"Мин. зарплата","Max salary":"Макс. зарплата","Minimum salary":"Минимальная зарплата","Maximum salary":"Максимальная зарплата","Salary currency":"Валюта зарплаты","Steering wheel":"Расположение руля","Customs status":"Таможенный статус","Cleared":"Растаможен","Not cleared":"Не растаможен","In transit":"В пути","Left":"Левый","Right":"Правый","From":"От","Up to":"До","Enter the vehicle make and model.":"Укажите марку и модель автомобиля.","Enter a valid vehicle year.":"Укажите корректный год выпуска.","Mileage cannot be negative.":"Пробег не может быть отрицательным.","Engine size cannot be negative.":"Объём двигателя не может быть отрицательным.","Choose an offer type and property type.":"Выберите тип предложения и недвижимости.","Property measurements cannot be negative.":"Параметры недвижимости не могут быть отрицательными.","Property area must be greater than zero.":"Площадь недвижимости должна быть больше нуля.","Floor cannot exceed the total floors in the building.":"Этаж не может превышать общее количество этажей в здании.","Confirm that you are authorized to publish this vacancy.":"Подтвердите право публиковать эту вакансию.","Salary cannot be negative.":"Зарплата не может быть отрицательной.","Maximum salary must be at least the minimum salary.":"Максимальная зарплата должна быть не меньше минимальной."
 });
+
+
+// Accessible mobile filter drawer actions.
+Object.assign(words.EN, {
+  "Close filters": "Close filters",
+  "Show results": "Show results"
+});
+Object.assign(words.KA, {
+  "Close filters": "ფილტრების დახურვა",
+  "Show results": "შედეგების ჩვენება"
+});
+Object.assign(words.RU, {
+  "Close filters": "Закрыть фильтры",
+  "Show results": "Показать результаты"
+});
