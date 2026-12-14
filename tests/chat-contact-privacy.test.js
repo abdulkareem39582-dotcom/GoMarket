@@ -12,7 +12,7 @@ test("chat contact details are fetched only for the other participant", async ()
   assert.match(effect, /if \(!blockRelationshipsLoaded \|\| !otherParticipantId \|\| otherParticipantId === user\.id \|\| blocked\)/);
   assert.match(effect, /\.eq\("user_id", otherParticipantId\)/);
   assert.match(effect, /data && data\.user_id === otherParticipantId && data\.user_id !== user\.id \? data : null/);
-  assert.match(effect, /\}, \[otherParticipantId, user\.id, blocked\]\)/);
+  assert.match(effect, /\}, \[otherParticipantId, user\.id, blocked, blockRelationshipsLoaded\]\)/);
 });
 
 test("the contact card never falls back to the signed-in user's private contact record", async () => {
