@@ -8,10 +8,14 @@ const migration = await readFile(
 );
 
 test("anonymous listing access is read-only", () => {
-  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain[\s\S]*?from public, anon/i);
+  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain[\\s\\S]*?from public, anon/i);
 });
 
 test("authenticated sellers keep CRUD but cannot perform table maintenance", () => {
-  assert.match(migration, /revoke truncate, references, trigger, maintain[\s\S]*?from authenticated/i);
-  assert.doesNotMatch(migration, /revoke insert, update, delete[\s\S]*?from authenticated/i);
+  const authenticatedRevoke = migration.match(/revoke ([^;]+) from authenticated/i)?.[1] ?? "";
+  assert.match(authenticatedRevoke, /truncate/i);
+  assert.match(authenticatedRevoke, /references/i);
+  assert.match(authenticatedRevoke, /trigger/i);
+  assert.match(authenticatedRevoke, /maintain/i);
+  assert.doesNotMatch(authenticatedRevoke, /insert|update|delete/i);
 });
