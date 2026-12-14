@@ -149,17 +149,130 @@ begin
 end;
 $function$;
 
+create or replace function public.admin_moderate_listing(p_listing_id uuid,p_status text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_admin_id uuid := auth.uid();
+  v_listing public.listings%rowtype;
+  v_details jsonb;
+begin
+  if v_admin_id is null or not exists (select 1 from public.admin_users a where a.user_id=v_admin_id) then
+    raise exception 'Administrator access is required' using errcode='42501';
+  end if;
+  if p_listing_id is null or p_status is null or p_status not in ('hidden','active') then
+    raise exception 'A listing ID and supported moderation status are required' using errcode='22023';
+  end if;
+  select * into v_listing from public.listings where id=p_listing_id for update;
+  if not found then raise exception 'Listing was not found' using errcode='P0002'; end if;
+  if p_status='hidden' and v_listing.status <> 'active' then
+    raise exception 'Only active listings can be hidden by moderation' using errcode='23514';
+  end if;
+  if p_status='active' then
+    if v_listing.status <> 'hidden' then raise exception 'Only hidden listings can be restored' using errcode='23514'; end if;
+    if v_listing.expires_at is not null and v_listing.expires_at <= pg_catalog.now() then
+      raise exception 'Expired listings cannot be restored' using errcode='23514';
+    end if;
+  end if;
+  v_details := coalesce(v_listing.details,'{}'::jsonb) - '_sellerPaused' - '_sellerPauseModerationClear';
+  if p_status='hidden' then v_details := v_details || pg_catalog.jsonb_build_object('_moderationHidden',true);
+  else v_details := v_details - '_moderationHidden'; end if;
+  update public.listings set status=p_status,details=v_details where id=p_listing_id;
+  insert into public.admin_audit_logs(admin_id,target_user_id,action,notes)
+  values (v_admin_id,v_listing.user_id,case when p_status='hidden' then 'listing_hidden' else 'listing_restored' end,
+    pg_catalog.format('Listing "%s" (%s) was %s by an administrator.',v_listing.title,v_listing.id,p_status));
+  return pg_catalog.jsonb_build_object('listing_id',v_listing.id,'user_id',v_listing.user_id,'title',v_listing.title,'status',p_status);
+end;
+$function$;
+
+create or replace function public.admin_update_support_ticket(p_ticket_id uuid,p_status text,p_update_reply boolean,p_admin_reply text default null)
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_admin_id uuid := auth.uid();
+  v_ticket public.support_tickets%rowtype;
+  v_action text;
+begin
+  if v_admin_id is null or not exists (select 1 from public.admin_users a where a.user_id=v_admin_id) then
+    raise exception 'Administrator access is required' using errcode='42501';
+  end if;
+  if p_ticket_id is null or p_status is null or p_status not in ('open','in_progress','resolved')
+     or p_update_reply is null or (p_update_reply and (p_admin_reply is null or pg_catalog.length(p_admin_reply)>5000)) then
+    raise exception 'A valid ticket update is required' using errcode='22023';
+  end if;
+  select * into v_ticket from public.support_tickets where id=p_ticket_id for update;
+  if not found then raise exception 'Support ticket was not found' using errcode='P0002'; end if;
+  v_action := case when p_update_reply then 'support_ticket_replied' when p_status='resolved' then 'support_ticket_resolved' else 'support_ticket_reopened' end;
+  update public.support_tickets set status=p_status,admin_reply=case when p_update_reply then p_admin_reply else admin_reply end,updated_at=pg_catalog.now() where id=p_ticket_id;
+  insert into public.admin_audit_logs(admin_id,target_user_id,action,notes)
+  values (v_admin_id,v_ticket.user_id,v_action,'Support ticket ' || p_ticket_id::text || ': ' || pg_catalog.replace(v_action,'_',' ') || '.');
+  return pg_catalog.jsonb_build_object('ticket_id',p_ticket_id,'user_id',v_ticket.user_id,'status',p_status,'action',v_action);
+end;
+$function$;
+
+create or replace function public.admin_record_user_warning(p_report_id uuid,p_notes text default null)
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_admin_id uuid := auth.uid();
+  v_report public.user_reports%rowtype;
+  v_notes text := nullif(pg_catalog.btrim(coalesce(p_notes,'')),'');
+begin
+  if v_admin_id is null or not exists (select 1 from public.admin_users a where a.user_id=v_admin_id) then
+    raise exception 'Administrator access is required' using errcode='42501';
+  end if;
+  if p_report_id is null or pg_catalog.length(coalesce(v_notes,''))>1000 then
+    raise exception 'A valid report and note are required' using errcode='22023';
+  end if;
+  select * into v_report from public.user_reports where id=p_report_id for update;
+  if not found then raise exception 'User report was not found' using errcode='P0002'; end if;
+  insert into public.admin_audit_logs(admin_id,report_id,target_user_id,action,notes)
+  values (v_admin_id,v_report.id,v_report.reported_user_id,'warning_recorded',coalesce(v_notes,'Warning recorded for review'));
+  return pg_catalog.jsonb_build_object('report_id',v_report.id,'target_user_id',v_report.reported_user_id,'action','warning_recorded');
+end;
+$function$;
+
+create or replace function public.admin_record_service_payment_review_note(p_order_id uuid,p_notes text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_admin_id uuid := auth.uid();
+  v_order public.service_payment_orders%rowtype;
+  v_notes text := nullif(pg_catalog.btrim(coalesce(p_notes,'')),'');
+begin
+  if v_admin_id is null or not exists (select 1 from public.admin_users a where a.user_id=v_admin_id) then
+    raise exception 'Administrator access is required' using errcode='42501';
+  end if;
+  if p_order_id is null or v_notes is null or pg_catalog.length(v_notes)>1000 then
+    raise exception 'A valid payment order and note are required' using errcode='22023';
+  end if;
+  select * into v_order from public.service_payment_orders where id=p_order_id for update;
+  if not found then raise exception 'Payment order was not found' using errcode='P0002'; end if;
+  insert into public.admin_audit_logs(admin_id,target_user_id,action,notes)
+  values (v_admin_id,v_order.user_id,'service_payment_review_note',pg_catalog.format('Service payment order %s: %s',p_order_id,v_notes));
+  return pg_catalog.jsonb_build_object('order_id',p_order_id,'action','service_payment_review_note');
+end;
+$function$;
+
 revoke all on function public.admin_update_user_report(uuid,text) from public,anon,service_role;
 revoke all on function public.admin_update_listing_report(uuid,text) from public,anon,service_role;
 revoke all on function public.admin_review_listing_risk_flag(uuid,text,text) from public,anon,service_role;
 revoke all on function public.admin_review_seller_verification(uuid,text,text) from public,anon,service_role;
 revoke all on function public.admin_clear_seller_verification_document(uuid,text) from public,anon,service_role;
 revoke all on function public.admin_record_report_evidence_view(uuid) from public,anon,service_role;
+revoke all on function public.admin_moderate_listing(uuid,text) from public,anon,service_role;
+revoke all on function public.admin_update_support_ticket(uuid,text,boolean,text) from public,anon,service_role;
+revoke all on function public.admin_record_user_warning(uuid,text) from public,anon,service_role;
+revoke all on function public.admin_record_service_payment_review_note(uuid,text) from public,anon,service_role;
 grant execute on function public.admin_update_user_report(uuid,text) to authenticated;
 grant execute on function public.admin_update_listing_report(uuid,text) to authenticated;
 grant execute on function public.admin_review_listing_risk_flag(uuid,text,text) to authenticated;
 grant execute on function public.admin_review_seller_verification(uuid,text,text) to authenticated;
 grant execute on function public.admin_clear_seller_verification_document(uuid,text) to authenticated;
 grant execute on function public.admin_record_report_evidence_view(uuid) to authenticated;
+grant execute on function public.admin_moderate_listing(uuid,text) to authenticated;
+grant execute on function public.admin_update_support_ticket(uuid,text,boolean,text) to authenticated;
+grant execute on function public.admin_record_user_warning(uuid,text) to authenticated;
+grant execute on function public.admin_record_service_payment_review_note(uuid,text) to authenticated;
 
 commit;
