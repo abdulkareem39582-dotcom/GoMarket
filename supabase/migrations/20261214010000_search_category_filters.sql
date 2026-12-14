@@ -42,21 +42,21 @@ as $function$
     ) searchable
     cross join lateral (
       select
-        case when coalesce(l.details->>'salaryMin', '') ~ '^[0-9]+([.][0-9]+)?$' then (l.details->>'salaryMin')::numeric end as salary_min,
-        case when coalesce(l.details->>'salaryMax', '') ~ '^[0-9]+([.][0-9]+)?$' then (l.details->>'salaryMax')::numeric end as salary_max,
+        case when coalesce(l.details->>'salaryMin', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (l.details->>'salaryMin')::numeric end as salary_min,
+        case when coalesce(l.details->>'salaryMax', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (l.details->>'salaryMax')::numeric end as salary_max,
         (
-          (coalesce(l.details->>'salaryMin', '') <> '' and coalesce(l.details->>'salaryMin', '') !~ '^[0-9]+([.][0-9]+)?$')
-          or (coalesce(l.details->>'salaryMax', '') <> '' and coalesce(l.details->>'salaryMax', '') !~ '^[0-9]+([.][0-9]+)?$')
+          (coalesce(l.details->>'salaryMin', '') <> '' and coalesce(l.details->>'salaryMin', '') !~ '^[0-9]{1,12}([.][0-9]{1,3})?$')
+          or (coalesce(l.details->>'salaryMax', '') <> '' and coalesce(l.details->>'salaryMax', '') !~ '^[0-9]{1,12}([.][0-9]{1,3})?$')
         ) as salary_invalid,
-        case when coalesce(l.details->>'areaSqm', '') ~ '^[0-9]+([.][0-9]+)?$' then (l.details->>'areaSqm')::numeric end as area_sqm,
-        case when coalesce(l.details->>'year', '') ~ '^[0-9]+$' then (l.details->>'year')::integer end as vehicle_year,
-        case when coalesce(l.details->>'bedrooms', '') ~ '^[0-9]+$' then (l.details->>'bedrooms')::integer end as bedroom_count,
-        case when coalesce(p_detail_filters->>'minArea', '') ~ '^[0-9]+([.][0-9]+)?$' then (p_detail_filters->>'minArea')::numeric end as min_area,
-        case when coalesce(p_detail_filters->>'maxArea', '') ~ '^[0-9]+([.][0-9]+)?$' then (p_detail_filters->>'maxArea')::numeric end as max_area,
-        case when coalesce(p_detail_filters->>'minYear', '') ~ '^[0-9]+$' then (p_detail_filters->>'minYear')::integer end as min_year,
-        case when coalesce(p_detail_filters->>'maxYear', '') ~ '^[0-9]+$' then (p_detail_filters->>'maxYear')::integer end as max_year,
-        case when coalesce(p_detail_filters->>'minSalary', '') ~ '^[0-9]+([.][0-9]+)?$' then (p_detail_filters->>'minSalary')::numeric end as requested_min_salary,
-        case when coalesce(p_detail_filters->>'maxSalary', '') ~ '^[0-9]+([.][0-9]+)?$' then (p_detail_filters->>'maxSalary')::numeric end as requested_max_salary
+        case when coalesce(l.details->>'areaSqm', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (l.details->>'areaSqm')::numeric end as area_sqm,
+        case when coalesce(l.details->>'year', '') ~ '^[0-9]{1,4}$' then (l.details->>'year')::integer end as vehicle_year,
+        case when coalesce(l.details->>'bedrooms', '') ~ '^[0-9]{1,4}$' then (l.details->>'bedrooms')::integer end as bedroom_count,
+        case when coalesce(p_detail_filters->>'minArea', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (p_detail_filters->>'minArea')::numeric end as min_area,
+        case when coalesce(p_detail_filters->>'maxArea', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (p_detail_filters->>'maxArea')::numeric end as max_area,
+        case when coalesce(p_detail_filters->>'minYear', '') ~ '^[0-9]{1,4}$' then (p_detail_filters->>'minYear')::integer end as min_year,
+        case when coalesce(p_detail_filters->>'maxYear', '') ~ '^[0-9]{1,4}$' then (p_detail_filters->>'maxYear')::integer end as max_year,
+        case when coalesce(p_detail_filters->>'minSalary', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (p_detail_filters->>'minSalary')::numeric end as requested_min_salary,
+        case when coalesce(p_detail_filters->>'maxSalary', '') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (p_detail_filters->>'maxSalary')::numeric end as requested_max_salary
     ) d
     where l.status = 'active'
       and (l.expires_at is null or l.expires_at > pg_catalog.now())
@@ -120,14 +120,14 @@ as $function$
       case when p_sort = 'price-low' and f.category = 'Jobs'
         and ((p_currency is not null and p_currency <> 'All') or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') <> '')
         then coalesce(
-          case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMin')::numeric end,
-          case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMax')::numeric end
+          case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (f.details->>'salaryMin')::numeric end,
+          case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (f.details->>'salaryMax')::numeric end
         ) end asc nulls last,
       case when p_sort = 'price-high' and f.category = 'Jobs'
         and ((p_currency is not null and p_currency <> 'All') or coalesce(nullif(p_detail_filters->>'salaryCurrency','All'),'') <> '')
         then coalesce(
-          case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMin')::numeric end,
-          case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)?$' then (f.details->>'salaryMax')::numeric end
+          case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (f.details->>'salaryMin')::numeric end,
+          case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]{1,12}([.][0-9]{1,3})?$' then (f.details->>'salaryMax')::numeric end
         ) end desc nulls last,
       f.created_at desc,
       f.id desc
