@@ -139,7 +139,7 @@ test("Category labels and validation messages are translated in English, Georgia
 
 
 test("server-side category search bounds numeric casts against malformed oversized JSON values", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261214010000_search_category_filters.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261214160000_search_category_jobs_and_bathrooms.sql", import.meta.url), "utf8");
   assert.ok((migration.match(/\^\[0-9\]\{1,12\}/g) || []).length >= 10, "numeric casts should have bounded digit lengths");
   assert.ok((migration.match(/\^\[0-9\]\{1,4\}\$/g) || []).length >= 4, "integer casts should have bounded digit lengths");
   assert.doesNotMatch(migration, /\^\[0-9\]\+\(\[\.\]\[0-9\]\+\)\?\$/);
