@@ -212,6 +212,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showGlobalThemePicker, setShowGlobalThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
+  const themeSaveQueueRef = useRef(Promise.resolve());
   const activeThemeId = chatThemes[selectedId] || globalTheme;
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
 
@@ -242,14 +243,25 @@ export default function Messages({ language = "EN", user, initialConversationId,
       localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
       localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
     } catch {}
-    const { error: preferenceError } = await supabase.auth.updateUser({
-      data: {
-        ...(user?.user_metadata || {}),
-        chat_theme: nextGlobal,
-        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+
+    // Serialize metadata writes and merge against the latest authenticated
+    // profile so rapid changes cannot finish out of order or overwrite newer metadata.
+    themeSaveQueueRef.current = themeSaveQueueRef.current.catch(() => {}).then(async () => {
+      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
+      if (userError || !currentUser || currentUser.id !== user?.id) {
+        setError(t("Your theme was changed on this device but could not sync to your account."));
+        return;
       }
+      const { error: preferenceError } = await supabase.auth.updateUser({
+        data: {
+          ...(currentUser.user_metadata || {}),
+          chat_theme: nextGlobal,
+          chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+        }
+      });
+      if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
     });
-    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+    await themeSaveQueueRef.current;
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
