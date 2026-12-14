@@ -29,6 +29,7 @@ test("job salary sorting uses salary ranges rather than the generic listing pric
   assert.match(migration, /f\.category = 'Jobs'[\s\S]*salaryMin/);
   assert.match(migration, /salaryMax/);
   assert.match(migration, /salary_invalid/);
+  assert.match(migration, /nullif\(p_detail_filters->>'salaryCurrency','All'\)/);
   assert.match(migration, /not d\.salary_invalid/);
   assert.match(migration, /p_sort = 'price-low'[\s\S]*asc nulls last/i);
   assert.match(migration, /p_sort = 'price-high'[\s\S]*desc nulls last/i);
