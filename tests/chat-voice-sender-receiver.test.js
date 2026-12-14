@@ -50,3 +50,24 @@ test("audio source replacement does not run unmount cleanup", async () => {
   assert.equal(cleanup[2].trim(), "activeAudioRef");
   assert.match(cleanup[1], /audio\.removeAttribute\(\"src\"\)/);
 });
+
+
+test("voice playback errors and retry controls use localized labels", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(source, /errorLabel=\{t\("Audio could not be played\."\)\}/);
+  assert.match(source, /retryLabel=\{t\("Retry"\)\}/);
+  assert.match(source, /playLabel=\{t\("Play voice message"\)\}/);
+  assert.match(source, /pauseLabel=\{t\("Pause voice message"\)\}/);
+  assert.match(source, /positionLabel=\{t\("Voice message playback position"\)\}/);
+  for (const language of ["EN", "KA", "RU"]) {
+    const start = translations.indexOf(language + ": {");
+    const end = translations.indexOf("\n  ", start + language.length + 3);
+    const dictionary = translations.slice(start, end < 0 ? undefined : end);
+    assert.match(dictionary, /"Audio could not be played\."/);
+    assert.match(dictionary, /"Retry"/);
+    assert.match(dictionary, /"Play voice message"/);
+    assert.match(dictionary, /"Pause voice message"/);
+    assert.match(dictionary, /"Voice message playback position"/);
+  }
+});
