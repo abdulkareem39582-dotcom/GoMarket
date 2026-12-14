@@ -317,7 +317,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
   };
   const [activeStickerPack, setActiveStickerPack] = useState("Quick reactions");
 
-  const [contacts, setContacts] = useState({});
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
@@ -365,11 +364,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const rows = data || [];
     const ids = rows.map((row) => row.id);
     const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
-    const [listingResult, profileResult, messageResult, contactResult] = await Promise.all([
+    const [listingResult, profileResult, messageResult, ownContactResult] = await Promise.all([
       rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
       userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
       ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []})
+      supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle()
     ]);
     const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
     const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
@@ -388,8 +387,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
     }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
     setConversations(enriched);
-    setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
-    setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
+    setMyContact(ownContactResult.data || {phone:"",whatsapp:"",contact_email:user.email || ""});
     setLoading(false);
     if (initialConversationId) {
       if (enriched.some(conversation => conversation.id === initialConversationId)) {
@@ -940,7 +938,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     event.preventDefault();
     const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
     const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setContacts(current=>({...current,[user.id]:payload}));setShowContactEditor(false);}
+    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
   }
 
   async function reportUser(){
