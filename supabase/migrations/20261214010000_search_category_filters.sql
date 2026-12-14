@@ -92,6 +92,7 @@ as $function$
       and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'workMode','') = '' or l.details->>'workMode' = p_detail_filters->>'workMode')
       and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'experience','') = '' or l.details->>'experience' = p_detail_filters->>'experience')
       and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'salaryCurrency','') = '' or coalesce(l.details->>'salaryCurrency',l.currency,'GEL') = p_detail_filters->>'salaryCurrency')
+      and (l.category <> 'Jobs' or (d.requested_min_salary is null and d.requested_max_salary is null and (p_min_price is null or p_currency is null or p_currency = 'All')) or d.salary_min is not null or d.salary_max is not null)
       and (l.category <> 'Jobs' or d.requested_min_salary is null or (d.salary_max is null or d.salary_max >= d.requested_min_salary))
       and (l.category <> 'Jobs' or d.requested_max_salary is null or (d.salary_min is null or d.salary_min <= d.requested_max_salary))
       and not (l.category = 'Jobs' and d.requested_min_salary is not null and d.requested_max_salary is not null and d.requested_max_salary < d.requested_min_salary)
