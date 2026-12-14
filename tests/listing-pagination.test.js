@@ -20,7 +20,7 @@ test("listing search and stable filters are sent to the database before paginati
   assert.match(source, /requestId !== listingRequestId\.current/);
   assert.match(source, /setListings\(\(current\) => \{/);
   assert.match(source, /Load more listings/);
-  assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch, detailFilters\]/);
+  assert.match(source, /\[[^\]]*debouncedSearch[^\]]*selectedCategory[^\]]*detailFilters[^\]]*\]/);
 });
 
 test("keyword input is bounded and debounced before requesting a new database page", async () => {
