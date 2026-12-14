@@ -15,7 +15,7 @@ test("chat photo uploads accept only supported image types up to five megabytes"
 
 test("photo previews use a temporary object URL and revoke it when replaced or removed", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(source, /if \(!photo\) \{ setPhotoPreviewUrl\("\); return; \}/);
+  assert.match(source, /if \(!photo\) \{ setPhotoPreviewUrl\(""\); return; \}/);
   assert.match(source, /URL\.createObjectURL\(photo\)/);
   assert.match(source, /return \(\) => URL\.revokeObjectURL\(url\)/);
 });
