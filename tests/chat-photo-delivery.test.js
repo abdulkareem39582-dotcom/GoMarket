@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 test("chat photo signing failures are surfaced during history hydration and realtime delivery", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(source, /imageLoadError = imageError\?\.message \|\| t\("Could not load shared photo\."\)/);
-  assert.match(source, /if\(imageError \|\| !signed\?\.signedUrl\) next\.imageLoadError/);
+  assert.match(source, /if \(imageError \|\| !signed\?\.signedUrl\) next\.imageLoadError/);
 });
 
 test("failed chat photo loads can be retried for the still-selected conversation", async () => {
