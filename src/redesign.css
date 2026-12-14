@@ -1032,3 +1032,7 @@ body { background: var(--gm-bg); }
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+
+.admin-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (max-width: 480px) { .admin-heading-actions { flex-wrap: wrap; } }
