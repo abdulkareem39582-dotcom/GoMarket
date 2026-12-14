@@ -16,3 +16,10 @@ test("browser roles cannot mutate moderation state directly", () => {
   assert.match(migration, /revoke all privileges on table public\.user_moderation from public, anon, authenticated/i);
   assert.match(migration, /grant select on table public\.user_moderation to authenticated/i);
 });
+
+test("residual column-level write grants are revoked from browser roles", () => {
+  assert.match(migration, /information_schema\.column_privileges/i);
+  assert.match(migration, /table_name in \('admin_users', 'user_moderation'\)/i);
+  assert.match(migration, /privilege_type in \('INSERT', 'UPDATE', 'REFERENCES'\)/i);
+  assert.match(migration, /revoke %s \(%I\) on table public\.%I from %s/i);
+});
