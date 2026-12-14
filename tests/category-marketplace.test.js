@@ -47,6 +47,7 @@ test("Category-specific listing validation rejects invalid vehicle, property and
   assert.match(validateCategoryDetails("Real Estate", { listingType: "For sale", propertyType: "Apartment", floor: "5", totalFloors: "3" }), /Floor cannot exceed/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", salaryMin: "2000", salaryMax: "1000" }), /at least the minimum/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "" }), /authorized to publish/i);
+  assert.match(validateCategoryDetails("Jobs", { companyName: "x".repeat(121), employerConfirmed: "yes" }), /120 characters or fewer/i);
 });
 
 test("Job salaries format in the selected currency and support open-ended ranges", () => {
