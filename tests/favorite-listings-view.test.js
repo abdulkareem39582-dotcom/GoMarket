@@ -7,7 +7,7 @@ test("saved listings are fetched independently of the public search page", async
   assert.match(app, /from\("favorites"\)[\s\S]*?select\("listing_id, listing:listings\(\*\)"\)/);
   assert.match(app, /\.eq\("user_id", user\.id\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(app, /const pageSize = 500/);
-  assert.match(app, /while \\(active && currentVersion === refreshVersion\\)[\\s\\S]*?if \\(page\\.length < pageSize\\) break/);
+  assert.match(app, /while \(active && currentVersion === refreshVersion\)[\s\S]*?if \(page\.length < pageSize\) break/);
 });
 
 test("saved tab renders the complete saved set without public search filters or pagination", async () => {
