@@ -6,7 +6,6 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261215110000_guard_shared_listing_photo_deletion_current_main.sql", import.meta.url),
   "utf8",
 );
-const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
 
 test("listing photo deletion is restricted to unreferenced objects in the caller's own folder", () => {
   assert.match(migration, /auth\.uid\(\)/);
@@ -19,7 +18,7 @@ test("listing photo deletion is restricted to unreferenced objects in the caller
   assert.match(migration, /listing_photo_guard\.can_delete_unreferenced_listing_photo\(bucket_id, name\)/);
   assert.match(migration, /revoke all on function listing_photo_guard\.can_delete_unreferenced_listing_photo\(text, text\) from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant execute on function listing_photo_guard\.can_delete_unreferenced_listing_photo\(text, text\) to authenticated/i);
-  assert.ok(normalized.includes('drop policy if exists "users delete photos in their own folder" on storage.objects;'));
+  assert.match(migration, /drop policy if exists "users delete photos in their own folder" on storage\.objects;/i);
 });
 
 test("listing writes serialize photo attachment against Storage deletion", () => {
