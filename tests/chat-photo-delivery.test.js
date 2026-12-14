@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+// Keep photo-delivery regression checks aligned with the current main chat contract.
+
 test("chat photo signing failures are surfaced during history hydration and realtime delivery", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(source, /imageLoadError = imageError\?\.message \|\| t\("Could not load shared photo\."\)/);
