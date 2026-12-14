@@ -2,6 +2,9 @@
 -- Seller ownership remains enforced by the existing RLS policies and triggers.
 begin;
 
+-- Remove table-wide grants first; explicit per-column seller grants remain in place.
+revoke insert, update on table public.listings from authenticated;
+
 revoke insert (id, created_at, updated_at, expires_at)
   on table public.listings from authenticated;
 revoke update (id, created_at, updated_at)
