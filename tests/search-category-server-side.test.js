@@ -19,7 +19,7 @@ test("category-specific filters are applied inside the database query before pag
     "listingType", "propertyType", "bedrooms", "bathrooms", "furnishing", "rentalPeriod", "minArea", "maxArea", "district",
     "vehicleType", "make", "minYear", "maxYear", "fuelType", "transmission",
     "customsStatus", "steeringWheel", "employmentType", "workMode", "experience",
-    "salaryCurrency", "minSalary", "maxSalary",
+    "salaryCurrency", "salaryPeriod", "workSchedule", "minSalary", "maxSalary",
   ]) assert.ok(migration.includes("p_detail_filters->>'" + key + "'"), "missing server filter: " + key);
   assert.match(migration, /from \(select pg_catalog\.count\(\*\)::bigint as total_count from filtered\) totals/i);
   assert.match(migration, /offset least\(greatest\(coalesce\(p_offset, 0\), 0\), 100000\)/i);
@@ -39,4 +39,11 @@ test("versioned RPC preserves the original search function and has explicit gran
   assert.match(migration, /create or replace function public\.search_public_listings_v2/i);
   assert.match(migration, /revoke all on function public\.search_public_listings_v2/i);
   assert.match(migration, /grant execute on function public\.search_public_listings_v2[\s\S]*to anon, authenticated/i);
+});
+
+test("Jobs schedule and salary-period filters are applied server-side", () => {
+  assert.match(migration, /p_detail_filters->>'workSchedule'[\\s\\S]*l\.details->>'workSchedule'/);
+  assert.match(migration, /p_detail_filters->>'salaryPeriod'[\\s\\S]*l\.details->>'salaryPeriod'/);
+  assert.match(migration, /workSchedule/);
+  assert.match(migration, /salaryPeriod/);
 });
