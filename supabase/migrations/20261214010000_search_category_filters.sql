@@ -63,11 +63,6 @@ as $function$
       and (
         p_currency is null or p_currency = 'All' or p_min_price is null
         or (l.category <> 'Jobs' and l.price >= p_min_price)
-        or (l.category = 'Jobs' and d.salary_min is not null or l.category = 'Jobs' and d.salary_max is not null)
-      )
-      and (
-        p_currency is null or p_currency = 'All' or p_min_price is null
-        or (l.category <> 'Jobs' and l.price >= p_min_price)
         or (l.category = 'Jobs' and (d.salary_max is null or d.salary_max >= p_min_price)
           and (d.salary_min is not null or d.salary_max is not null))
       )
@@ -116,7 +111,45 @@ as $function$
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category <> 'Jobs' then f.price end desc nulls last,
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
-        then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end asc nulls last,
+        then coalesce(case when coalesce(f.details->>'salaryMin','') ~ '^[0-9]+([.][0-9]+)? end asc nulls last,
+      case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+        then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
+      f.created_at desc,
+      f.id desc
+    offset least(greatest(coalesce(p_offset, 0), 0), 100000)
+    limit least(greatest(coalesce(p_limit, 24), 1), 100)
+  )
+  select page.listing, totals.total_count
+  from (select pg_catalog.count(*)::bigint as total_count from filtered) totals
+  left join page on true;
+$function$;
+
+revoke all on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+  to anon, authenticated;
+
+commit;
+ then (f.details->>'salaryMin')::numeric end, case when coalesce(f.details->>'salaryMax','') ~ '^[0-9]+([.][0-9]+)? end asc nulls last,
+      case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
+        then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
+      f.created_at desc,
+      f.id desc
+    offset least(greatest(coalesce(p_offset, 0), 0), 100000)
+    limit least(greatest(coalesce(p_limit, 24), 1), 100)
+  )
+  select page.listing, totals.total_count
+  from (select pg_catalog.count(*)::bigint as total_count from filtered) totals
+  left join page on true;
+$function$;
+
+revoke all on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+  to anon, authenticated;
+
+commit;
+ then (f.details->>'salaryMax')::numeric end) end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' and f.category = 'Jobs'
         then coalesce(nullif(f.details->>'salaryMin','')::numeric, nullif(f.details->>'salaryMax','')::numeric) end desc nulls last,
       f.created_at desc,
