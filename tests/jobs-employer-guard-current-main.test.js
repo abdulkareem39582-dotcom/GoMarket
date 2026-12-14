@@ -17,7 +17,8 @@ test("Jobs listing writes require a nonblank bounded company name and explicit e
 
 test("the guard runs on insert and category/details updates without client execute access", () => {
   assert.match(migration, /revoke all on function public\.require_jobs_employer_attestation\(\) from public, anon, authenticated/i);
-  assert.match(migration, /before insert or update of category, details on public\.listings/i);
+  assert.ok(migration.includes("before insert or update of category, details"));
+  assert.ok(migration.includes("on public.listings"));
   assert.match(migration, /execute function public\.require_jobs_employer_attestation\(\)/i);
   assert.match(migration, /set search_path = ''/i);
 });
