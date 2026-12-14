@@ -1539,6 +1539,19 @@ export default function App() {
       setNotice(ui("Could not delete this ad."));
       return;
     }
+    // The listing is gone now, so run the orphan scan without a listing ID.
+    // Storage RLS still performs the authoritative reference check across all
+    // listings before deleting any of these objects.
+    const removedPhotoPaths = getRemovedListingStoragePaths(item.photo_urls || [], [], user.id);
+    if (removedPhotoPaths.length) {
+      const cleanupResult = await cleanupUploadedListingPhotos({
+        supabase,
+        uploadedPaths: removedPhotoPaths
+      });
+      if (cleanupResult.error) {
+        console.warn("Listing deleted, but photo cleanup was skipped or incomplete:", cleanupResult.error);
+      }
+    }
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setNotice(ui("Your ad has been deleted."));
