@@ -11,6 +11,7 @@ const normalizedMigration = migration.replace(/\s+/g, " ").toLowerCase();
 const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
 test("authenticated sellers cannot write listing identity or creation/update timestamps", () => {
+  assert.match(normalizedMigration, /revoke insert, update on table public\.listings from authenticated/);
   assert.match(normalizedMigration, /revoke insert \(id, created_at, updated_at, expires_at\) on table public\.listings from authenticated/);
   assert.match(normalizedMigration, /revoke update \(id, created_at, updated_at\) on table public\.listings from authenticated/);
 });
