@@ -114,7 +114,7 @@ test("photo reorder sets first remaining photo as cover and removed URLs are ded
   assert.deepEqual(getRemovedListingStoragePaths(oldPhotos, reordered, "user-1"), ["user-1/a.jpg"]);
 });
 
-test("shared Storage references prevent deletion; unreferenced files are deleted after reference scan", async () => {
+test("shared Storage references are retained and only server-approved orphan files are deleted", async () => {
   const removedPaths = ["user-1/shared.jpg", "user-1/orphan.jpg"];
   const deleted = [];
   const supabase = {
@@ -134,10 +134,12 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
       };
       return query;
     },
-    storage: {
-      from(bucket) {
-        assert.equal(bucket, "listing-photos");
-        return { async remove(paths) { deleted.push(...paths); return { error: null }; } };
+    functions: {
+      async invoke(name, { body }) {
+        assert.equal(name, "cleanup-listing-photos");
+        assert.equal(body.listing_id, "edited");
+        deleted.push(...body.paths);
+        return { data: { deleted_paths: body.paths }, error: null };
       }
     }
   };
@@ -150,7 +152,7 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
   assert.deepEqual(result.retainedPaths, ["user-1/shared.jpg"]);
 });
 
-test("Storage deletion fails closed when the listing reference query errors", async () => {
+test("photo cleanup does not invoke deletion when the listing reference query errors", async () => {
   let removeCalled = false;
   const supabase = {
     from() {
@@ -161,7 +163,9 @@ test("Storage deletion fails closed when the listing reference query errors", as
       };
       return query;
     },
-    storage: { from() { return { async remove() { removeCalled = true; return { error: null }; } }; } }
+    functions: {
+      async invoke() { removeCalled = true; return { data: { deleted_paths: [] }, error: null }; }
+    }
   };
   const result = await cleanupRemovedListingPhotos({
     supabase, listingId: "edited", updatedDetails: {}, removedPaths: ["user-1/maybe-shared.jpg"]
@@ -193,10 +197,12 @@ test("uploaded-photo cleanup retains files referenced by a committed listing and
       };
       return query;
     },
-    storage: {
-      from(bucket) {
-        assert.equal(bucket, "listing-photos");
-        return { async remove(paths) { removed.push(...paths); return { error: null }; } };
+    functions: {
+      async invoke(name, { body }) {
+        assert.equal(name, "cleanup-listing-photos");
+        assert.equal(body.listing_id, null);
+        removed.push(...body.paths);
+        return { data: { deleted_paths: body.paths }, error: null };
       }
     }
   };
@@ -224,10 +230,8 @@ test("uploaded-photo cleanup fails closed when listing reference scan fails", as
       };
       return query;
     },
-    storage: {
-      from() {
-        return { async remove() { removeCalled = true; return { error: null }; } };
-      }
+    functions: {
+      async invoke() { removeCalled = true; return { data: { deleted_paths: [] }, error: null }; }
     }
   };
 
