@@ -838,7 +838,8 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    // Search membership, category filters, price sorting, and pagination are applied by the database RPC.
+    // Search, category filters, sorting, and pagination are applied by the database RPC.
+    // Keep search relevance ordering within the fetched page without changing membership or totals.
     // Preserve the existing relevance ordering within the fetched page without changing its membership or total.
     const visible = showFavorites
       ? listings.filter((item) => favoriteIds.includes(String(item.id)))
