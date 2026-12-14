@@ -2,7 +2,7 @@
 -- This is a new overload so existing callers remain compatible until the app update is deployed.
 begin;
 
-create or replace function public.search_public_listings(
+create or replace function public.search_public_listings_v2(
   p_search text default null,
   p_category text default null,
   p_city text default null,
@@ -125,9 +125,9 @@ as $function$
   left join page on true;
 $function$;
 
-revoke all on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+revoke all on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   from public, anon, authenticated;
-grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+grant execute on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   to anon, authenticated;
 
 commit;
@@ -144,9 +144,9 @@ commit;
   left join page on true;
 $function$;
 
-revoke all on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+revoke all on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   from public, anon, authenticated;
-grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+grant execute on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   to anon, authenticated;
 
 commit;
@@ -163,9 +163,9 @@ commit;
   left join page on true;
 $function$;
 
-revoke all on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+revoke all on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   from public, anon, authenticated;
-grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
+grant execute on function public.search_public_listings_v2(text,text,text,text,text,numeric,numeric,text,integer,integer,jsonb)
   to anon, authenticated;
 
 commit;
