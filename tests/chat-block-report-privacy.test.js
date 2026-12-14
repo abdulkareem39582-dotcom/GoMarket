@@ -41,3 +41,12 @@ test("blocked users remain manageable after a blocked conversation leaves the in
   assert.ok(source.includes("People you blocked"));
   assert.ok(source.includes("onClick={()=>unblockUser(person.id)}"));
 });
+
+test("contact privacy fetches only the selected unblocked participant", () => {
+  assert.ok(source.includes("const blocked = blockedByMe || blockedByOther;"));
+  assert.ok(source.includes("if (!otherParticipantId || otherParticipantId === user.id || blocked)"));
+  assert.ok(source.includes("}, [otherParticipantId, user.id, blocked]);"));
+  assert.ok(source.includes("setShowContactDetails(false);"));
+  assert.ok(source.includes("setShowContactEditor(false);"));
+  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
+});
