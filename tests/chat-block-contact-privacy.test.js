@@ -60,7 +60,9 @@ test("chat reports are limited to a non-empty reason of at most 1000 characters"
 
 test("message sending remains disabled client-side when either participant has blocked the other", async () => {
   const source = await sourcePromise;
-  assert.match(source, /const blocked = selected \? blockedPairs\.some/);
+  assert.match(source, /const blockedByMe = selected \\? blockedPairs\\.some/);
+  assert.match(source, /const blockedByOther = selected \\? blockedPairs\\.some/);
+  assert.match(source, /const blocked = blockedByMe \\|\\| blockedByOther/);
   assert.match(source, /if \(\(!draft\.trim\(\) && !photo\) \|\| !selectedId \|\| sending \|\| blocked\) return/);
   assert.match(source, /\.upsert\(\{ blocker_id: user\.id, blocked_id: selected\.otherUserId \}/);
 });
