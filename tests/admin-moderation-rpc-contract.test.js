@@ -70,3 +70,22 @@ test("moderation tables and audit logs cannot be directly mutated by browser rol
   assert.match(privileges, /grant insert \(user_id, document_path, document_type\)[\s\S]*?to authenticated/i);
   assert.match(privileges, /revoke insert \(status, reviewed_at, reviewed_by, admin_note\)/i);
 });
+
+test("report and support-ticket submission INSERT grants are preserved", () => {
+  assert.match(
+    privileges,
+    /privilege_type = 'INSERT'[\\s\\S]*?table_name in \\('listing_risk_flags', 'seller_verification_requests', 'admin_audit_logs'\\)/,
+  );
+  assert.doesNotMatch(
+    privileges,
+    /table_name in \\([^)]*'user_reports'[^)]*\\)[\\s\\S]*?privilege_type = 'INSERT'/,
+  );
+});
+
+test("optional service payment table is resolved only when its audit RPC is called", () => {
+  assert.match(
+    migration,
+    /execute 'select user_id from public\\.service_payment_orders where id = \\$1 for update'/,
+  );
+  assert.doesNotMatch(migration, /service_payment_orders%rowtype/i);
+});
