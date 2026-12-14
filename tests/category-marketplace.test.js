@@ -59,8 +59,12 @@ test("Vehicle filters support partial make, type, year range, fuel, transmission
 });
 
 test("Job filters match overlapping salary ranges, currency, employment and work mode", () => {
-  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
-  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", minSalary: "2000", maxSalary: "3000" }), true);
+  const job = { category: "Jobs", currency: "GEL", details: { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", workSchedule: "Flexible", salaryPeriod: "Monthly", salaryMin: "1800", salaryMax: "2600", salaryCurrency: "GEL" } };
+  assert.equal(matchesCategoryFilters(job, { employmentType: "Full-time", workMode: "Remote", experience: "1–3 years", workSchedule: "Flexible", salaryPeriod: "Monthly", minSalary: "2000", maxSalary: "3000" }), true);
+  assert.equal(matchesCategoryFilters(job, { salaryPeriod: "Yearly" }), false);
+  assert.equal(matchesCategoryFilters(job, { workSchedule: "Night shift" }), false);
+  assert.equal(matchesCategoryFilters(job, { minSalary: "-1" }), false);
+  assert.equal(matchesCategoryFilters(job, { maxSalary: "-1" }), false);
   assert.equal(matchesCategoryFilters(job, { minSalary: "2700" }), false);
   assert.equal(matchesCategoryFilters(job, { maxSalary: "1500" }), false);
   assert.equal(matchesCategoryFilters({ category: "Jobs", details: { salaryMin: "1800" } }, { minSalary: "2000" }), true);
@@ -77,6 +81,8 @@ test("Category-specific listing validation rejects invalid vehicle, property and
   assert.match(validateCategoryDetails("Real Estate", { listingType: "For sale", propertyType: "Apartment", floor: "5", totalFloors: "3" }), /Floor cannot exceed/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", salaryMin: "2000", salaryMax: "1000" }), /at least the minimum/i);
   assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "" }), /authorized to publish/i);
+  assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", salaryPeriod: "Never" }), /valid salary period/i);
+  assert.match(validateCategoryDetails("Jobs", { companyName: "Example", employerConfirmed: "yes", workSchedule: "Never" }), /valid work schedule/i);
 });
 
 test("Job salaries format in the selected currency and support open-ended ranges", () => {
