@@ -14,10 +14,11 @@ test("SEO API selects only public listing fields and excludes expired ads", () =
   assert.match(seoApi, /status: "eq\.active"/);
 });
 
-test("SEO shell fetch uses trusted deployment hosts, not incoming Host headers", () => {
-  assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_URL\)/);
+test("SEO shell fetch uses the canonical public host, not protected preview hosts", () => {
+  assert.match(seoApi, /function appOrigin\(\)\s*\{[\s\S]*?return siteUrl\(\)/);
   assert.match(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_PROJECT_PRODUCTION_URL\)/);
-  assert.doesNotMatch(seoApi, /req\.headers\[?["'](?:host|x-forwarded-host|x-forwarded-proto)["']\]?/i);
+  assert.doesNotMatch(seoApi, /safeDeploymentOrigin\(process\.env\.VERCEL_URL\)/);
+  assert.doesNotMatch(seoApi, /req\.headers\[?["\x27](?:host|x-forwarded-host|x-forwarded-proto)["\x27]\]?/i);
 });
 
 test("SEO HTML escapes listing content and prevents JSON-LD script breakout", () => {
