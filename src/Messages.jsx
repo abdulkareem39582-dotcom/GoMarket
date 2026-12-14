@@ -379,17 +379,39 @@ export default function Messages({ language = "EN", user, initialConversationId,
         userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
       ]);
 
-      const messageRows = [];
+      const latest = new Map();
+      const unread = new Map();
       for (let index = 0; index < ids.length; index += 100) {
         const conversationIds = ids.slice(index, index + 100);
+
+        // Read only as far back as needed to find the latest message for each
+        // conversation, rather than downloading every historical message.
         for (let offset = 0; ; offset += pageSize) {
-          const { data, error: messageError } = await supabase.from("messages")
+          const { data, error: latestError } = await supabase.from("messages")
             .select("id,conversation_id,body,sender_id,created_at,read_at")
             .in("conversation_id", conversationIds)
             .order("created_at", { ascending: false })
             .range(offset, offset + pageSize - 1);
-          if (messageError) throw messageError;
-          messageRows.push(...(data || []));
+          if (latestError) throw latestError;
+          (data || []).forEach(message => {
+            if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
+          });
+          if (latest.size >= ids.length || !data || data.length < pageSize) break;
+        }
+
+        // Unread rows are fetched separately so their count is never inferred
+        // from the latest-message preview window.
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error: unreadError } = await supabase.from("messages")
+            .select("conversation_id")
+            .in("conversation_id", conversationIds)
+            .neq("sender_id", user.id)
+            .is("read_at", null)
+            .range(offset, offset + pageSize - 1);
+          if (unreadError) throw unreadError;
+          (data || []).forEach(message => {
+            unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
+          });
           if (!data || data.length < pageSize) break;
         }
       }
@@ -397,14 +419,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
       const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
       const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
-      const latest = new Map();
-      const unread = new Map();
-      messageRows.forEach(message => {
-        if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
-        if (message.sender_id !== user.id && !message.read_at) {
-          unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
-        }
-      });
       const enriched = rows.map(row => {
         const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
         return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
