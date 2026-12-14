@@ -774,7 +774,7 @@ export default function App() {
     else setLoadingListings(true);
 
     try {
-      const { data, error } = await supabase.rpc("search_public_listings", {
+      const { data, error } = await supabase.rpc("search_public_listings_v2", {
         p_search: debouncedSearch || null,
         p_category: selectedCategory === "All" ? null : selectedCategory,
         p_city: filterCity === "All" ? null : filterCity,
@@ -783,6 +783,7 @@ export default function App() {
         p_min_price: filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice)) ? Number(minPrice) : null,
         p_max_price: filterCurrency !== "All" && maxPrice !== "" && Number.isFinite(Number(maxPrice)) ? Number(maxPrice) : null,
         p_sort: sortBy,
+        p_detail_filters: detailFilters || {},
         p_offset: offset,
         p_limit: LISTING_PAGE_SIZE
       });
@@ -815,6 +816,7 @@ export default function App() {
       }
     }
   }
+
 
   useEffect(() => {
     const requestId = ++listingRequestId.current;
@@ -860,26 +862,21 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
+    // Search, category filters, sorting, and pagination are applied by the database RPC.
+    // Keep search relevance ordering within the fetched page without changing membership or totals.
+    // Preserve the existing relevance ordering within the fetched page without changing its membership or total.
+    const visible = showFavorites
+      ? listings.filter((item) => favoriteIds.includes(String(item.id)))
+      : listings;
     const term = debouncedSearch.trim();
-    const results = listings.filter((item) => {
-      return matchesListingSearch(item, term)
-        && (selectedCategory === "All" || item.category === selectedCategory)
-        && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
-        && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
-        && matchesPriceFilters(item, { currency: filterCurrency, minPrice, maxPrice })
-        && matchesCategoryFilters(item, detailFilters, selectedCategory)
-        && (!showFavorites || favoriteIds.includes(String(item.id)));
-    });
-    return results.sort((left, right) => {
-      if (filterCurrency !== "All" && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
-      if (filterCurrency !== "All" && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
-      if (term) {
-        const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
-        if (relevance) return relevance;
-      }
+    if (!term || sortBy !== "newest") return visible;
+    return [...visible].sort((left, right) => {
+      const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
+      if (relevance) return relevance;
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+  }, [listings, showFavorites, favoriteIds, debouncedSearch, sortBy]);
+
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
