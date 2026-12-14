@@ -87,3 +87,13 @@ test("private contact lookup waits until block relationships have loaded", () =>
   const blockLoader = source.slice(source.indexOf("async function loadBlockRelationships"), source.indexOf("useEffect(() => { loadBlockRelationships();"));
   assert.ok(blockLoader.indexOf("if (blockError)") < blockLoader.indexOf("setBlockRelationshipsLoaded(true)"));
 });
+
+test("block relationships refresh in realtime when either participant changes a block", () => {
+  const channelStart = source.indexOf('supabase.channel("gomarket-inbox-updates-" + user.id)');
+  const channelEnd = source.indexOf(".subscribe();", channelStart);
+  const channel = source.slice(channelStart, channelEnd);
+  assert.ok(channel.includes('table: "user_blocks"'));
+  assert.ok(channel.includes('payload.eventType === "DELETE" ? payload.old : payload.new'));
+  assert.ok(channel.includes("changed?.blocker_id === user.id || changed?.blocked_id === user.id"));
+  assert.ok(channel.includes("void loadBlockRelationships()"));
+});
