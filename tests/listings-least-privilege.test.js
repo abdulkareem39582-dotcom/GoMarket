@@ -22,3 +22,10 @@ test("authenticated sellers keep CRUD but cannot perform table maintenance", () 
   assert.match(authenticatedRevoke, /maintain/);
   assert.doesNotMatch(authenticatedRevoke, /insert|update|delete/);
 });
+
+test("anonymous column grants and unnecessary authenticated REFERENCES grants are revoked", () => {
+  assert.match(normalizedMigration, /information_schema\.column_privileges/);
+  assert.match(normalizedMigration, /grantee in \('public', 'anon'\)/);
+  assert.match(normalizedMigration, /grantee = 'authenticated' and privilege_type = 'references'/);
+  assert.match(normalizedMigration, /revoke %s \(%i\) on table public\.listings from %s/);
+});
