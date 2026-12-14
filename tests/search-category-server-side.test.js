@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261214010000_search_category_filters.sql", import.meta.url),
+  "utf8",
+);
+const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+
+test("versioned search RPC receives category filters and refreshes when they change", () => {
+  assert.match(app, /rpc\("search_public_listings_v2"/);
+  assert.match(app, /p_detail_filters:\s*detailFilters\s*\|\|\s*\{\}/);
+  assert.match(app, /\}, \[selectedCategory,[^\]]*debouncedSearch, detailFilters\]\);/);
+});
+
+test("category-specific filters are applied inside the database query before pagination", () => {
+  for (const key of [
+    "listingType", "propertyType", "bedrooms", "minArea", "maxArea", "district",
+    "vehicleType", "make", "minYear", "maxYear", "fuelType", "transmission",
+    "customsStatus", "steeringWheel", "employmentType", "workMode", "experience",
+    "salaryCurrency", "minSalary", "maxSalary",
+  ]) assert.ok(migration.includes("p_detail_filters->>'" + key + "'"), "missing server filter: " + key);
+  assert.match(migration, /from \(select pg_catalog\.count\(\)::bigint as total_count from filtered\) totals/i);
+  assert.match(migration, /offset least\(greatest\(coalesce\(p_offset, 0\), 0\), 100000\)/i);
+});
+
+test("job salary sorting uses salary ranges rather than the generic listing price", () => {
+  assert.match(migration, /f\.category = 'Jobs'[\s\S]*salaryMin/);
+  assert.match(migration, /salaryMax/);
+  assert.match(migration, /p_sort = 'price-low'[\s\S]*asc nulls last/i);
+  assert.match(migration, /p_sort = 'price-high'[\s\S]*desc nulls last/i);
+});
+
+test("versioned RPC preserves the original search function and has explicit grants", () => {
+  assert.match(migration, /create or replace function public\.search_public_listings_v2/i);
+  assert.match(migration, /revoke all on function public\.search_public_listings_v2/i);
+  assert.match(migration, /grant execute on function public\.search_public_listings_v2[\s\S]*to anon, authenticated/i);
+});
