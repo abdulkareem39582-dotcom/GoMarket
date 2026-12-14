@@ -52,7 +52,7 @@ test("contact privacy fetches only the selected unblocked participant", () => {
 });
 
 test("inbox loading never bulk-fetches other users' private contact records", () => {
-  const start = source.indexOf("async function loadConversations()");
+  const start = source.indexOf("async function loadConversations");
   const end = source.indexOf("\n  useEffect(() => { loadConversations();", start);
   const loader = source.slice(start, end);
   assert.ok(!loader.includes('.in("user_id", userIds)'));
