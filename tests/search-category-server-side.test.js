@@ -16,7 +16,7 @@ test("versioned search RPC receives category filters and refreshes when they cha
 
 test("category-specific filters are applied inside the database query before pagination", () => {
   for (const key of [
-    "listingType", "propertyType", "bedrooms", "minArea", "maxArea", "district",
+    "listingType", "propertyType", "bedrooms", "bathrooms", "furnishing", "rentalPeriod", "minArea", "maxArea", "district",
     "vehicleType", "make", "minYear", "maxYear", "fuelType", "transmission",
     "customsStatus", "steeringWheel", "employmentType", "workMode", "experience",
     "salaryCurrency", "minSalary", "maxSalary",
