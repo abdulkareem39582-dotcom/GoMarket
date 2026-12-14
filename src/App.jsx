@@ -18,7 +18,7 @@ import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
-import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
+import { matchesListingSearch } from "./lib/search-utils.js";
 import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
 
 const translations = {
@@ -866,14 +866,8 @@ export default function App() {
     const visible = showFavorites
       ? listings.filter((item) => favoriteIds.includes(String(item.id)))
       : listings;
-    const term = debouncedSearch.trim();
-    if (!term || sortBy !== "newest") return visible;
-    return [...visible].sort((left, right) => {
-      const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
-      if (relevance) return relevance;
-      return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
-    });
-  }, [listings, showFavorites, favoriteIds, debouncedSearch, sortBy]);
+    return visible;
+  }, [listings, showFavorites, favoriteIds]);
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
