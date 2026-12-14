@@ -396,7 +396,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           (data || []).forEach(message => {
             if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
           });
-          if (latest.size >= ids.length || !data || data.length < pageSize) break;
+          if (conversationIds.every(conversationId => latest.has(conversationId)) || !data || data.length < pageSize) break;
         }
 
         // Unread rows are fetched separately so their count is never inferred
