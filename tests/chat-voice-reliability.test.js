@@ -35,3 +35,9 @@ test("inbox shows a desktop conversation placeholder when no chat is selected", 
   assert.match(css, /\.messages-layout\.conversation-only \{ grid-template-columns: minmax\(230px, 300px\) minmax\(0, 1fr\); \}/);
   assert.match(css, /\.messages-layout\.conversation-only \.chat-empty-panel \{ display: none; \}/);
 });
+
+test("unsent voice upload cleanup errors are localized in Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(translations, /ხმოვანი შეტყობინების ატვირთვა ვერ მოხერხდა/);
+  assert.match(translations, /Не удалось отправить голосовое сообщение и удалить временный аудиофайл/);
+});
