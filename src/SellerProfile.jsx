@@ -347,7 +347,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Conversation-based review")}</span></div>
             {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
