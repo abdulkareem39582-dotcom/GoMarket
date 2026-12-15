@@ -34,7 +34,7 @@ begin
     raise exception 'Report owner must match the signed-in user' using errcode = '42501';
   end if;
 
-  perform pg_advisory_xact_lock(
+  perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(actor::text || ':report', 0)
   );
 
@@ -45,7 +45,7 @@ begin
   select count(*) into recent_count
   from private.report_rate_limit_events
   where user_id = actor
-    and occurred_at > now() - interval '1 hour';
+    and occurred_at > pg_catalog.now() - interval '1 hour';
 
   if recent_count >= 10 then
     raise exception 'You have reached the report limit for this hour. Please try again later.'
