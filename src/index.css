@@ -4387,7 +4387,7 @@ button, .listing-card, .category-tile { -webkit-tap-highlight-color: transparent
 }
 body { background: #F5F8F9; color: var(--ink); }
 .category-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.topbar { border-bottom-color: #E3EAEC; box-shadow: 0 5px 22px #102b3308; }
+.topbar { border-bottom-color: #E3EAEC; box-shadow: 0 5px 22px #0B254008; }
 .brand-mark {
   background: linear-gradient(145deg, #176F77, #0E7C7B) !important;
   box-shadow: 0 7px 18px #0E7C7B2b, inset 0 1px 0 #ffffff35;
@@ -4420,7 +4420,7 @@ body { background: #F5F8F9; color: var(--ink); }
 .hero-photo-wrap {
   border: 5px solid #ffffffd9;
   border-radius: 25px;
-  box-shadow: 0 24px 55px #102b3324;
+  box-shadow: 0 24px 55px #0B254024;
   transform: rotate(.5deg);
 }
 .trust-strip { border-color: #E1EAEC; box-shadow: 0 8px 24px #173a4209; }
