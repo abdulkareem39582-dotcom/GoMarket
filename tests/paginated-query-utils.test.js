@@ -33,3 +33,10 @@ test("chunkValues bounds IN-filter groups without losing order", () => {
   assert.throws(() => chunkValues("not-an-array"), TypeError);
   assert.throws(() => chunkValues([1], 0), RangeError);
 });
+
+test("saved listing IDs use stable paginated reads", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /fetchAllRows\(\(\) => supabase\.from\("favorites"\)/);
+  assert.match(app, /\.order\("listing_id", \{ ascending: true \}\)/);
+});
