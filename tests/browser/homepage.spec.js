@@ -61,3 +61,24 @@ test("tablet and desktop keep primary header visible without mobile bottom navig
     expect(dimensions.document, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+
+test("keyboard users can activate the skip link to reach main content", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+
+  const skipLink = page.getByRole("link", { name: /skip to main content/i });
+  await expect(skipLink).toHaveAttribute("href", "#main-content");
+  await skipLink.focus();
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+});
+
+test("search landmarks have distinct accessible names", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("search", { name: /quick search/i })).toBeVisible();
+  await expect(page.getByRole("search", { name: /search listings/i })).toBeVisible();
+});
