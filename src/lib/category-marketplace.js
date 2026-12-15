@@ -1,6 +1,7 @@
 export const CATEGORY_FILTERS = {
   "Real Estate": [
     { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
+    { name: "rentalPeriod", label: "Rental period", options: ["Daily", "Monthly", "Yearly"] },
     { name: "propertyType", label: "Property type", options: ["Apartment", "House", "Land", "Commercial", "Office", "Hotel"] },
     { name: "bedrooms", label: "Bedrooms", options: ["Studio", "1", "2", "3", "4+"] },
     { name: "minArea", label: "Min area (m²)", type: "number" },
@@ -40,6 +41,7 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
   const details = item?.details || {};
   if (category === "Real Estate") {
     if (isSelected(filters, "listingType") && details.listingType !== filters.listingType) return false;
+    if (isSelected(filters, "rentalPeriod") && (details.listingType !== "For rent" || getRentalPeriod(details) !== filters.rentalPeriod)) return false;
     if (isSelected(filters, "propertyType") && details.propertyType !== filters.propertyType) return false;
     if (isSelected(filters, "bedrooms")) {
       const bedrooms = String(details.bedrooms || "");
