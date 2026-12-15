@@ -879,3 +879,29 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+// Complete Georgian and Russian translations for category-specific examples and options.
+Object.assign(words.KA, {
+  "Car":"ავტომობილი","SUV":"ჯიპი","Motorcycle":"მოტოციკლი","Truck":"სატვირთო ავტომობილი","Van":"ფურგონი","Bus":"ავტობუსი","Special machinery":"სპეცტექნიკა",
+  "LPG":"თხევადი გაზი (LPG)","CNG":"შეკუმშული ბუნებრივი გაზი (CNG)","CVT":"ვარიატორი","Semi-automatic":"ნახევრად ავტომატური",
+  "FWD":"წინა წამყვანი","RWD":"უკანა წამყვანი","AWD":"ყველა წამყვანი (AWD)","4WD":"ოთხივე წამყვანი (4WD)",
+  "64 GB":"64 GB","128 GB":"128 GB","256 GB":"256 GB","512 GB":"512 GB","1 TB":"1 TB","2 TB":"2 TB",
+  "Not applicable":"არ გამოიყენება","Valid warranty":"მოქმედი გარანტია","No warranty":"გარანტიის გარეშე","Unknown":"უცნობია",
+  "e.g. Toyota":"მაგ., Toyota","e.g. Prius":"მაგ., Prius","e.g. 2018":"მაგ., 2018","e.g. 85000":"მაგ., 85000","e.g. 1.8":"მაგ., 1.8",
+  "e.g. Apple, Samsung, Sony":"მაგ., Apple, Samsung, Sony","e.g. iPhone 15 Pro":"მაგ., iPhone 15 Pro","e.g. Black":"მაგ., შავი",
+  "Brand (optional)":"ბრენდი (არასავალდებულო)","e.g. Wood, metal":"მაგ., ხე, ლითონი","e.g. 120 × 60 × 75 cm":"მაგ., 120 × 60 × 75 სმ",
+  "e.g. White":"მაგ., თეთრი","e.g. M, EU 42":"მაგ., M, EU 42","e.g. L, 27.5 inch":"მაგ., L, 27.5 დუიმი",
+  "e.g. Batumi and nearby areas":"მაგ., ბათუმი და მიმდებარე ტერიტორიები"
+});
+Object.assign(words.RU, {
+  "Car":"Автомобиль","SUV":"Внедорожник","Motorcycle":"Мотоцикл","Truck":"Грузовик","Van":"Фургон","Bus":"Автобус","Special machinery":"Спецтехника",
+  "LPG":"Сжиженный газ (LPG)","CNG":"Сжатый природный газ (CNG)","CVT":"Вариатор","Semi-automatic":"Полуавтоматическая",
+  "FWD":"Передний привод","RWD":"Задний привод","AWD":"Полный привод (AWD)","4WD":"Полный привод 4WD",
+  "64 GB":"64 GB","128 GB":"128 GB","256 GB":"256 GB","512 GB":"512 GB","1 TB":"1 TB","2 TB":"2 TB",
+  "Not applicable":"Не применимо","Valid warranty":"Действующая гарантия","No warranty":"Без гарантии","Unknown":"Неизвестно",
+  "e.g. Toyota":"Например, Toyota","e.g. Prius":"Например, Prius","e.g. 2018":"Например, 2018","e.g. 85000":"Например, 85000","e.g. 1.8":"Например, 1.8",
+  "e.g. Apple, Samsung, Sony":"Например, Apple, Samsung, Sony","e.g. iPhone 15 Pro":"Например, iPhone 15 Pro","e.g. Black":"Например, чёрный",
+  "Brand (optional)":"Бренд (необязательно)","e.g. Wood, metal":"Например, дерево, металл","e.g. 120 × 60 × 75 cm":"Например, 120 × 60 × 75 см",
+  "e.g. White":"Например, белый","e.g. M, EU 42":"Например, M, EU 42","e.g. L, 27.5 inch":"Например, L, 27,5 дюйма",
+  "e.g. Batumi and nearby areas":"Например, Батуми и окрестности"
+});
