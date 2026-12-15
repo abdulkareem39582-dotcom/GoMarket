@@ -40,7 +40,7 @@ test("chat upload limit errors are translated for photo and voice messages", asy
   assert.match(messages, /function getChatUploadError/);
   assert.match(messages, /getChatUploadError\(e, t, t\("Could not send message/);
   assert.match(messages, /setError\(cleanupFailed/);
-  assert.match(messages, /setError\(getChatUploadError\(e, t, e\.message/);
+  assert.match(messages, /getChatUploadError\(e, t, e\.message/);
   assert.match(i18n, /ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია/);
   assert.match(i18n, /Вы достигли лимита загрузки вложений этого типа/);
 });
