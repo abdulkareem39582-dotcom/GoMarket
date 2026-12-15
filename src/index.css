@@ -188,8 +188,8 @@ a { color: inherit; text-decoration: none; }
 .chat-messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; background: #f8faf8; }
 .chat-bubble { max-width: min(78%, 480px); padding: 11px 13px; background: white; border: 1px solid var(--line); border-radius: 13px 13px 13px 3px; }
 .chat-bubble.mine { align-self: flex-end; background: #e8f4eb; border-color: #d4e9d9; border-radius: 13px 13px 3px 13px; }
-.chat-bubble p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 6px; color: var(--muted); font-size: 9px; text-align: right; }
+.chat-bubble p { margin: 0; color: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-bubble time { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 6px; color: inherit; font-size: 9px; text-align: right; }
 .chat-message-meta { white-space: nowrap; }
 .chat-read-status { color: var(--muted); font-size: 9px; font-weight: 500; letter-spacing: normal; line-height: 1; }
 .chat-read-status.seen { color: #1687d9; }
@@ -1182,8 +1182,10 @@ button, input, select, textarea { font-family: inherit; }
 /* Personal and global messaging themes */
 .chat-panel { background: var(--chat-wallpaper, #f4f7f5); }
 .chat-messages { background: var(--chat-wallpaper, #f4f7f5); transition: background .18s ease; }
-.chat-bubble { background: var(--chat-theirs, #fff); color: var(--ink, #20352a); }
-.chat-bubble.mine { background: var(--chat-mine, #d9fdd3); color: var(--ink, #20352a); }
+.chat-bubble { background: var(--chat-theirs, #fff); color: var(--chat-theirs-text, var(--ink, #20352a)); }
+.chat-bubble.mine { background: var(--chat-mine, #d9fdd3); color: var(--chat-mine-text, var(--ink, #20352a)); }
+.chat-bubble p, .chat-bubble time, .chat-read-status { color: inherit; }
+.chat-bubble.mine .chat-message-actions button, .chat-bubble.mine .chat-read-status.seen { color: inherit; }
 .chat-panel[data-chat-theme="dark"] .chat-messages { color: #edf4f8; }
 .chat-panel[data-chat-theme="dark"] .chat-bubble { color: #f3f6f8; }
 .chat-panel[data-chat-theme="dark"] .chat-compose { background: #202d38; border-color: #344553; }
