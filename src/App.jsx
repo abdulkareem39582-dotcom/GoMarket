@@ -360,6 +360,18 @@ export default function App() {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
+    let disposed = false;
+    import("@capacitor/splash-screen").then(({ SplashScreen }) => {
+      if (disposed) return;
+      return SplashScreen.hide({ fadeOutDuration: 250 }).catch((error) => {
+        console.warn("GoMarket launch splash could not be hidden:", error);
+      });
+    }).catch((error) => console.warn("GoMarket native splash plugin unavailable:", error));
+    return () => { disposed = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
     let subscription;
     let disposed = false;
     import("@capacitor/app").then(({ App: NativeApp }) => {
