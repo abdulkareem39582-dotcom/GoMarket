@@ -1452,24 +1452,39 @@ export default function App() {
       setShowAuth(true);
       return;
     }
-    const { data, error } = await supabase.from("listings").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
-    if (error) {
-      setNotice(ui("Could not load your ads."));
-      return;
+    const pageSize = 500;
+    const ownAds = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("listings").select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        setNotice(ui("Could not load your ads."));
+        return;
+      }
+      const page = data || [];
+      ownAds.push(...page);
+      if (page.length < pageSize) break;
     }
-    const ownAds = data || [];
+
     const ownIds = ownAds.map((item) => item.id);
-    let viewCounts = new Map();
-    if (ownIds.length) {
-      const { data: viewRows, error: viewsError } = await supabase
-        .from("listing_views").select("listing_id").in("listing_id", ownIds);
-      if (!viewsError) {
-        viewCounts = (viewRows || []).reduce((counts, row) => {
-          counts.set(row.listing_id, (counts.get(row.listing_id) || 0) + 1);
-          return counts;
-        }, new Map());
-      } else {
-        console.warn("Could not load listing view counts:", viewsError.message);
+    const viewCounts = new Map();
+    for (let idOffset = 0; idOffset < ownIds.length; idOffset += 100) {
+      const listingIds = ownIds.slice(idOffset, idOffset + 100);
+      for (let offset = 0; ; offset += pageSize) {
+        const { data: viewRows, error: viewsError } = await supabase
+          .from("listing_views").select("listing_id")
+          .in("listing_id", listingIds)
+          .range(offset, offset + pageSize - 1);
+        if (viewsError) {
+          console.warn("Could not load listing view counts:", viewsError.message);
+          break;
+        }
+        const page = viewRows || [];
+        page.forEach((row) => viewCounts.set(row.listing_id, (viewCounts.get(row.listing_id) || 0) + 1));
+        if (page.length < pageSize) break;
       }
     }
     const adsWithViews = ownAds.map((item) => ({
