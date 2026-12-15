@@ -566,18 +566,23 @@ export default function App() {
     let active = true;
     async function loadNotifications() {
       const [{ data: chats, error: chatsError }, { data: systemRows, error: systemError }] = await Promise.all([
-        supabase.from("conversations").select("id,listing_id").or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`),
+        fetchAllRows(() => supabase.from("conversations").select("id,listing_id")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("id", { ascending: true })),
         supabase.from("user_notifications").select("*").eq("user_id", user.id).is("read_at", null).order("created_at", { ascending: false }).limit(30)
       ]);
       if (chatsError || systemError || !active) return;
       const chatRows = chats || [];
       const ids = chatRows.map(row => row.id);
-      const { data: messageRows, error: messagesError } = ids.length ? await supabase.from("messages")
-        .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
-        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null)
-        .order("created_at", { ascending: false }).limit(20) : { data: [], error: null };
-      if (messagesError || !active) return;
-      const rows = messageRows || [];
+      const messageRows = [];
+      for (const conversationIds of chunkValues(ids, 100)) {
+        const { data, error } = await supabase.from("messages")
+          .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
+          .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null)
+          .order("created_at", { ascending: false }).limit(20);
+        if (error || !active) return;
+        messageRows.push(...(data || []));
+      }
+      const rows = messageRows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 20);
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
       const listingIds = [...new Set(chatRows.map(row => row.listing_id).filter(Boolean))];
       const [profiles, listingResult] = await Promise.all([
@@ -657,22 +662,18 @@ export default function App() {
     setIsMarkingNotificationsRead(true);
     const readAt = new Date().toISOString();
     try {
-      const { data: chats, error: chatsError } = await supabase.from("conversations").select("id")
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
+      const { data: chats, error: chatsError } = await fetchAllRows(() => supabase.from("conversations").select("id")
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("id", { ascending: true }));
       if (chatsError) throw chatsError;
       const conversationIds = (chats || []).map(row => row.id);
-      const updates = [
-        supabase.from("user_notifications").update({ read_at: readAt }).eq("user_id", user.id).is("read_at", null)
-      ];
-      if (conversationIds.length) {
-        updates.push(
-          supabase.from("messages").update({ read_at: readAt })
-            .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null)
-        );
+      const { error: notificationError } = await supabase.from("user_notifications").update({ read_at: readAt })
+        .eq("user_id", user.id).is("read_at", null);
+      if (notificationError) throw notificationError;
+      for (const ids of chunkValues(conversationIds, 100)) {
+        const { error } = await supabase.from("messages").update({ read_at: readAt })
+          .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null);
+        if (error) throw error;
       }
-      const results = await Promise.all(updates);
-      const failed = results.find(result => result.error);
-      if (failed?.error) throw failed.error;
       setNotifications([]);
       setUnreadMessages(0);
     } catch (error) {
