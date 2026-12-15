@@ -879,3 +879,34 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.KA, {
+  "GoMarket Teal": "GoMarket ფირუზისფერი",
+  "Ocean Blue": "ოკეანის ლურჯი",
+  "Lavender": "ლავანდისფერი",
+  "Rose": "ვარდისფერი",
+  "GoMarket Orange": "GoMarket ნარინჯისფერი",
+  "Forest Green": "ტყის მწვანე",
+  "GoMarket Navy": "GoMarket მუქი ლურჯი",
+  "Midnight": "შუაღამე",
+  "Classic": "კლასიკური",
+  "Default theme": "ნაგულისხმევი თემა",
+  "Default chat theme": "ნაგულისხმევი ჩატის თემა",
+  "Default theme for all chats": "ნაგულისხმევი თემა ყველა ჩატისთვის",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.": "აირჩიეთ ყველა საუბრის საწყისი იერსახე. ცალკეულ ჩატებს კვლავ ექნებათ საკუთარი თემის არჩევის შესაძლებლობა."
+});
+Object.assign(words.RU, {
+  "GoMarket Teal": "Бирюзовый GoMarket",
+  "Ocean Blue": "Океанский синий",
+  "Lavender": "Лавандовый",
+  "Rose": "Розовый",
+  "GoMarket Orange": "Оранжевый GoMarket",
+  "Forest Green": "Лесной зелёный",
+  "GoMarket Navy": "Тёмно-синий GoMarket",
+  "Midnight": "Полночь",
+  "Classic": "Классическая",
+  "Default theme": "Тема по умолчанию",
+  "Default chat theme": "Тема чата по умолчанию",
+  "Default theme for all chats": "Тема по умолчанию для всех чатов",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.": "Выберите исходное оформление для всех переписок. Для отдельных чатов по-прежнему можно выбрать собственную тему."
+});
