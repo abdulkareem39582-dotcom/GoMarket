@@ -374,7 +374,7 @@ test("admin promotion queue links seller names to the existing seller profile vi
   assert.match(component, /onOpenSellerProfile\(row\.seller_id\)/);
   assert.match(component, /className="promotion-seller-profile-link"/);
   assert.match(app, /onOpenSellerProfile=\{setSellerProfileId\}/);
-  assert.match(app, /sellerProfileId && <SellerProfile/);
+  assert.match(app, /sellerProfileId && <Suspense fallback=\{null\}>[\\s\\S]*?<SellerProfile/);
   assert.match(styles, /\.promotion-seller-profile-link/);
   for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Open seller profile"));
 });
