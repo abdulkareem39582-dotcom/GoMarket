@@ -886,3 +886,10 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "The voice upload failed and its temporary audio could not be removed. Please contact support.": "Не удалось отправить голосовое сообщение и удалить временный аудиофайл. Обратитесь в службу поддержки."
 });
+
+Object.assign(words.KA, {
+  "Cancel recording": "ჩაწერის გაუქმება"
+});
+Object.assign(words.RU, {
+  "Cancel recording": "Отменить запись"
+});
