@@ -879,3 +879,19 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+
+Object.assign(words.KA, {
+  "Conversation-based review": "შეფასება საუბრის საფუძველზე",
+  "Checking your review eligibility…": "მიმდინარეობს შეფასების უფლების შემოწმება…",
+  "We couldn't check your review eligibility. Please refresh and try again.": "შეფასების უფლების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ თავიდან.",
+  "Select a sold-listing conversation": "აირჩიეთ გაყიდულ განცხადებაზე საუბარი",
+  "You've reviewed all eligible sold-listing conversations with this seller.": "ამ გამყიდველთან ყველა შესაბამის გაყიდულ განცხადებაზე საუბარი უკვე შეაფასეთ."
+});
+Object.assign(words.RU, {
+  "Conversation-based review": "Отзыв на основе переписки",
+  "Checking your review eligibility…": "Проверяем, можете ли вы оставить отзыв…",
+  "We couldn't check your review eligibility. Please refresh and try again.": "Не удалось проверить возможность оставить отзыв. Обновите страницу и попробуйте снова.",
+  "Select a sold-listing conversation": "Выберите переписку по проданному объявлению",
+  "You've reviewed all eligible sold-listing conversations with this seller.": "Вы уже оставили отзывы по всем подходящим перепискам о проданных объявлениях этого продавца."
+});
