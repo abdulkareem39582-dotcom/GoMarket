@@ -139,9 +139,16 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
   // replacement source and leave the player silent. Release it only on unmount.
   useEffect(() => () => {
     const audio = audioRef.current;
-    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+    // On source replacement React has already assigned the new src. Never
+    // clear that replacement while cleaning up the previous blob URL.
+    if (audio && audio.getAttribute("src") === src) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
     if (activeAudioRef?.current === audio) activeAudioRef.current = null;
-  }, [activeAudioRef]);
+  }, [activeAudioRef, src]);
 
   return (
     <div className="gomarket-audio-player" aria-label={label}>
