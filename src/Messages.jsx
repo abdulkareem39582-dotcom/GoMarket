@@ -296,6 +296,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const messageHistoryPageSize = 50;
   const [sendingConversationIds, setSendingConversationIds] = useState([]);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
+  const [reportingMessageId, setReportingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -1123,6 +1124,23 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
   const blocked = blockedByMe || blockedByOther;
 
+  // Once either participant blocks the other, discard the in-memory chat view too.
+  // Database RLS hides the conversation on subsequent reads; this closes the
+  // already-open client snapshot immediately rather than leaving stale messages visible.
+  useEffect(() => {
+    if (!blocked) return;
+    setMessages([]);
+    setReactions({});
+    setReplyingTo(null);
+    setPhoto(null);
+    setPreviewImage("");
+    setOtherContact(null);
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    setShowChatMenu(false);
+    setSelectedId(null);
+  }, [blocked]);
+
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
@@ -1272,6 +1290,35 @@ export default function Messages({ language = "EN", user, initialConversationId,
       : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
+  async function reportMessage(message) {
+    if (!message?.id || !selected?.id || blocked || message.sender_id === user.id
+      || message.conversation_id !== selected.id || reportingMessageId) return;
+    const reason = window.prompt(t("Tell us why you are reporting this message:"));
+    if (reason === null) return;
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 3 || cleanReason.length > 1000) {
+      setError(t("Please enter a report reason between 3 and 1000 characters."));
+      return;
+    }
+    setReportingMessageId(message.id);
+    try {
+      const { error: reportError } = await supabase.from("user_reports").insert({
+        reporter_id: user.id,
+        reported_user_id: message.sender_id,
+        conversation_id: selected.id,
+        message_id: message.id,
+        reason: cleanReason
+      });
+      setError(reportError
+        ? reportError.code === "23505"
+          ? t("You already reported this message.")
+          : t("Could not submit your report. Please try again.")
+        : t("Message report submitted. Thank you for helping keep GoMarket safe."));
+    } finally {
+      setReportingMessageId(null);
+    }
+  }
+
   async function blockUser(){
     if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
     if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
@@ -1396,7 +1443,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       {m.reply_to_id&&<div className="chat-reply-quote"><strong>{t("Replying to")}</strong><span>{messages.find(item=>item.id===m.reply_to_id)?.body||t("Original message")}</span></div>}
       {m.image_url&&m.signedImage&&<button type="button" className="chat-photo-open" onClick={()=>setPreviewImage(m.signedImage)}><img className="chat-photo" src={m.signedImage} alt={t("Shared chat attachment")}/></button>}
       {m.audio_url&&(m.signedAudio||m.audioLoadError||m.audioLoading)&&<div className="chat-audio-wrap">{m.signedAudio?<ChatAudioPlayer src={m.signedAudio} label={t("Voice message")} activeAudioRef={activeAudioRef} onRetry={() => retryChatAudio(m)} />:<><small>{m.audioLoading?t("Loading voice message…"):m.audioLoadError}</small>{m.audioLoadError&&<button type="button" className="chat-audio-retry" onClick={() => retryChatAudio(m)}>{t("Retry")}</button>}</>}<small>{t("Voice message")}</small></div>}
-      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button><button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")+": "+emoji} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} aria-label={t("React")+": "+emoji} aria-pressed={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={deletingMessageId===m.id?t("Deleting message"):t("Delete message")} aria-busy={deletingMessageId===m.id} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span className={deletingMessageId===m.id?"chat-delete-spinner":"chat-delete-icon"} aria-hidden="true">{deletingMessageId===m.id?"":<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
+      {m.body&&m.body!=="📷 Photo"&&m.body!=="🎤 Voice message"&&<><p>{m.body}</p>{m.sender_id!==user.id&&detectChatSafetyRisk(m.body)&&<aside className="chat-message-warning"><strong>⚠ {t("Safety warning")}</strong><span>{detectChatSafetyRisk(m.body)==="code"?t("Never share passwords or one-time verification codes."):detectChatSafetyRisk(m.body)==="deposit"?t("Do not send deposits before seeing the item and verifying the seller."):t("Use caution with transfers or cryptocurrency. Never send money to an unverified person.")}</span></aside>}</>}<div className="chat-message-actions"><button type="button" className="chat-reply-button" onClick={()=>setReplyingTo(m)}>{t("Reply")}</button>{m.sender_id!==user.id&&<button type="button" className="chat-reply-button chat-message-report" onClick={()=>reportMessage(m)} disabled={reportingMessageId===m.id}>{reportingMessageId===m.id?t("Submitting…"):t("Report message")}</button>}<button type="button" className="chat-reaction-toggle" aria-label={t("Choose reaction")} aria-expanded={reactionMenuFor===m.id} onClick={()=>setReactionMenuFor(current=>current===m.id?null:m.id)}>☺</button>{reactionMenuFor===m.id&&<div className="chat-reaction-quick">{reactionChoices.map(emoji=><button key={emoji} type="button" aria-label={t("React")+": "+emoji} onClick={()=>{toggleReaction(m,emoji);setReactionMenuFor(null);}}>{emoji}</button>)}</div>}</div>{(reactions[m.id]||[]).length>0&&<div className="chat-reaction-summary">{[...new Set((reactions[m.id]||[]).map(row=>row.reaction))].map(emoji=><button type="button" key={emoji} className={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)?"selected":""} aria-label={t("React")+": "+emoji} aria-pressed={(reactions[m.id]||[]).some(row=>row.user_id===user.id&&row.reaction===emoji)} onClick={()=>toggleReaction(m,emoji)}>{emoji} {(reactions[m.id]||[]).filter(row=>row.reaction===emoji).length}</button>)}</div>}{m.sender_id===user.id&&<button type="button" className="chat-message-delete" onClick={()=>deleteMessage(m)} disabled={deletingMessageId===m.id} aria-label={deletingMessageId===m.id?t("Deleting message"):t("Delete message")} aria-busy={deletingMessageId===m.id} title={deletingMessageId===m.id?t("Deleting…"):t("Delete message")}><span className={deletingMessageId===m.id?"chat-delete-spinner":"chat-delete-icon"} aria-hidden="true">{deletingMessageId===m.id?"":<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>}</span></button>}<time className="chat-message-meta"><span>{new Date(m.created_at).toLocaleString([],{dateStyle:"short",timeStyle:"short"})}</span>{m.sender_id===user.id&&<span className={m.read_at?"chat-read-status seen":"chat-read-status"}>{m.read_at?t("Seen"):t("Sent")}</span>}</time>
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
