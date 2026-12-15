@@ -13,7 +13,7 @@ test("typing status broadcasts only when typing starts and stops", async () => {
   assert.match(handler, /if \(!typing && isBroadcastingTypingRef\.current\)/);
   assert.match(handler, /typingBroadcastTimerRef\.current = window\.setTimeout/);
   assert.match(handler, /\}, 1800\)/);
-  assert.equal((handler.match(/event: "typing"/g) || []).length, 3);
+  assert.equal((handler.match(/event: "typing"/g) || []).length, 4);
 });
 
 test("typing indicator timers are cancelled when switching conversations", async () => {
