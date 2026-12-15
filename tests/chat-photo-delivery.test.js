@@ -10,18 +10,18 @@ test("chat photo validation enforces the 5 MB limit and the supported image MIME
   assert.match(source, /accept="image\/jpeg,image\/png,image\/webp"/);
 });
 
-test("chat photo validation checks file signatures and decodes valid images when supported", async () => {
+test("the chat composer uses the shared image signature validator", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = source.indexOf("async function validateChatPhoto(file, t)");
-  const end = source.indexOf("\n\nfunction detectChatSafetyRisk", start);
-  const validator = source.slice(start, end);
+  const validator = await readFile(new URL("../src/lib/chat-photo.js", import.meta.url), "utf8");
+  assert.match(source, /import \{ validateChatPhoto \} from "\.\/lib\/chat-photo"/);
+  assert.match(source, /await validateChatPhoto\(photoToSend, t\)/);
   assert.match(validator, /file\.slice\(0, 12\)\.arrayBuffer\(\)/);
   assert.match(validator, /const jpeg = header\[0\] === 0xff/);
   assert.match(validator, /const png = header\.length >= 8/);
   assert.match(validator, /const webp = header\.length >= 12/);
   assert.match(validator, /if \(!signatureMatches\)/);
-  assert.match(validator, /createImageBitmap\(file\)/);
-  assert.match(validator, /bitmap\?\.close\(\)/);
+  assert.match(validator, /decodeImage\(file\)/);
+  assert.match(validator, /bitmap\?\.close\?\.\(\)/);
 });
 
 test("photo upload stores files under the signed-in user's conversation folder", async () => {
