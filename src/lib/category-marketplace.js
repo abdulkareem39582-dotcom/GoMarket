@@ -140,3 +140,10 @@ export function getComparableListingPrice(item = {}) {
   }
   return numberOrNull(item.price) ?? 0;
 }
+
+
+export function getRentalPeriod(details = {}) {
+  if (details.listingType !== "For rent") return null;
+  const period = String(details.rentalPeriod || "Monthly");
+  return ["Daily", "Monthly", "Yearly"].includes(period) ? period : "Monthly";
+}
