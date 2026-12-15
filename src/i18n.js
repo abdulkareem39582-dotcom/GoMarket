@@ -879,3 +879,7 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+
+Object.assign(words.KA, { "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება" });
+Object.assign(words.RU, { "Search admin records": "Поиск записей в панели администратора" });
