@@ -1,3 +1,4 @@
+import { formatCurrency } from "./locale-format.js";
 export const CATEGORY_FILTERS = {
   "Real Estate": [
     { name: "listingType", label: "Offer type", options: ["For sale", "For rent"] },
@@ -87,13 +88,12 @@ export function matchesCategoryFilters(item, filters = {}, category = item?.cate
   return true;
 }
 
-export function formatJobSalary(details = {}, ui = (value) => value) {
+export function formatJobSalary(details = {}, ui = (value) => value, language = "EN") {
   const currency = details.salaryCurrency === "USD" ? "USD" : "GEL";
-  const symbol = currency === "USD" ? "$" : "₾";
   const min = numberOrNull(details.salaryMin);
   const max = numberOrNull(details.salaryMax);
   const period = details.salaryPeriod ? ui(details.salaryPeriod) : ui("Monthly");
-  const money = (value) => `${symbol}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)}`;
+  const money = (value) => formatCurrency(value, currency, language, { minimumFractionDigits: 0 });
   if (min === null && max === null) return ui("Salary negotiable");
   if (min !== null && max !== null) return `${money(min)}–${money(max)} / ${period}`;
   if (min !== null) return `${ui("From")} ${money(min)} / ${period}`;
