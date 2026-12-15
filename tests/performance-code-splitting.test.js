@@ -17,7 +17,7 @@ test("vendor dependencies are split into independently cacheable chunks", async 
   for (const chunk of ["react-vendor", "supabase-vendor", "capacitor-core", "capacitor-native"]) {
     assert.ok(viteConfig.includes(`"${chunk}"`), chunk + " chunk is missing");
   }
-  assert.ok(viteConfig.includes("manualChunks"));
+  assert.ok(viteConfig.includes("codeSplitting"));\n  assert.ok(viteConfig.includes("groups"));
 });
 
 test("Capacitor plugins are loaded only on native platforms", async () => {
