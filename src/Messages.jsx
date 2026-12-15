@@ -1087,6 +1087,31 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setRecording(false);
   }
 
+  async function retryChatPhoto(message) {
+    if (!message?.image_url || !selectedIdRef.current || message.imageLoading) return;
+    const conversationId = selectedIdRef.current;
+    setMessages(current => current.map(item => item.id === message.id
+      ? { ...item, imageLoading: true, imageLoadError: "" }
+      : item));
+    try {
+      const { data: signed, error: imageError } = await supabase.storage
+        .from("chat-photos")
+        .createSignedUrl(message.image_url, 3600);
+      if (imageError || !signed?.signedUrl) {
+        throw imageError || new Error(t("Could not load shared photo."));
+      }
+      if (selectedIdRef.current !== conversationId) return;
+      setMessages(current => current.map(item => item.id === message.id
+        ? { ...item, signedImage: signed.signedUrl, imageLoading: false, imageLoadError: "" }
+        : item));
+    } catch (imageError) {
+      if (selectedIdRef.current !== conversationId) return;
+      setMessages(current => current.map(item => item.id === message.id
+        ? { ...item, imageLoading: false, imageLoadError: imageError.message || t("Could not load shared photo.") }
+        : item));
+    }
+  }
+
   async function retryChatAudio(message) {
     if (!message?.audio_url || !selectedIdRef.current) return;
     const conversationId = selectedIdRef.current;
