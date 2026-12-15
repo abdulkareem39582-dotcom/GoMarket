@@ -526,6 +526,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
         // Refresh participant-visible conversations so the chat appears without a reload.
         void loadConversations({ silent: true });
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "conversations" }, payload => {
+        const conversation = payload.new;
+        if (conversation && [conversation.buyer_id, conversation.seller_id].includes(user.id)) {
+          void loadConversations({ silent: true });
+        }
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, payload => {
         const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         if (changed?.blocker_id === user.id || changed?.blocked_id === user.id) {
