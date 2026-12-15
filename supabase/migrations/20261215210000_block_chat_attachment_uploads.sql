@@ -49,6 +49,7 @@ with check (
 
 -- A block also revokes the other participant's access to private contact details.
 drop policy if exists "Owners and chat participants can view contact details" on public.user_contact_details;
+drop policy if exists "Owners and unblocked chat participants can view contact details" on public.user_contact_details;
 create policy "Owners and unblocked chat participants can view contact details"
 on public.user_contact_details
 for select
