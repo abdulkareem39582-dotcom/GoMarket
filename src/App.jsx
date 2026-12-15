@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { App as CapacitorApp } from "@capacitor/app";
-import { SplashScreen } from "@capacitor/splash-screen";
 import { supabase } from "./lib/supabase";
 const Auth = lazy(() => import("./Auth"));
 const Messages = lazy(() => import("./Messages"));
@@ -361,11 +359,23 @@ export default function App() {
   }, [showMyAds, user?.id]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    SplashScreen.hide({ fadeOutDuration: 250 }).catch((error) => {
-      console.warn("GoMarket launch splash could not be hidden:", error);
-    });
-  }, []);
+    if (!Capacitor.isNativePlatform()) return undefined;
+    let subscription;
+    let disposed = false;
+    import("@capacitor/app").then(({ App: NativeApp }) => {
+      if (disposed) return undefined;
+      return NativeApp.addListener("backButton", () => {
+;
+      }).then((handle) => {
+        if (disposed) handle.remove();
+        else subscription = handle;
+      });
+    }).catch((error) => console.warn("GoMarket native back-button listener unavailable:", error));
+    return () => {
+      disposed = true;
+      subscription?.remove();
+    };
+  }, [showPhotoViewer, showAccessibility, showNotifications, reportingListing, sellerProfileId, showMessages, showAdmin, showSupport, showHelp, showForm, selectedListing, showMyAds, showAuth, showFavorites]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
