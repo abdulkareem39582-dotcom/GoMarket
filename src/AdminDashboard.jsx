@@ -4,7 +4,7 @@ import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
-import { fetchAllAdminRows } from "./lib/admin-query-utils.js";
+import { fetchAllAdminRows, paginateAdminRows } from "./lib/admin-query-utils.js";
 
 const csvCell = value => {
   let text = value == null ? "" : String(value);
@@ -271,7 +271,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   function pageRows(key, rows) {
     const pageCount = Math.max(1, Math.ceil(rows.length / ADMIN_PAGE_SIZE));
     const page = Math.min(adminPages[key] || 0, pageCount - 1);
-    return rows.slice(page * ADMIN_PAGE_SIZE, (page + 1) * ADMIN_PAGE_SIZE);
+    return paginateAdminRows(rows, page, ADMIN_PAGE_SIZE);
   }
 
   function renderAdminPagination(key, total) {
