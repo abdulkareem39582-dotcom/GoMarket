@@ -243,6 +243,9 @@ export default function App() {
   const [remainingEditPhotos, setRemainingEditPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
+  const [favoriteListings, setFavoriteListings] = useState([]);
+  const favoriteMutationsRef = useRef(new Set());
+  const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
   const [filterCondition, setFilterCondition] = useState(initialUrlFilters.filterCondition);
@@ -847,11 +850,57 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!user?.id) { setFavoriteIds([]); setShowFavorites(false); return () => { active = false; }; }
+    if (!user?.id) {
+      setFavoriteIds([]);
+      setFavoriteListings([]);
+      setLoadingFavoriteListings(false);
+      setShowFavorites(false);
+      return () => { active = false; };
+    }
+
+    // Never leave the previous account's saved listings visible while the
+    // next account's favorites are loading.
+    setFavoriteIds([]);
+    setFavoriteListings([]);
+
+    let refreshVersion = 0;
     const refreshFavorites = async () => {
-      const { data, error } = await supabase.from("favorites").select("listing_id").eq("user_id", user.id);
-      if (active && !error) setFavoriteIds((data || []).map((row) => String(row.listing_id)));
+      const currentVersion = ++refreshVersion;
+      setLoadingFavoriteListings(true);
+      const rows = [];
+      const pageSize = 500;
+      let offset = 0;
+      while (active && currentVersion === refreshVersion) {
+        const { data, error } = await supabase.from("favorites")
+          .select("listing_id, listing:listings(*)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .order("listing_id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error) {
+          console.warn("Could not load saved listings:", error.message);
+          if (active && currentVersion === refreshVersion) setLoadingFavoriteListings(false);
+          return;
+        }
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
+      if (!active || currentVersion !== refreshVersion) return;
+
+      const now = Date.now();
+      const saved = getActivePublicListings(rows.map((row) => row.listing).filter(Boolean))
+        .filter((listing) => !listing.expires_at || new Date(listing.expires_at).getTime() > now)
+        .map((item) => ({
+          ...item,
+          emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
+        }));
+      setFavoriteIds(rows.map((row) => String(row.listing_id)));
+      setFavoriteListings(saved);
+      setLoadingFavoriteListings(false);
     };
+
     refreshFavorites();
     const channel = supabase.channel(`gomarket-favorites-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "favorites", filter: `user_id=eq.${user.id}` }, refreshFavorites)
@@ -879,8 +928,7 @@ export default function App() {
         && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
         && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
         && matchesPriceFilters(item, { currency: filterCurrency, minPrice, maxPrice })
-        && matchesCategoryFilters(item, detailFilters, selectedCategory)
-        && (!showFavorites || favoriteIds.includes(String(item.id)));
+        && matchesCategoryFilters(item, detailFilters, selectedCategory);
     });
     return results.sort((left, right) => {
       if (filterCurrency !== "All" && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
@@ -891,7 +939,9 @@ export default function App() {
       }
       return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
     });
-  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, showFavorites, favoriteIds, sortBy]);
+  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, sortBy]);
+
+  const displayedListings = showFavorites ? favoriteListings : filteredListings;
 
   function getCurrentSearchFilters() {
     return { search, selectedCategory, filterCity, filterCondition, filterCurrency, detailFilters, minPrice, maxPrice, sortBy };
@@ -1560,19 +1610,29 @@ export default function App() {
   async function toggleFavorite(listing) {
     if (!user) { setShowAuth(true); return; }
     const id = String(listing.id);
-    const isSaved = favoriteIds.includes(id);
-    if (isSaved) {
+    if (favoriteMutationsRef.current.has(id)) return;
+    favoriteMutationsRef.current.add(id);
+    try {
+      const isSaved = favoriteIds.includes(id);
+      if (isSaved) {
       const { error } = await supabase.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listing.id);
       if (error) { setNotice(error.message || ui("Could not remove saved ad.")); return; }
       setFavoriteIds((current) => current.filter((value) => value !== id));
+      setFavoriteListings((current) => current.filter((item) => String(item.id) !== id));
       setNotice(ui("Removed from saved ads."));
     } else {
       const { error } = await supabase.from("favorites").insert({ user_id: user.id, listing_id: listing.id });
       if (error) { setNotice(error.message || ui("Could not save this ad.")); return; }
       setFavoriteIds((current) => [...current, id]);
+      if (listing.status === "active" && (!listing.expires_at || new Date(listing.expires_at).getTime() > Date.now())) {
+        setFavoriteListings((current) => current.some((item) => String(item.id) === id) ? current : [listing, ...current]);
+      }
       setNotice(ui("Saved to your favourites."));
+      }
+      window.setTimeout(() => setNotice(""), 2500);
+    } finally {
+      favoriteMutationsRef.current.delete(id);
     }
-    window.setTimeout(() => setNotice(""), 2500);
   }
 
   async function installGoMarket() {
@@ -1667,7 +1727,7 @@ export default function App() {
         </section>
 
         <section className="listings-section">
-          <div className="section-heading listing-heading"><div><span className="eyebrow">{ui("JUST LISTED")}</span><h2>{t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{filteredListings.length}{totalListingCount > filteredListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
+          <div className="section-heading listing-heading"><div><span className="eyebrow">{showFavorites ? ui("YOUR SAVED ADS") : ui("JUST LISTED")}</span><h2>{showFavorites ? ui("Saved listings") : t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{displayedListings.length}{!showFavorites && totalListingCount > displayedListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
           <div className="market-filter-bar">
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setDetailFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
@@ -1692,13 +1752,13 @@ export default function App() {
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
-          {loadingListings ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : filteredListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
-            <div className="listing-grid">{filteredListings.map((item) => <article className="listing-card" key={item.id}>
+          {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
+            <div className="listing-grid">{displayedListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge">★ {ui("Featured")}</span>}</button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].identityVerified || sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0 || sellerTrust[item.user_id].createdAt) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].identityVerified && <span className="verification-badge identity">✓ {ui("Identity verified")}</span>}{!sellerTrust[item.user_id].identityVerified && sellerTrust[item.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span></button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
-          {hasMoreListings && <div className="listing-pagination"><button type="button" className="filter-reset" onClick={loadMoreListings} disabled={loadingMoreListings || loadingListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button><span className="result-count">{listings.length} / {totalListingCount}</span></div>}
+          {!showFavorites && hasMoreListings && <div className="listing-pagination"><button type="button" className="filter-reset" onClick={loadMoreListings} disabled={loadingMoreListings || loadingListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button><span className="result-count">{listings.length} / {totalListingCount}</span></div>}
         </section>
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
       </main>
