@@ -365,41 +365,25 @@ export default function App() {
     import("@capacitor/app").then(({ App: NativeApp }) => {
       if (disposed) return undefined;
       return NativeApp.addListener("backButton", () => {
-;
+        if (showPhotoViewer) { setShowPhotoViewer(false); return; }
+        if (showAccessibility) { setShowAccessibility(false); return; }
+        if (showNotifications) { setShowNotifications(false); return; }
+        if (reportingListing) { setReportingListing(null); return; }
+        if (sellerProfileId) { setSellerProfileId(null); return; }
+        if (showMessages) { setShowMessages(false); setActiveConversationId(null); return; }
+        if (showAdmin) { setShowAdmin(false); return; }
+        if (showSupport) { setShowSupport(false); return; }
+        if (showHelp) { setShowHelp(false); return; }
+        if (showForm) { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); return; }
+        if (selectedListing) { setSelectedListing(null); return; }
+        if (showMyAds) { setShowMyAds(false); return; }
+        if (showAuth) { setShowAuth(false); setPasswordRecovery(false); return; }
+        if (showFavorites) { setShowFavorites(false); return; }
+        NativeApp.exitApp();
       }).then((handle) => {
         if (disposed) handle.remove();
         else subscription = handle;
       });
-    }).catch((error) => console.warn("GoMarket native back-button listener unavailable:", error));
-    return () => {
-      disposed = true;
-      subscription?.remove();
-    };
-  }, [showPhotoViewer, showAccessibility, showNotifications, reportingListing, sellerProfileId, showMessages, showAdmin, showSupport, showHelp, showForm, selectedListing, showMyAds, showAuth, showFavorites]);
-
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return undefined;
-    let subscription;
-    let disposed = false;
-    CapacitorApp.addListener("backButton", () => {
-      if (showPhotoViewer) { setShowPhotoViewer(false); return; }
-      if (showAccessibility) { setShowAccessibility(false); return; }
-      if (showNotifications) { setShowNotifications(false); return; }
-      if (reportingListing) { setReportingListing(null); return; }
-      if (sellerProfileId) { setSellerProfileId(null); return; }
-      if (showMessages) { setShowMessages(false); setActiveConversationId(null); return; }
-      if (showAdmin) { setShowAdmin(false); return; }
-      if (showSupport) { setShowSupport(false); return; }
-      if (showHelp) { setShowHelp(false); return; }
-      if (showForm) { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); return; }
-      if (selectedListing) { setSelectedListing(null); return; }
-      if (showMyAds) { setShowMyAds(false); return; }
-      if (showAuth) { setShowAuth(false); setPasswordRecovery(false); return; }
-      if (showFavorites) { setShowFavorites(false); return; }
-      CapacitorApp.exitApp();
-    }).then((handle) => {
-      if (disposed) handle.remove();
-      else subscription = handle;
     }).catch((error) => console.warn("GoMarket native back-button listener unavailable:", error));
     return () => {
       disposed = true;
