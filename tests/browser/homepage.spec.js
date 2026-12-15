@@ -44,7 +44,22 @@ test("mobile navigation and filter shortcut remain usable at phone widths", asyn
   const filterShortcut = page.locator(".mobile-filter-jump");
   await expect(filterShortcut).toBeVisible();
   await filterShortcut.click();
-  await expect(page.locator(".market-filter-bar")).toBeInViewport();
+  const filterDialog = page.getByRole("dialog", { name: /filters/i });
+  await expect(filterDialog).toBeVisible();
+  await expect(filterShortcut).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  await expect(filterDialog.locator("button, input, select").first()).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(filterDialog).toBeHidden();
+  await expect(filterShortcut).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await expect(filterShortcut).toBeFocused();
+
+  await filterShortcut.click();
+  await expect(filterDialog).toBeVisible();
+  await page.locator(".filter-drawer-backdrop").click({ position: { x: 5, y: 5 } });
+  await expect(filterDialog).toBeHidden();
 });
 
 test("tablet and desktop keep primary header visible without mobile bottom navigation", async ({ page }) => {
