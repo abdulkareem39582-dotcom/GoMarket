@@ -223,17 +223,7 @@ export default function App() {
   const routeSyncRequestRef = useRef(0);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
-  const authDialogRef = useRef(null);
-  const myAdsDialogRef = useRef(null);
-  const formDialogRef = useRef(null);
-  const listingDialogRef = useRef(null);
-  const photoViewerDialogRef = useRef(null);
-  useDialogFocus(authDialogRef, showAuth && !user);
-  useDialogFocus(myAdsDialogRef, showMyAds);
-  useDialogFocus(formDialogRef, showForm);
-  useDialogFocus(listingDialogRef, Boolean(selectedListing) && !showPhotoViewer);
-  useDialogFocus(photoViewerDialogRef, showPhotoViewer);
-
+  
   const photoTouchStartX = useRef(0);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
@@ -272,6 +262,18 @@ export default function App() {
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
   const [savedSearches, setSavedSearches] = useState([]);
   const [selectedSavedSearchId, setSelectedSavedSearchId] = useState("");
+
+  const authDialogRef = useRef(null);
+  const myAdsDialogRef = useRef(null);
+  const formDialogRef = useRef(null);
+  const listingDialogRef = useRef(null);
+  const photoViewerDialogRef = useRef(null);
+  useDialogFocus(authDialogRef, showAuth && !user);
+  useDialogFocus(myAdsDialogRef, showMyAds);
+  useDialogFocus(formDialogRef, showForm);
+  useDialogFocus(listingDialogRef, Boolean(selectedListing) && !showPhotoViewer);
+  useDialogFocus(photoViewerDialogRef, showPhotoViewer);
+
 
   useEffect(() => {
     let active = true;
@@ -1935,7 +1937,7 @@ export default function App() {
         {selectedListing.category !== "Jobs" && <button type="button" onClick={() => startConversation(selectedListing, ui(selectedListing.category === "Real Estate" ? "Could we arrange a viewing at a convenient time?" : "Could we arrange a safe place and time to meet?"))}>{ui(selectedListing.category === "Real Estate" ? "Arrange a viewing" : "Arrange a meetup")}</button>}
       </div>}
       <div className="detail-safety-actions">{selectedListing.user_id && selectedListing.user_id !== user?.id && <button className="text-button" onClick={() => { if (!user) { setShowAuth(true); return; } setReportingListing(selectedListing); }}>⚑ {ui("Report this listing")}</button>}</div><button className="secondary-button full-button" onClick={closeListingDetails}>{ui("Close")}</button></section></div>}
-      {showPhotoViewer && selectedListing?.photo_urls?.length > 0 && <div className="photo-viewer-backdrop" role="dialog" aria-modal="true" aria-label={ui("Photo viewer")} onClick={() => setShowPhotoViewer(false)} onTouchStart={(event) => { photoTouchStartX.current = event.touches[0]?.clientX || 0; }} onTouchEnd={(event) => { const delta = (event.changedTouches[0]?.clientX || 0) - photoTouchStartX.current; if (Math.abs(delta) > 45) changeListingPhoto(delta < 0 ? 1 : -1); photoTouchStartX.current = 0; }}><button type="button" className="photo-viewer-close" onClick={() => setShowPhotoViewer(false)} aria-label={ui("Close")}>×</button>{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow previous" onClick={(event) => { event.stopPropagation(); changeListingPhoto(-1); }} aria-label={ui("Previous photo")}>‹</button>}<img className="photo-viewer-image" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} onClick={(event) => event.stopPropagation()} />{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={(event) => { event.stopPropagation(); changeListingPhoto(1); }} aria-label={ui("Next photo")}>›</button>}<span className="photo-viewer-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></div>}
+      {showPhotoViewer && selectedListing?.photo_urls?.length > 0 && <div ref={photoViewerDialogRef} tabIndex={-1} className="photo-viewer-backdrop" role="dialog" aria-modal="true" aria-label={ui("Photo viewer")} onClick={() => setShowPhotoViewer(false)} onTouchStart={(event) => { photoTouchStartX.current = event.touches[0]?.clientX || 0; }} onTouchEnd={(event) => { const delta = (event.changedTouches[0]?.clientX || 0) - photoTouchStartX.current; if (Math.abs(delta) > 45) changeListingPhoto(delta < 0 ? 1 : -1); photoTouchStartX.current = 0; }}><button type="button" className="photo-viewer-close" onClick={() => setShowPhotoViewer(false)} aria-label={ui("Close")}>×</button>{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow previous" onClick={(event) => { event.stopPropagation(); changeListingPhoto(-1); }} aria-label={ui("Previous photo")}>‹</button>}<img className="photo-viewer-image" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} onClick={(event) => event.stopPropagation()} />{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={(event) => { event.stopPropagation(); changeListingPhoto(1); }} aria-label={ui("Next photo")}>›</button>}<span className="photo-viewer-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></div>}
       {showAdmin && user && isAdmin && <AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} />}
       {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
       
