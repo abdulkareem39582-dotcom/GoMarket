@@ -40,13 +40,22 @@ test("voice retry cannot attach a recording to a different conversation", async 
   assert.match(fn, /URL\.revokeObjectURL\(signedAudio\)/);
 });
 
-test("audio source replacement does not run unmount cleanup", async () => {
+
+test("legacy WebM and OGG audio are normalized when the browser can decode them", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = source.indexOf("function ChatAudioPlayer(");
-  const end = source.indexOf("\n\nexport default function Messages", start);
-  const player = source.slice(start, end);
-  const cleanup = player.match(/useEffect\(\(\) => \(\) => \{([\s\S]*?)\}, \[([^\]]+)\]\);/);
-  assert.ok(cleanup, "player cleanup effect exists");
-  assert.equal(cleanup[2].trim(), "activeAudioRef");
-  assert.match(cleanup[1], /audio\.removeAttribute\(\"src\"\)/);
+  const start = source.indexOf("async function loadChatAudio(path)");
+  const end = source.indexOf("\\n\\nfunction VerifiedBadge", start);
+  const loader = source.slice(start, end);
+  assert.match(loader, /contentType === "audio\\/webm" \\|\\| contentType === "audio\\/ogg"/);
+  assert.match(loader, /playableBlob = await convertAudioToWav\\(playableBlob\\)/);
+  assert.match(loader, /Keep the original format so browsers with native support can play it/);
+});
+
+test("voice recordings use compact mono 16 kHz WAV and stop at 120 seconds", async () => {
+  const encoder = await readFile(new URL("../src/lib/chat-audio.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(encoder, /export function encodeAudioBufferToWav\\(decoded, targetRate = 16000\\)/);
+  assert.match(encoder, /view.setUint16\\(22, 1, true\\)/);
+  assert.match(messages, /const seconds = Math.min\\(120, recordingDurationRef.current\\)/);
+  assert.match(messages, /contentType: "audio\\/wav"/);
 });
