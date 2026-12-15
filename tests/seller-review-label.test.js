@@ -14,3 +14,11 @@ test("conversation-based review label is translated into Georgian and Russian", 
   assert.match(source, /"Conversation-based review": "საუბარზე დაფუძნებული შეფასება"/);
   assert.match(source, /"Conversation-based review": "Отзыв на основе переписки"/);
 });
+
+
+test("seller review eligibility wording describes a sold-listing conversation, not a verified purchase", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /completed purchases|completed purchase/);
+  assert.match(source, /Checking your review eligibility/);
+  assert.match(source, /Select a sold-listing conversation/);
+});
