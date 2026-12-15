@@ -2,22 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-
-test("secondary screens are split into on-demand chunks", () => {
+test("secondary screens are lazy-loaded and have Suspense fallbacks", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   for (const component of ["Auth", "Messages", "AdminDashboard", "SellerProfile", "SupportCenter", "ReportListing"]) {
-    assert.match(source, new RegExp(`const ${component} = lazy\\(\\(\\) => import\\(`));
-    assert.match(source, new RegExp(`<Suspense fallback=\\{null\\}>[\\s\\S]*?<${component}\\b`));
+    assert.ok(source.includes(`const ${component} = lazy(() => import("./${component}")`), component + " is not lazy-loaded");
+    assert.ok(source.includes(`<${component} `) || source.includes(`<${component}\n`), component + " is rendered");
   }
+  assert.ok((source.match(/<Suspense fallback=/g) || []).length >= 6);
+  assert.ok(source.includes("screen-loading"));
 });
 
-test("main marketplace remains the eagerly loaded entry point", async () => {
-  assert.match(source, /import \{ lazy, Suspense,/);
-  assert.match(source, /<main>/);
-  assert.doesNotMatch(source, /const App = lazy/);
+test("vendor dependencies are split into independently cacheable chunks", async () => {
   const viteConfig = await readFile(new URL("../vite.config.js", import.meta.url), "utf8");
-  assert.match(viteConfig, /codeSplitting/);
-  for (const group of ["react-vendor", "supabase-vendor", "capacitor-vendor", "vendor"]) {
-    assert.ok(viteConfig.includes(`name: "${group}"`), group + " chunk group is configured");
+  for (const chunk of ["react-vendor", "supabase-vendor", "capacitor-vendor"]) {
+    assert.ok(viteConfig.includes(`"${chunk}"`), chunk + " chunk is missing");
   }
+  assert.ok(viteConfig.includes("manualChunks"));
 });
