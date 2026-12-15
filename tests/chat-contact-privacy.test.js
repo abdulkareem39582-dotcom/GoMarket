@@ -6,7 +6,7 @@ const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url),
 
 test("chat contact details are fetched only for the selected, unblocked participant", () => {
   const start = messages.indexOf("  // Fetch private contact details only for the selected, unblocked chat.");
-  const end = messages.indexOf("\n\n  async function sendMessage", start);
+  const end = messages.indexOf("  async function sendMessage", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const effect = messages.slice(start, end);
