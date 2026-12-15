@@ -1237,17 +1237,27 @@ export default function Messages({ language = "EN", user, initialConversationId,
     let messageInserted = false;
     try {
       if(photoToSend){
-        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
-        if(uploadError) throw uploadError;
-        imagePath=path;
+        await validateChatPhoto(photoToSend, t);
+        const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[photoToSend.type];
+        const safeName = photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || `photo.${extension}`;
+        const path = `${user.id}/${conversationId}/${Date.now()}-${safeName}`;
+        const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
+        if (uploadError) throw uploadError;
+        imagePath = path;
       }
       const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
-      let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
+      let next = { ...data };
+      if (imagePath) {
+        try {
+          const { data: signed, error: imageError } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
+          if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
+          next.signedImage = signed.signedUrl;
+        } catch (imageError) {
+          next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+        }
+      }
       if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
       setDraftsByConversation(current=>{
         if (current[conversationId] !== draftToSend) return current;
@@ -1258,8 +1268,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
       loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
+    } catch (e) {
+      let cleanupFailed = false;
+      if (imagePath && !messageInserted) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from("chat-photos").remove([imagePath]);
+          if (cleanupError) throw cleanupError;
+        } catch (cleanupError) {
+          cleanupFailed = true;
+          console.warn("GoMarket could not remove an unsent chat photo.", cleanupError);
+        }
+      }
+      if (selectedIdRef.current === conversationId) {
+        setError(cleanupFailed
+          ? t("The photo upload failed and its temporary file could not be removed. Please contact support.")
+          : getChatUploadError(e, t, t("Could not send message. Please try again.")));
+      }
+    }
+    finally { setSendingConversationIds(current => current.filter(id => id !== conversationId)); }
   }
 
   async function toggleReaction(message, reaction) {
