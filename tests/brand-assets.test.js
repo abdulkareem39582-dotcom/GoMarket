@@ -9,8 +9,8 @@ test("GoMarket logo, favicon, app icon and PWA manifest use one brand palette", 
   const logo = await readFile(new URL("../public/gomarket-logo.svg", import.meta.url), "utf8");
   assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/gomarket-icon.svg"'));
   assert.ok(html.includes('rel="apple-touch-icon" href="/gomarket-icon.svg"'));
-  assert.ok(html.includes('content="#0E7C7B"'));
-  assert.ok(manifest.includes('"theme_color": "#0E7C7B"'));
+  assert.ok(html.includes('content="#0B2540"'));
+  assert.ok(manifest.includes('"theme_color": "#0B2540"'));
   assert.ok(manifest.includes('"/gomarket-icon.svg"'));
   assert.ok(icon.includes('viewBox="0 0 64 64"'));
   assert.ok(icon.includes("#0E7C7B") && icon.includes("#FFAD4D"));
@@ -27,9 +27,14 @@ test("header uses responsive wordmark and a separate dark-background variant exi
   assert.ok(darkLogo.includes("#F7FAFC") && darkLogo.includes("#5AD1C9"));
 });
 
-test("typography includes Georgian plus Latin/Cyrillic-capable families", async () => {
+test("typography is preconnected and loaded once from the document head", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
-  assert.ok(css.includes("Noto+Sans+Georgian"));
-  assert.ok(css.includes("DM+Sans"));
-  assert.ok(css.includes("Manrope"));
+  assert.ok(html.includes('rel="preconnect" href="https://fonts.googleapis.com"'));
+  assert.ok(html.includes('rel="preconnect" href="https://fonts.gstatic.com"'));
+  assert.ok(html.includes("Noto+Sans+Georgian"));
+  assert.ok(html.includes("DM+Sans"));
+  assert.ok(html.includes("Manrope"));
+  assert.ok(html.includes("display=swap"));
+  assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
