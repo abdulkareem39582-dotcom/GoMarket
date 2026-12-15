@@ -7,7 +7,7 @@ test("inbox subscribes to message changes outside the selected conversation", as
   assert.match(messages, /gomarket-inbox-updates-/);
   assert.match(messages, /event: "\*", schema: "public", table: "messages"/);
   assert.match(messages, /conversationId === selectedIdRef\.current/);
-  assert.match(messages, /conversationsRef\.current\.some\(conversation => conversation\.id === conversationId\)/);
+  assert.doesNotMatch(messages, /conversationsRef\\.current\\.some\\(conversation => conversation\\.id === conversationId\\)/, "new conversations must not be discarded before the inbox refresh");
 });
 
 test("background conversation changes silently refresh latest message and unread totals", async () => {
