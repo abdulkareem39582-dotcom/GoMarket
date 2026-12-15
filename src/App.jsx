@@ -671,6 +671,12 @@ export default function App() {
     }
     loadNotifications();
     const channel = supabase.channel(`gomarket-notifications-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "conversations" }, payload => {
+        const conversation = payload.new;
+        if (conversation && [conversation.buyer_id, conversation.seller_id].includes(user.id)) {
+          loadNotifications();
+        }
+      })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async payload => {
         const message = payload.new;
         if (!active || message?.sender_id === user.id || !message?.conversation_id) return;
@@ -1007,7 +1013,6 @@ export default function App() {
     refreshFavorites();
     const channel = supabase.channel(`gomarket-favorites-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "favorites", filter: `user_id=eq.${user.id}` }, refreshFavorites)
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => { void loadNotifications(); })
       .subscribe();
     return () => {
       active = false;
