@@ -70,7 +70,8 @@ test("keyboard users can activate the skip link to reach main content", async ({
 
   const skipLink = page.getByRole("link", { name: /skip to main content/i });
   await expect(skipLink).toHaveAttribute("href", "#main-content");
-  await skipLink.focus();
+  // Use a real keyboard Tab so :focus-visible is activated (programmatic focus alone does not guarantee it).
+  await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
   await expect(skipLink).toBeInViewport();
   await page.keyboard.press("Enter");
