@@ -243,6 +243,7 @@ export default function App() {
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoriteListings, setFavoriteListings] = useState([]);
+  const favoriteMutationsRef = useRef(new Set());
   const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
@@ -1597,8 +1598,11 @@ export default function App() {
   async function toggleFavorite(listing) {
     if (!user) { setShowAuth(true); return; }
     const id = String(listing.id);
-    const isSaved = favoriteIds.includes(id);
-    if (isSaved) {
+    if (favoriteMutationsRef.current.has(id)) return;
+    favoriteMutationsRef.current.add(id);
+    try {
+      const isSaved = favoriteIds.includes(id);
+      if (isSaved) {
       const { error } = await supabase.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listing.id);
       if (error) { setNotice(error.message || ui("Could not remove saved ad.")); return; }
       setFavoriteIds((current) => current.filter((value) => value !== id));
@@ -1612,8 +1616,11 @@ export default function App() {
         setFavoriteListings((current) => current.some((item) => String(item.id) === id) ? current : [listing, ...current]);
       }
       setNotice(ui("Saved to your favourites."));
+      }
+      window.setTimeout(() => setNotice(""), 2500);
+    } finally {
+      favoriteMutationsRef.current.delete(id);
     }
-    window.setTimeout(() => setNotice(""), 2500);
   }
 
   async function installGoMarket() {
