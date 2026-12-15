@@ -109,3 +109,24 @@ test("Real Estate rental period is available for rental details and defaults saf
   assert.equal(getRentalPeriod({ listingType: "For sale", rentalPeriod: "Yearly" }), null);
   assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Unexpected" }), "Monthly");
 });
+
+
+test("Real Estate rental period filters apply only to rental listings", () => {
+  const daily = { category: "Real Estate", details: { listingType: "For rent", rentalPeriod: "Daily" } };
+  assert.equal(matchesCategoryFilters(daily, { listingType: "For rent", rentalPeriod: "Daily" }), true);
+  assert.equal(matchesCategoryFilters(daily, { listingType: "For rent", rentalPeriod: "Monthly" }), false);
+  assert.equal(matchesCategoryFilters({ category: "Real Estate", details: { listingType: "For sale" } }, { rentalPeriod: "Daily" }), false);
+});
+
+test("Rental period filter appears only after choosing For rent and is translated", () => {
+  const sale = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For sale" }, onChange() {} }));
+  const rent = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For rent" }, onChange() {} }));
+  assert.equal(sale.includes("rentalPeriod"), false);
+  assert.equal(rent.includes("rentalPeriod"), true);
+  assert.equal(translate("KA", "Rental period"), "ქირავნობის პერიოდი");
+  assert.equal(translate("RU", "Rental period"), "Срок аренды");
+  for (const value of ["Daily", "Monthly", "Yearly"]) {
+    assert.notEqual(translate("KA", value), value);
+    assert.notEqual(translate("RU", value), value);
+  }
+});
