@@ -11,6 +11,39 @@ function getChatUploadError(error, t, fallback) {
   return fallback;
 }
 
+const CHAT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const CHAT_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+async function validateChatPhoto(file, t) {
+  if (!file || !CHAT_PHOTO_TYPES.has(file.type) || file.size <= 0 || file.size > CHAT_PHOTO_MAX_BYTES) {
+    throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+  }
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+  const png = header.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => header[index] === byte);
+  const webp = header.length >= 12
+    && String.fromCharCode(...header.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...header.slice(8, 12)) === "WEBP";
+  const signatureMatches = (file.type === "image/jpeg" && jpeg)
+    || (file.type === "image/png" && png)
+    || (file.type === "image/webp" && webp);
+  if (!signatureMatches) {
+    throw new Error(t("This file does not match its image type. Choose a valid JPG, PNG or WebP image."));
+  }
+
+  if (typeof createImageBitmap === "function") {
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      if (!bitmap.width || !bitmap.height) throw new Error("Invalid image dimensions.");
+    } catch {
+      throw new Error(t("This file is not a valid image. Choose a JPG, PNG or WebP image."));
+    } finally {
+      bitmap?.close();
+    }
+  }
+}
+
 
 
 function detectChatSafetyRisk(value = "") {
@@ -670,8 +703,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const hydrated=await Promise.all(data.map(async m=>{
           const next = {...m};
           if (m.image_url) {
-            const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(m.image_url,3600);
-            next.signedImage = signed?.signedUrl || "";
+            try {
+              const { data: signed, error: imageError } = await supabase.storage.from("chat-photos").createSignedUrl(m.image_url, 3600);
+              if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
+              next.signedImage = signed.signedUrl;
+            } catch (imageError) {
+              next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+            }
           }
           if (m.audio_url) {
             try { next.signedAudio = await loadChatAudio(m.audio_url); }
@@ -716,7 +754,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const channel=supabase.channel(`gomarket-chat-${selectedId}`)
       .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`conversation_id=eq.${selectedId}`},async payload=>{
         let next={...payload.new};
-        if(next.image_url){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(next.image_url,3600);next.signedImage=signed?.signedUrl||"";}
+        if (next.image_url) {
+          try {
+            const { data: signed, error: imageError } = await supabase.storage.from("chat-photos").createSignedUrl(next.image_url, 3600);
+            if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
+            next.signedImage = signed.signedUrl;
+          } catch (imageError) {
+            next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+          }
+        }
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
         if (!alive) {
           if (next.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(next.signedAudio);
@@ -794,8 +840,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const hydrated = await Promise.all(olderRows.map(async message => {
         const next = { ...message };
         if (message.image_url) {
-          const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(message.image_url, 3600);
-          next.signedImage = signed?.signedUrl || "";
+          try {
+            const { data: signed, error: imageError } = await supabase.storage.from("chat-photos").createSignedUrl(message.image_url, 3600);
+            if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
+            next.signedImage = signed.signedUrl;
+          } catch (imageError) {
+            next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+          }
         }
         if (message.audio_url) {
           try { next.signedAudio = await loadChatAudio(message.audio_url); }
