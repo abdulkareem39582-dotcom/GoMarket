@@ -727,7 +727,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
             next.signedImage = signed.signedUrl;
           } catch (imageError) {
-            next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+            next.imageLoadError = t("Could not load shared photo.");
           }
         }
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
@@ -812,7 +812,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
             next.signedImage = signed.signedUrl;
           } catch (imageError) {
-            next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+            next.imageLoadError = t("Could not load shared photo.");
           }
         }
         if (message.audio_url) {
@@ -1221,7 +1221,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
           next.signedImage = signed.signedUrl;
         } catch (imageError) {
-          next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+          next.imageLoadError = t("Could not load shared photo.");
         }
       }
       if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
