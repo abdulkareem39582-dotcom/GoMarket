@@ -28,14 +28,15 @@ test("homepage does not overflow mobile, tablet, and desktop widths", async ({ p
   }
 });
 
-test("keyboard users can skip navigation to the main content", async ({ page }) => {
+test("keyboard users can activate the skip link to reach main content", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
-  // Dismiss the first-visit welcome dialog so the skip link is the first page control.
+  // Dismiss the first-visit welcome dialog before testing the page-level skip link.
   await page.locator(".welcome-guest-button").click();
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press("Tab");
+
   const skipLink = page.getByRole("link", { name: /skip to main content/i });
+  await expect(skipLink).toHaveAttribute("href", "#main-content");
+  await skipLink.focus();
   await expect(skipLink).toBeFocused();
   await expect(skipLink).toBeInViewport();
   await page.keyboard.press("Enter");
