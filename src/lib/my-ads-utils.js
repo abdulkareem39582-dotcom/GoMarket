@@ -1,11 +1,6 @@
-export function formatListingPrice(value, currency = "GEL") {
-  const code = currency === "USD" ? "USD" : "GEL";
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: code,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 2
-  }).format(Number(value || 0));
+import { formatCurrency } from "./locale-format.js";
+export function formatListingPrice(value, currency = "GEL", language = "EN") {
+  return formatCurrency(value, currency, language);
 }
 
 export function getMyAdStatus(item, now = Date.now()) {
