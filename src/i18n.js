@@ -838,3 +838,44 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "More filters":"Дополнительные фильтры","Any":"Любой","Offer type":"Тип предложения","Property type":"Тип недвижимости","Bedrooms":"Спальни","Min area (m²)":"Мин. площадь (м²)","Max area (m²)":"Макс. площадь (м²)","District":"Район","Vehicle type":"Тип транспорта","Make / brand":"Марка / бренд","Min year":"Год от","Max year":"Год до","Fuel type":"Тип топлива","Transmission":"Коробка передач","Employment type":"Тип занятости","Work arrangement":"Формат работы","Experience":"Опыт","Min salary":"Мин. зарплата","Max salary":"Макс. зарплата","Minimum salary":"Минимальная зарплата","Maximum salary":"Максимальная зарплата","Salary currency":"Валюта зарплаты","Steering wheel":"Расположение руля","Customs status":"Таможенный статус","Cleared":"Растаможен","Not cleared":"Не растаможен","In transit":"В пути","Left":"Левый","Right":"Правый","From":"От","Up to":"До","Enter the vehicle make and model.":"Укажите марку и модель автомобиля.","Enter a valid vehicle year.":"Укажите корректный год выпуска.","Mileage cannot be negative.":"Пробег не может быть отрицательным.","Engine size cannot be negative.":"Объём двигателя не может быть отрицательным.","Choose an offer type and property type.":"Выберите тип предложения и недвижимости.","Property measurements cannot be negative.":"Параметры недвижимости не могут быть отрицательными.","Property area must be greater than zero.":"Площадь недвижимости должна быть больше нуля.","Floor cannot exceed the total floors in the building.":"Этаж не может превышать общее количество этажей в здании.","Confirm that you are authorized to publish this vacancy.":"Подтвердите право публиковать эту вакансию.","Salary cannot be negative.":"Зарплата не может быть отрицательной.","Maximum salary must be at least the minimum salary.":"Максимальная зарплата должна быть не меньше минимальной."
 });
+
+
+Object.assign(words.EN, {
+  "Blocked users":"Blocked users",
+  "People you blocked":"People you blocked",
+  "You have not blocked anyone.":"You have not blocked anyone.",
+  "Unblock":"Unblock",
+  "This user has blocked you":"This user has blocked you",
+  "You blocked this user. Unblock them from Conversation options to resume messaging.":"You blocked this user. Unblock them from Conversation options to resume messaging.",
+  "This user has blocked you. Messaging is unavailable.":"This user has blocked you. Messaging is unavailable.",
+  "Could not unblock this user. Please try again.":"Could not unblock this user. Please try again.",
+  "User unblocked. You can message each other again unless they have blocked you.":"User unblocked. You can message each other again unless they have blocked you.",
+  "Please enter a report reason between 3 and 1000 characters.":"Please enter a report reason between 3 and 1000 characters.",
+  "Could not load your blocked users. Please try again.":"Could not load your blocked users. Please try again."
+});
+Object.assign(words.KA, {
+  "Blocked users":"დაბლოკილი მომხმარებლები",
+  "People you blocked":"თქვენ მიერ დაბლოკილი მომხმარებლები",
+  "You have not blocked anyone.":"თქვენ არავინ დაგიბლოკავთ.",
+  "Unblock":"განბლოკვა",
+  "This user has blocked you":"ამ მომხმარებელმა დაგბლოკათ",
+  "You blocked this user. Unblock them from Conversation options to resume messaging.":"თქვენ დაბლოკეთ ეს მომხმარებელი. მიმოწერის გასაგრძელებლად განბლოკეთ საუბრის პარამეტრებიდან.",
+  "This user has blocked you. Messaging is unavailable.":"ამ მომხმარებელმა დაგბლოკათ. მიმოწერა მიუწვდომელია.",
+  "Could not unblock this user. Please try again.":"მომხმარებლის განბლოკვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "User unblocked. You can message each other again unless they have blocked you.":"მომხმარებელი განბლოკილია. შეგიძლიათ მიმოწერა განაგრძოთ, თუ მას თქვენ არ დაუბლოკიხართ.",
+  "Please enter a report reason between 3 and 1000 characters.":"შეიყვანეთ საჩივრის მიზეზი 3-დან 1000 სიმბოლომდე.",
+  "Could not load your blocked users. Please try again.":"დაბლოკილი მომხმარებლების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა."
+});
+Object.assign(words.RU, {
+  "Blocked users":"Заблокированные пользователи",
+  "People you blocked":"Пользователи, которых вы заблокировали",
+  "You have not blocked anyone.":"Вы никого не заблокировали.",
+  "Unblock":"Разблокировать",
+  "This user has blocked you":"Этот пользователь заблокировал вас",
+  "You blocked this user. Unblock them from Conversation options to resume messaging.":"Вы заблокировали этого пользователя. Чтобы возобновить переписку, разблокируйте его в настройках беседы.",
+  "This user has blocked you. Messaging is unavailable.":"Этот пользователь заблокировал вас. Переписка недоступна.",
+  "Could not unblock this user. Please try again.":"Не удалось разблокировать пользователя. Попробуйте ещё раз.",
+  "User unblocked. You can message each other again unless they have blocked you.":"Пользователь разблокирован. Вы можете переписываться, если он не заблокировал вас.",
+  "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
+  "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
+});
