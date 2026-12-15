@@ -269,9 +269,9 @@ export default function App() {
   const listingDialogRef = useRef(null);
   const photoViewerDialogRef = useRef(null);
   useDialogFocus(authDialogRef, showAuth && !user);
-  useDialogFocus(myAdsDialogRef, showMyAds);
+  useDialogFocus(myAdsDialogRef, showMyAds && !showForm && !showAdmin && !showSupport);
   useDialogFocus(formDialogRef, showForm);
-  useDialogFocus(listingDialogRef, Boolean(selectedListing) && !showPhotoViewer && !sellerProfileId && !reportingListing && !showAuth);
+  useDialogFocus(listingDialogRef, Boolean(selectedListing) && !showPhotoViewer && !sellerProfileId && !reportingListing && !showAuth && !showForm && !showMessages && !showAdmin && !showSupport);
   useDialogFocus(photoViewerDialogRef, showPhotoViewer);
 
 
