@@ -16,3 +16,16 @@ export async function fetchAllAdminRows(createQuery, pageSize = 500) {
   }
   return { data: rows, error: null };
 }
+
+export function paginateAdminRows(rows, page, pageSize = 25) {
+  if (!Array.isArray(rows)) {
+    throw new TypeError("rows must be an array");
+  }
+  if (!Number.isInteger(page) || page < 0) {
+    throw new RangeError("page must be a non-negative integer");
+  }
+  if (!Number.isInteger(pageSize) || pageSize < 1) {
+    throw new RangeError("pageSize must be a positive integer");
+  }
+  return rows.slice(page * pageSize, (page + 1) * pageSize);
+}
