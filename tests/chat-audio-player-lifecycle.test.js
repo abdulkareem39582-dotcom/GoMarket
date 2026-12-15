@@ -24,7 +24,7 @@ test("a stale source cleanup cannot clear the replacement source", async () => {
   const playerEnd = messages.indexOf("\n\nexport default function Messages", playerStart);
   const player = messages.slice(playerStart, playerEnd);
   assert.match(player, /audio && audio\.getAttribute\("src"\) === src/);
-  assert.match(player, /React updates|React applies the replacement src/);
+  assert.match(player, /React applies the replacement src/);
 });
 
 test("legacy WebM and OGG voice attachments are normalized when browser decoding supports them", async () => {
