@@ -318,13 +318,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   };
   const [activeStickerPack, setActiveStickerPack] = useState("Quick reactions");
 
-  const [contacts, setContacts] = useState({});
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
+  const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -361,59 +361,112 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function loadConversations({ silent = false } = {}) {
     const requestId = ++conversationLoadSequenceRef.current;
-    if (!silent) setLoading(true);
-    setConversationLoadError("");
-    const { data, error: conversationError } = await supabase.from("conversations").select("*")
-      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false });
-    if (requestId !== conversationLoadSequenceRef.current) return;
-    if (conversationError) {
-      setConversations([]);
-      setConversationLoadError(t("Could not load conversations. Please try again."));
-      setLoading(false);
-      return;
+    if (!silent) {
+      setLoading(true);
+      setBlockRelationshipsLoaded(false);
     }
-    const rows = data || [];
-    const ids = rows.map((row) => row.id);
-    const userIds = [...new Set(rows.flatMap((row) => [row.buyer_id, row.seller_id]))];
-    const [listingResult, profileResult, messageResult, contactResult, blockResult] = await Promise.all([
-      rows.length ? supabase.from("listings").select("id,title,city,price").in("id", rows.map((r) => r.listing_id)) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("profiles").select("id,display_name,avatar_url,identity_verified").in("id", userIds) : Promise.resolve({data: []}),
-      ids.length ? supabase.from("messages").select("id,conversation_id,body,sender_id,created_at,read_at").in("conversation_id", ids).order("created_at", {ascending:false}) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_contact_details").select("user_id,phone,whatsapp,contact_email").in("user_id", userIds) : Promise.resolve({data: []}),
-      userIds.length ? supabase.from("user_blocks").select("blocker_id,blocked_id").or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`) : Promise.resolve({data: []})
-    ]);
-    if (requestId !== conversationLoadSequenceRef.current) return;
-    const listingMap = new Map((listingResult.data || []).map(x => [x.id,x]));
-    const profileMap = new Map((profileResult.data || []).map(x => [x.id,x]));
-    const latest = new Map();
-    const unread = new Map();
-    (messageResult.data || []).forEach(m => {
-      if (!latest.has(m.conversation_id)) latest.set(m.conversation_id,m);
-      if (m.sender_id !== user.id && !m.read_at) unread.set(m.conversation_id,(unread.get(m.conversation_id)||0)+1);
-    });
-    const enriched = rows.map(row => {
-      const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
-      return {...row, listing:listingMap.get(row.listing_id), otherUserId:other,
-        otherName:profileMap.get(other)?.display_name || t("GoMarket user"),
-        otherAvatar:profileMap.get(other)?.avatar_url || "",
-        otherIdentityVerified:Boolean(profileMap.get(other)?.identity_verified),
-        lastMessage:latest.get(row.id), unreadCount:unread.get(row.id)||0};
-    }).sort((a,b)=>new Date(b.lastMessage?.created_at || b.created_at)-new Date(a.lastMessage?.created_at || a.created_at));
-    setConversations(enriched);
-    setContacts(Object.fromEntries((contactResult.data || []).map(x => [x.user_id,x])));
-    setMyContact(contactResult.data?.find(x=>x.user_id===user.id) || {phone:"",whatsapp:"",contact_email:user.email || ""});
-    setBlockedPairs(blockResult.data || []);
-    setLoading(false);
-    if (initialConversationId) {
-      if (enriched.some(conversation => conversation.id === initialConversationId)) {
-        setSelectedId(initialConversationId);
-      } else {
-        setSelectedId(null);
-        setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+    setConversationLoadError("");
+    try {
+      const pageSize = 500;
+      const rows = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("conversations").select("*")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("created_at", { ascending: false }).order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
       }
+      if (requestId !== conversationLoadSequenceRef.current) return;
+      const ids = rows.map(row => row.id);
+      const userIds = [...new Set(rows.flatMap(row => [row.buyer_id, row.seller_id]))];
+      const listingIds = [...new Set(rows.map(row => row.listing_id).filter(Boolean))];
+      const listingMap = new Map();
+      const profileMap = new Map();
+      for (let index = 0; index < listingIds.length; index += 100) {
+        const { data, error } = await supabase.from("listings").select("id,title,city,price")
+          .in("id", listingIds.slice(index, index + 100));
+        if (error) throw error;
+        (data || []).forEach(row => listingMap.set(row.id, row));
+      }
+      for (let index = 0; index < userIds.length; index += 100) {
+        const { data, error } = await supabase.from("profiles")
+          .select("id,display_name,avatar_url,identity_verified").in("id", userIds.slice(index, index + 100));
+        if (error) throw error;
+        (data || []).forEach(row => profileMap.set(row.id, row));
+      }
+      // Load only the signed-in user's own contact record here. Other
+      // participants' private details are fetched on demand after block checks.
+      const { data: ownContact, error: contactError } = await supabase.from("user_contact_details")
+        .select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle();
+      if (contactError) throw contactError;
+      const blockRows = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("user_blocks").select("blocker_id,blocked_id")
+          .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`)
+          .order("blocker_id", { ascending: true }).order("blocked_id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        blockRows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+      const latest = new Map();
+      const unread = new Map();
+      for (let index = 0; index < ids.length; index += 100) {
+        const conversationIds = ids.slice(index, index + 100);
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabase.from("messages")
+            .select("id,conversation_id,body,sender_id,created_at,read_at")
+            .in("conversation_id", conversationIds)
+            .order("created_at", { ascending: false }).order("id", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          (data || []).forEach(message => {
+            if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
+          });
+          if (conversationIds.every(id => latest.has(id)) || !data || data.length < pageSize) break;
+        }
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabase.from("messages").select("conversation_id")
+            .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null)
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          (data || []).forEach(message => unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1));
+          if (!data || data.length < pageSize) break;
+        }
+        if (requestId !== conversationLoadSequenceRef.current) return;
+      }
+      const enriched = rows.map(row => {
+        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+        return {
+          ...row, listing: listingMap.get(row.listing_id), otherUserId: other,
+          otherName: profileMap.get(other)?.display_name || t("GoMarket user"),
+          otherAvatar: profileMap.get(other)?.avatar_url || "",
+          otherIdentityVerified: Boolean(profileMap.get(other)?.identity_verified),
+          lastMessage: latest.get(row.id), unreadCount: unread.get(row.id) || 0
+        };
+      }).sort((a, b) => new Date(b.lastMessage?.created_at || b.created_at) - new Date(a.lastMessage?.created_at || a.created_at));
+      if (requestId !== conversationLoadSequenceRef.current) return;
+      setConversations(enriched);
+      setMyContact(ownContact || { phone: "", whatsapp: "", contact_email: user.email || "" });
+      setBlockedPairs(blockRows);
+      setBlockRelationshipsLoaded(true);
+      setLoading(false);
+      if (initialConversationId) {
+        if (enriched.some(conversation => conversation.id === initialConversationId)) setSelectedId(initialConversationId);
+        else {
+          setSelectedId(null);
+          setConversationLoadError(t("This conversation is unavailable or you no longer have access to it."));
+        }
+      }
+    } catch (conversationError) {
+      if (requestId !== conversationLoadSequenceRef.current) return;
+      setConversationLoadError(t("Could not load conversations. Please try again."));
+      if (!silent) setConversations([]);
+      setLoading(false);
     }
   }
-
   useEffect(() => { loadConversations(); }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
@@ -753,281 +806,27 @@ export default function Messages({ language = "EN", user, initialConversationId,
     ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
     : null;
 
-  useEffect(() => {
-    if (!selectedId || !otherParticipantId) { setIsOnline(false); setIsTyping(false); return; }
-    const channel = supabase.channel("gomarket-presence-" + selectedId, {
-      config: { presence: { key: user.id } }
-    });
-    typingChannelRef.current = channel;
-    const updatePresence = () => {
-      const entries = Object.values(channel.presenceState()).flat();
-      setIsOnline(entries.some(entry => entry.user_id === otherParticipantId));
-    };
-    channel
-      .on("presence", { event: "sync" }, updatePresence)
-      .on("presence", { event: "join" }, updatePresence)
-      .on("presence", { event: "leave" }, updatePresence)
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (payload?.user_id === otherParticipantId) {
-          setIsTyping(Boolean(payload.typing));
-          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
-          if (payload.typing) typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 2600);
-        }
-      })
-      .subscribe(async status => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({ user_id: user.id, online_at: new Date().toISOString() });
-          updatePresence();
-        }
-      });
-    return () => {
-      if (typingChannelRef.current === channel) typingChannelRef.current = null;
-      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
-      if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
-      isBroadcastingTypingRef.current = false;
-      supabase.removeChannel(channel);
-      setIsTyping(false);
-    };
-  }, [selectedId, otherParticipantId, user.id]);
+  const blocked = selected ? blockedPairs.some(x => (x.blocker_id === user.id && x.blocked_id === selected.otherUserId) || (x.blocked_id === user.id && x.blocker_id === selected.otherUserId)) : false;
 
-  function handleDraftChange(value) {
-    setDraftsByConversation(current => ({ ...current, [selectedId]: value }));
-    const channel = typingChannelRef.current;
-    if (!channel || !selectedId) return;
-    if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
-    const typing = Boolean(value.trim());
-    if (typing && !isBroadcastingTypingRef.current) {
-      isBroadcastingTypingRef.current = true;
-      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: true } });
-    }
-    if (!typing && isBroadcastingTypingRef.current) {
-      isBroadcastingTypingRef.current = false;
-      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
-      return;
-    }
-    if (typing) {
-      typingBroadcastTimerRef.current = window.setTimeout(() => {
-        if (typingChannelRef.current !== channel || !isBroadcastingTypingRef.current) return;
-        isBroadcastingTypingRef.current = false;
-        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
-      }, 1800);
-    }
-  }
-
-  async function enableNotifications() {
-    if (!("Notification" in window)) { setError(t("This browser does not support desktop notifications.")); return; }
-    const permission = await Notification.requestPermission();
-    setNotificationsEnabled(permission === "granted");
-    if (permission !== "granted") setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
-  }
-
-  async function startVoiceRecording() {
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setError(t("Voice recording is not supported. Please use an updated browser over HTTPS."));
-      return;
-    }
-    const recordingForChat = selectedId;
-    recordingCancelledRef.current = false;
-    try {
-      setError("");
-      if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
-      setVoicePreview(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      });
-      // Permission prompts can resolve after the user has switched chats or closed the drawer.
-      if (!componentMountedRef.current || selectedIdRef.current !== recordingForChat) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
-      }
-      recordingStreamRef.current = stream;
-      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-      const mimeType = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      audioChunksRef.current = [];
-      recorder.ondataavailable = event => {
-        if (event.data?.size) audioChunksRef.current.push(event.data);
-      };
-      recorder.onerror = event => {
-        recordingCancelledRef.current = true;
-        stream.getTracks().forEach(track => track.stop());
-        recordingStreamRef.current = null;
-        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-        mediaRecorderRef.current = null;
-        setRecording(false);
-        setError(event.error?.message || t("Microphone recording failed. Check microphone permissions."));
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach(track => track.stop());
-        if (recordingStreamRef.current === stream) recordingStreamRef.current = null;
-        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
-        if (componentMountedRef.current) setRecording(false);
-        const chunks = audioChunksRef.current;
-        audioChunksRef.current = [];
-        if (recordingCancelledRef.current || selectedIdRef.current !== recordingForChat) return;
-        const type = recorder.mimeType || chunks[0]?.type || "audio/webm";
-        const blob = new Blob(chunks, { type });
-        if (!blob.size) {
-          setError(t("No audio was captured. Please check your microphone and try again."));
-          return;
-        }
-        const previewUrl = URL.createObjectURL(blob);
-        const seconds = Math.min(120, recordingDurationRef.current);
-        setVoicePreview({ blob, url: previewUrl, type, seconds, preparing: true });
-        convertAudioToWav(blob).then(wav => {
-          if (!componentMountedRef.current) { URL.revokeObjectURL(previewUrl); return; }
-          setVoicePreview(current => {
-            if (current?.url !== previewUrl) return current;
-            URL.revokeObjectURL(previewUrl);
-            return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds, preparing: false };
-          });
-        }).catch(() => setVoicePreview(current => current?.url === previewUrl
-          ? { ...current, preparing: false, conversionError: t("Could not prepare this recording for playback. Please record again.") }
-          : current));
-      };
-      mediaRecorderRef.current = recorder;
-      recorder.start(250);
-      recordingDurationRef.current = 0;
-      setRecordingSeconds(0);
-      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-      recordingTimerRef.current = window.setInterval(() => {
-        const nextDuration = Math.min(120, recordingDurationRef.current + 1);
-        recordingDurationRef.current = nextDuration;
-        setRecordingSeconds(nextDuration);
-        if (nextDuration >= 120) {
-          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-          recordingTimerRef.current = null;
-          if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
-        }
-      }, 1000);
-      setRecording(true);
-    } catch (e) {
-      recordingStreamRef.current?.getTracks().forEach(track => track.stop());
-      recordingStreamRef.current = null;
-      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-      recordingTimerRef.current = null;
-      mediaRecorderRef.current = null;
-      setRecording(false);
-      setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : t(e.message || t("Could not access your microphone.")));
-    }
-  }
-
-  function stopVoiceRecording() {
-    recordingCancelledRef.current = false;
-    if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-    recordingTimerRef.current = null;
-    if (mediaRecorderRef.current?.state === "recording") {
-      try { mediaRecorderRef.current.stop(); } catch {}
-    }
-    // onstop owns track release so the final dataavailable chunk is retained.
-    setRecording(false);
-  }
-
-  async function retryChatAudio(message) {
-    if (!message?.audio_url || !selectedIdRef.current) return;
-    const conversationId = selectedIdRef.current;
-    setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
-    let signedAudio = "";
-    try {
-      signedAudio = await loadChatAudio(message.audio_url);
-      if (selectedIdRef.current !== conversationId) {
-        URL.revokeObjectURL(signedAudio);
-        return;
-      }
-      setMessages(current => {
-        if (!current.some(item => item.id === message.id)) {
-          URL.revokeObjectURL(signedAudio);
-          return current;
-        }
-        return current.map(item => {
-          if (item.id !== message.id) return item;
-          if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
-          return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
-        });
-      });
-    } catch (audioError) {
-      if (signedAudio.startsWith("blob:")) URL.revokeObjectURL(signedAudio);
-      if (selectedIdRef.current !== conversationId) return;
-      setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
-    }
-  }
-
-  async function sendVoiceMessage() {
-    const conversationId = selectedId;
-    const preview = voicePreview;
-    if (!preview || !conversationId || voiceBusy || blocked) return;
-    setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
-    setError("");
-    let audioPath = null;
-    let messageInserted = false;
-    try {
-      if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
-      if (preview.conversionError) throw new Error(preview.conversionError);
-      const extension = "wav";
-      audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
-      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
-      if (uploadError) throw uploadError;
-      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
-      if (sendError) throw sendError;
-      messageInserted = true;
-      // Persisting the message is the send operation. A temporary playback
-      // download failure must never delete an already-sent recording.
-      let next = { ...data };
-      try { next.signedAudio = await loadChatAudio(audioPath); }
-      catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
-      if (selectedIdRef.current === conversationId) {
-        setMessages(current => {
-          const existing = current.find(message => message.id === data.id);
-          if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
-          return existing
-            ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
-            : [...current, next];
-        });
-        setVoicePreview(current => {
-          if (current?.url === preview.url) {
-            URL.revokeObjectURL(current.url);
-            return null;
-          }
-          return current;
-        });
-      } else if (preview.url) {
-        URL.revokeObjectURL(preview.url);
-      }
-      loadConversations();
-    } catch (e) {
-      if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
-      if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
-    } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
-  }
-
-  function discardVoiceMessage() {
-    recordingCancelledRef.current = true;
-    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
-    setVoicePreview(null);
-  }
-  const visible = conversations.filter(c => hiddenConversationIds.includes(c.id) === showHiddenConversations && (!showHiddenConversations ? (!unreadOnly || c.unreadCount > 0) : true) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
+  // Fetch private contact details only for the selected, unblocked chat.
   useEffect(() => {
     let active = true;
     setOtherContact(null);
-    if (!otherParticipantId || otherParticipantId === user.id) return () => { active = false; };
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    if (!blockRelationshipsLoaded || !otherParticipantId || otherParticipantId === user.id || blocked) {
+      return () => { active = false; };
+    }
     async function loadOtherContact() {
-      const { data, error: contactError } = await supabase
-        .from("user_contact_details")
-        .select("user_id,phone,whatsapp,contact_email")
-        .eq("user_id", otherParticipantId)
-        .maybeSingle();
+      const { data, error: contactError } = await supabase.from("user_contact_details")
+        .select("user_id,phone,whatsapp,contact_email").eq("user_id", otherParticipantId).maybeSingle();
       if (!active) return;
       if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id !== user.id ? data : null);
+      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
     }
     loadOtherContact();
     return () => { active = false; };
-  }, [otherParticipantId, user.id]);
-
-  const blocked = selected ? blockedPairs.some(x => (x.blocker_id===user.id && x.blocked_id===selected.otherUserId) || (x.blocked_id===user.id && x.blocker_id===selected.otherUserId)) : false;
+  }, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);
 
   async function sendMessage(event) {
     event.preventDefault();
@@ -1132,7 +931,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     event.preventDefault();
     const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
     const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setContacts(current=>({...current,[user.id]:payload}));setShowContactEditor(false);}
+    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setMyContact(payload);setShowContactEditor(false);}
   }
 
   async function reportUser(){
