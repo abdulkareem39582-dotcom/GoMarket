@@ -47,6 +47,14 @@ test("contact access is cleared if inbox block-state refresh fails", () => {
   assert.ok(inbox.includes("setOtherContact(null)"));
 });
 
+test("block relationship realtime changes immediately hide contact details and refresh inbox state", () => {
+  assert.ok(messages.includes('table: "user_blocks"'));
+  assert.ok(messages.includes("setBlockRelationshipsLoaded(false);"));
+  assert.ok(messages.includes("setOtherContact(null);"));
+  assert.ok(messages.includes("setShowContactDetails(false);"));
+  assert.ok(messages.includes("void loadConversations({ silent: true });"));
+});
+
 test("photo attachment control is disabled when the conversation is blocked", () => {
   assert.match(messages, /className="chat-photo-picker"[^\n]*<input type="file"[^\n]*disabled=\{blocked\}/);
 });
