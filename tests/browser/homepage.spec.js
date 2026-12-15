@@ -27,3 +27,34 @@ test("homepage does not overflow mobile, tablet, and desktop widths", async ({ p
     ).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+test("mobile navigation and filter shortcut remain usable at phone widths", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+
+  const navigation = page.getByRole("navigation", { name: /main navigation/i });
+  await expect(navigation).toBeVisible();
+  for (const label of ["Home", "Saved", "Sell", "Messages", "Account"]) {
+    await expect(navigation.getByRole("button", { name: new RegExp(label, "i") })).toBeVisible();
+  }
+
+  const filterShortcut = page.locator(".mobile-filter-jump");
+  await expect(filterShortcut).toBeVisible();
+  await filterShortcut.click();
+  await expect(page.locator(".market-filter-bar")).toBeInViewport();
+});
+
+test("tablet and desktop keep primary header visible without mobile bottom navigation", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+
+  for (const width of [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(".topbar")).toBeVisible();
+    await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.document, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+});
