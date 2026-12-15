@@ -879,3 +879,17 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+
+Object.assign(words.KA, {
+  "Audio could not be played.": "აუდიოს დაკვრა ვერ მოხერხდა.",
+  "Play voice message": "ხმოვანი შეტყობინების დაკვრა",
+  "Pause voice message": "ხმოვანი შეტყობინების შეჩერება",
+  "Voice message playback position": "ხმოვანი შეტყობინების დაკვრის პოზიცია"
+});
+Object.assign(words.RU, {
+  "Audio could not be played.": "Не удалось воспроизвести аудио.",
+  "Play voice message": "Воспроизвести голосовое сообщение",
+  "Pause voice message": "Приостановить голосовое сообщение",
+  "Voice message playback position": "Позиция воспроизведения голосового сообщения"
+});
