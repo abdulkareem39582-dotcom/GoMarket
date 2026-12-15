@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { validateChatPhoto } from "./lib/chat-photo";
 
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
@@ -10,41 +11,6 @@ function getChatUploadError(error, t, fallback) {
   }
   return fallback;
 }
-
-const CHAT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-const CHAT_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-async function validateChatPhoto(file, t) {
-  if (!file || !CHAT_PHOTO_TYPES.has(file.type) || file.size <= 0 || file.size > CHAT_PHOTO_MAX_BYTES) {
-    throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-  }
-  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
-  const png = header.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => header[index] === byte);
-  const webp = header.length >= 12
-    && String.fromCharCode(...header.slice(0, 4)) === "RIFF"
-    && String.fromCharCode(...header.slice(8, 12)) === "WEBP";
-  const signatureMatches = (file.type === "image/jpeg" && jpeg)
-    || (file.type === "image/png" && png)
-    || (file.type === "image/webp" && webp);
-  if (!signatureMatches) {
-    throw new Error(t("This file does not match its image type. Choose a valid JPG, PNG or WebP image."));
-  }
-
-  if (typeof createImageBitmap === "function") {
-    let bitmap;
-    try {
-      bitmap = await createImageBitmap(file);
-      if (!bitmap.width || !bitmap.height) throw new Error("Invalid image dimensions.");
-    } catch {
-      throw new Error(t("This file is not a valid image. Choose a JPG, PNG or WebP image."));
-    } finally {
-      bitmap?.close();
-    }
-  }
-}
-
-
 
 function detectChatSafetyRisk(value = "") {
   const text = String(value).toLocaleLowerCase();
@@ -1237,8 +1203,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     let messageInserted = false;
     try {
       if(photoToSend){
-        await validateChatPhoto(photoToSend, t);
-        const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[photoToSend.type];
+        const extension = await validateChatPhoto(photoToSend, t);
         const safeName = photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || `photo.${extension}`;
         const path = `${user.id}/${conversationId}/${Date.now()}-${safeName}`;
         const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
