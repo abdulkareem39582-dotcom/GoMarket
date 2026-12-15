@@ -26,8 +26,8 @@ test("report rate limiting is server-side, serialized, and tied to the authentic
 test("both listing and user reports use the same per-user hourly limit", () => {
   assert.match(normalized, /before insert on public\.listing_reports/);
   assert.match(normalized, /before insert on public\.user_reports/);
-  assert.match(normalized, /occurred_at > now\(\) - interval '1 hour'/);
-  assert.match(normalized, /occurred_at < now\(\) - interval '24 hours'/);
+  assert.match(normalized, /occurred_at > pg_catalog\.now\(\) - interval '1 hour'/);
+  assert.match(normalized, /occurred_at < pg_catalog\.now\(\) - interval '24 hours'/);
 });
 
 test("the trigger function cannot be called directly by browser roles", () => {
