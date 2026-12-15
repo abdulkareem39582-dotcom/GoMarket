@@ -8,6 +8,9 @@ test("homepage renders without the application error screen", async ({ page }) =
   await expect(page.locator("#root")).not.toBeEmpty();
   await expect(page.locator("#root")).toContainText(/GoMarket|Georgia/i);
   await expect(page.getByRole("alert")).toHaveCount(0);
+  const hero = page.locator(".hero-photo");
+  await expect(hero).toHaveAttribute("src", "/marketplace-hero.svg");
+  await expect.poll(() => hero.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
 });
 
 test("homepage does not overflow mobile, tablet, and desktop widths", async ({ page }) => {
