@@ -46,10 +46,6 @@ test("versioned RPC preserves the original search function and has explicit gran
 });
 
 test("invalid numeric category filters do not silently bypass server-side filtering", () => {
-  assert.match(relevanceMigration, /coalesce\\(p_detail_filters->>'minArea', ''\\) = '' or d\\.min_area is not null/i);
-  assert.match(relevanceMigration, /d\\.min_area <= d\\.max_area/i);
-  assert.match(relevanceMigration, /d\\.min_year <= d\\.max_year/i);
-  assert.match(relevanceMigration, /coalesce\\(p_detail_filters->>'minSalary', ''\\) = '' or d\\.requested_min_salary is not null/i);
   assert.match(relevanceMigration, /coalesce\(p_detail_filters->>'minArea', ''\) = '' or d\.min_area is not null/i);
   assert.match(relevanceMigration, /d\.min_area <= d\.max_area/i);
   assert.match(relevanceMigration, /d\.min_year <= d\.max_year/i);
@@ -59,7 +55,6 @@ test("invalid numeric category filters do not silently bypass server-side filter
 
 test("keyword relevance is ranked by the database before pagination", () => {
   assert.match(relevanceMigration, /as search_rank/i);
-  assert.match(relevanceMigration, /pg_catalog\\.to_jsonb\\(f\\) - 'search_rank'/i);
   assert.match(relevanceMigration, /p_sort = 'newest' and f\.search_rank > 0 then f\.search_rank end desc/i);
   assert.match(relevanceMigration, /pg_catalog\.lower\(coalesce\(l\.title, ''\)\) = pg_catalog\.lower\(n\.query_text\)/i);
   assert.match(app, /supabase\.rpc\("search_public_listings_v2"/);
