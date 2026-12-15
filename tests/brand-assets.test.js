@@ -33,3 +33,20 @@ test("typography includes Georgian plus Latin/Cyrillic-capable families", async 
   assert.ok(css.includes("DM+Sans"));
   assert.ok(css.includes("Manrope"));
 });
+
+test("site colors match the approved teal, navy and orange logo palette", async () => {
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css, /--brand-teal:\s*#0E7C7B/i);
+  assert.match(css, /--brand-navy:\s*#0B2540/i);
+  assert.match(css, /--brand-orange:\s*#FFAD4D/i);
+  assert.match(css, /\.brand-accent \{ color: var\(--brand-teal\) !important; \}/);
+  assert.match(css, /\.sell-banner[\s\S]*?background: linear-gradient\(115deg, #0E7C7B 0%, #0B2540 100%\)/);
+});
+
+test("PWA maskable icon uses a full-bleed background and the manifest references it", async () => {
+  const manifest = await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
+  const icon = await readFile(new URL("../public/gomarket-icon-maskable.svg", import.meta.url), "utf8");
+  assert.match(manifest, /"src": "\/gomarket-icon-maskable\.svg"[\s\S]*?"purpose": "maskable"/);
+  assert.match(icon, /<rect width="64" height="64" fill="#0E7C7B"\/>/);
+  assert.match(icon, /fill="#FFAD4D"/);
+});
