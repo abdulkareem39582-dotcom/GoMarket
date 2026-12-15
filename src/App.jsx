@@ -1668,9 +1668,10 @@ export default function App() {
 
   return (
     <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
+      <a className="skip-to-content" href="#main-content">{ui("Skip to main content")}</a>
       <header className="topbar">
-        <a className="brand" href="#" aria-label={ui("GoMarket home")}><img className="brand-logo" src="/gomarket-logo.svg" alt="" width="144" height="31" fetchPriority="high" /></a>
-        <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <a className="brand" href="/" aria-label={ui("GoMarket home")}><img className="brand-logo" src="/gomarket-logo.svg" alt="" width="144" height="31" fetchPriority="high" /></a>
+        <form className="topbar-search" role="search" aria-label={ui("Quick search")} onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
           <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
         </form>
@@ -1703,13 +1704,13 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> {ui("YOUR GEORGIA MARKETPLACE")}</span>
             <h1>{t.heroTitle}<span className="hero-dot">.</span></h1>
             <p>{t.heroDescription}</p>
-            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <form className="search-panel" role="search" aria-label={ui("Search listings")} onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label={ui("Search listings")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label={ui("Clear search")}>×</button>}
