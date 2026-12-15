@@ -22,4 +22,7 @@ test("typing indicator timers are cancelled when switching conversations", async
   assert.match(messages, /if \(typingBroadcastTimerRef\.current\) window\.clearTimeout\(typingBroadcastTimerRef\.current\)/);
   assert.match(messages, /if \(typingChannelRef\.current === channel\) typingChannelRef\.current = null/);
   assert.match(messages, /typingChannelRef\.current !== channel \|\| !isBroadcastingTypingRef\.current/);
+  assert.match(messages, /function stopTypingIndicator\(\)/);
+  assert.match(messages, /onBlur=\{stopTypingIndicator\}/);
+  assert.match(messages, /stopTypingIndicator\(\);\s*\}\s*loadConversations\(\)/);
 });
