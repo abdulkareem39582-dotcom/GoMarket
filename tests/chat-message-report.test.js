@@ -37,3 +37,11 @@ test("blocking clears the open chat snapshot immediately", async () => {
   assert.match(effect, /setSelectedId\(null\)/);
   assert.match(effect, /setOtherContact\(null\)/);
 });
+
+test("message reporting feedback is localized in Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(translations, /"Report message": "შეტყობინების გასაჩივრება"/);
+  assert.match(translations, /"Report message": "Пожаловаться на сообщение"/);
+  assert.match(translations, /"Message report submitted\. Thank you for helping keep GoMarket safe\."/);
+  assert.match(translations, /"Жалоба на сообщение отправлена\./);
+});
