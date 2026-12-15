@@ -4,6 +4,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
+import { fetchAllRows, chunkValues } from "./lib/paginated-query-utils.js";
 import Messages from "./Messages";
 import AdminDashboard from "./AdminDashboard";
 import SellerPromotions from "./SellerPromotions";
@@ -538,14 +539,19 @@ export default function App() {
     if (!user?.id) { setUnreadMessages(0); return; }
     let active = true;
     async function refreshUnread() {
-      const { data: chats, error: chatError } = await supabase.from("conversations").select("id")
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
+      const { data: chats, error: chatError } = await fetchAllRows(() => supabase.from("conversations").select("id")
+        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("id", { ascending: true }));
       if (chatError || !active) return;
       const ids = (chats || []).map(c => c.id);
       if (!ids.length) { setUnreadMessages(0); return; }
-      const { count, error } = await supabase.from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null);
-      if (!error && active) setUnreadMessages(count || 0);
+      let unreadTotal = 0;
+      for (const conversationIds of chunkValues(ids, 100)) {
+        const { count, error } = await supabase.from("messages").select("id", { count: "exact", head: true })
+          .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null);
+        if (error || !active) return;
+        unreadTotal += count || 0;
+      }
+      if (active) setUnreadMessages(unreadTotal);
     }
     refreshUnread();
     const channel = supabase.channel(`gomarket-unread-${user.id}`)
