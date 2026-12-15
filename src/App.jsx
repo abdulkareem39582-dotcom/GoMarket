@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
-import Auth from "./Auth";
 import { supabase } from "./lib/supabase";
-import Messages from "./Messages";
-import AdminDashboard from "./AdminDashboard";
-import SellerPromotions from "./SellerPromotions";
-import SellerProfile from "./SellerProfile";
-import ReportListing from "./ReportListing";
-import SupportCenter from "./SupportCenter";
+const Auth = lazy(() => import("./Auth"));
+const Messages = lazy(() => import("./Messages"));
+const AdminDashboard = lazy(() => import("./AdminDashboard"));
+const SellerProfile = lazy(() => import("./SellerProfile"));
+const ReportListing = lazy(() => import("./ReportListing"));
+const SupportCenter = lazy(() => import("./SupportCenter"));
+
 import { translate as tr } from "./i18n";
 import CategoryFilterFields from "./CategoryFilterFields.js";
 import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
@@ -1803,7 +1803,7 @@ export default function App() {
           <section className="modal welcome-auth-modal" role="dialog" aria-modal="true" aria-label={ui("Account")}>
             <button className="close-button welcome-auth-close" onClick={() => { if (!passwordRecovery) { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} } setShowAuth(false); }} aria-label={ui("Continue as guest")}>×</button>
             {!passwordRecovery && <div className="welcome-auth-intro"><span className="welcome-auth-mark">G</span><span className="eyebrow">{ui("WELCOME TO GOMARKET")}</span><h2>{ui("Find it. Buy it. Sell it.")}</h2><p>{ui("Create a free account to message sellers, save favourites and post your own ads.")}</p></div>}
-            <Auth language={language} recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
+            <Suspense fallback={<div className="screen-loading auth-screen-loading" role="status" aria-label={ui("Loading")} />}><Auth language={language} recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} /></Suspense>
             {!passwordRecovery && <button type="button" className="welcome-guest-button" onClick={() => { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} setShowAuth(false); }}>{ui("Continue as guest")}</button>}
           </section>
         </div>
@@ -1923,10 +1923,10 @@ export default function App() {
       </div>}
       <div className="detail-safety-actions">{selectedListing.user_id && selectedListing.user_id !== user?.id && <button className="text-button" onClick={() => { if (!user) { setShowAuth(true); return; } setReportingListing(selectedListing); }}>⚑ {ui("Report this listing")}</button>}</div><button className="secondary-button full-button" onClick={closeListingDetails}>{ui("Close")}</button></section></div>}
       {showPhotoViewer && selectedListing?.photo_urls?.length > 0 && <div className="photo-viewer-backdrop" role="dialog" aria-modal="true" aria-label={ui("Photo viewer")} onClick={() => setShowPhotoViewer(false)} onTouchStart={(event) => { photoTouchStartX.current = event.touches[0]?.clientX || 0; }} onTouchEnd={(event) => { const delta = (event.changedTouches[0]?.clientX || 0) - photoTouchStartX.current; if (Math.abs(delta) > 45) changeListingPhoto(delta < 0 ? 1 : -1); photoTouchStartX.current = 0; }}><button type="button" className="photo-viewer-close" onClick={() => setShowPhotoViewer(false)} aria-label={ui("Close")}>×</button>{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow previous" onClick={(event) => { event.stopPropagation(); changeListingPhoto(-1); }} aria-label={ui("Previous photo")}>‹</button>}<img className="photo-viewer-image" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} onClick={(event) => event.stopPropagation()} />{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={(event) => { event.stopPropagation(); changeListingPhoto(1); }} aria-label={ui("Next photo")}>›</button>}<span className="photo-viewer-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></div>}
-      {showAdmin && user && isAdmin && <AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} />}
-      {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
+      {showAdmin && user && isAdmin && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} /></Suspense>}
+      {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} /></Suspense>}
       
-      {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
+      {reportingListing && user && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} /></Suspense>}
 
       {!showMessages && <div className="gm-accessibility">
         {showAccessibility && <section id="gm-accessibility-panel" className="gm-accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="gm-accessibility-title">
@@ -1952,15 +1952,17 @@ export default function App() {
       </div>}
       {user && !showMessages && <button type="button" className="floating-messages-launcher" onClick={() => { setActiveConversationId(null); setShowMessages(true); }} aria-label={ui("Messages")}>💬 <span>{ui("Messages")}</span>{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</button>}
       {showMessages && user && (
-        <Messages
-          language={language}
-          user={user}
-          initialConversationId={activeConversationId}
-          onClose={() => { setShowMessages(false); setActiveConversationId(null); }}
-          onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
-        />
+        <Suspense fallback={<div className="screen-loading chat-screen-loading" role="status" aria-label={ui("Loading")} />}>
+          <Messages
+            language={language}
+            user={user}
+            initialConversationId={activeConversationId}
+            onClose={() => { setShowMessages(false); setActiveConversationId(null); }}
+            onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
+          />
+        </Suspense>
       )}
-      {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} />}
+      {sellerProfileId && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} /></Suspense>}
     </div>
   );
 }
