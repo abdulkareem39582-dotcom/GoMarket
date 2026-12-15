@@ -881,23 +881,19 @@ Object.assign(words.RU, {
 });
 
 
+Object.assign(words.KA, { "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება" });
+Object.assign(words.RU, { "Search admin records": "Поиск записей в панели администратора" });
+
+
 Object.assign(words.KA, {
   "Skip to main content": "მთავარ შიგთავსზე გადასვლა",
   "Quick search": "სწრაფი ძიება",
-  "Search listings": "განცხადებების ძიება"
+  "Search listings": "განცხადებების ძიება",
+  "Photo preview": "ფოტოს გადახედვა"
 });
 Object.assign(words.RU, {
   "Skip to main content": "Перейти к основному содержимому",
   "Quick search": "Быстрый поиск",
-  "Search listings": "Поиск объявлений"
-});
-
-
-Object.assign(words.KA, {
-  "Photo preview": "ფოტოს გადახედვა",
-  "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება"
-});
-Object.assign(words.RU, {
-  "Photo preview": "Предпросмотр фотографии",
-  "Search admin records": "Поиск записей в панели администратора"
+  "Search listings": "Поиск объявлений",
+  "Photo preview": "Предпросмотр фотографии"
 });
