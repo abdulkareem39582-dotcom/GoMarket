@@ -1206,7 +1206,7 @@ export default function App() {
       const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
-        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
@@ -1672,10 +1672,7 @@ export default function App() {
 
   async function renewAd(item) {
     if (!window.confirm(ui("Renew this ad for another 30 days?"))) return;
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from("listings")
-      .update({ status: "active", expires_at: expiresAt })
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+    const { data, error } = await supabase.rpc("renew_listing", { p_listing_id: item.id });
     if (error) { setNotice(ui("Could not renew this ad.")); return; }
     const renewed = { ...data, emoji: categoryList.find(category => category.name === data.category)?.icon || "📦" };
     setMyAds(current => current.map(ad => String(ad.id) === String(item.id) ? renewed : ad));
@@ -1690,7 +1687,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from("listings")
-      .update({ status, ...(status === "active" ? { expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() } : {}) })
+      .update({ status })
       .eq("id", item.id)
       .eq("user_id", user.id)
       .select()
