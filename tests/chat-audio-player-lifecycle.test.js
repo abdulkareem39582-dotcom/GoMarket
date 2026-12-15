@@ -14,5 +14,7 @@ test("changing the voice message source does not trigger player cleanup", async 
   assert.match(cleanup[1], /audio\.pause\(\)/);
   assert.match(cleanup[1], /audio\.removeAttribute\("src"\)/);
   assert.match(cleanup[1], /audio\.load\(\)/);
-  assert.equal(cleanup[2].trim(), "activeAudioRef", "cleanup should run on unmount, not whenever src changes");
+  assert.match(cleanup[1], /audio\.getAttribute\("src"\) === src/);
+  assert.match(cleanup[1], /URL\.revokeObjectURL\(src\)/);
+  assert.equal(cleanup[2].replace(/\s/g, ""), "activeAudioRef,src", "cleanup releases the previous URL when src changes and the current URL on unmount");
 });
