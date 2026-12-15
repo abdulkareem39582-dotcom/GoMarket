@@ -31,6 +31,9 @@ test("homepage does not overflow mobile, tablet, and desktop widths", async ({ p
 test("mobile navigation and filter shortcut remain usable at phone widths", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  // First-time visitors see the welcome/sign-in prompt; dismiss it as a guest
+  // so the test exercises the actual marketplace controls underneath.
+  await page.getByRole("button", { name: /continue as guest/i }).click();
 
   const navigation = page.getByRole("navigation", { name: /main navigation/i });
   await expect(navigation).toBeVisible();
