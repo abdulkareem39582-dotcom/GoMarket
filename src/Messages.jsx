@@ -1204,8 +1204,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     try {
       if(photoToSend){
         const extension = await validateChatPhoto(photoToSend, t);
-        const safeName = photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || `photo.${extension}`;
-        const path = `${user.id}/${conversationId}/${Date.now()}-${safeName}`;
+        const uniqueName = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const path = `${user.id}/${conversationId}/${uniqueName}.${extension}`;
         const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
         if (uploadError) throw uploadError;
         imagePath = path;
