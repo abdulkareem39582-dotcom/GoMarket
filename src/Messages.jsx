@@ -471,6 +471,22 @@ export default function Messages({ language = "EN", user, initialConversationId,
     }
   }
   useEffect(() => { loadConversations(); }, [user.id]);
+  useEffect(() => {
+    let active = true;
+    const channel = supabase.channel(`gomarket-block-relationships-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, () => {
+        if (!active) return;
+        setBlockRelationshipsLoaded(false);
+        setOtherContact(null);
+        setShowContactDetails(false);
+        void loadConversations({ silent: true });
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
     if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
