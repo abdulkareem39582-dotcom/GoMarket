@@ -42,3 +42,29 @@ test("new chat conversations use the default GoMarket teal theme", async () => {
   assert.match(messages, /\{ id: "teal", label: t\("GoMarket Teal"\), bg: "#e7f5f1", mine: "#0d9488"/);
   assert.match(messages, /return validThemeIds\.has\(cached\) \? cached : "teal"/);
 });
+
+function relativeLuminance(hex) {
+  const channels = hex.replace("#", "").match(/.{2}/g).map(value => parseInt(value, 16) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+function contrastRatio(first, second) {
+  const values = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test("every chat theme has WCAG AA contrast for sent-message text and timestamps", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  const start = messages.indexOf("const themeOptions = [");
+  const end = messages.indexOf("\n  ];", start);
+  const themeSource = messages.slice(start, end);
+  const themes = [...themeSource.matchAll(/id: "([^"]+)"[^\n]*mine: "(#[0-9a-fA-F]{6})", mineText: "(#[0-9a-fA-F]{6})"/g)];
+  assert.equal(themes.length, 9, "all nine themes define an explicit message text color");
+  for (const [, name, background, foreground] of themes) {
+    assert.ok(contrastRatio(background, foreground) >= 4.5, name + " sent-message text must meet WCAG AA");
+  }
+  assert.match(messages, /"--chat-mine-text":activeTheme\.mineText/);
+  assert.match(css, /\.chat-bubble\.mine p,[\s\S]*?\.chat-bubble\.mine time \{ color: var\(--chat-mine-text/);
+  assert.match(css, /\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble p,[\s\S]*?\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble time \{ color: #f3f6f8/);
+});
