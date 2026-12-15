@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "./lib/use-dialog-focus";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
@@ -8,6 +9,8 @@ function initials(name) {
 
 export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(true, dialogRef);
   const isOwn = Boolean(user?.id && user.id === sellerId);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -286,7 +289,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const accountAgeLabel = accountAgeDays === null ? "—" : accountAgeDays < 30 ? t("New account") : accountAgeDays < 365 ? t("{count} months").replace("{count}", String(Math.max(1, Math.floor(accountAgeDays / 30)))) : t("{count} years").replace("{count}", String(Math.floor(accountAgeDays / 365)));
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
+    <section className="modal seller-profile-modal" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="seller-profile-title" tabIndex={-1}>
       <div className="modal-heading">
         <div><span className="eyebrow">{isOwn ? t("YOUR SELLER ACCOUNT") : t("SELLER INFORMATION")}</span><h2 id="seller-profile-title">{isOwn ? t("My profile") : t("Seller profile")}</h2></div>
         <button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button>
