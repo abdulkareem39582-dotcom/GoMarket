@@ -838,3 +838,29 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "More filters":"Дополнительные фильтры","Any":"Любой","Offer type":"Тип предложения","Property type":"Тип недвижимости","Bedrooms":"Спальни","Min area (m²)":"Мин. площадь (м²)","Max area (m²)":"Макс. площадь (м²)","District":"Район","Vehicle type":"Тип транспорта","Make / brand":"Марка / бренд","Min year":"Год от","Max year":"Год до","Fuel type":"Тип топлива","Transmission":"Коробка передач","Employment type":"Тип занятости","Work arrangement":"Формат работы","Experience":"Опыт","Min salary":"Мин. зарплата","Max salary":"Макс. зарплата","Minimum salary":"Минимальная зарплата","Maximum salary":"Максимальная зарплата","Salary currency":"Валюта зарплаты","Steering wheel":"Расположение руля","Customs status":"Таможенный статус","Cleared":"Растаможен","Not cleared":"Не растаможен","In transit":"В пути","Left":"Левый","Right":"Правый","From":"От","Up to":"До","Enter the vehicle make and model.":"Укажите марку и модель автомобиля.","Enter a valid vehicle year.":"Укажите корректный год выпуска.","Mileage cannot be negative.":"Пробег не может быть отрицательным.","Engine size cannot be negative.":"Объём двигателя не может быть отрицательным.","Choose an offer type and property type.":"Выберите тип предложения и недвижимости.","Property measurements cannot be negative.":"Параметры недвижимости не могут быть отрицательными.","Property area must be greater than zero.":"Площадь недвижимости должна быть больше нуля.","Floor cannot exceed the total floors in the building.":"Этаж не может превышать общее количество этажей в здании.","Confirm that you are authorized to publish this vacancy.":"Подтвердите право публиковать эту вакансию.","Salary cannot be negative.":"Зарплата не может быть отрицательной.","Maximum salary must be at least the minimum salary.":"Максимальная зарплата должна быть не меньше минимальной."
 });
+
+// Complete Georgian and Russian translations for category-specific examples and options.
+Object.assign(words.KA, {
+  "Car":"ავტომობილი","SUV":"ჯიპი","Motorcycle":"მოტოციკლი","Truck":"სატვირთო ავტომობილი","Van":"ფურგონი","Bus":"ავტობუსი","Special machinery":"სპეცტექნიკა",
+  "LPG":"თხევადი გაზი (LPG)","CNG":"შეკუმშული ბუნებრივი გაზი (CNG)","CVT":"ვარიატორი","Semi-automatic":"ნახევრად ავტომატური",
+  "FWD":"წინა წამყვანი","RWD":"უკანა წამყვანი","AWD":"ყველა წამყვანი (AWD)","4WD":"ოთხივე წამყვანი (4WD)",
+  "64 GB":"64 GB","128 GB":"128 GB","256 GB":"256 GB","512 GB":"512 GB","1 TB":"1 TB","2 TB":"2 TB",
+  "Not applicable":"არ გამოიყენება","Valid warranty":"მოქმედი გარანტია","No warranty":"გარანტიის გარეშე","Unknown":"უცნობია",
+  "e.g. Toyota":"მაგ., Toyota","e.g. Prius":"მაგ., Prius","e.g. 2018":"მაგ., 2018","e.g. 85000":"მაგ., 85000","e.g. 1.8":"მაგ., 1.8",
+  "e.g. Apple, Samsung, Sony":"მაგ., Apple, Samsung, Sony","e.g. iPhone 15 Pro":"მაგ., iPhone 15 Pro","e.g. Black":"მაგ., შავი",
+  "Brand (optional)":"ბრენდი (არასავალდებულო)","e.g. Wood, metal":"მაგ., ხე, ლითონი","e.g. 120 × 60 × 75 cm":"მაგ., 120 × 60 × 75 სმ",
+  "e.g. White":"მაგ., თეთრი","e.g. M, EU 42":"მაგ., M, EU 42","e.g. L, 27.5 inch":"მაგ., L, 27.5 დუიმი",
+  "e.g. Batumi and nearby areas":"მაგ., ბათუმი და მიმდებარე ტერიტორიები"
+});
+Object.assign(words.RU, {
+  "Car":"Автомобиль","SUV":"Внедорожник","Motorcycle":"Мотоцикл","Truck":"Грузовик","Van":"Фургон","Bus":"Автобус","Special machinery":"Спецтехника",
+  "LPG":"Сжиженный газ (LPG)","CNG":"Сжатый природный газ (CNG)","CVT":"Вариатор","Semi-automatic":"Полуавтоматическая",
+  "FWD":"Передний привод","RWD":"Задний привод","AWD":"Полный привод (AWD)","4WD":"Полный привод 4WD",
+  "64 GB":"64 GB","128 GB":"128 GB","256 GB":"256 GB","512 GB":"512 GB","1 TB":"1 TB","2 TB":"2 TB",
+  "Not applicable":"Не применимо","Valid warranty":"Действующая гарантия","No warranty":"Без гарантии","Unknown":"Неизвестно",
+  "e.g. Toyota":"Например, Toyota","e.g. Prius":"Например, Prius","e.g. 2018":"Например, 2018","e.g. 85000":"Например, 85000","e.g. 1.8":"Например, 1.8",
+  "e.g. Apple, Samsung, Sony":"Например, Apple, Samsung, Sony","e.g. iPhone 15 Pro":"Например, iPhone 15 Pro","e.g. Black":"Например, чёрный",
+  "Brand (optional)":"Бренд (необязательно)","e.g. Wood, metal":"Например, дерево, металл","e.g. 120 × 60 × 75 cm":"Например, 120 × 60 × 75 см",
+  "e.g. White":"Например, белый","e.g. M, EU 42":"Например, M, EU 42","e.g. L, 27.5 inch":"Например, L, 27,5 дюйма",
+  "e.g. Batumi and nearby areas":"Например, Батуми и окрестности"
+});
