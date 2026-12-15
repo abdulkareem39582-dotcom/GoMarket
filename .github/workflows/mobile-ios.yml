@@ -9,7 +9,7 @@ on:
       - 'assets/**'
       - 'tests/**'
       - 'docs/**'
-      - 'package.json'
+      - 'package.json','package-lock.json'
       - 'package-lock.json'
       - 'capacitor.config.json'
       - '.github/workflows/mobile-ios.yml'
@@ -30,8 +30,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        # The repository does not yet track a package-lock.json. Keep CI aligned with the existing npm-install workflow until a lockfile is generated on the exact dependency branch.
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run application tests
         run: npm test
