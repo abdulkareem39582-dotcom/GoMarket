@@ -1,5 +1,7 @@
 import React from "react";
 import { formatListingPrice, getMyAdStatus, isSellerPaused } from "./lib/my-ads-utils.js";
+import { formatJobSalary } from "./lib/category-marketplace.js";
+import { formatNumber } from "./lib/locale-format.js";
 
 export default function MyAdRow({
   item, language = "EN", ui = (value) => value, onRenew, onPause,
@@ -12,10 +14,8 @@ export default function MyAdRow({
     ? Math.max(0, Math.ceil((expiryTime - now) / 86400000))
     : null;
   const priceLabel = item.category === "Jobs"
-    ? (item.details?.salaryMin || item.details?.salaryMax
-      ? `${item.details?.salaryMin || "—"}–${item.details?.salaryMax || "—"} ₾ / ${ui(item.details?.salaryPeriod || "Monthly")}`
-      : ui("Salary negotiable"))
-    : formatListingPrice(item.price, item.currency);
+    ? formatJobSalary(item.details, ui, language)
+    : formatListingPrice(item.price, item.currency, language);
   const sellerPaused = isSellerPaused(item);
   const canManageStatus = item.status === "active" || sellerPaused || item.status === "sold";
   const dateLocale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
@@ -30,11 +30,11 @@ export default function MyAdRow({
       React.createElement("strong", null, item.title),
       React.createElement("span", null, `${priceLabel} · ${item.city}`),
       React.createElement("span", { className: `my-ad-status status-${statusLabel.toLowerCase()}` }, ui(statusLabel)),
-      React.createElement("small", null, `👁 ${item.viewCount || 0} ${ui("views")}`),
+      React.createElement("small", null, `👁 ${formatNumber(item.viewCount || 0, language, { maximumFractionDigits: 0 })} ${ui("views")}`),
       item.status === "active" && daysRemaining !== null
         ? React.createElement("small", null, daysRemaining === 0
           ? ui("Expires today")
-          : ui("Expires in {days} days").replace("{days}", String(daysRemaining)))
+          : ui("Expires in {days} days").replace("{days}", formatNumber(daysRemaining, language, { maximumFractionDigits: 0 })))
         : null,
       hasValidExpiry
         ? React.createElement("small", null, `${ui("Expires")}: ${new Date(expiryTime).toLocaleDateString(dateLocale)}`)
