@@ -5173,3 +5173,27 @@ body { background: #F5F8F9; color: var(--ink); }
 .brand-logo { display:block; width:144px; height:auto; max-width:100%; flex:0 0 auto; }
 @media (max-width:900px) { .brand-logo { width:126px; } }
 @media (max-width:640px) { .brand-logo { width:112px; } }
+
+
+/* Keyboard navigation and dialog focus visibility. */
+.skip-to-content {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 10000;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--brand-navy, #0B2540);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-to-content:focus-visible {
+  top: 12px;
+  outline: 3px solid var(--brand-orange, #FFAD4D);
+  outline-offset: 3px;
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline: 3px solid var(--brand-orange, #FFAD4D);
+  outline-offset: 3px;
+}
