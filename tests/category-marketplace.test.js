@@ -72,7 +72,12 @@ test("Specialized filters render the expected controls and do not affect other c
   for (const category of ["Real Estate", "Vehicles", "Jobs"]) {
     const html = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category, filters: {}, onChange() {}, ui: (value) => value }));
     assert.match(html, /category-filter-row/);
-    for (const field of CATEGORY_FILTERS[category]) assert.ok(html.includes(field.name), category + " missing " + field.name);
+    for (const field of CATEGORY_FILTERS[category]) {
+      if (category === "Real Estate" && field.name === "rentalPeriod") assert.equal(html.includes(field.name), false);
+      else assert.ok(html.includes(field.name), category + " missing " + field.name);
+    }
+  const rentalHtml = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For rent" }, onChange() {}, ui: (value) => value }));
+  assert.ok(rentalHtml.includes("rentalPeriod"));
   }
   assert.equal(renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Electronics", filters: {}, onChange() {} })), "");
   assert.equal(matchesCategoryFilters({ category: "Electronics", details: {} }, { propertyType: "House" }, "Electronics"), true);
