@@ -879,3 +879,25 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.EN, {
+  "Conversation-linked review": "Conversation-linked review",
+  "Checking your eligible conversations…": "Checking your eligible conversations…",
+  "Select an eligible conversation": "Select an eligible conversation",
+  "You've reviewed all eligible conversations with this seller.": "You've reviewed all eligible conversations with this seller.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "We couldn't check your eligible conversations. Please refresh and try again."
+});
+Object.assign(words.KA, {
+  "Conversation-linked review": "შეფასება, რომელიც მიმოწერას უკავშირდება",
+  "Checking your eligible conversations…": "შესაბამისი მიმოწერების შემოწმება…",
+  "Select an eligible conversation": "აირჩიეთ შესაბამისი მიმოწერა",
+  "You've reviewed all eligible conversations with this seller.": "ამ გამყიდველთან ყველა შესაბამისი მიმოწერა უკვე შეაფასეთ.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "შესაბამისი მიმოწერების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა."
+});
+Object.assign(words.RU, {
+  "Conversation-linked review": "Отзыв, связанный с перепиской",
+  "Checking your eligible conversations…": "Проверка подходящих переписок…",
+  "Select an eligible conversation": "Выберите подходящую переписку",
+  "You've reviewed all eligible conversations with this seller.": "Вы уже оставили отзывы по всем подходящим перепискам с этим продавцом.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "Не удалось проверить подходящие переписки. Обновите страницу и попробуйте ещё раз."
+});
