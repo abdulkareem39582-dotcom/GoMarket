@@ -879,3 +879,19 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.EN, {
+  "Could not load shared photo.": "Could not load shared photo.",
+  "Loading shared photo…": "Loading shared photo…",
+  "Retry": "Retry"
+});
+Object.assign(words.KA, {
+  "Could not load shared photo.": "გაზიარებული ფოტოს ჩატვირთვა ვერ მოხერხდა.",
+  "Loading shared photo…": "გაზიარებული ფოტო იტვირთება…",
+  "Retry": "ხელახლა ცდა"
+});
+Object.assign(words.RU, {
+  "Could not load shared photo.": "Не удалось загрузить общее фото.",
+  "Loading shared photo…": "Загрузка общего фото…",
+  "Retry": "Повторить"
+});
