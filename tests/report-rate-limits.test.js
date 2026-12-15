@@ -16,10 +16,10 @@ test("report events are private and unavailable to browser roles", () => {
 
 test("report rate limiting is server-side, serialized, and tied to the authenticated reporter", () => {
   assert.match(normalized, /security definer/);
-  assert.match(normalized, /set search_path = pg_catalog, public, private/);
+  assert.match(normalized, /set search_path = ''/);
   assert.match(normalized, /actor uuid := auth\.uid\(\)/);
   assert.match(normalized, /new\.reporter_id is distinct from actor/);
-  assert.match(normalized, /pg_advisory_xact_lock/);
+  assert.match(normalized, /pg_catalog\\.pg_advisory_xact_lock/);
   assert.match(normalized, /recent_count >= 10/);
 });
 
