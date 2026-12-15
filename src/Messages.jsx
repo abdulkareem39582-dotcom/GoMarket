@@ -612,22 +612,25 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
 
-    // Use one timestamp for the whole read batch and only update messages that
-    // are still unread. This avoids overwriting a read receipt from another tab.
+    // Keep each update bounded and scoped to the conversation, using one
+    // timestamp so all receipts in this batch are consistent.
     const readAt = new Date().toISOString();
-    const { error: readError } = await supabase
-      .from("messages")
-      .update({ read_at: readAt })
-      .in("id", unseen)
-      .is("read_at", null);
-
-    if (readError) {
-      setError(t("Could not update message status. Please try again."));
-      return;
+    for (let index = 0; index < unseen.length; index += 100) {
+      const batch = unseen.slice(index, index + 100);
+      const { error: readError } = await supabase.from("messages")
+        .update({ read_at: readAt })
+        .eq("conversation_id", conversationId)
+        .in("id", batch)
+        .is("read_at", null);
+      if (readError) {
+        setError(t("Could not update message status. Please try again."));
+        return;
+      }
     }
 
+    const seenIds = new Set(unseen);
     setMessages(current => current.map(message =>
-      unseen.includes(message.id) && !message.read_at
+      seenIds.has(message.id) && !message.read_at
         ? { ...message, read_at: readAt }
         : message
     ));
@@ -681,8 +684,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
           });
           return;
         }
-        setMessages(hydrated);
-        const messageIds = hydrated.map(message => message.id);
+        // Realtime INSERT events can arrive while the initial snapshot is
+        // loading. Preserve those messages rather than replacing them.
+        const historyIds = new Set(hydrated.map(message => message.id));
+        const liveMessages = messagesRef.current.filter(message =>
+          message.conversation_id === selectedId && !historyIds.has(message.id)
+        );
+        const completeHistory = [...hydrated, ...liveMessages].sort((a, b) =>
+          new Date(a.created_at) - new Date(b.created_at) || String(a.id).localeCompare(String(b.id))
+        );
+        setMessages(completeHistory);
+        const messageIds = completeHistory.map(message => message.id);
         if (messageIds.length) {
           const { data: reactionRows } = await supabase.from("message_reactions")
             .select("id,message_id,user_id,reaction").in("message_id", messageIds);
@@ -692,7 +704,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           setReactions(grouped);
         } else setReactions({});
         if (!alive) return;
-        await markConversationSeen(selectedId,data||[]);
+        await markConversationSeen(selectedId,completeHistory);
       } catch (historyError) {
         if (alive) setMessageHistoryError(t("Could not load messages. Please try again."));
       } finally {
