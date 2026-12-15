@@ -93,7 +93,7 @@ export function formatJobSalary(details = {}, ui = (value) => value, language = 
   const min = numberOrNull(details.salaryMin);
   const max = numberOrNull(details.salaryMax);
   const period = details.salaryPeriod ? ui(details.salaryPeriod) : ui("Monthly");
-  const money = (value) => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(value);
+  const money = (value) => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
   if (min === null && max === null) return ui("Salary negotiable");
   if (min !== null && max !== null) return `${money(min)}–${money(max)} / ${period}`;
   if (min !== null) return `${ui("From")} ${money(min)} / ${period}`;
