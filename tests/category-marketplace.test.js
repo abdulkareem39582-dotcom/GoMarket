@@ -135,3 +135,23 @@ test("Rental period filter appears only after choosing For rent and is translate
     assert.notEqual(translate("RU", value), value);
   }
 });
+
+
+test("Category-specific examples and options are translated in Georgian and Russian", () => {
+  const translations = [
+    ["Car", "ავტომობილი", "Автомобиль"],
+    ["SUV", "ჯიპი", "Внедорожник"],
+    ["LPG", "თხევადი გაზი (LPG)", "Сжиженный газ (LPG)"],
+    ["CNG", "შეკუმშული ბუნებრივი გაზი (CNG)", "Сжатый природный газ (CNG)"],
+    ["FWD", "წინა წამყვანი", "Передний привод"],
+    ["RWD", "უკანა წამყვანი", "Задний привод"],
+    ["Valid warranty", "მოქმედი გარანტია", "Действующая гарантия"],
+    ["Brand (optional)", "ბრენდი (არასავალდებულო)", "Бренд (необязательно)"],
+    ["e.g. Batumi and nearby areas", "მაგ., ბათუმი და მიმდებარე ტერიტორიები", "Например, Батуми и окрестности"]
+  ];
+  for (const [key, ka, ru] of translations) {
+    assert.equal(translate("EN", key), key);
+    assert.equal(translate("KA", key), ka, `Georgian translation missing for ${key}`);
+    assert.equal(translate("RU", key), ru, `Russian translation missing for ${key}`);
+  }
+});
