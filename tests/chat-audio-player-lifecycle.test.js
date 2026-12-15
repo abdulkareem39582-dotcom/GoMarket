@@ -32,7 +32,7 @@ test("legacy WebM and OGG voice attachments are normalized when browser decoding
   const start = messages.indexOf("async function loadChatAudio(path)");
   const end = messages.indexOf("\n\nfunction VerifiedBadge", start);
   const loader = messages.slice(start, end);
-  assert.match(loader, /contentType === "audio\/webm" \|\| contentType === "audio\/ogg"/);
+  assert.match(loader, /audio\\\\\/(?:webm|ogg)/);
   assert.match(loader, /playableBlob = await convertAudioToWav\(playableBlob\)/);
   assert.match(loader, /catch \{[\s\S]*?Keep the original format/);
   assert.match(loader, /return URL\.createObjectURL\(playableBlob\)/);
