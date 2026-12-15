@@ -462,6 +462,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
     } catch (conversationError) {
       if (requestId !== conversationLoadSequenceRef.current) return;
+      setBlockRelationshipsLoaded(false);
+      setOtherContact(null);
+      setShowContactDetails(false);
       setConversationLoadError(t("Could not load conversations. Please try again."));
       if (!silent) setConversations([]);
       setLoading(false);
