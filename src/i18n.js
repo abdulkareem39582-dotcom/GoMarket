@@ -879,3 +879,16 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.EN, {
+  "Choose a valid salary period.": "Choose a valid salary period.",
+  "Choose a valid work schedule.": "Choose a valid work schedule."
+});
+Object.assign(words.KA, {
+  "Choose a valid salary period.": "აირჩიეთ ხელფასის სწორი პერიოდი.",
+  "Choose a valid work schedule.": "აირჩიეთ სამუშაო გრაფიკის სწორი ვარიანტი."
+});
+Object.assign(words.RU, {
+  "Choose a valid salary period.": "Выберите корректный период выплаты зарплаты.",
+  "Choose a valid work schedule.": "Выберите корректный график работы."
+});
