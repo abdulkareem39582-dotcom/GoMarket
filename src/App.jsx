@@ -844,7 +844,8 @@ export default function App() {
     let active = true;
     if (!user?.id) { setFavoriteIds([]); setShowFavorites(false); return () => { active = false; }; }
     const refreshFavorites = async () => {
-      const { data, error } = await supabase.from("favorites").select("listing_id").eq("user_id", user.id);
+      const { data, error } = await fetchAllRows(() => supabase.from("favorites")
+        .select("listing_id").eq("user_id", user.id).order("listing_id", { ascending: true }));
       if (active && !error) setFavoriteIds((data || []).map((row) => String(row.listing_id)));
     };
     refreshFavorites();
