@@ -37,7 +37,6 @@ export function getSellerPauseUpdate(item, now = Date.now()) {
     delete details._sellerPauseModerationClear;
     return {
       status: "active",
-      expires_at: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString(),
       details
     };
   }
