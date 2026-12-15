@@ -30,3 +30,15 @@ test("message notifications page conversations and merge the newest unread messa
   assert.match(source, /\.slice\(0, 20\)/);
   assert.match(source, /table: "conversations"/);
 });
+
+test("conversation notification refresh runs inside the notification subscription", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const notificationStart = source.indexOf('const channel = supabase.channel(`gomarket-notifications-${user.id}`)');
+  const notificationEnd = source.indexOf(".subscribe();", notificationStart);
+  assert.ok(notificationStart >= 0 && notificationEnd > notificationStart);
+  assert.match(source.slice(notificationStart, notificationEnd), /table: "conversations"/);
+  assert.match(source.slice(notificationStart, notificationEnd), /loadNotifications\(\)/);
+  const favoritesStart = source.indexOf('const channel = supabase.channel(`gomarket-favorites-${user.id}`)');
+  const favoritesEnd = source.indexOf(".subscribe();", favoritesStart);
+  assert.doesNotMatch(source.slice(favoritesStart, favoritesEnd), /loadNotifications/);
+});
