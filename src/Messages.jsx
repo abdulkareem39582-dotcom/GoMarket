@@ -674,7 +674,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
               if (imageError || !signed?.signedUrl) throw imageError || new Error(t("Could not load shared photo."));
               next.signedImage = signed.signedUrl;
             } catch (imageError) {
-              next.imageLoadError = imageError?.message || t("Could not load shared photo.");
+              console.warn("GoMarket could not load a chat photo.", imageError);
+              next.imageLoadError = t("Could not load shared photo.");
             }
           }
           if (m.audio_url) {
@@ -1073,7 +1074,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     } catch (imageError) {
       if (selectedIdRef.current !== conversationId) return;
       setMessages(current => current.map(item => item.id === message.id
-        ? { ...item, imageLoading: false, imageLoadError: imageError.message || t("Could not load shared photo.") }
+        ? { ...item, imageLoading: false, imageLoadError: t("Could not load shared photo.") }
         : item));
     }
   }
