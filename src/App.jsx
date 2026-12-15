@@ -1546,7 +1546,7 @@ export default function App() {
       try {
         const cleanupResult = await cleanupRemovedListingPhotos({
           supabase,
-          listingId: item.id,
+          listingId: null,
           updatedDetails: {},
           removedPaths: removedPhotoPaths
         });
