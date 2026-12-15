@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">GoMarket finds across Georgia</title>
+  <desc id="desc">Original illustration of a phone, sneaker, camera, chair, handbag and home plant arranged as marketplace product cards.</desc>
+  <defs>
+    <linearGradient id="bg" x1="120" y1="70" x2="1080" y2="850" gradientUnits="userSpaceOnUse"><stop stop-color="#E2F2F0"/><stop offset="1" stop-color="#D8E5F0"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#16A09B"/><stop offset="1" stop-color="#0B686B"/></linearGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173B5D"/><stop offset="1" stop-color="#0B2540"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD08A"/><stop offset="1" stop-color="#FFAD4D"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0B2540" flood-opacity=".16"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0B2540" flood-opacity=".12"/></filter>
+  </defs>
+  <rect width="1200" height="900" rx="42" fill="url(#bg)"/>
+  <circle cx="1020" cy="140" r="112" fill="#F7C58E" opacity=".45"/>
+  <circle cx="155" cy="740" r="155" fill="#9BD3CD" opacity=".35"/>
+  <path d="M0 660C210 590 300 710 505 670s350-155 695-62v292H0V660Z" fill="#C7E4E0" opacity=".72"/>
+  <g filter="url(#shadow)" transform="rotate(-8 340 410)">
+    <rect x="110" y="185" width="430" height="510" rx="34" fill="#fff"/>
+    <rect x="110" y="185" width="430" height="278" rx="34" fill="#E9F1F5"/>
+    <path d="M110 430h430v33H110z" fill="#E9F1F5"/>
+    <rect x="245" y="230" width="160" height="218" rx="25" fill="url(#navy)"/>
+    <rect x="257" y="245" width="136" height="185" rx="16" fill="#D8E7EE"/>
+    <rect x="270" y="258" width="110" height="156" rx="10" fill="url(#teal)"/>
+    <circle cx="325" cy="270" r="5" fill="#BDE8E3"/>
+    <path d="M291 355c13-25 30-38 49-38 17 0 29 12 42 38v35H291v-35Z" fill="#F5D8B8"/>
+    <circle cx="346" cy="303" r="17" fill="#F8E4CD"/>
+    <rect x="270" y="400" width="110" height="14" rx="7" fill="#0B2540" opacity=".12"/>
+    <text x="150" y="520" fill="#0B2540" font-family="Arial,sans-serif" font-size="25" font-weight="700">Electronics</text>
+    <text x="150" y="560" fill="#5A6A7C" font-family="Arial,sans-serif" font-size="18">Good tech, ready for a new home</text>
+    <rect x="150" y="605" width="142" height="42" rx="21" fill="#E4F2F1"/>
+    <text x="177" y="632" fill="#0A6463" font-family="Arial,sans-serif" font-size="17" font-weight="700">Explore finds</text>
+  </g>
+  <g filter="url(#soft)" transform="rotate(7 825 250)">
+    <rect x="675" y="105" width="390" height="290" rx="30" fill="#fff"/>
+    <rect x="700" y="130" width="340" height="205" rx="22" fill="#F4EDE5"/>
+    <path d="M747 270c32-44 60-50 98-39l67 18 49 42c15 13 11 30-8 33H779c-43 0-58-22-32-54Z" fill="#fff"/>
+    <path d="M747 270c32-44 60-50 98-39l67 18 49 42c15 13 11 30-8 33H779c-43 0-58-22-32-54Z" stroke="#0B2540" stroke-width="8" stroke-linejoin="round"/>
+    <path d="m833 236 33 43m-4-48 35 50m-4-43 31 44" stroke="#FFAD4D" stroke-width="7" stroke-linecap="round"/>
+    <path d="M765 324h173" stroke="#0B2540" stroke-opacity=".1" stroke-width="8" stroke-linecap="round"/>
+    <text x="715" y="372" fill="#0B2540" font-family="Arial,sans-serif" font-size="22" font-weight="700">Fashion &amp; footwear</text>
+  </g>
+  <g filter="url(#soft)" transform="rotate(8 880 630)">
+    <rect x="690" y="470" width="400" height="330" rx="30" fill="#fff"/>
+    <rect x="715" y="495" width="350" height="225" rx="22" fill="#E8EDE8"/>
+    <path d="M800 645v-96c0-16 13-29 29-29h122c16 0 29 13 29 29v96" fill="#C78D61"/>
+    <path d="M785 645h210v27H785zM810 672v32m160-32v32" stroke="#8A5B3D" stroke-width="13" stroke-linecap="round"/>
+    <path d="M840 520v-28m82 28v-28" stroke="#8A5B3D" stroke-width="10" stroke-linecap="round"/>
+    <path d="M760 690h260" stroke="#0B2540" stroke-opacity=".12" stroke-width="8" stroke-linecap="round"/>
+    <text x="735" y="760" fill="#0B2540" font-family="Arial,sans-serif" font-size="22" font-weight="700">Home &amp; living</text>
+  </g>
+  <g filter="url(#soft)" transform="rotate(-7 595 680)">
+    <rect x="420" y="565" width="220" height="225" rx="26" fill="#fff"/>
+    <rect x="443" y="588" width="174" height="135" rx="18" fill="#FBE9D8"/>
+    <rect x="480" y="632" width="98" height="72" rx="15" fill="url(#navy)"/>
+    <circle cx="529" cy="668" r="26" fill="#B6D7E1"/>
+    <circle cx="529" cy="668" r="17" fill="#0B2540"/>
+    <circle cx="529" cy="668" r="8" fill="#69B9B2"/>
+    <circle cx="570" cy="644" r="7" fill="#FFAD4D"/>
+    <text x="450" y="760" fill="#0B2540" font-family="Arial,sans-serif" font-size="20" font-weight="700">Cameras</text>
+  </g>
+  <g filter="url(#soft)">
+    <rect x="85" y="65" width="190" height="72" rx="36" fill="url(#teal)"/>
+    <path d="M120 93h25l-3 24h-19l-3-24Zm4-6a8 8 0 0 1 16 0" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="157" cy="99" r="5" fill="#FFAD4D"/>
+    <text x="176" y="110" fill="#fff" font-family="Arial,sans-serif" font-size="21" font-weight="700">GoMarket</text>
+  </g>
+  <g transform="translate(585 80)">
+    <circle cx="0" cy="0" r="30" fill="url(#orange)"/>
+    <path d="m-10 0 7 7 14-16" stroke="#0B2540" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
