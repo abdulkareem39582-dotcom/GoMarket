@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 test("chat contact details are fetched only for the selected, unblocked participant", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("  // Fetch private contact details only for the selected, unblocked chat.");
-  const end = messages.indexOf("\\n\\n  async function sendMessage", start);
+  const end = messages.indexOf("\n\n  async function sendMessage", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const effect = messages.slice(start, end);
@@ -19,7 +19,7 @@ test("chat contact details are fetched only for the selected, unblocked particip
 test("inbox never bulk-fetches other participants' private contact details", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("async function loadConversations({ silent = false } = {})");
-  const end = messages.indexOf("\\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
+  const end = messages.indexOf("\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
   const inbox = messages.slice(start, end);
   assert.match(inbox, /\\.eq\\("user_id", user\\.id\\)\\.maybeSingle\\(\\)/);
   assert.doesNotMatch(inbox, /from\\("user_contact_details"\\)[\\s\\S]*?\\.in\\("user_id", userIds\\)/);
@@ -28,7 +28,7 @@ test("inbox never bulk-fetches other participants' private contact details", asy
 test("chat inbox paginates conversations, messages and block relationships", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("async function loadConversations({ silent = false } = {})");
-  const end = messages.indexOf("\\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
+  const end = messages.indexOf("\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
   const inbox = messages.slice(start, end);
   assert.match(inbox, /const pageSize = 500/);
   assert.match(inbox, /\\.range\\(offset, offset \\+ pageSize - 1\\)/);
@@ -42,7 +42,7 @@ test("chat inbox paginates conversations, messages and block relationships", asy
 test("contact access is cleared if inbox block-state refresh fails", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("async function loadConversations({ silent = false } = {})");
-  const end = messages.indexOf("\\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
+  const end = messages.indexOf("\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
   const inbox = messages.slice(start, end);
   assert.match(inbox, /catch \\(conversationError\\)[\\s\\S]*setBlockRelationshipsLoaded\\(false\\)[\\s\\S]*setOtherContact\\(null\\)/);
 });
