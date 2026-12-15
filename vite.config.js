@@ -9,7 +9,8 @@ export default defineConfig({
         manualChunks: {
           "react-vendor": ["react", "react-dom"],
           "supabase-vendor": ["@supabase/supabase-js"],
-          "capacitor-vendor": ["@capacitor/core", "@capacitor/app", "@capacitor/splash-screen"]
+          "capacitor-core": ["@capacitor/core"],
+          "capacitor-native": ["@capacitor/app", "@capacitor/splash-screen"]
         }
       }
     }
