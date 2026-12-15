@@ -880,6 +880,19 @@ Object.assign(words.RU, {
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
 
+Object.assign(words.EN, {
+  "Choose a valid salary period.": "Choose a valid salary period.",
+  "Choose a valid work schedule.": "Choose a valid work schedule."
+});
+Object.assign(words.KA, {
+  "Choose a valid salary period.": "აირჩიეთ ხელფასის სწორი პერიოდი.",
+  "Choose a valid work schedule.": "აირჩიეთ სამუშაო გრაფიკის სწორი ვარიანტი."
+});
+Object.assign(words.RU, {
+  "Choose a valid salary period.": "Выберите корректный период выплаты зарплаты.",
+  "Choose a valid work schedule.": "Выберите корректный график работы."
+});
+
 
 Object.assign(words.KA, { "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება" });
 Object.assign(words.RU, { "Search admin records": "Поиск записей в панели администратора" });
