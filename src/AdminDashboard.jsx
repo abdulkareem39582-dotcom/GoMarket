@@ -1,10 +1,11 @@
 import { useRef, useEffect, useMemo, useState } from "react";
-import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
+import { fetchAllAdminRows } from "./lib/admin-query-utils.js";
 
 const csvCell = value => {
   let text = value == null ? "" : String(value);
@@ -140,17 +141,17 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     monthSince.setDate(monthSince.getDate() - 30);
     const monthSinceIso = monthSince.toISOString();
     const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult, transactionResult, servicePaymentOrderResult] = await Promise.all([
-      supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
-      supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
-      supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
-      supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("id,display_name,created_at"),
+      fetchAllAdminRows(() => supabase.from("user_reports").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("user_blocks").select("*").order("created_at", { ascending: false }).order("blocker_id", { ascending: true }).order("blocked_id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("profiles").select("id,display_name,created_at").order("id", { ascending: true })),
       supabase.from("admin_users").select("user_id,role"),
-      supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
-      supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
+      fetchAllAdminRows(() => supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
       supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
-      supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200),
-      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300),
+      fetchAllAdminRows(() => supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).order("id", { ascending: true })),
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
