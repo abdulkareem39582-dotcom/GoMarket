@@ -41,3 +41,12 @@ test("unsent voice upload cleanup errors are localized in Georgian and Russian",
   assert.match(translations, /ხმოვანი შეტყობინების ატვირთვა ვერ მოხერხდა/);
   assert.match(translations, /Не удалось отправить голосовое сообщение и удалить временный аудиофайл/);
 });
+
+test("users can cancel an active recording and release the microphone without creating a preview", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /function cancelVoiceRecording\(\)/);
+  assert.match(messages, /recordingCancelledRef\.current = true/);
+  assert.match(messages, /recordingStreamRef\.current\?\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/);
+  assert.match(messages, /onClick=\{cancelVoiceRecording\}/);
+  assert.match(messages, /t\("Cancel recording"\)/);
+});
