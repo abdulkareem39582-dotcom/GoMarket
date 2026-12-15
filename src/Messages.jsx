@@ -893,10 +893,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       });
     return () => {
+      if (isBroadcastingTypingRef.current) {
+        isBroadcastingTypingRef.current = false;
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      }
       if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
-      isBroadcastingTypingRef.current = false;
       supabase.removeChannel(channel);
       setIsTyping(false);
     };
