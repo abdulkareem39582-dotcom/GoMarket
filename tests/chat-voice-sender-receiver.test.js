@@ -47,6 +47,8 @@ test("audio source replacement does not run unmount cleanup", async () => {
   const player = source.slice(start, end);
   const cleanup = player.match(/useEffect\(\(\) => \(\) => \{([\s\S]*?)\}, \[([^\]]+)\]\);/);
   assert.ok(cleanup, "player cleanup effect exists");
-  assert.equal(cleanup[2].trim(), "activeAudioRef");
+  assert.equal(cleanup[2].replace(/\s/g, ""), "activeAudioRef,src");
+  assert.match(cleanup[1], /audio\.getAttribute\(\"src\"\) === src/);
+  assert.match(cleanup[1], /URL\.revokeObjectURL\(src\)/);
   assert.match(cleanup[1], /audio\.removeAttribute\(\"src\"\)/);
 });
