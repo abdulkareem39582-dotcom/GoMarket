@@ -27,3 +27,20 @@ test("homepage does not overflow mobile, tablet, and desktop widths", async ({ p
     ).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+test("keyboard users can skip navigation to the main content", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.keyboard.press("Tab");
+  const skipLink = page.getByRole("link", { name: /skip to main content/i });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+});
+
+test("search landmarks have distinct accessible names", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("search", { name: /quick search/i })).toBeVisible();
+  await expect(page.getByRole("search", { name: /search listings/i })).toBeVisible();
+});
