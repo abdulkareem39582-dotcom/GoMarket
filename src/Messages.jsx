@@ -61,9 +61,20 @@ async function loadChatAudio(path) {
   const contentType = data.type && data.type !== "application/octet-stream"
     ? data.type
     : fallbackType;
-  const playableBlob = data.type === contentType
+  let playableBlob = data.type === contentType
     ? data
     : new Blob([data], { type: contentType });
+
+  // Older recordings may still be WebM/OGG from earlier recorder versions.
+  // Normalize them to WAV when the browser decoder supports the source;
+  // retain the original blob as a compatibility fallback otherwise.
+  if (contentType === "audio/webm" || contentType === "audio/ogg") {
+    try {
+      playableBlob = await convertAudioToWav(playableBlob);
+    } catch {
+      // Keep the original format so browsers with native support can play it.
+    }
+  }
 
   return URL.createObjectURL(playableBlob);
 }
@@ -134,14 +145,19 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
     setCurrentTime(nextTime);
   }
 
-  // Keep the media source intact when src changes. React updates the src
-  // attribute before passive-effect cleanup; removing it here can erase the
-  // replacement source and leave the player silent. Release it only on unmount.
+  // React applies the replacement src before the previous effect cleanup.
+  // Only clear the element if it still points at this effect's old URL, then
+  // release that URL. This prevents a stale cleanup from silencing new audio.
   useEffect(() => () => {
     const audio = audioRef.current;
-    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+    if (audio && audio.getAttribute("src") === src) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
     if (activeAudioRef?.current === audio) activeAudioRef.current = null;
-  }, [activeAudioRef]);
+  }, [activeAudioRef, src]);
 
   return (
     <div className="gomarket-audio-player" aria-label={label}>
