@@ -897,3 +897,9 @@ Object.assign(words.RU, {
   "Search listings": "Поиск объявлений",
   "Photo preview": "Предпросмотр фотографии"
 });
+
+
+// Accessible mobile filter drawer actions.
+Object.assign(words.EN, { "Close filters": "Close filters", "Show results": "Show results" });
+Object.assign(words.KA, { "Close filters": "ფილტრების დახურვა", "Show results": "შედეგების ჩვენება" });
+Object.assign(words.RU, { "Close filters": "Закрыть фильтры", "Show results": "Показать результаты" });
