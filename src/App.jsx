@@ -205,6 +205,9 @@ export default function App() {
   const [isAppInstalled, setIsAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
   const [showForm, setShowForm] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const mobileFilterTriggerRef = useRef(null);
+  const mobileFilterDrawerRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [isMarkingNotificationsRead, setIsMarkingNotificationsRead] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
@@ -715,6 +718,46 @@ export default function App() {
     setNotificationPermission(permission);
     if (permission !== "granted") setNotice(ui("Notifications are blocked by your browser. You can enable them in site settings."));
   }
+
+  useEffect(() => {
+    if (!showMobileFilters) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    document.body.style.overflow = "hidden";
+    const drawer = mobileFilterDrawerRef.current;
+    const getFocusable = () => drawer?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])') || [];
+    getFocusable()[0]?.focus();
+    const handleFilterKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowMobileFilters(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...getFocusable()].filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        drawer?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleFilterKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleFilterKeyDown);
+      const restoreTarget = mobileFilterTriggerRef.current || previousFocus;
+      if (restoreTarget?.isConnected) restoreTarget.focus();
+    };
+  }, [showMobileFilters]);
 
   useEffect(() => {
     let active = true;
@@ -1773,8 +1816,10 @@ export default function App() {
         </section>
 
         <section className="listings-section">
-          <div className="section-heading listing-heading"><div><span className="eyebrow">{showFavorites ? ui("YOUR SAVED ADS") : ui("JUST LISTED")}</span><h2>{showFavorites ? ui("Saved listings") : t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{displayedListings.length}{!showFavorites && totalListingCount > displayedListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button type="button" className="mobile-filter-jump" onClick={() => document.querySelector(".market-filter-bar")?.scrollIntoView({ behavior: "smooth", block: "center" })}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
-          <div className="market-filter-bar">
+          <div className="section-heading listing-heading"><div><span className="eyebrow">{showFavorites ? ui("YOUR SAVED ADS") : ui("JUST LISTED")}</span><h2>{showFavorites ? ui("Saved listings") : t.featured}</h2></div><div className="listing-heading-actions"><span className="result-count">{displayedListings.length}{!showFavorites && totalListingCount > displayedListings.length ? ` / ${totalListingCount}` : ""} {ui("listings")}</span><button ref={mobileFilterTriggerRef} type="button" className="mobile-filter-jump" aria-expanded={showMobileFilters} aria-controls="market-filter-bar" onClick={() => setShowMobileFilters(value => !value)}>{ui("Filters")} <span aria-hidden="true">⌄</span></button></div></div>
+          {showMobileFilters && <button type="button" className="filter-drawer-backdrop" aria-label={ui("Close filters")} onClick={() => setShowMobileFilters(false)} />}
+          <div ref={mobileFilterDrawerRef} id="market-filter-bar" role={showMobileFilters ? "dialog" : undefined} aria-modal={showMobileFilters ? "true" : undefined} aria-labelledby={showMobileFilters ? "mobile-filter-drawer-title" : undefined} tabIndex={showMobileFilters ? -1 : undefined} className={showMobileFilters ? "market-filter-bar is-open" : "market-filter-bar"}>
+            <div className="mobile-filter-drawer-heading"><strong id="mobile-filter-drawer-title">{ui("Filters")}</strong><button type="button" onClick={() => setShowMobileFilters(false)} aria-label={ui("Close filters")}>×</button></div>
             <label>{ui("Category")}<select value={selectedCategory} onChange={(event) => { setSelectedCategory(event.target.value); setDetailFilters({}); const matchingTile = categoryTiles.find((item) => item.category === event.target.value); setActiveCategoryTile(event.target.value === "All" ? "All" : matchingTile?.label.EN || ""); }}><option value="All">{ui("All categories")}</option>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>
             <label>{ui("City")}<select value={filterCity} onChange={(event) => setFilterCity(event.target.value)}><option value="All">{ui("All Georgia")}</option>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label>
             <label>{ui("Condition")}<select value={filterCondition} onChange={(event) => setFilterCondition(event.target.value)}><option value="All">{ui("Any condition")}</option><option value="New">{ui("New")}</option><option value="Used">{ui("Used")}</option></select></label>
@@ -1797,6 +1842,7 @@ export default function App() {
             </div>
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
+            <button type="button" className="mobile-filter-apply" onClick={() => setShowMobileFilters(false)}>{ui("Show results")}</button>
           </div>
           {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{displayedListings.map((item) => <article className="listing-card" key={item.id}>
