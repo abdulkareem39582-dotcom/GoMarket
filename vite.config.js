@@ -4,13 +4,15 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          "supabase-vendor": ["@supabase/supabase-js"],
-          "capacitor-core": ["@capacitor/core"],
-          "capacitor-native": ["@capacitor/app", "@capacitor/splash-screen"]
+        codeSplitting: {
+          groups: [
+            { name: "react-vendor", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: "supabase-vendor", test: /node_modules[\\/]@supabase[\\/]/ },
+            { name: "capacitor-core", test: /node_modules[\\/]@capacitor[\\/]core[\\/]/ },
+            { name: "capacitor-native", test: /node_modules[\\/]@capacitor[\\/](app|splash-screen)[\\/]/ }
+          ]
         }
       }
     }
