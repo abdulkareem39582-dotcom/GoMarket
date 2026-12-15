@@ -522,7 +522,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         const conversationId = changed?.conversation_id;
         if (!conversationId || conversationId === selectedIdRef.current) return;
-        if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
+        // The first message can arrive before its new conversation is in the inbox snapshot.
+        // Refresh participant-visible conversations so the chat appears without a reload.
         void loadConversations({ silent: true });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, payload => {
