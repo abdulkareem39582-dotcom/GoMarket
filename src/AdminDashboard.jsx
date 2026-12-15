@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
 import { fetchAllAdminRows } from "./lib/admin-query-utils.js";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 
 const csvCell = value => {
   let text = value == null ? "" : String(value);
@@ -27,6 +28,8 @@ function downloadAdminCsv(filename, rows) {
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const [reports, setReports] = useState([]);
   const [listingReports, setListingReports] = useState([]);
   const [listings, setListings] = useState([]);
@@ -530,7 +533,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   const listingReasonLabel = reason => t(({ scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" })[reason] || reason.replaceAll("_", " "));
 
-  return <div className="modal-backdrop admin-backdrop"><section className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
+  return <div className="modal-backdrop admin-backdrop"><section ref={dialogRef} tabIndex={-1} className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
       <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>
@@ -617,7 +620,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
-      <div className="admin-filter-row"><input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : tab === "payments" ? "Search payment orders…" : "Search reports or users…")} />{(tab === "reports" || tab === "listingReports") && <select className="admin-status-filter" aria-label={t("Filter reports by status")} value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option><option value="open">{t("Open")}</option><option value="reviewing">{t("Under review")}</option><option value="resolved">{t("Resolved")}</option><option value="dismissed">{t("Dismissed")}</option></select>}{tab === "payments" && <select className="admin-status-filter" aria-label={t("Filter payment orders by status")} value={paymentOrderStatusFilter} onChange={e => setPaymentOrderStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option>{["pending","succeeded","failed","expired","cancelled","refunded","partially_refunded"].map(status => <option key={status} value={status}>{t(status.replaceAll("_"," "))}</option>)}</select>}</div>
+      <div className="admin-filter-row"><input className="admin-search" aria-label={t("Search admin records")} value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : tab === "payments" ? "Search payment orders…" : "Search reports or users…")} />{(tab === "reports" || tab === "listingReports") && <select className="admin-status-filter" aria-label={t("Filter reports by status")} value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option><option value="open">{t("Open")}</option><option value="reviewing">{t("Under review")}</option><option value="resolved">{t("Resolved")}</option><option value="dismissed">{t("Dismissed")}</option></select>}{tab === "payments" && <select className="admin-status-filter" aria-label={t("Filter payment orders by status")} value={paymentOrderStatusFilter} onChange={e => setPaymentOrderStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option>{["pending","succeeded","failed","expired","cancelled","refunded","partially_refunded"].map(status => <option key={status} value={status}>{t(status.replaceAll("_"," "))}</option>)}</select>}</div>
       {tab === "payments" && <section className="admin-payment-reconciliation">
         <div className="admin-performance-heading">
           <strong>{t("GoMarket service payment orders")}</strong>
