@@ -19,3 +19,11 @@ test("vendor dependencies are split into independently cacheable chunks", async 
   }
   assert.ok(viteConfig.includes("manualChunks"));
 });
+
+test("Capacitor plugins are loaded only on native platforms", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.ok(source.includes('import("@capacitor/app")'));
+  assert.ok(source.includes('import("@capacitor/splash-screen")'));
+  assert.ok(!source.includes('from "@capacitor/app"'));
+  assert.ok(!source.includes('from "@capacitor/splash-screen"'));
+});
