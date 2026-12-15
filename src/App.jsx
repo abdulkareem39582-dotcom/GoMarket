@@ -1424,15 +1424,20 @@ export default function App() {
     }));
     setMyAds(adsWithViews);
 
-    const { data: sellerChats, error: chatsError } = await supabase
-      .from("conversations").select("id").eq("seller_id", user.id);
+    const { data: sellerChats, error: chatsError } = await fetchAllRows(() => supabase
+      .from("conversations").select("id").eq("seller_id", user.id).order("id", { ascending: true }));
     let receivedMessages = 0;
     const chatIds = (sellerChats || []).map((chat) => chat.id);
     if (!chatsError && chatIds.length) {
-      const { count, error: messageCountError } = await supabase
-        .from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", chatIds).neq("sender_id", user.id);
-      if (!messageCountError) receivedMessages = count || 0;
+      let messageCountFailed = false;
+      for (const ids of chunkValues(chatIds, 100)) {
+        const { count, error: messageCountError } = await supabase
+          .from("messages").select("id", { count: "exact", head: true })
+          .in("conversation_id", ids).neq("sender_id", user.id);
+        if (messageCountError) { messageCountFailed = true; break; }
+        receivedMessages += count || 0;
+      }
+      if (messageCountFailed) receivedMessages = 0;
     }
     setSellerStats({
       active: ownAds.filter((item) => item.status === "active").length,
