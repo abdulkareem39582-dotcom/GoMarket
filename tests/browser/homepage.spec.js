@@ -33,7 +33,7 @@ test("mobile navigation and filter shortcut remain usable at phone widths", asyn
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   // First-time visitors see the welcome/sign-in prompt; dismiss it as a guest
   // so the test exercises the actual marketplace controls underneath.
-  await page.getByRole("button", { name: /continue as guest/i }).click();
+  await page.locator(".welcome-guest-button").click();
 
   const navigation = page.getByRole("navigation", { name: /main navigation/i });
   await expect(navigation).toBeVisible();
