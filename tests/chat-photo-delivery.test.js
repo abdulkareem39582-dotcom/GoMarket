@@ -2,11 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("chat photo validation enforces the 5 MB limit and the supported image MIME types", async () => {
+test("chat photo validation enforces the 5 MB limit and supported MIME types", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(source, /const CHAT_PHOTO_MAX_BYTES = 5 \* 1024 \* 1024/);
-  assert.match(source, /new Set\(\["image\/jpeg", "image\/png", "image\/webp"\]\)/);
-  assert.match(source, /file\.size <= 0 \|\| file\.size > CHAT_PHOTO_MAX_BYTES/);
+  const validator = await readFile(new URL("../src/lib/chat-photo.js", import.meta.url), "utf8");
+  assert.match(validator, /const CHAT_PHOTO_MAX_BYTES = 5 \* 1024 \* 1024/);
+  assert.ok(validator.includes('"image/jpeg": "jpg"'));
+  assert.ok(validator.includes('"image/png": "png"'));
+  assert.ok(validator.includes('"image/webp": "webp"'));
+  assert.match(validator, /file\.size <= 0 \|\| file\.size > CHAT_PHOTO_MAX_BYTES/);
   assert.match(source, /accept="image\/jpeg,image\/png,image\/webp"/);
 });
 
@@ -21,7 +24,7 @@ test("the chat composer uses the shared image signature validator", async () => 
   assert.match(validator, /const webp = header\.length >= 12/);
   assert.match(validator, /if \(!signatureMatches\)/);
   assert.match(validator, /decodeImage\(file\)/);
-  assert.match(validator, /bitmap\?\.close\?\.\(\)/);
+  assert.ok(validator.includes("bitmap?.close?.();"));
 });
 
 test("photo upload stores files under the signed-in user's conversation folder", async () => {
@@ -31,6 +34,7 @@ test("photo upload stores files under the signed-in user's conversation folder",
   const send = source.slice(start, end);
   assert.match(send, /await validateChatPhoto\(photoToSend, t\)/);
   assert.ok(send.includes('$' + '{user.id}/' + '$' + '{conversationId}/'));
+  assert.match(send, /window\.crypto\?\.randomUUID\?\.\(\)/);
   assert.match(send, /\.from\("chat-photos"\)\.upload\(path, photoToSend, \{ contentType: photoToSend\.type, upsert: false \}\)/);
 });
 
