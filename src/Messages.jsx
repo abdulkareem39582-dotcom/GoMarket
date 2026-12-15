@@ -431,7 +431,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         const conversationId = changed?.conversation_id;
         if (!conversationId || conversationId === selectedIdRef.current) return;
-        if (!conversationsRef.current.some(conversation => conversation.id === conversationId)) return;
+        // The first message can arrive before this conversation exists in the
+        // inbox snapshot. Always refresh participant-visible inbox rows so a
+        // newly created conversation is not missed until the next page reload.
         void loadConversations({ silent: true });
       })
       .subscribe();
