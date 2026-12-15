@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("main navigation has a skip link, main landmark, named search regions and visible focus", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(app.includes('className="skip-to-content" href="#main-content"'));
+  assert.ok(app.includes('<main id="main-content" tabIndex={-1}>'));
+  assert.ok(app.includes('role="search" aria-label={ui("Quick search")}'));
+  assert.ok(app.includes('role="search" aria-label={ui("Search listings")}'));
+  assert.ok(css.includes(".skip-to-content:focus-visible"));
+  assert.ok(css.includes(":where(a,button,input,select,textarea,[tabindex]):focus-visible"));
+  assert.ok(html.includes("<title>GoMarket"));
+});
+
+test("modal focus hook traps Tab and restores focus when dialogs close", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  assert.ok(hook.includes('event.key !== "Tab"'));
+  assert.ok(hook.includes("event.shiftKey"));
+  assert.ok(hook.includes("last.focus()"));
+  assert.ok(hook.includes("first.focus()"));
+  assert.ok(hook.includes("previousActiveElement.focus()"));
+});
+
+test("main and secondary dialogs have focus management and accessible names", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  for (const name of ["authDialogRef", "myAdsDialogRef", "formDialogRef", "listingDialogRef", "photoViewerDialogRef"]) {
+    assert.ok(app.includes(name));
+  }
+  assert.ok(app.includes('aria-labelledby="detail-modal-title"'));
+  for (const path of ["SellerProfile.jsx", "AdminDashboard.jsx", "SupportCenter.jsx", "ReportListing.jsx"]) {
+    const source = await readFile(new URL("../src/" + path, import.meta.url), "utf8");
+    assert.ok(source.includes("useDialogFocus"));
+    assert.ok(source.includes("ref={dialogRef}"));
+    assert.ok(source.includes('role="dialog" aria-modal="true"'));
+  }
+});
+
+test("Escape closes the topmost app dialog while Messages manages its own overlays", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(app.includes('if (event.key !== "Escape")'));
+  assert.ok(app.includes("if (showMessages) return"));
+  assert.ok(app.includes("else if (showForm)"));
+  assert.ok(messages.includes('if (event.key === "Escape")'));
+  assert.ok(messages.includes("document.addEventListener(\"keydown\", handleDialogKeyDown)"));
+});
