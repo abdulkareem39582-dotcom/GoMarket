@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
+import { fetchAllAdminRows } from "./lib/admin-query-utils.js";
 
 const csvCell = value => {
   let text = value == null ? "" : String(value);
@@ -137,17 +137,17 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     monthSince.setDate(monthSince.getDate() - 30);
     const monthSinceIso = monthSince.toISOString();
     const [reportResult, listingReportResult, listingResult, blockResult, profileResult, adminResult, logResult, supportResult, moderationResult, verificationResult, riskResult, userCountResult, listingCountResult, activeListingCountResult, recentProfileResult, recentListingResult, activeUsers7dResult, activeUsers30dResult, transactionResult, servicePaymentOrderResult] = await Promise.all([
-      supabase.from("user_reports").select("*").order("created_at", { ascending: false }),
-      supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }),
-      supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).limit(300),
-      supabase.from("user_blocks").select("*").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("id,display_name,created_at"),
+      fetchAllAdminRows(() => supabase.from("user_reports").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listing_reports").select("*, listings(title,user_id)").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listings").select("id,title,price,currency,city,category,status,photo_urls,user_id,created_at,details").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("user_blocks").select("*").order("created_at", { ascending: false }).order("blocker_id", { ascending: true }).order("blocked_id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("profiles").select("id,display_name,created_at").order("id", { ascending: true })),
       supabase.from("admin_users").select("user_id,role"),
-      supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
-      supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
+      fetchAllAdminRows(() => supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).order("id", { ascending: true })),
       supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
-      supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200),
-      supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300),
+      fetchAllAdminRows(() => supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).order("id", { ascending: true })),
+      fetchAllAdminRows(() => supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).order("id", { ascending: true })),
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
@@ -286,14 +286,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setError(t("Payment investigation notes must be 1000 characters or fewer."));
       return;
     }
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: order.user_id,
-      action: "service_payment_review_note",
-      notes: `Service payment order ${order.id}: ${note}`
+    const { error } = await supabase.rpc("admin_record_service_payment_review_note", {
+      p_order_id: order.id,
+      p_notes: note,
     });
-    if (logError) {
-      setError(t("Could not save the payment investigation note."));
+    if (error) {
+      setError(error.message || t("Could not save the payment investigation note."));
       return;
     }
     setNotice(t("Internal payment investigation note saved to the admin audit log."));
@@ -301,45 +299,42 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function updateReport(report, status) {
-    const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "report_resolved" : status === "dismissed" ? "report_dismissed" : "report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-      action, notes: `Report marked ${status}`
+    const { error } = await supabase.rpc("admin_update_user_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function updateListingReport(report, status) {
-    const { error: updateError } = await supabase.from("listing_reports").update({ status }).eq("id", report.id);
-    if (updateError) { setError(t("Could not update this moderation record. Please try again.")); return; }
-    const action = status === "resolved" ? "listing_report_resolved" : status === "dismissed" ? "listing_report_dismissed" : "listing_report_marked_reviewing";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: report.listings?.user_id || null,
-      action,
-      notes: `Listing report ${report.id} for "${report.listings?.title || "deleted listing"}" marked ${status}. Reason: ${report.reason}. ${report.details || ""}`
+    const { error } = await supabase.rpc("admin_update_listing_report", {
+      p_report_id: report.id,
+      p_status: status,
     });
-    if (logError) setError(t("Could not save the moderation audit log."));
+    if (error) {
+      setError(error.message || t("Could not update this moderation record. Please try again."));
+      return;
+    }
     await loadDashboard();
   }
 
   async function reviewRiskFlag(flag, status) {
     const note = window.prompt(t("Add an internal review note (optional):"), "");
     if (note === null) return;
-    const { error: updateError } = await supabase.from("listing_risk_flags").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, review_note: note.trim() || null
-    }).eq("id", flag.id);
-    if (updateError) { setError(t("Could not update this risk flag. Please try again.")); return; }
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, target_user_id: flag.seller_id,
-      action: status === "dismissed" ? "listing_risk_dismissed" : "listing_risk_reviewed",
-      notes: `Risk flag ${flag.signal} for listing ${flag.listing_id}: ${note.trim() || status}.`
+    const { error } = await supabase.rpc("admin_review_listing_risk_flag", {
+      p_flag_id: flag.id,
+      p_status: status,
+      p_review_note: note.trim() || null,
     });
-    if (logError) setError(t("Risk flag updated, but its audit log could not be saved."));
-    else setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
+    if (error) {
+      setError(error.message || t("Could not update this risk flag. Please try again."));
+      return;
+    }
+    setNotice(t(status === "dismissed" ? "Risk flag dismissed." : "Risk flag marked as reviewed."));
     await loadDashboard();
   }
 
@@ -352,6 +347,20 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       return;
     }
     setEvidenceLoading(report.id);
+
+    // Record privileged evidence access before reading conversation or message content.
+    const { error: auditError } = await supabase.rpc("admin_record_report_evidence_view", {
+      p_report_id: report.id,
+    });
+    if (auditError) {
+      setEvidenceByReport(prev => ({
+        ...prev,
+        [report.id]: { error: t("Could not record access to chat evidence. The evidence was not displayed.") },
+      }));
+      setEvidenceLoading("");
+      return;
+    }
+
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations").select("id,listing_id,buyer_id,seller_id,created_at")
       .eq("id", report.conversation_id).maybeSingle();
@@ -367,12 +376,6 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load chat evidence.") } }));
     } else {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }));
-      const { error: auditError } = await supabase.from("admin_audit_logs").insert({
-        admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-        action: "report_evidence_viewed",
-        notes: `Admin opened chat evidence for report ${report.id}.`
-      });
-      if (auditError) setError(t("Evidence loaded, but the audit log could not be saved."));
     }
     setEvidenceLoading("");
   }
@@ -382,35 +385,31 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     if (!window.confirm(`${t("Are you sure you want to")} ${actionLabel}?\n\n${listing.title}`)) return;
     setError("");
     setNotice("");
-    const moderationUpdate = buildAdminModerationUpdate(listing, status);
-    const { error: updateError } = await supabase.from("listings")
-      .update(moderationUpdate)
-      .eq("id", listing.id);
-    if (updateError) {
-      setError(t("Could not update this listing. Please try again."));
+    const { data: moderationResult, error: updateError } = await supabase.rpc(
+      "admin_moderate_listing",
+      { p_listing_id: listing.id, p_status: status },
+    );
+    if (updateError || !moderationResult) {
+      setError(updateError?.message || t("Could not update this listing. Please try again."));
       return;
     }
-    const action = status === "hidden" ? "listing_hidden" : "listing_restored";
-    const [{ error: logError }, { error: notificationError }] = await Promise.all([
-      supabase.from("admin_audit_logs").insert({
-        admin_id: user.id,
-        target_user_id: listing.user_id,
-        action,
-        notes: `Listing "${listing.title}" (${listing.id}) was ${status} by an administrator.`
-      }),
-      supabase.from("user_notifications").insert({
-        user_id: listing.user_id,
-        type: status === "hidden" ? "listing_hidden" : "listing_restored",
-        title: status === "hidden" ? "Your listing has been hidden" : "Your listing is visible again",
-        body: status === "hidden"
-          ? `"${listing.title}" is no longer visible on GoMarket. Please contact support if you believe this was a mistake.`
-          : `"${listing.title}" has been restored and is visible on GoMarket again.`,
-        listing_id: listing.id
-      })
-    ]);
-    if (logError) setError(t("Listing updated, but the audit log could not be saved."));
-    else if (notificationError) setError(t("Listing updated, but the seller notification could not be sent."));
-    else setNotice(status === "hidden" ? t("Listing hidden from the public marketplace and seller notified.") : t("Listing restored to the public marketplace and seller notified."));
+
+    const { error: notificationError } = await supabase.from("user_notifications").insert({
+      user_id: moderationResult.user_id,
+      type: status === "hidden" ? "listing_hidden" : "listing_restored",
+      title: status === "hidden" ? "Your listing has been hidden" : "Your listing is visible again",
+      body: status === "hidden"
+        ? `"${moderationResult.title || listing.title}" is no longer visible on GoMarket. Please contact support if you believe this was a mistake.`
+        : `"${moderationResult.title || listing.title}" has been restored and is visible on GoMarket again.`,
+      listing_id: listing.id
+    });
+    if (notificationError) {
+      setError(t("Listing moderation and audit were saved, but the seller notification could not be sent."));
+    } else {
+      setNotice(status === "hidden"
+        ? t("Listing hidden from the public marketplace and seller notified.")
+        : t("Listing restored to the public marketplace and seller notified."));
+    }
     await loadDashboard();
   }
 
@@ -423,25 +422,48 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function reviewVerificationRequest(request, status) {
     const note = window.prompt(t(status === "approved" ? "Optional note for the seller:" : "Explain why this document was not approved:"));
     if (note === null) return;
-    if (status === "rejected" && !note.trim()) { setError(t("Please provide a reason when rejecting a verification request.")); return; }
-    const { error: updateError } = await supabase.from("seller_verification_requests").update({
-      status, reviewed_at: new Date().toISOString(), reviewed_by: user.id, admin_note: note.trim() || null
-    }).eq("id", request.id).eq("status", "pending");
-    if (updateError) { setError(t("Could not update this verification request.")); return; }
-    let documentCleanupFailed = false;
-    if (request.document_path) {
-      const { error: removeError } = await supabase.storage.from("seller-verification").remove([request.document_path]);
-      if (removeError) documentCleanupFailed = true;
-      else await supabase.from("seller_verification_requests").update({ document_path: null }).eq("id", request.id);
+    if (status === "rejected" && !note.trim()) {
+      setError(t("Please provide a reason when rejecting a verification request."));
+      return;
     }
+    setError("");
+    setNotice("");
+    const { data: decision, error: updateError } = await supabase.rpc("admin_review_seller_verification", {
+      p_request_id: request.id,
+      p_status: status,
+      p_admin_note: note.trim() || null,
+    });
+    if (updateError || !decision) {
+      setError(updateError?.message || t("Could not update this verification request."));
+      return;
+    }
+
+    let documentCleanupFailed = false;
+    if (decision.document_path) {
+      const { error: removeError } = await supabase.storage.from("seller-verification").remove([decision.document_path]);
+      if (removeError) {
+        documentCleanupFailed = true;
+      } else {
+        const { error: clearPathError } = await supabase.rpc("admin_clear_seller_verification_document", {
+          p_request_id: request.id,
+          p_expected_document_path: decision.document_path,
+        });
+        if (clearPathError) documentCleanupFailed = true;
+      }
+    }
+
     const approved = status === "approved";
-    const [{ error: logError }, { error: notificationError }] = await Promise.all([
-      supabase.from("admin_audit_logs").insert({ admin_id: user.id, target_user_id: request.user_id, action: approved ? "seller_identity_verified" : "seller_identity_verification_rejected", notes: note.trim() || (approved ? "Seller identity verification approved." : "Seller identity verification rejected.") }),
-      supabase.from("user_notifications").insert({ user_id: request.user_id, type: approved ? "identity_verified" : "identity_verification_rejected", title: approved ? "Your identity is verified" : "Identity verification needs attention", body: approved ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge." : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile.") })
-    ]);
+    const { error: notificationError } = await supabase.from("user_notifications").insert({
+      user_id: decision.user_id,
+      type: approved ? "identity_verified" : "identity_verification_rejected",
+      title: approved ? "Your identity is verified" : "Identity verification needs attention",
+      body: approved
+        ? "Your GoMarket identity verification has been approved. Your seller profile will show the verified badge."
+        : (note.trim() || "Your document could not be approved. You can submit a new document from your seller profile."),
+    });
     await loadDashboard({ quiet: true });
-    if (logError || notificationError) setError(t("The verification decision was saved, but an audit entry or notification could not be saved."));
-    else if (documentCleanupFailed) setError(t("Decision saved, but the identity document could not be deleted. Please remove it from private storage."));
+    if (notificationError) setError(t("The verification decision and audit entry were saved, but the seller notification could not be sent."));
+    else if (documentCleanupFailed) setError(t("Decision and audit entry saved, but the identity document could not be fully removed from private storage."));
     else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
   }
 
@@ -469,20 +491,19 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function updateSupportTicket(ticket, updates) {
     setError("");
     setNotice("");
-    const { error: updateError } = await supabase.from("support_tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", ticket.id);
-    if (updateError) { setError(t("Could not update this support ticket. Please try again.")); return; }
-    const action = Object.prototype.hasOwnProperty.call(updates, "admin_reply")
-      ? "support_ticket_replied"
-      : updates.status === "resolved" ? "support_ticket_resolved" : "support_ticket_reopened";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id,
-      target_user_id: ticket.user_id,
-      action,
-      notes: `Support ticket ${ticket.id}: ${action.replaceAll("_", " ")}.`
+    const updateReply = Object.prototype.hasOwnProperty.call(updates, "admin_reply");
+    const { error } = await supabase.rpc("admin_update_support_ticket", {
+      p_ticket_id: ticket.id,
+      p_status: updates.status || ticket.status,
+      p_update_reply: updateReply,
+      p_admin_reply: updateReply ? updates.admin_reply : null,
     });
+    if (error) {
+      setError(error.message || t("Could not update this support ticket. Please try again."));
+      return;
+    }
     await loadDashboard();
-    if (logError) setError(t("Ticket updated, but its audit log could not be saved."));
-    else setNotice(t("Support action saved to the audit log."));
+    setNotice(t("Support action saved to the audit log."));
   }
 
   async function respondToSupportTicket(ticket) {
@@ -491,12 +512,18 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     await updateSupportTicket(ticket, { admin_reply: reply.trim(), status: reply.trim() ? "in_progress" : ticket.status });
   }
   async function recordWarning(report) {
-    const notes = window.prompt(t("Add an internal note about this warning (optional):")) || "Warning recorded for review";
-    const { error: logError } = await supabase.from("admin_audit_logs").insert({
-      admin_id: user.id, report_id: report.id, target_user_id: report.reported_user_id,
-      action: "warning_recorded", notes
+    const enteredNotes = window.prompt(t("Add an internal note about this warning (optional):"));
+    if (enteredNotes === null) return;
+    const notes = enteredNotes.trim();
+    if (notes.length > 1000) {
+      setError(t("The internal note must be 1,000 characters or fewer."));
+      return;
+    }
+    const { error } = await supabase.rpc("admin_record_user_warning", {
+      p_report_id: report.id,
+      p_notes: notes || null,
     });
-    if (logError) setError(logError.message);
+    if (error) setError(error.message || t("Could not record this warning."));
     else setNotice(t("Warning action recorded in the moderation audit log. No automatic message was sent to the user."));
     await loadDashboard();
   }
