@@ -36,3 +36,9 @@ test("a block revokes the other participant's private contact-detail access", as
   assert.match(policy, /public\.user_blocks/);
   assert.match(policy, /not exists/);
 });
+
+
+test("block-aware contact policy migration is safe when the policy already exists", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261215210000_block_chat_attachment_uploads.sql", import.meta.url), "utf8");
+  assert.match(migration, /drop policy if exists "Owners and unblocked chat participants can view contact details"/);
+});
