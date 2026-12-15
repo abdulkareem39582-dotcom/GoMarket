@@ -24,3 +24,15 @@ test("chat attachment upload policies remain authenticated and conversation-fold
   assert.equal((migration.match(/for insert\s+to authenticated/g) || []).length, 2);
   assert.equal((migration.match(/c\.id::text = \(storage\.foldername\(name\)\)\[2\]/g) || []).length, 2);
 });
+
+test("a block revokes the other participant's private contact-detail access", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261215210000_block_chat_attachment_uploads.sql", import.meta.url), "utf8");
+  assert.match(migration, /drop policy if exists "Owners and chat participants can view contact details"/);
+  assert.match(migration, /create policy "Owners and unblocked chat participants can view contact details"/);
+  const start = migration.indexOf("create policy \"Owners and unblocked chat participants can view contact details\"");
+  const policy = migration.slice(start, migration.indexOf(");", start));
+  assert.match(policy, /user_id = \(select auth\.uid\(\)\)/);
+  assert.match(policy, /public\.conversations/);
+  assert.match(policy, /public\.user_blocks/);
+  assert.match(policy, /not exists/);
+});
