@@ -666,14 +666,14 @@ export default function App() {
         .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("id", { ascending: true }));
       if (chatsError) throw chatsError;
       const conversationIds = (chats || []).map(row => row.id);
-      const { error: notificationError } = await supabase.from("user_notifications").update({ read_at: readAt })
-        .eq("user_id", user.id).is("read_at", null);
-      if (notificationError) throw notificationError;
       for (const ids of chunkValues(conversationIds, 100)) {
         const { error } = await supabase.from("messages").update({ read_at: readAt })
           .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null);
         if (error) throw error;
       }
+      const { error: notificationError } = await supabase.from("user_notifications").update({ read_at: readAt })
+        .eq("user_id", user.id).is("read_at", null);
+      if (notificationError) throw notificationError;
       setNotifications([]);
       setUnreadMessages(0);
     } catch (error) {
