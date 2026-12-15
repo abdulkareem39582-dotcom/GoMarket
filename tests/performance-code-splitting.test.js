@@ -13,5 +13,6 @@ test("secondary screens are split into on-demand chunks", () => {
 
 test("main marketplace remains the eagerly loaded entry point", () => {
   assert.match(source, /import \{ lazy, Suspense,/);
-  assert.match(source, /<main id="main-content"/);
+  assert.match(source, /<main>/);
+  assert.doesNotMatch(source, /const App = lazy/);
 });
