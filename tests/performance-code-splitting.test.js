@@ -15,4 +15,9 @@ test("main marketplace remains the eagerly loaded entry point", () => {
   assert.match(source, /import \{ lazy, Suspense,/);
   assert.match(source, /<main>/);
   assert.doesNotMatch(source, /const App = lazy/);
+  const viteConfig = await readFile(new URL("../vite.config.js", import.meta.url), "utf8");
+  assert.match(viteConfig, /codeSplitting/);
+  for (const group of ["react-vendor", "supabase-vendor", "capacitor-vendor", "vendor"]) {
+    assert.ok(viteConfig.includes(`name: "${group}"`), group + " chunk group is configured");
+  }
 });
