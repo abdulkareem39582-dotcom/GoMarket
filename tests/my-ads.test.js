@@ -283,7 +283,9 @@ test("360px responsive CSS contract keeps My Ads rows and action buttons shrinka
 test("notification center can mark unread notifications and incoming messages as read", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /async function markAllNotificationsRead\(\)/);
-  assert.match(app, /from\("user_notifications"\)\.update\(\{ read_at: readAt \}\)\.eq\("user_id", user\.id\)/);
+  assert.match(app, /from\("user_notifications"\)\.update\(\{ read_at: readAt \}\)\s*\.eq\("user_id", user\.id\)/);
+  assert.match(app, /fetchAllRows\(\(\) => supabase\.from\("conversations"\)/);
+  assert.match(app, /for \(const ids of chunkValues\(conversationIds, 100\)\)/);
   assert.match(app, /from\("messages"\)\.update\(\{ read_at: readAt \}\)[\s\S]*\.neq\("sender_id", user\.id\)/);
   assert.match(app, /ui\("Mark all read"\)/);
   assert.match(app, /disabled=\{isMarkingNotificationsRead\}/);
