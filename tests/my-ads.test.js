@@ -289,7 +289,7 @@ test("My Ads row renders localized status, expiry and controls in EN, KA and RU"
       onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
     }));
     assert.match(html, /my-ad-row/);
-    assert.match(html, /\$100\.00/);
+    assert.ok(html.includes(formatListingPrice(100, "USD", language)), language + " localized USD price");
     assert.ok(html.includes(ui("Active")), language + " status translation");
     assert.ok(html.includes(ui("Pause")), language + " pause control");
     assert.ok(html.includes(ui("Expires in {days} days").replace("{days}", "2")), language + " expiry text");
@@ -318,4 +318,20 @@ test("notification center can mark unread notifications and incoming messages as
   assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
+});
+
+test("My Ads job rows show the selected salary currency and localized numeric grouping", () => {
+  const item = {
+    id: "localized-job", title: "Developer", status: "active", city: "Batumi", category: "Jobs",
+    details: { salaryCurrency: "USD", salaryMin: "1500", salaryMax: "2500", salaryPeriod: "Monthly" }
+  };
+  for (const language of ["EN", "KA", "RU"]) {
+    const html = renderToStaticMarkup(React.createElement(MyAdRow, {
+      item, language, ui: (value) => translate(language, value), now: NOW,
+      onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+    }));
+    assert.ok(html.includes(language === "RU" ? "1 500" : "1,500"), language + " salary number formatting");
+    assert.ok(html.includes(language === "RU" ? "$" : "$"), language + " USD salary symbol");
+    assert.equal(html.includes("₾"), false, language + " must not display GEL for USD salary");
+  }
 });
