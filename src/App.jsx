@@ -552,19 +552,38 @@ export default function App() {
   useEffect(() => {
     if (!user?.id) { setUnreadMessages(0); return; }
     let active = true;
+    let unreadRequestId = 0;
     async function refreshUnread() {
-      const { data: chats, error: chatError } = await supabase.from("conversations").select("id")
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
-      if (chatError || !active) return;
-      const ids = (chats || []).map(c => c.id);
-      if (!ids.length) { setUnreadMessages(0); return; }
-      const { count, error } = await supabase.from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null);
-      if (!error && active) setUnreadMessages(count || 0);
+      const requestId = ++unreadRequestId;
+      const ids = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("conversations").select("id")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("created_at", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error || !active || requestId !== unreadRequestId) return;
+        ids.push(...(data || []).map(row => row.id));
+        if (!data || data.length < pageSize) break;
+      }
+      if (!ids.length) {
+        if (active && requestId === unreadRequestId) setUnreadMessages(0);
+        return;
+      }
+      let totalUnread = 0;
+      for (let index = 0; index < ids.length; index += 100) {
+        const { count, error } = await supabase.from("messages").select("id", { count: "exact", head: true })
+          .in("conversation_id", ids.slice(index, index + 100))
+          .neq("sender_id", user.id).is("read_at", null);
+        if (error || !active || requestId !== unreadRequestId) return;
+        totalUnread += count || 0;
+      }
+      if (active && requestId === unreadRequestId) setUnreadMessages(totalUnread);
     }
     refreshUnread();
     const channel = supabase.channel(`gomarket-unread-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, refreshUnread)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, refreshUnread)
       .subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
   }, [user?.id]);
@@ -573,30 +592,50 @@ export default function App() {
   useEffect(() => {
     if (!user?.id) { setNotifications([]); return; }
     let active = true;
+    let notificationRequestId = 0;
     async function loadNotifications() {
-      const [{ data: chats, error: chatsError }, { data: systemRows, error: systemError }] = await Promise.all([
-        supabase.from("conversations").select("id,listing_id").or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`),
-        supabase.from("user_notifications").select("*").eq("user_id", user.id).is("read_at", null).order("created_at", { ascending: false }).limit(30)
-      ]);
-      if (chatsError || systemError || !active) return;
-      const chatRows = chats || [];
+      const requestId = ++notificationRequestId;
+      const systemPromise = supabase.from("user_notifications").select("*")
+        .eq("user_id", user.id).is("read_at", null)
+        .order("created_at", { ascending: false }).limit(30);
+      const chatRows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("conversations").select("id,listing_id")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("created_at", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (error || !active || requestId !== notificationRequestId) return;
+        chatRows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+      const { data: systemRows, error: systemError } = await systemPromise;
+      if (systemError || !active || requestId !== notificationRequestId) return;
+
       const ids = chatRows.map(row => row.id);
-      const { data: messageRows, error: messagesError } = ids.length ? await supabase.from("messages")
-        .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
-        .in("conversation_id", ids).neq("sender_id", user.id).is("read_at", null)
-        .order("created_at", { ascending: false }).limit(20) : { data: [], error: null };
-      if (messagesError || !active) return;
-      const rows = messageRows || [];
+      const chatMap = new Map(chatRows.map(row => [row.id, row]));
+      const messageRows = [];
+      for (let index = 0; index < ids.length; index += 100) {
+        const { data, error } = await supabase.from("messages")
+          .select("id,conversation_id,body,sender_id,created_at,audio_url,image_url,read_at")
+          .in("conversation_id", ids.slice(index, index + 100))
+          .neq("sender_id", user.id).is("read_at", null)
+          .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(20);
+        if (error || !active || requestId !== notificationRequestId) return;
+        messageRows.push(...(data || []));
+      }
+      const rows = messageRows.sort((a, b) =>
+        new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id))
+      ).slice(0, 20);
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
-      const listingIds = [...new Set(chatRows.map(row => row.listing_id).filter(Boolean))];
+      const listingIds = [...new Set(rows.map(row => chatMap.get(row.conversation_id)?.listing_id).filter(Boolean))];
       const [profiles, listingResult] = await Promise.all([
-        senderIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", senderIds) : Promise.resolve({ data: [] }),
-        listingIds.length ? supabase.from("listings").select("id,title").in("id", listingIds) : Promise.resolve({ data: [] })
+        senderIds.length ? supabase.from("profiles").select("id,display_name,avatar_url").in("id", senderIds) : Promise.resolve({ data: [], error: null }),
+        listingIds.length ? supabase.from("listings").select("id,title").in("id", listingIds) : Promise.resolve({ data: [], error: null })
       ]);
-      if (!active) return;
+      if (!active || requestId !== notificationRequestId || profiles.error || listingResult.error) return;
       const profileMap = new Map((profiles.data || []).map(row => [row.id, row]));
       const listingMap = new Map((listingResult.data || []).map(row => [row.id, row.title]));
-      const chatMap = new Map(chatRows.map(row => [row.id, row]));
       const messageNotifications = rows.map(row => ({
         ...row, type: "message",
         senderName: profileMap.get(row.sender_id)?.display_name || ui("GoMarket user"),
@@ -904,6 +943,7 @@ export default function App() {
     refreshFavorites();
     const channel = supabase.channel(`gomarket-favorites-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "favorites", filter: `user_id=eq.${user.id}` }, refreshFavorites)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => { void loadNotifications(); })
       .subscribe();
     return () => {
       active = false;
