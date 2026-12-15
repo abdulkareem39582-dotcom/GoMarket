@@ -30,7 +30,8 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        # The repository does not yet track a package-lock.json. Keep CI aligned with the existing npm-install workflow until a lockfile is generated on the exact dependency branch.
+        run: npm install --no-audit --no-fund
 
       - name: Run application tests
         run: npm test
