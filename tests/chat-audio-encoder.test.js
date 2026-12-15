@@ -58,3 +58,17 @@ test("rejects invalid audio buffers and incomplete channel data", () => {
   const incomplete = { ...decodedAudio(), getChannelData: () => new Float32Array(1) };
   assert.throws(() => encodeAudioBufferToWav(incomplete), TypeError);
 });
+
+test("a maximum-length 120-second recording stays below the 10 MB storage limit", () => {
+  const sampleCount = 16000 * 120;
+  const samples = new Float32Array(sampleCount);
+  const audio = {
+    sampleRate: 16000,
+    length: sampleCount,
+    numberOfChannels: 1,
+    getChannelData() { return samples; }
+  };
+  const wav = encodeAudioBufferToWav(audio);
+  assert.equal(wav.size, 44 + sampleCount * 2);
+  assert.ok(wav.size < 10 * 1024 * 1024);
+});
