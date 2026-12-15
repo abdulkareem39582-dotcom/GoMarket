@@ -610,7 +610,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
+    const unseen = list.filter(m => m.conversation_id === conversationId && m.sender_id !== user.id && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
 
     // Keep each update bounded and scoped to the conversation, using one
@@ -621,6 +621,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const { error: readError } = await supabase.from("messages")
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
+        .neq("sender_id", user.id)
         .in("id", batch)
         .is("read_at", null);
       if (readError) {
@@ -894,8 +895,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
+      const wasTyping = isBroadcastingTypingRef.current;
       isBroadcastingTypingRef.current = false;
-      supabase.removeChannel(channel);
+      if (wasTyping) {
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } })
+          .finally(() => { void supabase.removeChannel(channel); });
+      } else {
+        void supabase.removeChannel(channel);
+      }
       setIsTyping(false);
     };
   }, [selectedId, otherParticipantId, user.id]);
@@ -922,6 +929,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
         void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
       }, 1800);
     }
+  }
+
+  function stopTypingIndicator() {
+    if (typingBroadcastTimerRef.current) {
+      window.clearTimeout(typingBroadcastTimerRef.current);
+      typingBroadcastTimerRef.current = null;
+    }
+    const channel = typingChannelRef.current;
+    if (!channel || !isBroadcastingTypingRef.current) return;
+    isBroadcastingTypingRef.current = false;
+    void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
   }
 
   async function enableNotifications() {
@@ -1069,6 +1087,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const conversationId = selectedId;
     const preview = voicePreview;
     if (!preview || !conversationId || voiceBusy || blocked) return;
+    stopTypingIndicator();
     setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
@@ -1153,6 +1172,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const photoToSend = photo;
     const replyToSend = replyingTo;
     if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    stopTypingIndicator();
     const draftRisk = detectChatSafetyRisk(draftToSend);
     if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
@@ -1400,7 +1420,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
-      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
+      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} onBlur={stopTypingIndicator} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
       <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
