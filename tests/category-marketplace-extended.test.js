@@ -40,3 +40,10 @@ test("new Real Estate and Jobs filters are translated in Georgian and Russian", 
     assert.notEqual(translate("RU", key), key);
   }
 });
+
+test("new Jobs validation errors are translated in Georgian and Russian", () => {
+  for (const key of ["Choose a valid salary period.", "Choose a valid work schedule."]) {
+    assert.notEqual(translate("KA", key), key);
+    assert.notEqual(translate("RU", key), key);
+  }
+});
