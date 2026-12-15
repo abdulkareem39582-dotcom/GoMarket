@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import CategoryFilterFields from "../src/CategoryFilterFields.js";
 import {
   CATEGORY_FILTERS, matchesCategoryFilters, validateCategoryDetails,
-  formatJobSalary, getVehicleDetailFields, getComparableListingPrice
+  formatJobSalary, getVehicleDetailFields, getComparableListingPrice, getRentalPeriod
 } from "../src/lib/category-marketplace.js";
 import { buildListingPayload } from "../src/lib/my-ads-utils.js";
 import { matchesPriceFilters } from "../src/lib/market-filter-utils.js";
@@ -99,4 +99,13 @@ test("Category labels and validation messages are translated in English, Georgia
     assert.equal(translate("KA", key), georgian[index]);
     assert.equal(translate("RU", key), russian[index]);
   });
+});
+
+
+test("Real Estate rental period is available for rental details and defaults safely", () => {
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Daily" }), "Daily");
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Yearly" }), "Yearly");
+  assert.equal(getRentalPeriod({ listingType: "For rent" }), "Monthly");
+  assert.equal(getRentalPeriod({ listingType: "For sale", rentalPeriod: "Yearly" }), null);
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Unexpected" }), "Monthly");
 });
