@@ -10,9 +10,9 @@ test("sender stores the voice file and message before attempting local playback"
   assert.match(fn, /audioPath = user\.id \+ "\/" \+ conversationId \+ "\/"/);
   assert.match(fn, /\.from\("chat-audio"\)\.upload\(audioPath, preview\.blob/);
   assert.match(fn, /\.insert\(\{ conversation_id: conversationId, sender_id: user\.id, body: "🎤 Voice message", audio_url: audioPath \}\)/);
+  assert.match(fn, /audioUploaded = true/);
   assert.match(fn, /messageInserted = true/);
   assert.match(fn, /next\.signedAudio = await loadChatAudio\(audioPath\)/);
-  assert.match(fn, /audioUploaded = true/);
   assert.match(fn, /if \(audioPath && audioUploaded && !messageInserted\)/);
   assert.match(fn, /\.from\("chat-audio"\)\.remove\(\[audioPath\]\)/);
 });
@@ -47,7 +47,7 @@ test("legacy WebM and OGG audio are normalized when the browser can decode them"
   const start = source.indexOf("async function loadChatAudio(path)");
   const end = source.indexOf("\n\nfunction VerifiedBadge", start);
   const loader = source.slice(start, end);
-  assert.match(loader, /contentType === "audio\/webm" \|\| contentType === "audio\/ogg"/);
+  assert.ok(loader.includes('contentType.startsWith("audio/webm") || contentType.startsWith("audio/ogg")'));
   assert.match(loader, /playableBlob = await convertAudioToWav\(playableBlob\)/);
   assert.match(loader, /Keep the original format so browsers with native support can play it/);
 });
