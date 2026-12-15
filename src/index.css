@@ -5185,3 +5185,6 @@ body { background: #F5F8F9; color: var(--ink); }
 .chat-screen-loading { min-height:72vh; }
 @keyframes gm-screen-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .screen-loading::before { animation:none; } }
+
+.chat-photo-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.chat-photo-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); background: var(--surface); font-size: 11px; }
