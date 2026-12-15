@@ -369,11 +369,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
-            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Conversation-based review")}</span></div>
+            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your review eligibility…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your review eligibility. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
-                  <option value="">{t("Select a completed purchase")}</option>
+                  <option value="">{t("Select a sold-listing conversation")}</option>
                   {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
                 </select>
               </label>
@@ -389,7 +389,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
                 <small>{reviewComment.length}/1000</small>
               </label>
               <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
-            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible sold-listing conversations with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
             {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>
