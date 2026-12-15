@@ -1314,6 +1314,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
           ? t("You already reported this message.")
           : t("Could not submit your report. Please try again.")
         : t("Message report submitted. Thank you for helping keep GoMarket safe."));
+    } catch {
+      setError(t("Could not submit your report. Please try again."));
     } finally {
       setReportingMessageId(null);
     }
