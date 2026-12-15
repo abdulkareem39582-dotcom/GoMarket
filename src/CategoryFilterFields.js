@@ -4,6 +4,7 @@ import { CATEGORY_FILTERS } from "./lib/category-marketplace.js";
 export default function CategoryFilterFields({ category, filters = {}, onChange, ui = (value) => value }) {
   const fields = CATEGORY_FILTERS[category];
   if (!fields) return null;
+  const visibleFields = fields.filter((field) => field.name !== "rentalPeriod" || filters.listingType === "For rent");
   return React.createElement("div", {
     className: "category-filter-row",
     "data-testid": `category-filters-${category.toLowerCase().replace(/[^a-z]+/g, "-")}`
@@ -11,7 +12,7 @@ export default function CategoryFilterFields({ category, filters = {}, onChange,
     React.createElement("div", { className: "category-filter-heading" },
       ui("More filters"), React.createElement("span", null, ui(category))),
     React.createElement("div", { className: "category-filter-grid" },
-      ...fields.map((field) => React.createElement("label", { key: field.name },
+      ...visibleFields.map((field) => React.createElement("label", { key: field.name },
         ui(field.label),
         field.options
           ? React.createElement("select", {
