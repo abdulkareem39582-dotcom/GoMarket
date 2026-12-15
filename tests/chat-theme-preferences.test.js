@@ -68,3 +68,14 @@ test("every chat theme has WCAG AA contrast for sent-message text and timestamps
   assert.match(css, /\.chat-bubble\.mine p,[\s\S]*?\.chat-bubble\.mine time \{ color: var\(--chat-mine-text/);
   assert.match(css, /\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble p,[\s\S]*?\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble time \{ color: #f3f6f8/);
 });
+
+test("all chat theme names and global theme controls are translated in Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  for (const key of ["GoMarket Teal", "Ocean Blue", "Lavender", "Rose", "GoMarket Orange", "Forest Green", "GoMarket Navy", "Midnight", "Classic", "Default theme", "Default chat theme", "Default theme for all chats"]) {
+    assert.ok(translations.includes(JSON.stringify(key)), key + " translation key exists");
+  }
+  assert.match(translations, /"GoMarket Teal": "GoMarket ფირუზისფერი"/);
+  assert.match(translations, /"GoMarket Teal": "Бирюзовый GoMarket"/);
+  assert.match(translations, /"Default theme for all chats": "ნაგულისხმევი თემა ყველა ჩატისთვის"/);
+  assert.match(translations, /"Default theme for all chats": "Тема по умолчанию для всех чатов"/);
+});
