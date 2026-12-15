@@ -8,6 +8,10 @@ test("read receipts use one timestamp and only update messages still unread", as
   const end = messages.indexOf("\n  useEffect", start);
   const handler = messages.slice(start, end);
   assert.match(handler, /const readAt = new Date\(\)\.toISOString\(\)/);
+  assert.match(handler, /message\.conversation_id === conversationId/);
+  assert.match(handler, /message\.sender_id !== user\.id && !message\.read_at/);
+  assert.match(handler, /\.eq\("conversation_id", conversationId\)/);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
   assert.match(handler, /\.is\("read_at", null\)/);
   assert.match(handler, /\.update\(\{ read_at: readAt \}\)/);
   assert.doesNotMatch(handler, /read_at:new Date\(\)\.toISOString\(\)/);
