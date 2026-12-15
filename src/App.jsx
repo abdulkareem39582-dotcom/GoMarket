@@ -1582,7 +1582,7 @@ export default function App() {
   return (
     <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
       <header className="topbar">
-        <a className="brand" href="#" aria-label={ui("GoMarket home")}><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 15h24l-2 18H10L8 15Z" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinejoin="round"/><path d="M14 15v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round"/><path d="M20 20.5c-2.2 0-4 1.8-4 4.1 0 2.7 4 6.3 4 6.3s4-3.6 4-6.3c0-2.3-1.8-4.1-4-4.1Z" fill="#FFAD4D"/><circle cx="20" cy="24.5" r="1.25" fill="#0F5961"/><circle cx="31.5" cy="8.5" r="2.4" fill="#FFAD4D"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a>
+        <a className="brand" href="#" aria-label={ui("GoMarket home")}><img className="brand-logo" src="/gomarket-logo.svg" alt="" width="144" height="31" fetchPriority="high" /></a>
         <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
           <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
