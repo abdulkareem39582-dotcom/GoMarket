@@ -77,7 +77,7 @@ test("failed photo downloads can be retried only for the still-selected conversa
   assert.match(retry, /createSignedUrl\(message\.image_url, 3600\)/);
   assert.match(retry, /if \(selectedIdRef\.current !== conversationId\) return/);
   assert.match(retry, /signedImage: signed\.signedUrl/);
-  assert.match(retry, /imageLoadError: imageError\.message/);
+  assert.match(retry, /imageLoadError: t\("Could not load shared photo\\."\)/);
 });
 
 test("chat photo error and broken-image states expose an accessible retry control", async () => {
