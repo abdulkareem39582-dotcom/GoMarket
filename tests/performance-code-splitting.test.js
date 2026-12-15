@@ -14,7 +14,7 @@ test("secondary screens are lazy-loaded and have Suspense fallbacks", async () =
 
 test("vendor dependencies are split into independently cacheable chunks", async () => {
   const viteConfig = await readFile(new URL("../vite.config.js", import.meta.url), "utf8");
-  for (const chunk of ["react-vendor", "supabase-vendor", "capacitor-vendor"]) {
+  for (const chunk of ["react-vendor", "supabase-vendor", "capacitor-core", "capacitor-native"]) {
     assert.ok(viteConfig.includes(`"${chunk}"`), chunk + " chunk is missing");
   }
   assert.ok(viteConfig.includes("manualChunks"));
