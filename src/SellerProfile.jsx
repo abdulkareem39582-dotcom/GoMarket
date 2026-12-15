@@ -392,7 +392,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
                 <small>{reviewComment.length}/1000</small>
               </label>
               <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
-            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible conversations with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
             {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>
