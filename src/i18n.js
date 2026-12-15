@@ -891,3 +891,13 @@ Object.assign(words.RU, {
   "Quick search": "Быстрый поиск",
   "Search listings": "Поиск объявлений"
 });
+
+
+Object.assign(words.KA, {
+  "Photo preview": "ფოტოს გადახედვა",
+  "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება"
+});
+Object.assign(words.RU, {
+  "Photo preview": "Предпросмотр фотографии",
+  "Search admin records": "Поиск записей в панели администратора"
+});
