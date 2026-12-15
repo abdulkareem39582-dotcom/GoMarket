@@ -55,3 +55,15 @@ test("saved listing pages have deterministic ordering for tied timestamps", asyn
   const effect = app.slice(start, end);
   assert.match(effect, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("listing_id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
 });
+
+
+test("duplicate favorite clicks are ignored while the first mutation is pending", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /const favoriteMutationsRef = useRef\(new Set\(\)\)/);
+  const start = app.indexOf("async function toggleFavorite(listing)");
+  const end = app.indexOf("async function installGoMarket", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /favoriteMutationsRef\.current\.has\(id\)/);
+  assert.match(handler, /favoriteMutationsRef\.current\.add\(id\)/);
+  assert.match(handler, /finally \{[\s\S]*?favoriteMutationsRef\.current\.delete\(id\)/);
+});
