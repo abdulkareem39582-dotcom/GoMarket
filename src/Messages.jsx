@@ -806,6 +806,262 @@ export default function Messages({ language = "EN", user, initialConversationId,
     ? (selected.buyer_id === user.id ? selected.seller_id : selected.buyer_id)
     : null;
 
+  useEffect(() => {
+    if (!selectedId || !otherParticipantId) { setIsOnline(false); setIsTyping(false); return; }
+    const channel = supabase.channel("gomarket-presence-" + selectedId, {
+      config: { presence: { key: user.id } }
+    });
+    typingChannelRef.current = channel;
+    const updatePresence = () => {
+      const entries = Object.values(channel.presenceState()).flat();
+      setIsOnline(entries.some(entry => entry.user_id === otherParticipantId));
+    };
+    channel
+      .on("presence", { event: "sync" }, updatePresence)
+      .on("presence", { event: "join" }, updatePresence)
+      .on("presence", { event: "leave" }, updatePresence)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload?.user_id === otherParticipantId) {
+          setIsTyping(Boolean(payload.typing));
+          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+          if (payload.typing) typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 2600);
+        }
+      })
+      .subscribe(async status => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ user_id: user.id, online_at: new Date().toISOString() });
+          updatePresence();
+        }
+      });
+    return () => {
+      if (typingChannelRef.current === channel) typingChannelRef.current = null;
+      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+      if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
+      isBroadcastingTypingRef.current = false;
+      supabase.removeChannel(channel);
+      setIsTyping(false);
+    };
+  }, [selectedId, otherParticipantId, user.id]);
+
+  function handleDraftChange(value) {
+    setDraftsByConversation(current => ({ ...current, [selectedId]: value }));
+    const channel = typingChannelRef.current;
+    if (!channel || !selectedId) return;
+    if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
+    const typing = Boolean(value.trim());
+    if (typing && !isBroadcastingTypingRef.current) {
+      isBroadcastingTypingRef.current = true;
+      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: true } });
+    }
+    if (!typing && isBroadcastingTypingRef.current) {
+      isBroadcastingTypingRef.current = false;
+      void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      return;
+    }
+    if (typing) {
+      typingBroadcastTimerRef.current = window.setTimeout(() => {
+        if (typingChannelRef.current !== channel || !isBroadcastingTypingRef.current) return;
+        isBroadcastingTypingRef.current = false;
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      }, 1800);
+    }
+  }
+
+  async function enableNotifications() {
+    if (!("Notification" in window)) { setError(t("This browser does not support desktop notifications.")); return; }
+    const permission = await Notification.requestPermission();
+    setNotificationsEnabled(permission === "granted");
+    if (permission !== "granted") setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
+  }
+
+  async function startVoiceRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setError(t("Voice recording is not supported. Please use an updated browser over HTTPS."));
+      return;
+    }
+    const recordingForChat = selectedId;
+    recordingCancelledRef.current = false;
+    try {
+      setError("");
+      if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
+      setVoicePreview(null);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      // Permission prompts can resolve after the user has switched chats or closed the drawer.
+      if (!componentMountedRef.current || selectedIdRef.current !== recordingForChat) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      recordingStreamRef.current = stream;
+      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = event => {
+        if (event.data?.size) audioChunksRef.current.push(event.data);
+      };
+      recorder.onerror = event => {
+        recordingCancelledRef.current = true;
+        stream.getTracks().forEach(track => track.stop());
+        recordingStreamRef.current = null;
+        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+        mediaRecorderRef.current = null;
+        setRecording(false);
+        setError(event.error?.message || t("Microphone recording failed. Check microphone permissions."));
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        if (recordingStreamRef.current === stream) recordingStreamRef.current = null;
+        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        if (componentMountedRef.current) setRecording(false);
+        const chunks = audioChunksRef.current;
+        audioChunksRef.current = [];
+        if (recordingCancelledRef.current || selectedIdRef.current !== recordingForChat) return;
+        const type = recorder.mimeType || chunks[0]?.type || "audio/webm";
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) {
+          setError(t("No audio was captured. Please check your microphone and try again."));
+          return;
+        }
+        const previewUrl = URL.createObjectURL(blob);
+        const seconds = Math.min(120, recordingDurationRef.current);
+        setVoicePreview({ blob, url: previewUrl, type, seconds, preparing: true });
+        convertAudioToWav(blob).then(wav => {
+          if (!componentMountedRef.current) { URL.revokeObjectURL(previewUrl); return; }
+          setVoicePreview(current => {
+            if (current?.url !== previewUrl) return current;
+            URL.revokeObjectURL(previewUrl);
+            return { blob: wav, url: URL.createObjectURL(wav), type: "audio/wav", seconds, preparing: false };
+          });
+        }).catch(() => setVoicePreview(current => current?.url === previewUrl
+          ? { ...current, preparing: false, conversionError: t("Could not prepare this recording for playback. Please record again.") }
+          : current));
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start(250);
+      recordingDurationRef.current = 0;
+      setRecordingSeconds(0);
+      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = window.setInterval(() => {
+        const nextDuration = Math.min(120, recordingDurationRef.current + 1);
+        recordingDurationRef.current = nextDuration;
+        setRecordingSeconds(nextDuration);
+        if (nextDuration >= 120) {
+          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+          if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+        }
+      }, 1000);
+      setRecording(true);
+    } catch (e) {
+      recordingStreamRef.current?.getTracks().forEach(track => track.stop());
+      recordingStreamRef.current = null;
+      if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+      mediaRecorderRef.current = null;
+      setRecording(false);
+      setError(e.name === "NotAllowedError" ? t("Please allow microphone access in your browser to record a voice message.") : t(e.message || t("Could not access your microphone.")));
+    }
+  }
+
+  function stopVoiceRecording() {
+    recordingCancelledRef.current = false;
+    if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+    recordingTimerRef.current = null;
+    if (mediaRecorderRef.current?.state === "recording") {
+      try { mediaRecorderRef.current.stop(); } catch {}
+    }
+    // onstop owns track release so the final dataavailable chunk is retained.
+    setRecording(false);
+  }
+
+  async function retryChatAudio(message) {
+    if (!message?.audio_url || !selectedIdRef.current) return;
+    const conversationId = selectedIdRef.current;
+    setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
+    let signedAudio = "";
+    try {
+      signedAudio = await loadChatAudio(message.audio_url);
+      if (selectedIdRef.current !== conversationId) {
+        URL.revokeObjectURL(signedAudio);
+        return;
+      }
+      setMessages(current => {
+        if (!current.some(item => item.id === message.id)) {
+          URL.revokeObjectURL(signedAudio);
+          return current;
+        }
+        return current.map(item => {
+          if (item.id !== message.id) return item;
+          if (item.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(item.signedAudio);
+          return { ...item, signedAudio, audioLoading: false, audioLoadError: "" };
+        });
+      });
+    } catch (audioError) {
+      if (signedAudio.startsWith("blob:")) URL.revokeObjectURL(signedAudio);
+      if (selectedIdRef.current !== conversationId) return;
+      setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
+    }
+  }
+
+  async function sendVoiceMessage() {
+    const conversationId = selectedId;
+    const preview = voicePreview;
+    if (!preview || !conversationId || voiceBusy || blocked) return;
+    setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
+    setError("");
+    let audioPath = null;
+    let messageInserted = false;
+    try {
+      if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
+      if (preview.conversionError) throw new Error(preview.conversionError);
+      const extension = "wav";
+      audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
+      const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
+      if (sendError) throw sendError;
+      messageInserted = true;
+      // Persisting the message is the send operation. A temporary playback
+      // download failure must never delete an already-sent recording.
+      let next = { ...data };
+      try { next.signedAudio = await loadChatAudio(audioPath); }
+      catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
+      if (selectedIdRef.current === conversationId) {
+        setMessages(current => {
+          const existing = current.find(message => message.id === data.id);
+          if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
+          return existing
+            ? current.map(message => message.id === data.id ? { ...message, ...next } : message)
+            : [...current, next];
+        });
+        setVoicePreview(current => {
+          if (current?.url === preview.url) {
+            URL.revokeObjectURL(current.url);
+            return null;
+          }
+          return current;
+        });
+      } else if (preview.url) {
+        URL.revokeObjectURL(preview.url);
+      }
+      loadConversations();
+    } catch (e) {
+      if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
+      if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
+    } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
+  }
+
+  function discardVoiceMessage() {
+    recordingCancelledRef.current = true;
+    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
+    setVoicePreview(null);
+  }
+  const visible = conversations.filter(c => hiddenConversationIds.includes(c.id) === showHiddenConversations && (!showHiddenConversations ? (!unreadOnly || c.unreadCount > 0) : true) && `${c.otherName} ${c.listing?.title||""} ${c.lastMessage?.body||""}`.toLowerCase().includes(conversationSearch.toLowerCase()));
   const blocked = selected ? blockedPairs.some(x => (x.blocker_id === user.id && x.blocked_id === selected.otherUserId) || (x.blocked_id === user.id && x.blocker_id === selected.otherUserId)) : false;
 
   // Fetch private contact details only for the selected, unblocked chat.
@@ -827,7 +1083,6 @@ export default function Messages({ language = "EN", user, initialConversationId,
     loadOtherContact();
     return () => { active = false; };
   }, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);
-
   async function sendMessage(event) {
     event.preventDefault();
     const conversationId = selectedId;
