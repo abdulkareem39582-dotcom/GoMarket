@@ -4,10 +4,21 @@ import { readFile } from "node:fs/promises";
 
 test("a playback download failure cannot delete an already-sent voice recording", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /let audioUploaded = false/);
+  assert.match(messages, /audioUploaded = true/);
   assert.match(messages, /let messageInserted = false/);
   assert.match(messages, /messageInserted = true/);
-  assert.match(messages, /if \(audioPath && !messageInserted\) await supabase\.storage\.from\("chat-audio"\)\.remove/);
+  assert.match(messages, /if \(audioPath && audioUploaded && !messageInserted\)/);
+  assert.match(messages, /\.from\("chat-audio"\)\.remove\(\[audioPath\]\)/);
   assert.match(messages, /Persisting the message is the send operation/);
+});
+
+test("failed cleanup of an unsent voice upload is logged and shown to the sender", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /let cleanupFailed = false/);
+  assert.match(messages, /cleanupFailed = true/);
+  assert.match(messages, /could not remove an unsent voice upload/i);
+  assert.match(messages, /The voice upload failed and its temporary audio could not be removed/);
 });
 
 test("voice messages can retry authenticated audio loading and playback", async () => {
