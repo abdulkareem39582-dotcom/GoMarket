@@ -285,7 +285,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     </nav>;
   }
 
-  useEffect(() => { setAdminPages({}); }, [search, reportStatusFilter, tab]);
+  useEffect(() => { setAdminPages({}); }, [search, reportStatusFilter, paymentOrderStatusFilter, tab]);
 
   async function reconcileServicePayment(order) {
     if (reconcilingOrderId) return;
@@ -634,7 +634,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             });
             const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
             const labels = { pending: language === "KA" ? "მოლოდინში" : language === "RU" ? "Ожидает" : "Pending", succeeded: language === "KA" ? "წარმატებული" : language === "RU" ? "Успешно" : "Succeeded", failed: language === "KA" ? "ვერ შესრულდა" : language === "RU" ? "Не удалось" : "Failed", expired: language === "KA" ? "ვადა გავიდა" : language === "RU" ? "Истёк" : "Expired", cancelled: language === "KA" ? "გაუქმებული" : language === "RU" ? "Отменён" : "Cancelled", refunded: language === "KA" ? "დაბრუნებული" : language === "RU" ? "Возвращён" : "Refunded", partially_refunded: language === "KA" ? "ნაწილობრივ დაბრუნებული" : language === "RU" ? "Частичный возврат" : "Partially refunded" };
-            return filteredOrders.length ? <div className="admin-list">{filteredOrders.map(order => <article className="admin-row admin-payment-order" key={order.id}>
+            return filteredOrders.length ? <><div className="admin-list">{pageRows("payments", filteredOrders).map(order => <article className="admin-row admin-payment-order" key={order.id}>
               <div className="admin-row-main">
                 <div className="admin-row-top"><strong>{order.listings?.title || t("Listing unavailable")}</strong><span className={`service-payment-status status-${order.status}`}>{labels[order.status] || order.status}</span></div>
                 <p>{order.service_code === "featured_7_days" ? t("Featured listing · 7 days") : order.service_code} · <b>{Number(order.amount).toFixed(2)} {order.currency}</b></p>
@@ -656,7 +656,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
                   </div>)}
                 </div>}
               </div>
-            </article>)}</div> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
+            </article>)}</div>{renderAdminPagination("payments", filteredOrders.length)}</> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
           })()}
       </section>}
       {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
