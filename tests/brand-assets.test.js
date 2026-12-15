@@ -50,3 +50,14 @@ test("PWA maskable icon uses a full-bleed background and the manifest references
   assert.match(icon, /<rect width="64" height="64" fill="#0E7C7B"\/>/);
   assert.match(icon, /fill="#FFAD4D"/);
 });
+
+test("legacy logo colors no longer override the current wordmark palette", async () => {
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.equal(css.toLowerCase().includes("#0f5961"), false);
+  assert.equal(css.toLowerCase().includes("#0b434a"), false);
+  assert.equal(css.toLowerCase().includes("#102b33"), false);
+  assert.equal(css.toLowerCase().includes("#ffb653"), false);
+  assert.equal(css.toLowerCase().includes("#ffa936"), false);
+  assert.match(css, /\.primary-button \{ background: #0E7C7B; \}/);
+  assert.match(css, /\.header-post, \.hero-post-button \{[\s\S]*?background: #FFAD4D/);
+});
