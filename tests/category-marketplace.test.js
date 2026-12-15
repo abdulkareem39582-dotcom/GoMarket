@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import CategoryFilterFields from "../src/CategoryFilterFields.js";
 import {
   CATEGORY_FILTERS, matchesCategoryFilters, validateCategoryDetails,
-  formatJobSalary, getVehicleDetailFields, getComparableListingPrice
+  formatJobSalary, getVehicleDetailFields, getComparableListingPrice, getRentalPeriod
 } from "../src/lib/category-marketplace.js";
 import { buildListingPayload } from "../src/lib/my-ads-utils.js";
 import { matchesPriceFilters } from "../src/lib/market-filter-utils.js";
@@ -72,7 +72,12 @@ test("Specialized filters render the expected controls and do not affect other c
   for (const category of ["Real Estate", "Vehicles", "Jobs"]) {
     const html = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category, filters: {}, onChange() {}, ui: (value) => value }));
     assert.match(html, /category-filter-row/);
-    for (const field of CATEGORY_FILTERS[category]) assert.ok(html.includes(field.name), category + " missing " + field.name);
+    for (const field of CATEGORY_FILTERS[category]) {
+      if (category === "Real Estate" && field.name === "rentalPeriod") assert.equal(html.includes(field.name), false);
+      else assert.ok(html.includes(field.name), category + " missing " + field.name);
+    }
+  const rentalHtml = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For rent" }, onChange() {}, ui: (value) => value }));
+  assert.ok(rentalHtml.includes("rentalPeriod"));
   }
   assert.equal(renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Electronics", filters: {}, onChange() {} })), "");
   assert.equal(matchesCategoryFilters({ category: "Electronics", details: {} }, { propertyType: "House" }, "Electronics"), true);
@@ -99,4 +104,34 @@ test("Category labels and validation messages are translated in English, Georgia
     assert.equal(translate("KA", key), georgian[index]);
     assert.equal(translate("RU", key), russian[index]);
   });
+});
+
+
+test("Real Estate rental period is available for rental details and defaults safely", () => {
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Daily" }), "Daily");
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Yearly" }), "Yearly");
+  assert.equal(getRentalPeriod({ listingType: "For rent" }), "Monthly");
+  assert.equal(getRentalPeriod({ listingType: "For sale", rentalPeriod: "Yearly" }), null);
+  assert.equal(getRentalPeriod({ listingType: "For rent", rentalPeriod: "Unexpected" }), "Monthly");
+});
+
+
+test("Real Estate rental period filters apply only to rental listings", () => {
+  const daily = { category: "Real Estate", details: { listingType: "For rent", rentalPeriod: "Daily" } };
+  assert.equal(matchesCategoryFilters(daily, { listingType: "For rent", rentalPeriod: "Daily" }), true);
+  assert.equal(matchesCategoryFilters(daily, { listingType: "For rent", rentalPeriod: "Monthly" }), false);
+  assert.equal(matchesCategoryFilters({ category: "Real Estate", details: { listingType: "For sale" } }, { rentalPeriod: "Daily" }), false);
+});
+
+test("Rental period filter appears only after choosing For rent and is translated", () => {
+  const sale = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For sale" }, onChange() {} }));
+  const rent = renderToStaticMarkup(React.createElement(CategoryFilterFields, { category: "Real Estate", filters: { listingType: "For rent" }, onChange() {} }));
+  assert.equal(sale.includes("rentalPeriod"), false);
+  assert.equal(rent.includes("rentalPeriod"), true);
+  assert.equal(translate("KA", "Rental period"), "ქირავნობის პერიოდი");
+  assert.equal(translate("RU", "Rental period"), "Срок аренды");
+  for (const value of ["Daily", "Monthly", "Yearly"]) {
+    assert.notEqual(translate("KA", value), value);
+    assert.notEqual(translate("RU", value), value);
+  }
 });
