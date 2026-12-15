@@ -132,6 +132,14 @@ as $function$
       and (l.category <> 'Jobs' or d.requested_min_salary is null or (d.salary_max is null or d.salary_max >= d.requested_min_salary))
       and (l.category <> 'Jobs' or d.requested_max_salary is null or (d.salary_min is null or d.salary_min <= d.requested_max_salary))
       and not (l.category = 'Jobs' and d.requested_min_salary is not null and d.requested_max_salary is not null and d.requested_max_salary < d.requested_min_salary)
+      and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'minArea', '') = '' or d.min_area is not null)
+      and (l.category <> 'Real Estate' or coalesce(p_detail_filters->>'maxArea', '') = '' or d.max_area is not null)
+      and (l.category <> 'Real Estate' or d.min_area is null or d.max_area is null or d.min_area <= d.max_area)
+      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'minYear', '') = '' or d.min_year is not null)
+      and (l.category <> 'Vehicles' or coalesce(p_detail_filters->>'maxYear', '') = '' or d.max_year is not null)
+      and (l.category <> 'Vehicles' or d.min_year is null or d.max_year is null or d.min_year <= d.max_year)
+      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'minSalary', '') = '' or d.requested_min_salary is not null)
+      and (l.category <> 'Jobs' or coalesce(p_detail_filters->>'maxSalary', '') = '' or d.requested_max_salary is not null)
       and (
         n.query_text is null
         or not exists (select 1 from search_terms t where pg_catalog.strpos(searchable.searchable_text, t.token) = 0)
@@ -142,7 +150,7 @@ as $function$
       )
   ),
   page as (
-    select pg_catalog.to_jsonb(f) as listing
+    select (pg_catalog.to_jsonb(f) - 'search_rank') as listing
     from filtered f
     order by
       case when p_sort = 'newest' and f.search_rank > 0 then f.search_rank end desc nulls last,
