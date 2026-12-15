@@ -5173,3 +5173,7 @@ body { background: #F5F8F9; color: var(--ink); }
 .brand-logo { display:block; width:144px; height:auto; max-width:100%; flex:0 0 auto; }
 @media (max-width:900px) { .brand-logo { width:126px; } }
 @media (max-width:640px) { .brand-logo { width:112px; } }
+
+
+.chat-photo-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.chat-photo-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); background: var(--surface); font-size: 11px; }
