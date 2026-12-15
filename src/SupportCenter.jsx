@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "./lib/use-dialog-focus";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
 export default function SupportCenter({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(true, dialogRef);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("General question");
   const [message, setMessage] = useState("");
@@ -49,7 +52,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
   const statusLabel = status => status === "in_progress" ? t("In progress") : status === "resolved" ? t("Resolved") : t("Open");
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal support-modal" role="dialog" aria-modal="true" aria-labelledby="support-title">
+    <section className="modal support-modal" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="support-title" tabIndex={-1}>
       <div className="modal-heading"><div><span className="eyebrow">{t("WE'RE HERE TO HELP")}</span><h2 id="support-title">{t("Customer care")}</h2><p className="support-intro">{t("Tell us what you need help with. You can follow your requests and read our replies here. You can also email us at")} <a href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a>.</p></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
       <form className="support-form" onSubmit={submitTicket}>
         <label>{t("Topic")}<select value={category} onChange={event => setCategory(event.target.value)}><option value="General question">{t("General question")}</option><option value="Account & login">{t("Account & login")}</option><option value="Buying an item">{t("Buying an item")}</option><option value="Selling an item">{t("Selling an item")}</option><option value="Payments & safety">{t("Payments & safety")}</option><option value="Technical problem">{t("Technical problem")}</option></select></label>
