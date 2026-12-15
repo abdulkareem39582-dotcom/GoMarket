@@ -374,7 +374,10 @@ test("admin promotion queue links seller names to the existing seller profile vi
   assert.match(component, /onOpenSellerProfile\(row\.seller_id\)/);
   assert.match(component, /className="promotion-seller-profile-link"/);
   assert.match(app, /onOpenSellerProfile=\{setSellerProfileId\}/);
-  assert.match(app, /sellerProfileId && <Suspense[\\s\\S]*?<SellerProfile/);\n  const admin = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");\n  assert.match(admin, /<SellerPromotions user=\\{user\\} language=\\{language\\} isAdmin onOpenSellerProfile=\\{onOpenSellerProfile\\} \\/>/);
+  assert.ok(app.includes("sellerProfileId && <Suspense"));
+  assert.ok(app.includes("<SellerProfile"));
+  const admin = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+  assert.ok(admin.includes('<SellerPromotions user={user} language={language} isAdmin onOpenSellerProfile={onOpenSellerProfile} />'));
   assert.match(styles, /\.promotion-seller-profile-link/);
   for (const language of ["EN", "KA", "RU"]) assert.ok(translate(language, "Open seller profile"));
 });
