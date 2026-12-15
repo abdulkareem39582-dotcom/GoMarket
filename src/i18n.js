@@ -903,3 +903,37 @@ Object.assign(words.RU, {
 Object.assign(words.EN, { "Close filters": "Close filters", "Show results": "Show results" });
 Object.assign(words.KA, { "Close filters": "ფილტრების დახურვა", "Show results": "შედეგების ჩვენება" });
 Object.assign(words.RU, { "Close filters": "Закрыть фильтры", "Show results": "Показать результаты" });
+
+Object.assign(words.EN, {
+  "Conversation-linked review": "Conversation-linked review",
+  "Checking your eligible conversations…": "Checking your eligible conversations…",
+  "Select an eligible conversation": "Select an eligible conversation",
+  "You've reviewed all eligible conversations with this seller.": "You've reviewed all eligible conversations with this seller.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "We couldn't check your eligible conversations. Please refresh and try again.",
+  "Audio could not be played.": "Audio could not be played.",
+  "Play voice message": "Play voice message",
+  "Pause voice message": "Pause voice message",
+  "Voice message playback position": "Voice message playback position"
+});
+Object.assign(words.KA, {
+  "Conversation-linked review": "შეფასება, რომელიც მიმოწერას უკავშირდება",
+  "Checking your eligible conversations…": "შესაბამისი მიმოწერების შემოწმება…",
+  "Select an eligible conversation": "აირჩიეთ შესაბამისი მიმოწერა",
+  "You've reviewed all eligible conversations with this seller.": "ამ გამყიდველთან ყველა შესაბამისი მიმოწერა უკვე შეაფასეთ.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "შესაბამისი მიმოწერების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Audio could not be played.": "აუდიოს დაკვრა ვერ მოხერხდა.",
+  "Play voice message": "ხმოვანი შეტყობინების დაკვრა",
+  "Pause voice message": "ხმოვანი შეტყობინების შეჩერება",
+  "Voice message playback position": "ხმოვანი შეტყობინების დაკვრის პოზიცია"
+});
+Object.assign(words.RU, {
+  "Conversation-linked review": "Отзыв, связанный с перепиской",
+  "Checking your eligible conversations…": "Проверка подходящих переписок…",
+  "Select an eligible conversation": "Выберите подходящую переписку",
+  "You've reviewed all eligible conversations with this seller.": "Вы уже оставили отзывы по всем подходящим перепискам с этим продавцом.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "Не удалось проверить подходящие переписки. Обновите страницу и попробуйте ещё раз.",
+  "Audio could not be played.": "Не удалось воспроизвести аудио.",
+  "Play voice message": "Воспроизвести голосовое сообщение",
+  "Pause voice message": "Приостановить голосовое сообщение",
+  "Voice message playback position": "Позиция воспроизведения голосового сообщения"
+});
