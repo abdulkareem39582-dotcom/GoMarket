@@ -879,3 +879,28 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.EN, {
+  "Retry": "Retry",
+  "Could not load shared photo.": "Could not load shared photo.",
+  "Loading shared photo…": "Loading shared photo…",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "This file does not match its image type. Choose a valid JPG, PNG or WebP image.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "This file is not a valid image. Choose a JPG, PNG or WebP image.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "The photo upload failed and its temporary file could not be removed. Please contact support."
+});
+Object.assign(words.KA, {
+  "Retry": "ხელახლა ცდა",
+  "Could not load shared photo.": "გაზიარებული ფოტოს ჩატვირთვა ვერ მოხერხდა.",
+  "Loading shared photo…": "გაზიარებული ფოტო იტვირთება…",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "ფაილის შიგთავსი მითითებულ ფორმატს არ შეესაბამება. აირჩიეთ სწორი JPG, PNG ან WebP ფოტო.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "ეს ფაილი სწორი სურათი არ არის. აირჩიეთ JPG, PNG ან WebP ფოტო.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "ფოტოს ატვირთვა ვერ მოხერხდა და დროებითი ფაილის წაშლაც ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას."
+});
+Object.assign(words.RU, {
+  "Retry": "Повторить",
+  "Could not load shared photo.": "Не удалось загрузить общее фото.",
+  "Loading shared photo…": "Загрузка общего фото…",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "Содержимое файла не соответствует его формату. Выберите корректное изображение JPG, PNG или WebP.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "Этот файл не является корректным изображением. Выберите JPG, PNG или WebP.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "Не удалось отправить фото и удалить временный файл. Обратитесь в службу поддержки."
+});
