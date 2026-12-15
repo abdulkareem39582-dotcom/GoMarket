@@ -1,5 +1,5 @@
-const CACHE_NAME = "gomarket-shell-v1";
-const APP_SHELL = ["/", "/offline.html", "/gomarket-icon.svg", "/gomarket-logo.svg"];
+const CACHE_NAME = "gomarket-shell-v2";
+const APP_SHELL = ["/", "/offline.html", "/gomarket-icon.svg", "/gomarket-logo.svg", "/gomarket-logo-dark.svg", "/marketplace-hero.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
