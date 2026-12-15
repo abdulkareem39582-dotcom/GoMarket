@@ -1,13 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./lib/supabase";
-const Auth = lazy(() => import("./Auth"));
-const Messages = lazy(() => import("./Messages"));
-const AdminDashboard = lazy(() => import("./AdminDashboard"));
-const SellerProfile = lazy(() => import("./SellerProfile"));
-const ReportListing = lazy(() => import("./ReportListing"));
-const SupportCenter = lazy(() => import("./SupportCenter"));
-
 import { translate as tr } from "./i18n";
 import CategoryFilterFields from "./CategoryFilterFields.js";
 import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
@@ -18,6 +11,14 @@ import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
+
+const Auth = lazy(() => import("./Auth"));
+const Messages = lazy(() => import("./Messages"));
+const AdminDashboard = lazy(() => import("./AdminDashboard"));
+const SellerProfile = lazy(() => import("./SellerProfile"));
+const ReportListing = lazy(() => import("./ReportListing"));
+const SupportCenter = lazy(() => import("./SupportCenter"));
+
 
 const translations = {
   EN: {
