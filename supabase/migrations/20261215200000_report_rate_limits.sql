@@ -6,7 +6,7 @@ create table if not exists private.report_rate_limit_events (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   report_kind text not null check (report_kind in ('listing', 'user')),
-  occurred_at timestamptz not null default now()
+  occurred_at timestamptz not null default pg_catalog.now()
 );
 
 alter table private.report_rate_limit_events enable row level security;
@@ -19,7 +19,7 @@ create or replace function private.enforce_report_rate_limit()
 returns trigger
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = ''
 as $function$
 declare
   actor uuid := auth.uid();
@@ -35,12 +35,12 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(
-    hashtextextended(actor::text || ':report', 0)
+    pg_catalog.hashtextextended(actor::text || ':report', 0)
   );
 
   delete from private.report_rate_limit_events
   where user_id = actor
-    and occurred_at < now() - interval '24 hours';
+    and occurred_at < pg_catalog.now() - interval '24 hours';
 
   select count(*) into recent_count
   from private.report_rate_limit_events
