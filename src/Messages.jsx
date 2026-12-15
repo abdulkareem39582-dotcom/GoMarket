@@ -68,7 +68,7 @@ async function loadChatAudio(path) {
   // Older recordings may still be WebM/OGG from earlier recorder versions.
   // Normalize them to WAV when the browser decoder supports the source;
   // retain the original blob as a compatibility fallback otherwise.
-  if (contentType === "audio/webm" || contentType === "audio/ogg") {
+  if (/^audio\/(?:webm|ogg)(?:;|$)/i.test(contentType)) {
     try {
       playableBlob = await convertAudioToWav(playableBlob);
     } catch {
