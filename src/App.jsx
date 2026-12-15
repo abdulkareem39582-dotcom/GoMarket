@@ -12,13 +12,11 @@ import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
 import { translate as tr } from "./i18n";
 import CategoryFilterFields from "./CategoryFilterFields.js";
-import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
+import { validateCategoryDetails, formatJobSalary, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
 import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
-import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
-import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
 
 const translations = {
@@ -789,7 +787,7 @@ export default function App() {
     else setLoadingListings(true);
 
     try {
-      const { data, error } = await supabase.rpc("search_public_listings", {
+      const { data, error } = await supabase.rpc("search_public_listings_v2", {
         p_search: debouncedSearch || null,
         p_category: selectedCategory === "All" ? null : selectedCategory,
         p_city: filterCity === "All" ? null : filterCity,
@@ -798,6 +796,7 @@ export default function App() {
         p_min_price: filterCurrency !== "All" && minPrice !== "" && Number.isFinite(Number(minPrice)) ? Number(minPrice) : null,
         p_max_price: filterCurrency !== "All" && maxPrice !== "" && Number.isFinite(Number(maxPrice)) ? Number(maxPrice) : null,
         p_sort: sortBy,
+        p_detail_filters: detailFilters || {},
         p_offset: offset,
         p_limit: LISTING_PAGE_SIZE
       });
@@ -840,7 +839,7 @@ export default function App() {
     return () => {
       if (listingRequestId.current === requestId) listingRequestId.current += 1;
     };
-  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch]);
+  }, [selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch, detailFilters]);
 
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
@@ -921,25 +920,9 @@ export default function App() {
   const priceFilterHint = language === "KA" ? "ფასის ფილტრისთვის აირჩიე ვალუტა." : language === "RU" ? "Выберите валюту, чтобы включить фильтр цены." : "Choose a currency to enable price ranges and price sorting.";
 
   const filteredListings = useMemo(() => {
-    const term = debouncedSearch.trim();
-    const results = listings.filter((item) => {
-      return matchesListingSearch(item, term)
-        && (selectedCategory === "All" || item.category === selectedCategory)
-        && (filterCity === "All" || normalizeCityName(item.city) === normalizeCityName(filterCity))
-        && (filterCondition === "All" || (item.condition || "Used") === filterCondition)
-        && matchesPriceFilters(item, { currency: filterCurrency, minPrice, maxPrice })
-        && matchesCategoryFilters(item, detailFilters, selectedCategory);
-    });
-    return results.sort((left, right) => {
-      if (filterCurrency !== "All" && sortBy === "price-low") return getComparableListingPrice(left) - getComparableListingPrice(right);
-      if (filterCurrency !== "All" && sortBy === "price-high") return getComparableListingPrice(right) - getComparableListingPrice(left);
-      if (term) {
-        const relevance = getListingSearchScore(right, term) - getListingSearchScore(left, term);
-        if (relevance) return relevance;
-      }
-      return new Date(right.created_at || 0).getTime() - new Date(left.created_at || 0).getTime();
-    });
-  }, [listings, debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, detailFilters, sortBy]);
+    // Search, category filters, sorting, and pagination are applied by the database RPC.
+    return listings;
+  }, [listings]);
 
   const displayedListings = showFavorites ? favoriteListings : filteredListings;
 
@@ -1751,7 +1734,7 @@ export default function App() {
             <label>{ui("Currency")}<select value={filterCurrency} onChange={(event) => { const nextCurrency = event.target.value; setFilterCurrency(nextCurrency); setMinPrice(""); setMaxPrice(""); if (nextCurrency === "All") setSortBy("newest"); }}><option value="All">{ui("All currencies")}</option><option value="GEL">GEL (₾)</option><option value="USD">USD ($)</option></select></label>
             <label>{ui("Min price")}<input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
             <label>{ui("Max price")}<input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={ui("Any")} disabled={filterCurrency === "All"} /></label>
-            <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All"}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All"}>{ui("Price: high to low")}</option></select></label>
+            <label>{ui("Sort by")}<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="newest">{ui("Newest first")}</option><option value="price-low" disabled={filterCurrency === "All" && !(selectedCategory === "Jobs" && detailFilters.salaryCurrency && detailFilters.salaryCurrency !== "All")}>{ui("Price: low to high")}</option><option value="price-high" disabled={filterCurrency === "All" && !(selectedCategory === "Jobs" && detailFilters.salaryCurrency && detailFilters.salaryCurrency !== "All")}>{ui("Price: high to low")}</option></select></label>
             {filterCurrency === "All" && <p className="filter-hint" role="note">{priceFilterHint}</p>}
             <div className="saved-search-controls">
               <button type="button" className="save-search-button" disabled={!hasSearchCriteria(getCurrentSearchFilters())} onClick={saveCurrentSearch}>{ui("Save this search")}</button>
@@ -1899,7 +1882,7 @@ export default function App() {
           <label>{ui("Features")}<textarea name="amenities" value={categoryDetails.amenities || ""} onChange={updateCategoryDetails} rows="2" placeholder={ui("Balcony, parking, elevator, heating...")} /></label>
         </div>}
         {categorySpecificFields[form.category] && <div className="category-fields"><h3>{ui("Specific product details")}</h3><p className="category-fields-hint">{ui("Add accurate details so buyers can find and compare your listing.")}</p><div className="form-row"><label>{ui("Subcategory")}<select name="subcategory" value={categoryDetails.subcategory || ""} onChange={updateCategoryDetails} required><option value="">{ui("Choose a subcategory")}</option>{categorySpecificFields[form.category].find(field => field.name === "itemType" || field.name === "vehicleType")?.options?.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select></label></div><div className="form-row category-specific-grid">{categorySpecificFields[form.category].filter(field => field.name !== "itemType" && field.name !== "vehicleType").map(field => <label key={field.name}>{ui(field.label)}{field.options ? <select name={field.name} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails}><option value="">{ui("Select")}</option>{field.options.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select> : <input name={field.name} type={field.type || "text"} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails} placeholder={ui(field.placeholder || "")} required={Boolean(field.required)} min={field.type === "number" ? "0" : undefined} />}</label>)}</div></div>}
-        </div><div className="listing-form-section"><div className="listing-form-step"><span>03</span><div><h3>{ui("Description and photos")}</h3><p>{ui("Add useful details and clear photos. You can upload up to five images.")}</p></div></div><label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" placeholder={form.category === "Jobs" ? ui("Describe the role and responsibilities...") : form.category === "Real Estate" ? ui("Describe the property...") : ui("Tell buyers about your item...")} /></label>
+        </div><div className="listing-form-section"><div className="listing-form-step"><span>03</span><div><h3>{ui("Description and photos")}</h3><p>{ui("Add useful details and clear photos. You can upload up to five images.")}</p></div></div><label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" required={form.category === "Jobs"} placeholder={form.category === "Jobs" ? ui("Describe the role and responsibilities...") : form.category === "Real Estate" ? ui("Describe the property...") : ui("Tell buyers about your item...")} /></label>
         <label className="listing-photo-label">{ui("Photos (up to 5, max 5 MB each)")}
           <span className="photo-upload-guidance">{ui("Use bright, genuine photos. Show the full item or property and avoid screenshots or watermarks.")}</span><input className="listing-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
             const files = Array.from(event.target.files || []);
