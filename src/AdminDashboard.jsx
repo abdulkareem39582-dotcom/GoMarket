@@ -26,7 +26,7 @@ function downloadAdminCsv(filename, rows) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function AdminDashboard({ language = "EN", user, onClose }) {
+export default function AdminDashboard({ language = "EN", user, onClose, onOpenSellerProfile }) {
   const t = (value) => tr(language, value);
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
@@ -684,7 +684,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             </article>)}</div> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
           })()}
       </section>}
-      {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
+      {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin onOpenSellerProfile={onOpenSellerProfile} />}
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
