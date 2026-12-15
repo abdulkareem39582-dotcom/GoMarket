@@ -15,8 +15,8 @@ test("background conversation changes silently refresh latest message and unread
   assert.match(messages, /async function loadConversations\(\{ silent = false \} = \{\}\)/);
   assert.match(messages, /if \(!silent\) \{\s*setLoading\(true\)/);
   assert.match(messages, /void loadConversations\(\{ silent: true \}\)/);
-  assert.match(messages, /unreadCount:unread\.get\(row\.id\)\|\|0/);
-  assert.match(messages, /lastMessage:latest\.get\(row\.id\)/);
+  assert.match(messages, /unreadCount:\s*unread\.get\(row\.id\)\s*\|\|\s*0/);
+  assert.match(messages, /lastMessage:\s*latest\.get\(row\.id\)/);
 });
 
 test("inbox realtime subscription is cleaned up on unmount", async () => {
