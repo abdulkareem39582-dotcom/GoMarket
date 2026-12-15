@@ -82,3 +82,26 @@ test("search landmarks have distinct accessible names", async ({ page }) => {
   await expect(page.getByRole("search", { name: /quick search/i })).toBeVisible();
   await expect(page.getByRole("search", { name: /search listings/i })).toBeVisible();
 });
+
+
+test("welcome dialog traps keyboard focus and Escape closes the dialog", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const dialog = page.getByRole("dialog", { name: /account/i });
+  await expect(dialog).toBeVisible();
+  const focusable = dialog.locator('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+  const first = focusable.first();
+  const last = focusable.last();
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("document title and main heading are accessible", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle(/GoMarket/i);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
