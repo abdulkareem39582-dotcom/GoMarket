@@ -11,7 +11,7 @@ test("secondary screens are split into on-demand chunks", () => {
   }
 });
 
-test("main marketplace remains the eagerly loaded entry point", () => {
+test("main marketplace remains the eagerly loaded entry point", async () => {
   assert.match(source, /import \{ lazy, Suspense,/);
   assert.match(source, /<main>/);
   assert.doesNotMatch(source, /const App = lazy/);
