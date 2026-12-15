@@ -24,7 +24,7 @@ test("job salary ranges use the selected currency and locale", () => {
   const details = { salaryCurrency: "USD", salaryMin: "1500", salaryMax: "2500", salaryPeriod: "Monthly" };
   const ru = formatJobSalary(details, (value) => translate("RU", value), "RU");
   assert.match(ru, /1 500 \$–2 500 \$/);
-  assert.match(ru, /в месяц|Monthly/i);
+  assert.ok(ru.includes(translate("RU", "Monthly")));
   const ka = formatJobSalary({ salaryCurrency: "GEL", salaryMin: "1000" }, (value) => translate("KA", value), "KA");
   assert.match(ka, /₾1,000/);
 });
