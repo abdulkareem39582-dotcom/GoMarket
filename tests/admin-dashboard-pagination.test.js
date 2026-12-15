@@ -11,6 +11,6 @@ test("admin dashboard paginates every potentially large management dataset", () 
 });
 
 test("admin authorization remains a single-user lookup, not a paginated list", () => {
-  assert.match(source, /supabase\\.from\\("admin_users"\\)\\.select\\("user_id,role"\\)\\.eq\\("user_id", user\\.id\\)\\.maybeSingle\\(\\)/);
-  assert.doesNotMatch(source, /fetchAllAdminRows\\(\\(\\) => supabase\\.from\\("admin_users"\\)/);
+  assert.ok(source.includes('supabase.from("admin_users").select("user_id,role").eq("user_id", user.id).maybeSingle()'));
+  assert.equal(source.includes('fetchAllAdminRows(() => supabase.from("admin_users")'), false);
 });
