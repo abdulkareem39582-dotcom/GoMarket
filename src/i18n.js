@@ -879,3 +879,10 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.KA, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "ხმოვანი შეტყობინების ატვირთვა ვერ მოხერხდა და დროებითი აუდიოფაილის წაშლაც ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას."
+});
+Object.assign(words.RU, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "Не удалось отправить голосовое сообщение и удалить временный аудиофайл. Обратитесь в службу поддержки."
+});
