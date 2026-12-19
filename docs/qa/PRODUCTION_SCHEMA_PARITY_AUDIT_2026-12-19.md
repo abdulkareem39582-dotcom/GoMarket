@@ -145,3 +145,22 @@ A broader table-grant comparison found production also retains authenticated INS
 A read-only function-definition review covered all ten staging `admin_*` SECURITY DEFINER RPCs. Each derives the caller with `auth.uid()`, checks membership in `public.admin_users`, has an empty locked search_path, is not executable by `anon`, and is executable by `authenticated` so the RPC can perform its own admin authorization. The repository has `tests/admin-moderation-rpc-contract.test.js` to protect these contracts. The advisor warning is expected for authenticated-executable SECURITY DEFINER functions; it is not evidence of an authorization bypass in these ten functions. Keep function-by-function review and runtime non-admin denial tests as release requirements.
 
 The separate `get_seller_follower_count(uuid)` function is SECURITY DEFINER, has an empty search_path, and is executable by anon/authenticated in both environments. Its body returns only `count(*)` from `seller_follows`; confirm public aggregate visibility is an intentional product decision. No change was made.
+
+
+## Subsequent staging-only activity after the audit snapshot
+
+The counts in the tables above describe the original read-only audit snapshot. Later on December 19, additional staging-only migrations were applied by the ongoing integration work; production was not changed.
+
+Latest ledger inventory after those staging updates:
+- Staging: 65 migration entries.
+- Production: 49 migration entries.
+- Current integration repository: 49 migration files.
+- 26 repository migration version IDs are recorded in staging; 23 repository migration files are not recorded in staging.
+- 39 staging migration version IDs are not represented by a file in the current repository.
+- No production migration version ID matches a file version in the current repository.
+
+Two logical migrations appear twice in the staging ledger: `prevent_seller_reactivating_moderated_listings` and `restrict_contact_details_table_grants`. They were reapplied through the migration tool after already being recorded; the SQL is idempotent and post-application catalog checks confirmed the intended state. Do not manually delete migration-ledger rows. Reconcile these logical duplicates in the forward-only migration map.
+
+The staging-only follow-up work also includes admin membership table grant hardening, moderation-hidden listing protection, contact-table grants, Jobs salary range sorting, anonymous grant restrictions, foreign-key indexes, conversation RLS init-plan optimization, and reviewed seller-document deletion policy. The exact migration source must be matched to the staging ledger and catalog before any production plan is prepared.
+
+The earlier statement that no schema or ledger was changed applies only to the audit snapshot itself. Subsequent staging changes do not alter the central conclusion: production remains untouched and is not release-equivalent to staging.
