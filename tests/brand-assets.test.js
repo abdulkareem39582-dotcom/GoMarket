@@ -44,3 +44,18 @@ test("typography is preconnected and loaded once from the document head", async 
   assert.ok(html.includes("display=swap"));
   assert.ok(!css.includes("@import url('https://fonts.googleapis.com"));
 });
+
+test("final site-wide brand overrides use teal, navy and warm orange rather than the legacy green palette", async () => {
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
+  const start = css.indexOf("/* GoMarket global identity refresh — official green palette */");
+  const end = css.indexOf("/* Admin listing moderation */", start);
+  assert.ok(start >= 0 && end > start);
+  const brand = css.slice(start, end);
+  assert.match(brand, /--brand-deep:\s*#0E7C7B/i);
+  assert.match(brand, /--brand-fresh:\s*#FFAD4D/i);
+  assert.match(brand, /--brand-charcoal:\s*#0B2540/i);
+  assert.match(brand, /--green:\s*#0E7C7B/i);
+  assert.match(brand, /--green-dark:\s*#0B6665/i);
+  assert.match(brand, /\.header-post, \.hero-post-button[\s\S]*?background: var\(--brand-fresh\)/);
+  assert.match(brand, /\.sell-banner[\s\S]*?linear-gradient\(115deg, var\(--brand-deep\) 0%, var\(--brand-charcoal\) 100%\)/);
+});
