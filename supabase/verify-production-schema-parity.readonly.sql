@@ -84,6 +84,28 @@ with checks as (
       and policyname='Unblocked participants can view conversations'
   )::text
   union all
+  select 'audited_admin_conversation_evidence_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='conversations'
+      and policyname='Admins can investigate audited reported conversations'
+      and coalesce(qual,'') ilike '%admin_audit_logs%'
+      and coalesce(qual,'') ilike '%report_evidence_viewed%'
+  )::text
+  union all
+  select 'audited_admin_message_evidence_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='messages'
+      and policyname='Admins can review audited reported chat evidence'
+      and coalesce(qual,'') ilike '%admin_audit_logs%'
+      and coalesce(qual,'') ilike '%report_evidence_viewed%'
+  )::text
+  union all
+  select 'direct_admin_listing_update_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='listings'
+      and cmd='UPDATE' and coalesce(qual,'') ilike '%admin_users%'
+  )::text
+  union all
   select 'authenticated_insert_listing_id', has_column_privilege(
     'authenticated','public.listings','id','INSERT'
   )::text
