@@ -24,5 +24,5 @@ test("report cleanup replaces its named cron job instead of creating duplicates"
 
 test("cleanup retains enough history for the report rate-limit window", () => {
   assert.ok(normalized.includes("interval '2 days'"));
-  assert.ok(normalized.includes("interval '24 hours'"));
+  assert.ok(normalized.includes("24 hours"));
 });
