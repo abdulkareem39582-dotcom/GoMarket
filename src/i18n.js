@@ -1066,3 +1066,12 @@ Object.assign(words.RU, {
   "e.g. L, 27.5 inch": "например, L, 27,5 дюйма",
   "e.g. Batumi and nearby areas": "например, Батуми и ближайшие районы"
 });
+
+Object.assign(words.KA, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "ხმოვანი შეტყობინების ატვირთვა ვერ მოხერხდა და დროებითი აუდიოფაილის წაშლაც ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას.",
+  "Cancel recording": "ჩაწერის გაუქმება"
+});
+Object.assign(words.RU, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "Не удалось отправить голосовое сообщение и удалить временный аудиофайл. Обратитесь в службу поддержки.",
+  "Cancel recording": "Отменить запись"
+});
