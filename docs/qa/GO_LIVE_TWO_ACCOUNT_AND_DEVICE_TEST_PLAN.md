@@ -183,3 +183,13 @@ A read-only aggregate query against production message metadata (no audio conten
 - object sizes range from 2,158 to 1,618,604 bytes, within the 10 MiB bucket limit.
 
 No chat-audio Storage API request appeared in the production Edge/API log aggregate for the last-24-hour window. This means the metadata and object references are intact, but it does **not** prove either participant can download or hear the audio. Do not inspect or download users' private recordings as part of this audit. The sender/receiver playback test after reload on two separate accounts/devices remains mandatory.
+
+
+### Voice Storage RLS participant check
+
+The production catalog/data-only check also confirmed:
+- all 8 voice objects have Storage `owner_id` matching the sender folder;
+- all 8 message senders are participants in their conversation;
+- 7 of the 8 conversations are currently unblocked; 1 has a block between its participants.
+
+The `Chat participants can view chat audio` Storage SELECT policy allows either buyer or seller to download only while neither side has blocked the other. Therefore both participants should be able to read the 7 unblocked conversations; audio in the blocked conversation is intentionally inaccessible to both sides. The manual playback test must use an unblocked conversation and separately confirm the expected denial after a block.
