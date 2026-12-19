@@ -113,3 +113,49 @@ Functions requiring coordinated review include `cleanup-listing-photos` and `mod
 ## 7. Known plan limitation
 
 Supabase leaked-password protection is unavailable on the current Free plan and requires a Pro plan. Keep this explicitly documented in the release risk register; do not claim it is enabled.
+
+
+## 2A. Live catalog comparison — December 19, 2026
+
+A read-only comparison of PostgreSQL catalogs was performed against staging project `xrkcbyohxnhbafqgrkfa` and production project `rxfqmhcgdzcyqnaezxfp`. This is an object-level comparison, not a migration-ledger-only comparison. No database writes were performed.
+
+### Confirmed production gaps versus staging
+
+- **Listing constraints:** production still allows up to 10 photos; staging enforces 5. Production is also missing the staging title (3–80 characters), description (maximum 500), allowed-city and allowed-category constraints.
+- **Listing lifecycle:** production does not have the staging `guard_listing_expiry_write` trigger, `renew_listing(uuid)` RPC or suspended-account activation trigger. The production `refresh_listing_expiry_on_reactivation()` function has a different definition from staging and only refreshes an expired/null expiry, while staging refreshes on every activation transition.
+- **Jobs:** production is missing `require_jobs_employer_attestation()` and its listing trigger.
+- **Search:** production is missing `search_public_listings_v2(..., p_detail_filters jsonb)`; the current application branch calls this RPC.
+- **Report protection:** production is missing the private report-rate-limit function and the listing/user report insert triggers.
+- **Photo ownership:** production is missing the staging listing-photo reference-change trigger.
+- **Realtime:** production does not publish `public.conversations` to `supabase_realtime`.
+- **Admin chat evidence:** production retains the older policies `Admins can investigate reported conversations` and `Admins can review reported chat evidence`; staging replaces these with audited-evidence policies that require a recent audit entry before reading conversation/message evidence.
+- **Message insert policy:** staging requires `read_at IS NULL` on sender inserts; production's equivalent insert policy does not. Staging also rejects message-level reports that do not identify a message authored by the reported participant; production's corresponding report policy lacks that message-level condition.
+
+### Migration planning rules from this comparison
+
+1. Do not mark a migration as safe to apply merely because its version is absent from the production ledger. Some older production versions are not in the current repository, and the two ledgers have divergent histories.
+2. Do not apply the current listing/search/report/chat migrations as one batch. First inspect each migration's full dependency graph, production data compatibility, existing grants/RLS, and function signatures.
+3. Reconcile the photo-count constraint only after a read-only audit confirms no production listing has more than five photos. Do not delete or truncate user photo data to force the constraint.
+4. Review existing production listing values before adding title/description/city/category checks; any invalid row requires a data-owner-approved remediation plan, not silent rewriting.
+5. Deploy the frontend that calls `search_public_listings_v2` only after that exact RPC exists and passes authenticated/anonymous access tests in production.
+6. Keep admin evidence access closed until the audit-gated policies and their prerequisite report/audit relationships are verified together.
+7. Verify the complete report-rate-limit function, private ledger, grants, trigger attachment and abuse behavior before enabling report creation on production.
+8. The production release remains blocked pending a migration-by-migration compatibility map, backup/restore confirmation, and explicit owner authorization.
+
+### Live catalog result summary
+
+| Area | Staging | Production |
+|---|---|---|
+| Listing photo cap | 5 | 10 |
+| Listing core validation | Present | Missing |
+| System-managed expiry and renewal guard | Present | Missing / older function |
+| Jobs employer attestation | Present | Missing |
+| Server-side category search v2 | Present | Missing |
+| Listing/user report rate limit | Present | Missing |
+| Listing-photo shared-reference guard | Present | Missing |
+| Conversation Realtime publication | Present | Missing |
+| Audited admin chat evidence policies | Present | Older non-audited policies |
+| Sender cannot set `read_at` | Enforced | Not enforced |
+| Message-level report validation | Enforced | Not enforced |
+
+This comparison is a snapshot; repeat it immediately before any approved production rollout.
