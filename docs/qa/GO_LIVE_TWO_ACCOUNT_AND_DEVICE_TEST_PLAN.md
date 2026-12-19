@@ -118,3 +118,18 @@ Run the key flows on a real Android phone/tablet and a real iPhone/iPad if avail
 ## Exit criteria
 
 Release QA is complete only when all critical authentication, listing ownership/photo deletion, two-party chat/voice, message-level reporting, blocking/contact privacy and admin authorization checks pass on staging; physical-device checks are recorded; legal drafts are approved; and the production migration/rollback plan has been reviewed. The separate `docs/qa/PRODUCTION_SCHEMA_PARITY_AUDIT.md` is a mandatory release gate: reconcile the divergent migration histories and prove production catalog parity before any production rollout. Do not treat a staging pass, successful CI, or a READY preview as permission to change production. Passing CI alone is not sufficient.
+
+
+## Latest preview deployment evidence — 2026-12-19
+
+- **Exact tested source commit:** `c1314dc86370c82940032eb5031fdd2a525d4104` (current PR #200 head at the time of deployment).
+- **Vercel deployment:** `dpl_5PawgS9hFR8GB5h62J7PrYCtc7Ae`
+- **Preview URL:** https://go-market-5yc3kd4hq-go-market2.vercel.app
+- **Build result:** READY; Vite production build completed successfully (95 modules transformed; 408 ms Vite build; 5 seconds total Vercel build).
+- **Environment configuration:** Preview-target `VITE_SUPABASE_URL` points to the GoMarket staging project `xrkcbyohxnhbafqgrkfa`; preview publishable key and Turnstile site key are configured for preview/development. Production-target variables separately point to the production project. No production deployment was created.
+- **HTTP smoke checks:** homepage 200; JS bundle 200; manifest 200; maskable SVG 200; marketplace hero SVG 200; robots.txt 200; sitemap.xml 200.
+- **Manifest:** includes both standard and maskable SVG icons; `display=standalone`; theme color `#0B2540`.
+- **SEO/safety:** preview HTML retains canonical URLs to the production origin, and Vercel returns `X-Robots-Tag: noindex` for the preview. The preview is not the production website.
+- **Build warnings:** Vercel reports a non-fatal warning that `engines.node >=24.0.0` can auto-upgrade to a future major Node version; npm also reports an injected `cache-dir` config key as unknown. These did not fail the build.
+
+**Still not verified by this HTTP smoke test:** authenticated sign-in, real listing data, browser-rendered layout, image interaction, mobile keyboard behavior, and two-account sender/receiver voice playback. Complete the manual steps below before considering release QA passed.
