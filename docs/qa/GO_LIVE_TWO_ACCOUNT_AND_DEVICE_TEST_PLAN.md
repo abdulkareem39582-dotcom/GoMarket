@@ -150,3 +150,23 @@ At commit `68f71223ab411bbe3c397464d6fe1fa7b694f9f5`:
 **Remaining dependency-audit finding:** CI's `npm audit --audit-level=high` completes without failing, but reports four moderate findings in the development-only Capacitor asset-generation dependency chain: `@capacitor/assets@4.0.0 → node-html-parser@5.4.2 → css-select@4.3.0 → css-what@6.2.2`. The npm audit output says no automatic compatible fix is available for the current tree. This is not a production runtime dependency path, but it remains a release hygiene item. Do not apply a cross-major override without regenerating the lockfile and testing Capacitor icon/splash generation. Track upstream compatibility and retest before closing this item.
 
 The Node engine change removed Vercel's non-fatal open-ended Node major auto-upgrade warning. Vercel still emits a non-fatal npm `cache-dir` configuration warning supplied by the build environment; it is not present in the repository's `.npmrc` (there is no repository `.npmrc` file).
+
+
+## Optional backend integrations are intentionally disabled
+
+As of the current integration build, the following optional data features are disabled by default because their database tables/functions are not present in either Supabase environment:
+- `VITE_ENABLE_USER_ACTIVITY_TRACKING=false` — prevents calls to missing `record_user_activity` / `user_activity`.
+- `VITE_ENABLE_MARKETPLACE_TRANSACTIONS=false` — prevents queries to the absent `marketplace_transactions` table.
+- `VITE_ENABLE_SERVICE_PAYMENT_ORDERS=false` — prevents queries to the absent `service_payment_orders` table.
+
+The flags are centralized in `src/lib/feature-flags.js`, default to false when unset, and are documented in `.env.example`. Do not enable them until the matching versioned database migration, RLS policies, UI workflow and acceptance tests are deployed in that environment.
+
+## Feature-flag regression verification
+
+At code commit `633f457b3536c6f16975b1277aa4ba8502a93066`:
+- Node regression suite: **492 passed, 0 failed**.
+- Playwright homepage smoke suite: **10 passed**.
+- GoMarket web build: success.
+- Android debug build: success.
+- iOS simulator workflow was queued when this record was written; do not mark it passed until its run completes.
+- npm audit continues to report four moderate findings in the development-only Capacitor asset chain, as recorded above.
