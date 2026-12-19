@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
-import { fetchAllAdminRows } from "./lib/admin-query-utils.js";
+import { fetchAllAdminRows, paginateAdminRows } from "./lib/admin-query-utils.js";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 
 const csvCell = value => {
@@ -46,6 +46,8 @@ export default function AdminDashboard({ language = "EN", user, onClose, onOpenS
   const [evidenceLoading, setEvidenceLoading] = useState("");
   const [logs, setLogs] = useState([]);
   const [tab, setTab] = useState("reports");
+  const [adminPages, setAdminPages] = useState({});
+  const ADMIN_PAGE_SIZE = 25;
   const [search, setSearch] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -264,6 +266,31 @@ export default function AdminDashboard({ language = "EN", user, onClose, onOpenS
     status: reportStatusFilter,
     getSearchText: r => `${r.listings?.title || ""} ${profileMap[r.reporter_id]?.display_name || r.reporter_id} ${profileMap[r.listings?.user_id]?.display_name || r.listings?.user_id || ""} ${r.reason} ${r.status} ${r.details || ""}`
   });
+
+  const filteredAdminListings = listings.filter(item => `${item.title} ${item.category} ${item.city} ${item.status} ${item.user_id}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredAdminUsers = profiles.filter(profile => `${profile.display_name || ""} ${profile.id}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredRiskFlags = riskFlags.filter(flag => `${flag.signal} ${flag.reason} ${flag.status} ${flag.listings?.title || ""} ${profileMap[flag.seller_id]?.display_name || ""}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredVerificationRequests = verificationRequests.filter(request => `${profileMap[request.user_id]?.display_name || ""} ${request.document_type} ${request.status} ${request.user_id}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredSupportTickets = supportTickets.filter(ticket => `${ticket.subject} ${ticket.email} ${ticket.message} ${ticket.category} ${ticket.status}`.toLowerCase().includes(search.toLowerCase()));
+
+  function pageRows(key, rows) {
+    const pageCount = Math.max(1, Math.ceil(rows.length / ADMIN_PAGE_SIZE));
+    const page = Math.min(adminPages[key] || 0, pageCount - 1);
+    return paginateAdminRows(rows, page, ADMIN_PAGE_SIZE);
+  }
+
+  function renderAdminPagination(key, total) {
+    const pageCount = Math.ceil(total / ADMIN_PAGE_SIZE);
+    if (pageCount <= 1) return null;
+    const page = Math.min(adminPages[key] || 0, pageCount - 1);
+    return <nav className="admin-pagination" aria-label={t("Admin list pages")}>
+      <button type="button" className="secondary-button" disabled={page === 0} onClick={() => setAdminPages(current => ({ ...current, [key]: Math.max(0, page - 1) }))}>{t("Previous")}</button>
+      <span>{t("Page")} {page + 1} {t("of")} {pageCount} · {total} {t("records")}</span>
+      <button type="button" className="secondary-button" disabled={page >= pageCount - 1} onClick={() => setAdminPages(current => ({ ...current, [key]: Math.min(pageCount - 1, page + 1) }))}>{t("Next")}</button>
+    </nav>;
+  }
+
+  useEffect(() => { setAdminPages({}); }, [search, reportStatusFilter, paymentOrderStatusFilter, tab]);
 
   async function reconcileServicePayment(order) {
     if (reconcilingOrderId) return;
