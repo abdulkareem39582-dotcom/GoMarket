@@ -86,3 +86,10 @@ test("chat photo cleanup warnings are translated in Georgian and Russian", async
   assert.notEqual(translate("KA", warning), warning);
   assert.notEqual(translate("RU", warning), warning);
 });
+
+test("photo messages can be reopened from rehydrated history and in the image lightbox", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(source, /createSignedUrl\(m\.image_url, 3600\)/);
+  assert.match(source, /onClick=\{\(\)=>setPreviewImage\(m\.signedImage\)\}/);
+  assert.match(source, /className="chat-image-lightbox"/);
+});
