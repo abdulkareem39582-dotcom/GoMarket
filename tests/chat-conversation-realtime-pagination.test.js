@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("conversation changes are included in Supabase Realtime publication", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261215192000_enable_conversation_realtime.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219011558_enable_conversation_realtime.sql", import.meta.url), "utf8");
   assert.match(migration, /supabase_realtime/);
   assert.match(migration, /public\.conversations/);
   assert.match(migration, /pg_catalog\.pg_publication_tables/);
