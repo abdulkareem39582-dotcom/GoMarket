@@ -343,3 +343,14 @@ The integration now adds `20261219033000_cleanup_report_rate_limit_events.sql`, 
 The ten staging `admin_*` functions were inspected from PostgreSQL's function catalog and definitions. All ten are SECURITY DEFINER functions with an empty `search_path`; all deny direct EXECUTE to `anon`. Authenticated users have EXECUTE permission, but every function checks that `auth.uid()` is non-null and has a matching row in `public.admin_users` before performing an action. The protected functions also use row locks for the records they moderate/update and write admin audit-log entries for their privileged actions.
 
 This catalog/definition review is not a substitute for runtime negative tests using an ordinary authenticated account. The two-account QA plan still requires proving a non-admin cannot call each protected RPC or read restricted evidence. Production currently has zero of these ten functions, so this staging review does not establish production readiness.
+
+
+## Follow-up verification — staging admin RPCs
+
+A second read-only catalog query checked all ten current `public.admin_*` functions individually. Every function:
+- is SECURITY DEFINER with an empty `search_path`;
+- denies EXECUTE to `anon`;
+- allows EXECUTE to `authenticated`, while checking both `auth.uid()` and membership in `public.admin_users` inside the function;
+- contains row-locking logic and writes to the admin audit log.
+
+The repository test `tests/admin-moderation-rpc-contract.test.js` also checks the ten function definitions, grants/revokes, dashboard RPC usage, restricted direct table mutations, and that chat evidence is audited before its conversation/messages are fetched. This static test does not replace the required negative runtime test using a normal authenticated non-admin account. Production still has none of these ten functions.
