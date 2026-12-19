@@ -34,3 +34,12 @@ test("legacy WebM and OGG recordings are normalized when browser decoding is sup
   assert.match(loader, /playableBlob = await convertAudioToWav\(playableBlob\)/);
   assert.match(loader, /Keep the original blob so native WebM\/OGG playback can still work/);
 });
+
+test("failed voice sends clean up only uploaded orphan audio and report cleanup failures", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /let audioUploaded = false/);
+  assert.match(messages, /audioUploaded = true/);
+  assert.match(messages, /if \(audioPath && audioUploaded && !messageInserted\)/);
+  assert.match(messages, /GoMarket could not remove an unsent voice upload/);
+  assert.match(messages, /temporary audio could not be removed/);
+});
