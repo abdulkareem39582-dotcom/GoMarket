@@ -1,5 +1,5 @@
--- Apply category-specific filters and salary-aware sorting before pagination.
--- Replaces the existing 11-argument function with additional predicates; the signature stays unchanged.
+-- Correct Jobs price-high sorting to use the upper salary bound before the lower bound.
+-- Price-low continues to use the lower bound first; the RPC signature is unchanged.
 begin;
 
 create or replace function public.search_public_listings_v2(
