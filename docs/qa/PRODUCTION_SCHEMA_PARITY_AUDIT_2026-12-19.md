@@ -164,3 +164,28 @@ Two logical migrations appear twice in the staging ledger: `prevent_seller_react
 The staging-only follow-up work also includes admin membership table grant hardening, moderation-hidden listing protection, contact-table grants, Jobs salary range sorting, anonymous grant restrictions, foreign-key indexes, conversation RLS init-plan optimization, and reviewed seller-document deletion policy. The exact migration source must be matched to the staging ledger and catalog before any production plan is prepared.
 
 The earlier statement that no schema or ledger was changed applies only to the audit snapshot itself. Subsequent staging changes do not alter the central conclusion: production remains untouched and is not release-equivalent to staging.
+
+
+## Latest follow-up — 2026-12-19
+
+The following counts supersede the earlier “49 repository migration files” statement above. A fresh comparison against the current integration branch and both live migration ledgers found:
+
+| Inventory | Staging | Production | Integration repository |
+|---|---:|---:|---:|
+| Migration-ledger entries | 65 | 49 | — |
+| Migration files | — | — | 50 |
+| Applied versions represented by a repository file | 26 | 0 | — |
+| Applied versions with no same-version repository file | 39 | 49 | — |
+| Repository migration files not recorded in staging | 24 | — | — |
+
+The production ledger still has no version IDs matching the current repository migration filenames. The staging ledger has 26 matching versions, 39 entries without a same-version file, and 24 repository migration files not recorded under their file version. This is migration-history drift, not proof that each corresponding schema change is absent. Do not run a blind migration push or manually delete ledger rows.
+
+Two new staging migrations now have matching repository files and ledger versions:
+- `20261219025956_index_uncovered_foreign_keys.sql` — adds the uncovered foreign-key indexes identified by the staging performance advisor.
+- `20261219030108_optimize_conversation_rls_initplan.sql` — changes the unblocked-conversation SELECT policy to evaluate `(select auth.uid())` rather than calling `auth.uid()` per candidate row.
+
+After these staging-only changes, the staging performance advisor no longer reports unindexed foreign keys or an auth-function RLS init-plan warning. Remaining staging performance findings are 5 multiple-permissive-policy warnings and 30 unused-index informational findings. Production still reports 5 unindexed foreign-key findings, 6 multiple-permissive-policy warnings, and 17 unused-index informational findings. No production indexes or policies were changed.
+
+The latest security-advisor review reports no critical findings. Remaining warnings include the intentionally public aggregate `get_seller_follower_count(uuid)`, authenticated-executable admin SECURITY DEFINER RPCs that must continue to enforce the admin allowlist internally, private internal tables with RLS enabled and no client policies, and production leaked-password protection disabled on the current Supabase plan. Runtime non-admin denial and account-isolation tests remain required.
+
+The two staging index/policy migrations were applied only to staging. Production remains unchanged. The exact integration branch and all migration filenames must be reconciled again immediately before a release candidate is frozen.
