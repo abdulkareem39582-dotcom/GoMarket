@@ -421,3 +421,36 @@ The reusable read-only SQL script was expanded to check moderation, chat and con
 | Anonymous SELECT `user_contact_details` | false | false |
 
 Staging's table-wide `INSERT messages` privilege is false because its grants are column-scoped; the message insert flow remains supported through the explicit allowed-column grants. Production's broader table-level INSERT/UPDATE/DELETE grants are narrowed by RLS. In particular, production's report UPDATE policies allow admins to update reports directly, while staging removes those direct table-level UPDATE grants and uses the audited RPC workflow. Production's broad `admin_audit_logs` UPDATE/DELETE and `conversations` UPDATE/DELETE grants currently have no matching RLS policies, so RLS denies those operations; they should still be revoked to match least-privilege staging.
+
+
+## Critical additional finding — production admin chat-evidence access is not audited
+
+A direct comparison of the live `pg_policies` definitions found a privacy issue more serious than the advisor warning:
+
+- **Staging `conversations` SELECT:** admin access requires an `admin_users` membership AND a matching `admin_audit_logs` row for the same report and conversation, created by that admin within the preceding 10 minutes.
+- **Production `conversations` SELECT:** the policy `Admins can investigate reported conversations` grants every admin access without checking an evidence-view audit.
+- **Staging `messages` SELECT:** admin access likewise requires the matching report-evidence audit for the same conversation and admin within the preceding 10 minutes.
+- **Production `messages` SELECT:** the policy `Admins can review reported chat evidence` grants every admin access without the audit check.
+
+This means production administrators can read reported private chat content without the evidence-view audit trail that staging enforces. This is a **critical privacy release blocker**. Do not expose the new evidence-review workflow on production until the audited policy is reconciled and verified with an admin and a non-admin account.
+
+The production `listings` table also has a direct `Admins can moderate listings` UPDATE policy. Staging uses the guarded `admin_moderate_listing` RPC and does not have this direct admin UPDATE policy. Combined with production's broad authenticated column UPDATE grants, this is a further reason to reconcile listing moderation permissions before rollout.
+
+## Security Advisor interpretation
+
+The connected Supabase Security Advisor was checked on both projects:
+
+- Staging reports one anonymous SECURITY DEFINER warning for `get_seller_follower_count` and eleven authenticated SECURITY DEFINER functions (ten admin RPCs plus the follower-count RPC).
+- Production reports the same public follower-count warning and one authenticated follower-count warning, plus leaked-password protection disabled (a Supabase Pro-only feature on this plan).
+- Every inspected admin SECURITY DEFINER RPC explicitly obtains `auth.uid()`, checks membership in `public.admin_users`, and raises SQLSTATE `42501` when the caller is not an administrator. Each uses an empty `search_path` and schema-qualified object references. The advisor detects callable SECURITY DEFINER functions but does not inspect these in-function authorization checks; treat those findings as requiring review, not automatic proof of an exploitable admin bypass.
+- `get_seller_follower_count(uuid)` is intentionally public so seller profiles can show a follower total without exposing follower identities. It is a read-only aggregate over `seller_follows`, uses an empty `search_path`, and returns only a count. The warning is therefore intentional but should remain documented and covered by a regression test; do not revoke anonymous execution unless the public follower-count feature is redesigned.
+- The private rate-limit event tables have RLS enabled and no policies. This is intentional deny-by-default for private bookkeeping tables, not a missing public-user policy. Verify that browser roles have no schema/table privileges and that only trusted SECURITY DEFINER enforcement functions can write them.
+- The performance advisor reports multiple permissive SELECT policies on conversations, listings, messages, promotions and seller verification requests. The seller-verification request table has two identical own-row SELECT policies in staging; that is redundant and can be cleaned up in a later, isolated migration. Do not combine this low-priority cleanup with the production security reconciliation.
+- Production has a leaked-password protection warning. The feature is Pro-only for this project, so record it as a plan limitation rather than enabling an unapproved paid upgrade.
+
+Supabase advisor references:
+- [SECURITY DEFINER callable without sign-in](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable)
+- [SECURITY DEFINER callable by signed-in users](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+- [RLS enabled with no policies](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy)
+- [Multiple permissive RLS policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
+- [Leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
