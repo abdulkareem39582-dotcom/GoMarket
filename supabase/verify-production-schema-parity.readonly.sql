@@ -57,6 +57,59 @@ with checks as (
       and tgname='listings_require_jobs_employer_attestation'
   )::text
   union all
+  select 'moderation_operation_locks', exists(
+    select 1 from information_schema.tables
+    where table_schema='public' and table_name='user_moderation_operation_locks'
+  )::text
+  union all
+  select 'moderation_events', exists(
+    select 1 from information_schema.tables
+    where table_schema='public' and table_name='user_moderation_events'
+  )::text
+  union all
+  select 'moderation_listing_snapshots', exists(
+    select 1 from information_schema.tables
+    where table_schema='public' and table_name='user_moderation_listing_snapshots'
+  )::text
+  union all
+  select 'auth_user_profile_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='auth.users'::regclass and not tgisinternal and tgname ilike '%profile%'
+  )::text
+  union all
+  select 'auth_user_email_sync_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='auth.users'::regclass and not tgisinternal and tgname ilike '%email%'
+  )::text
+  union all
+  select 'authenticated_profiles_insert', has_table_privilege(
+    'authenticated','public.profiles','INSERT'
+  )::text
+  union all
+  select 'authenticated_profiles_insert_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='profiles'
+      and cmd='INSERT' and 'authenticated'=any(roles)
+  )::text
+  union all
+  select 'listing_photo_guard_schema_function', exists(
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='listing_photo_guard' and p.proname='can_delete_unreferenced_listing_photo'
+  )::text
+  union all
+  select 'listing_photo_reference_guard_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='public.listings'::regclass and not tgisinternal
+      and tgname='guard_listing_photo_reference_changes'
+  )::text
+  union all
+  select 'storage_unreferenced_listing_photo_delete_policy', exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='Users delete unreferenced listing photos in their own folder'
+      and coalesce(qual,'') ilike '%can_delete_unreferenced_listing_photo%'
+  )::text
+  union all
   select 'private.report_rate_limit_events', exists(
     select 1 from information_schema.tables
     where table_schema='private' and table_name='report_rate_limit_events'
