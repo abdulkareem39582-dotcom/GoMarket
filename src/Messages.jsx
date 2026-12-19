@@ -491,6 +491,57 @@ export default function Messages({ language = "EN", user, initialConversationId,
       setLoading(false);
     }
   }
+  useEffect(() => {
+    if (previousUserIdRef.current === user.id) return;
+    previousUserIdRef.current = user.id;
+    // Invalidate requests started by the previous account before clearing its UI.
+    conversationLoadSequenceRef.current += 1;
+    messagesRef.current.forEach(message => {
+      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+    });
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause();
+      activeAudioRef.current.currentTime = 0;
+      activeAudioRef.current = null;
+    }
+    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
+    setConversations([]);
+    setSelectedId(null);
+    setMessages([]);
+    setReactions({});
+    setReactionMenuFor(null);
+    setReplyingTo(null);
+    setDraftsByConversation({});
+    setPhoto(null);
+    setPreviewImage("");
+    setVoicePreview(null);
+    setRecording(false);
+    setSendingConversationIds([]);
+    setVoiceBusyConversationIds([]);
+    setOtherContact(null);
+    setMyContact({ phone: "", whatsapp: "", contact_email: user.email || "" });
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    setShowChatMenu(false);
+    setBlockedPairs([]);
+    setBlockRelationshipsLoaded(false);
+    setBlockedUsers([]);
+    setShowBlockedUsers(false);
+    setHiddenConversationIds(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`gomarket-hidden-chats:${user.id}`) || "[]");
+        return Array.isArray(saved) ? saved.filter(id => typeof id === "string") : [];
+      } catch { return []; }
+    });
+    setShowHiddenConversations(false);
+    setUnreadOnly(false);
+    setConversationSearch("");
+    setError("");
+    setConversationLoadError("");
+    setMessageHistoryError("");
+    setLoading(true);
+    initialConversationHandledRef.current = false;
+  }, [user.id]);
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
     const { data, error: blockError } = await supabase.from("user_blocks")
