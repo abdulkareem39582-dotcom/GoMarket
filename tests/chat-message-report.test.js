@@ -33,7 +33,7 @@ test("blocking clears the open chat snapshot immediately", async () => {
   const start = source.indexOf("const blocked = blockedByMe || blockedByOther;");
   const end = source.indexOf("// Fetch private contact details", start);
   const effect = source.slice(start, end);
-  assert.match(effect, /if \(!blockRelationshipsLoaded \|\| !otherParticipantId \|\| otherParticipantId === user\.id \|\| blocked\)/);
+  assert.match(effect, /useEffect\(\(\) => \{\s*if \(!blocked\) return;/);
   assert.match(effect, /setMessages\(\[\]\)/);
   assert.match(effect, /setSelectedId\(null\)/);
   assert.match(effect, /setOtherContact\(null\)/);
