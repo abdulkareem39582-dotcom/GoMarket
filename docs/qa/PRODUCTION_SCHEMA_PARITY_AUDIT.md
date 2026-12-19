@@ -11,6 +11,7 @@
 | Priority | Production gap | Required reconciliation |
 |---|---|---|
 | Critical | Moderation v2 Edge Function and schema lack durable operation locks, event history, listing snapshots and recovery state | Reconcile moderation tables/functions and deploy the reviewed v3 function as one tested unit |
+| Critical | Admin chat-evidence policies allow reads without an evidence-view audit; audit log is not append-only | Gate conversation/message reads on a matching audit RPC and restore immutable audit-log protections |
 | Critical | Profile INSERT is still allowed for authenticated users, including trust flags; email-confirmation sync trigger is missing | Revoke browser INSERT, retain Auth-trigger creation, add email sync trigger |
 | Critical | Listing-photo DELETE policy does not protect referenced photos; guard schema/trigger and cleanup function are missing | Deploy the listing-photo reference guard, Storage policy and cleanup Edge Function together |
 | High | Production has broad authenticated admin table grants and legacy direct-write policies | Reconcile to staging's allowlist-checked admin RPC-only model |
