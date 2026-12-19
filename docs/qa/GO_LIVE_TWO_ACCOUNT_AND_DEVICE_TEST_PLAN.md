@@ -133,3 +133,20 @@ Release QA is complete only when all critical authentication, listing ownership/
 - **Build warnings:** Vercel reports a non-fatal warning that `engines.node >=24.0.0` can auto-upgrade to a future major Node version; npm also reports an injected `cache-dir` config key as unknown. These did not fail the build.
 
 **Still not verified by this HTTP smoke test:** authenticated sign-in, real listing data, browser-rendered layout, image interaction, mobile keyboard behavior, and two-account sender/receiver voice playback. Complete the manual steps below before considering release QA passed.
+
+
+## Current branch verification — Node engine and automated QA
+
+The package engine range is now `>=24 <27` in both `package.json` and `package-lock.json`. This supports the Node 24 CI runner and the project's Node 26 Vercel build while avoiding an open-ended future-major engine range.
+
+At commit `68f71223ab411bbe3c397464d6fe1fa7b694f9f5`:
+- GitHub GoMarket CI: success — **490 regression tests passed, 0 failed**; build and Playwright smoke checks passed.
+- Playwright browser smoke: **10 passed** — app renders, responsive widths, mobile nav/filter shortcut, tablet/desktop header, skip-link keyboard behavior, distinct search landmarks, welcome-dialog focus/Escape, accessible title/heading, category illustrations, and EN/KA/RU mobile header controls.
+- GoMarket build: success.
+- Android debug build: success.
+- iOS simulator build: success.
+- Vercel preview for the exact commit: READY at https://go-market-mmiboc9kw-go-market2.vercel.app; homepage, manifest, maskable icon and hero image returned HTTP 200; preview is noindex.
+
+**Remaining dependency-audit finding:** CI's `npm audit --audit-level=high` completes without failing, but reports four moderate findings in the development-only Capacitor asset-generation dependency chain: `@capacitor/assets@4.0.0 → node-html-parser@5.4.2 → css-select@4.3.0 → css-what@6.2.2`. The npm audit output says no automatic compatible fix is available for the current tree. This is not a production runtime dependency path, but it remains a release hygiene item. Do not apply a cross-major override without regenerating the lockfile and testing Capacitor icon/splash generation. Track upstream compatibility and retest before closing this item.
+
+The Node engine change removed Vercel's non-fatal open-ended Node major auto-upgrade warning. Vercel still emits a non-fatal npm `cache-dir` configuration warning supplied by the build environment; it is not present in the repository's `.npmrc` (there is no repository `.npmrc` file).
