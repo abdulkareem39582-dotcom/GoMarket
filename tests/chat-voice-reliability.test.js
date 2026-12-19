@@ -43,3 +43,12 @@ test("failed voice sends clean up only uploaded orphan audio and report cleanup 
   assert.match(messages, /GoMarket could not remove an unsent voice upload/);
   assert.match(messages, /temporary audio could not be removed/);
 });
+
+test("users can cancel an active recording and release microphone tracks without creating a preview", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(messages, /function cancelVoiceRecording\(\)/);
+  assert.match(messages, /recordingCancelledRef\.current = true/);
+  assert.match(messages, /recordingStreamRef\.current\?\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/);
+  assert.match(messages, /onClick=\{cancelVoiceRecording\}/);
+  assert.match(messages, /t\("Cancel recording"\)/);
+});
