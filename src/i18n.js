@@ -1085,3 +1085,24 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "Иллюстрация маркетплейса с электроникой, одеждой, обувью, камерами и товарами для дома"
 });
+
+Object.assign(words.KA, {
+  "Report message": "შეტყობინების გასაჩივრება",
+  "Tell us why you are reporting this message:": "გვითხარით, რატომ ასაჩივრებთ ამ შეტყობინებას:",
+  "You already reported this message.": "ეს შეტყობინება უკვე გაასაჩივრეთ.",
+  "Message report submitted. Thank you for helping keep GoMarket safe.": "შეტყობინების საჩივარი გაიგზავნა. მადლობა GoMarket-ის უსაფრთხოების მხარდაჭერისთვის.",
+  "Reported message ID:": "გასაჩივრებული შეტყობინების ID:",
+  "Reported message": "გასაჩივრებული შეტყობინება",
+  "Could not load the reported message.": "გასაჩივრებული შეტყობინების ჩატვირთვა ვერ მოხერხდა.",
+  "Submitting…": "იგზავნება…"
+});
+Object.assign(words.RU, {
+  "Report message": "Пожаловаться на сообщение",
+  "Tell us why you are reporting this message:": "Укажите, почему вы жалуетесь на это сообщение:",
+  "You already reported this message.": "Вы уже пожаловались на это сообщение.",
+  "Message report submitted. Thank you for helping keep GoMarket safe.": "Жалоба на сообщение отправлена. Спасибо, что помогаете обеспечивать безопасность GoMarket.",
+  "Reported message ID:": "ID сообщения, на которое пожаловались:",
+  "Reported message": "Сообщение, на которое пожаловались",
+  "Could not load the reported message.": "Не удалось загрузить сообщение, на которое пожаловались.",
+  "Submitting…": "Отправка…"
+});
