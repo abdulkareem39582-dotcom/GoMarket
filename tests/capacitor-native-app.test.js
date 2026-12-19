@@ -32,6 +32,7 @@ test("Android workflow creates and uploads a debug APK", async () => {
   const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /push:\s*\n\s+branches:\s*\[main\]/);
+  assert.match(workflow, /actions\\/setup-java@v6/);
   assert.match(workflow, /cap:android:add/);
   assert.match(workflow, /assembleDebug/);
   assert.match(workflow, /gomarket-android-debug/);
