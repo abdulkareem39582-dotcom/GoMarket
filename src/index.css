@@ -5198,3 +5198,17 @@ body { background: #F5F8F9; color: var(--ink); }
 
 .chat-photo-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
 .chat-photo-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); background: var(--surface); font-size: 11px; }
+
+.admin-evidence-message.reported {
+  border: 1px solid #d97745;
+  border-left: 4px solid #d97745;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff8f3;
+}
+.admin-evidence-message.reported > strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #8b3d1c;
+  font-size: 11px;
+}
