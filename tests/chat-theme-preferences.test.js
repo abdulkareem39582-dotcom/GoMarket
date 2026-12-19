@@ -59,13 +59,17 @@ test("every chat theme has WCAG AA contrast for sent-message text and timestamps
   const start = messages.indexOf("const themeOptions = [");
   const end = messages.indexOf("\n  ];", start);
   const themeSource = messages.slice(start, end);
-  const themes = [...themeSource.matchAll(/id: "([^"]+)"[^\n]*mine: "(#[0-9a-fA-F]{6})", mineText: "(#[0-9a-fA-F]{6})"/g)];
-  assert.equal(themes.length, 9, "all nine themes define an explicit message text color");
-  for (const [, name, background, foreground] of themes) {
-    assert.ok(contrastRatio(background, foreground) >= 4.5, name + " sent-message text must meet WCAG AA");
+  const themes = [...themeSource.matchAll(/id: "([^"]+)"[^\n]*mine: "(#[0-9a-fA-F]{6})", mineText: "(#[0-9a-fA-F]{6})", theirs: "(#[0-9a-fA-F]{6})", theirsText: "(#[0-9a-fA-F]{6})"/g)];
+  assert.equal(themes.length, 9, "all nine themes define explicit incoming and outgoing text colors");
+  for (const [, name, mineBackground, mineForeground, theirBackground, theirForeground] of themes) {
+    assert.ok(contrastRatio(mineBackground, mineForeground) >= 4.5, name + " sent-message text must meet WCAG AA");
+    assert.ok(contrastRatio(theirBackground, theirForeground) >= 4.5, name + " received-message text must meet WCAG AA");
   }
   assert.match(messages, /"--chat-mine-text":activeTheme\.mineText/);
-  assert.match(css, /\.chat-bubble\.mine p,[\s\S]*?\.chat-bubble\.mine time \{ color: var\(--chat-mine-text/);
+  assert.match(messages, /"--chat-theirs-text":activeTheme\.theirsText/);
+  assert.match(css, /\.chat-bubble \{ color: var\(--chat-theirs-text/);
+  assert.match(css, /\.chat-bubble\.mine \{ color: var\(--chat-mine-text/);
+  assert.match(css, /\.chat-bubble p,[\s\S]*?\.chat-read-status \{ color: inherit; \}/);
   assert.match(css, /\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble p,[\s\S]*?\.chat-panel\[data-chat-theme="dark"\] \.chat-bubble time \{ color: #f3f6f8/);
 });
 
