@@ -61,3 +61,28 @@ test("chat photo error and broken-image states expose an accessible retry contro
   assert.ok(source.includes('aria-label={t("Retry loading shared photo")}'));
   assert.ok(source.includes("onClick={()=>retryChatPhoto(m)}"));
 });
+
+test("failed chat photo cleanup is logged and surfaced to the sender", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function sendMessage(event)");
+  const end = source.indexOf("async function toggleReaction", start);
+  const send = source.slice(start, end);
+  assert.match(send, /let cleanupFailed = false/);
+  assert.match(send, /\.from\("chat-photos"\)\.remove\(\[imagePath\]\)/);
+  assert.match(send, /GoMarket could not remove an unsent chat photo/);
+  assert.match(send, /The photo upload failed and its temporary file could not be removed/);
+});
+
+test("chat photo preview object URLs are released when the selected file changes or is removed", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.match(source, /const url = URL\.createObjectURL\(photo\)/);
+  assert.match(source, /return \(\) => URL\.revokeObjectURL\(url\)/);
+  assert.match(source, /setPhoto\(current => current === photoToSend \? null : current\)/);
+});
+
+test("chat photo cleanup warnings are translated in Georgian and Russian", async () => {
+  const { translate } = await import("../src/i18n.js");
+  const warning = "The photo upload failed and its temporary file could not be removed. Please contact support.";
+  assert.notEqual(translate("KA", warning), warning);
+  assert.notEqual(translate("RU", warning), warning);
+});
