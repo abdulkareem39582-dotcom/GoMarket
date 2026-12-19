@@ -93,3 +93,20 @@ test("photo messages can be reopened from rehydrated history and in the image li
   assert.match(source, /onClick=\{\(\)=>setPreviewImage\(m\.signedImage\)\}/);
   assert.match(source, /className="chat-image-lightbox"/);
 });
+
+test("chat photo signing failures are surfaced in initial, older and realtime history hydration", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok((source.match(/next\.imageLoadError = t\("Could not load shared photo\."\)/g) || []).length >= 3);
+  const olderStart = source.indexOf("async function loadOlderMessages");
+  const olderEnd = source.indexOf("const selected = useMemo", olderStart);
+  assert.match(source.slice(olderStart, olderEnd), /imageLoadError = imageError\?\.message|imageLoadError = t\("Could not load shared photo\."/);
+});
+
+test("chat photo loading, retry and error labels are translated in English, Georgian and Russian", async () => {
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  for (const key of ["Could not load shared photo.", "Loading shared photo…", "Retry", "Retry loading shared photo"]) {
+    assert.ok(translations.includes(JSON.stringify(key)), key + " has a translation entry");
+  }
+  assert.match(translations, /"გაზიარებული ფოტო იტვირთება…"/);
+  assert.match(translations, /"Загрузка общего фото…"/);
+});
