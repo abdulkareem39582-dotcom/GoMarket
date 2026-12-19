@@ -377,3 +377,14 @@ A fresh read-only query compared the actual `public.messages` policies in stagin
 - Staging's admin conversation/message evidence SELECT policies require a recent `report_evidence_viewed` audit row for the current admin and matching report/conversation. Production's older `Admins can review reported chat evidence` policy checks admin membership only and does not require that audit record.
 
 The current typing indicator uses Realtime Presence/Broadcast rather than database rows. Source review confirms it stops on composer blur, text/photo send, voice send, and conversation-channel cleanup. Device-level presence testing remains pending.
+
+
+## Follow-up — production report-table grants and RLS
+
+A read-only catalog comparison found that staging revokes direct authenticated table-level INSERT/UPDATE/DELETE on `user_reports`, `listing_reports`, and `admin_audit_logs`, while production still grants those table privileges to `authenticated`. Production RLS currently narrows the effective paths:
+- Report INSERT is limited by reporter identity and a valid listing/conversation relationship.
+- Report UPDATE is allowed to users in `admin_users` through direct UPDATE policies on `user_reports` and `listing_reports`.
+- `admin_audit_logs` has admin-only SELECT and INSERT policies, but no UPDATE or DELETE policy, so its broad table grants do not by themselves bypass RLS for those commands.
+- No user-report or listing-report audit trigger was found in the production trigger catalog.
+
+This means production admins can still directly update report rows through the table policies/grants instead of using the current atomic, row-locked, audited RPC workflow. The staging privilege hardening revokes those direct report-table mutations and routes moderation through the protected RPCs. Include this grant/policy/trigger mismatch in the production reconciliation bundle and test both admin and non-admin direct REST requests. No privileges or policies were changed by this audit.
