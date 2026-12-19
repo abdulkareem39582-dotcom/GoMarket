@@ -1,0 +1,60 @@
+# GoMarket production migration reconciliation plan
+
+**Prepared:** 2026-12-19  
+**Status:** Planning only. No production migrations, schema changes, data changes, or deployment were performed.
+
+## Why this is not a normal migration push
+
+The connected projects have different migration ledgers: staging has 66 recorded migrations (latest `20261219163536`), production has 49 (latest `20261213102233`), and there are no common version IDs. Staging's first ledger entry is a baseline snapshot of an existing production schema. Production has its own earlier migration names and versions for many of the same features.
+
+This means migration filenames alone do not establish whether a behavior is missing. Some older production migrations already provide equivalent behavior under different names. Compare the actual schema objects, grants, RLS expressions, trigger definitions, function bodies, storage policies, Realtime publication membership and cron jobs before deciding what to apply.
+
+**Never** bulk-replay the staging ledger, blindly mark migrations as applied, or run an unrestricted `supabase db push` to resolve the mismatch.
+
+## Observed production gaps and candidate source migrations
+
+| Area | Observed production state | Candidate integration source | Dependency / validation |
+|---|---|---|---|
+| Listing system-managed fields | Authenticated users can still INSERT/UPDATE `id`, `created_at`, `updated_at`, and can INSERT `expires_at`; staging denies those privileges | `20261219010906_listing_system_managed_fields.sql` | Reconcile exact column grants and trigger/RPC behavior. Test seller create/edit/renew and attempts to forge IDs/timestamps/expiry. Preserve the guarded expiry renewal path. |
+| Five listing photos and core validation | Staging uses the five-photo rule and newer core-field validation; production parity is not established | `20261219011941_enforce_five_listing_photos.sql`, `20261219013007_validate_listing_core_fields.sql`, `20261219013029_deduplicate_listing_core_checks.sql` | Compare trigger/function bodies and existing constraints first. Test 0, 1, 5 and 6 photos, invalid price/title/city/details, and legacy rows. |
+| Jobs employer attestation | Production lacks the current employer-attestation trigger | `20261216100000_jobs_employer_attestation_guard.sql` | Ensure the current Jobs details shape is compatible; test missing company, missing attestation, >120-character company, non-Jobs listings and valid employer listings. |
+| Search RPC | Production lacks `search_public_listings_v2` | `20261219011535_rank_public_listing_search_before_pagination.sql` plus current category filter migrations | Verify the full function signature, return columns, grants and query plan. Test filters/ranking before pagination, currency and salary sorting, duplicates and load-more against a representative dataset. |
+| Sender-forged read receipts | Production lacks the INSERT guard requiring `read_at IS NULL` | `20261215172548_message_read_receipt_insert_guard.sql` | Verify the recipient-only UPDATE policy remains valid. Test sender cannot create a Seen message or update another participant's message. |
+| Conversation Realtime | Production publishes `messages` but not `conversations` | `20261219011558_enable_conversation_realtime.sql` | Add only after confirming table/publication prerequisites. Verify inbox entry, unread count and latest preview refresh for both participants. |
+| Message-level reports | Production lacks `user_reports.message_id`, the unique reporter/message index and strict message-report INSERT policy | `20261219151000_add_message_level_user_reports.sql` | Confirm FK delete behavior preserves reports after message deletion. Apply schema, index and RLS as one reviewed unit; test participant/sender/conversation binding and duplicate rejection. |
+| Report rate limit | Production lacks `private.report_rate_limit_events` and `private.enforce_report_rate_limit` | `20261219011356_report_rate_limits.sql` | Check existing report triggers and private schema grants; test 10-per-hour boundary, concurrency, reporter identity and non-client EXECUTE. |
+| Report rate-limit cleanup | Production lacks `gomarket-clean-report-rate-limit-events` cron job | `20261219033000_cleanup_report_rate_limit_events.sql` | Requires the report ledger first and pg_cron. Staging-only application is verified; production job must be added only with the report ledger and retention approval. |
+| Admin moderation RPCs | Production currently has zero `admin_*` RPCs; staging has ten protected RPCs | Current admin foundation/moderation migrations, including `20261214195059_atomic_admin_moderation_decisions.sql`, `20261214195112_admin_moderation_write_privileges.sql`, `20261214195655_admin_moderation_privilege_followup.sql`, and `20261214203201_admin_moderation_transition_guards.sql` | Reconcile all ten function signatures/bodies, allowlist checks, empty search_path, EXECUTE grants, row locks, audit writes, and table privileges. Test authenticated non-admin denial before enabling the dashboard. |
+| Audited chat evidence | Production lacks `admin_record_report_evidence_view` and the matching audited-evidence conversation policy | `20261219012443_gate_admin_chat_evidence_reads_by_audit.sql` plus the admin RPC foundation | Admin audit RPC must exist first. Verify the evidence read is denied until the audit event succeeds, including for direct API calls. |
+| Listing-report reason constraint | Production does not accept the current `harassment` reason | Current listing-report reason constraint source must be identified during migration diff | Do not enable the frontend reason in production until the exact CHECK constraint and UI allowed values agree. |
+| Contact and notification grants | Staging has newer least-privilege grant migrations; production parity must be compared by actual grants, not filenames | `20261219025803_restrict_contact_details_table_grants.sql`, `20261219030052_restrict_user_notifications_anon_grants.sql`, and related current grant migrations | Preserve owner and unblocked-participant access. Test anonymous denial, owner update and participant read. |
+
+## Behaviors already observed as aligned
+
+These checks do not need to be recreated blindly:
+- The `messages` table is in the Realtime publication in both environments.
+- The unblocked-conversation visibility policy exists in both environments.
+- `seller_follows` has matching owner-controlled INSERT/DELETE and own-follows SELECT policies; the public follower-count function returns only an aggregate count.
+- `chat-audio` and `chat-photos` are private buckets with matching participant-aware read, own-folder upload and uploader-only delete policies.
+- `user_contact_details` has matching owner-managed and unblocked-conversation participant read policies.
+- Message, listing, chat-attachment, saved-search and seller-verification upload rate-limit functions exist in both projects and deny direct browser-role EXECUTE. The identified missing rate limit is specifically the user/listing report throttle.
+
+## Required reconciliation order
+
+1. **Back up production and verify restore capability.** Export schema-only snapshots and relevant catalog metadata for production and staging.
+2. **Build the object-level diff.** Compare columns/types/defaults/constraints/indexes, function signatures and full definitions, trigger definitions, table/column grants, RLS expressions, Storage policies/bucket limits, Realtime publication membership, extensions and cron jobs.
+3. **Resolve migration ledger divergence.** Produce a reviewed mapping from old production migration names to current staging behaviors. Never insert fake migration-history rows just to make the version lists look alike.
+4. **Apply foundational privilege and data-integrity changes to a production-like clone.** Listing system-managed fields, listing validation, Jobs attestation and required RLS/grants must pass first.
+5. **Apply chat/report dependencies.** Read-receipt guard, message-level report schema/policy, report throttle, conversation publication and audited evidence path. Add the report cleanup job only after the report ledger exists.
+6. **Apply the admin RPC bundle.** Install functions and audit tables/grants before the audited-evidence policy and before enabling the dashboard paths.
+7. **Apply/replace the public search RPC.** Verify the current frontend signature and realistic query performance before enabling the new search client path.
+8. **Run two-account and admin/non-admin acceptance tests** on the clone, including direct REST/RPC calls that bypass the UI, storage downloads/deletes, Realtime and pagination.
+9. **Review a rollback/restore plan and obtain explicit owner approval.** Only then prepare a narrowly scoped production change window.
+10. **Post-change verify.** Re-run the read-only parity SQL, confirm scheduled jobs, run the production smoke tests and monitor errors. Keep the old production deployment and database restore point available.
+
+## Release gates
+
+- Production must not receive the current frontend paths that depend on missing columns, RPCs, policies, constraints or Realtime publications until the matching database behavior is live.
+- The staging cleanup migration was applied and verified on staging only; production remains unchanged.
+- The integration branch and PR #200 remain unmerged. A READY Vercel Preview is not a production deployment.
+- Production deployment and production database changes require explicit owner approval.
