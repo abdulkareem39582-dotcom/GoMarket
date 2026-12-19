@@ -108,3 +108,15 @@ The same read-only checks also confirmed these areas are aligned:
 - `messages` Realtime publication and the unblocked-conversation visibility policy are present in both projects.
 
 These aligned controls do not offset the missing production objects in the critical parity matrix above.
+
+
+### Other rate-limit controls already present in both projects
+
+A read-only function-catalog comparison found these private SECURITY DEFINER enforcement functions in both staging and production, with browser roles denied direct EXECUTE:
+- `enforce_message_rate_limit`
+- `enforce_listing_rate_limit`
+- `enforce_chat_attachment_upload_rate_limit`
+- `enforce_saved_search_limit`
+- `enforce_seller_verification_upload_rate_limit`
+
+The missing item is specifically `private.enforce_report_rate_limit` and its `private.report_rate_limit_events` ledger. Do not interpret the report-throttle gap as evidence that every other rate limit is absent.
