@@ -310,3 +310,21 @@ Staging has:
 Production has none of that guard schema/function/trigger and still uses the older `Users delete photos in their own folder` policy. A seller can therefore delete a photo object that remains referenced by a listing, leaving a broken public listing image. The production `cleanup-listing-photos` Edge Function is also absent, while staging has version 3.
 
 **Release blocker:** reconcile the listing-photo guard schema, trigger, Storage policy and cleanup Edge Function together. Test deleting a photo that is still referenced by the same listing, a photo shared by two listings, an unreferenced own photo, and another user's photo. Do not apply only the Storage policy or only the Edge Function; the database trigger and object deletion guard must move together.
+
+
+## Production runtime log review and optional feature gating
+
+A read-only aggregate of the production Supabase Edge/API logs for the default last-24-hour window found:
+- 18 POST requests to `/rest/v1/rpc/record_user_activity` returned 404. The RPC and `user_activity` table are absent from both staging and production.
+- 1 GET request to `/rest/v1/service_payment_orders` returned 404. That table is absent from both environments.
+- No other API/Edge request with a 4xx or 5xx status appeared in the aggregated log result.
+- The corresponding OPTIONS preflight requests returned 200; these were not application successes.
+
+The integration branch now includes `src/lib/feature-flags.js` and defaults three optional backend features to **off** unless explicitly enabled:
+- `VITE_ENABLE_USER_ACTIVITY_TRACKING`
+- `VITE_ENABLE_MARKETPLACE_TRANSACTIONS`
+- `VITE_ENABLE_SERVICE_PAYMENT_ORDERS`
+
+The app no longer calls `record_user_activity` unless the first flag is enabled. The admin dashboard no longer queries the three absent tables unless their respective flags are enabled. `.env.example` documents all flags as false. This removes known missing-endpoint requests without pretending the optional backend features are implemented. Enable a flag only after its versioned migration, RLS, and end-to-end tests exist in the target environment.
+
+The Privacy Policy draft was corrected: first-party last-active tracking is currently disabled; provider technical logs may separately include request metadata such as IP address, user-agent, request time/path and approximate region. Exact retention and transfer disclosures remain a legal publication check.
