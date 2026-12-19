@@ -1154,3 +1154,10 @@ Object.assign(words.RU, {
   "records": "записей",
   "Next": "Далее"
 });
+
+Object.assign(words.KA, {
+  "Company name must be 120 characters or fewer.": "სახელის სიგრძე არ უნდა აღემატებოდეს 120 სიმბოლოს."
+});
+Object.assign(words.RU, {
+  "Company name must be 120 characters or fewer.": "Название компании не должно превышать 120 символов."
+});
