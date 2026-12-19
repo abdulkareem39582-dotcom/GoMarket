@@ -170,3 +170,25 @@ A separate table-grant comparison confirms the production browser-role grants ar
 | INSERT/UPDATE/DELETE on `seller_verification_requests` | No | Yes |
 
 Staging restores only the narrow seller-facing column INSERT grants for verification requests and uses RPCs for all admin decisions. Production's broader grants remain constrained by its current RLS policies, but they provide unnecessary capability and depend on those legacy policies remaining correct. The approved reconciliation should remove these broad table-level grants and keep only the minimum user submission/read grants plus the protected RPC path. This is a production security hardening task; no grant or policy was changed during the audit.
+
+
+## Edge Function deployment parity
+
+The live Edge Function catalog was inspected in both projects:
+
+| Function | Staging | Production |
+|---|---|---|
+| `moderate-user` | ACTIVE, version 3 | ACTIVE, version 2 |
+| `cleanup-listing-photos` | ACTIVE, version 3 | **Not deployed** |
+
+The deployed production `moderate-user` v2 is materially older than staging v3. Production v2 has no durable per-user operation lock, operation idempotency, lock recovery/reconciliation, or Auth/database compensation path. It applies the Supabase Auth ban and then writes the database moderation record; if that write fails, it can leave Auth and the moderation table inconsistent. Staging v3 adds operation IDs, a durable lock, idempotent retries, explicit reconciliation, verification of the resulting Auth ban state, and compensation/retention behavior for uncertain failures.
+
+The repository contains source for both current functions:
+- `supabase/functions/moderate-user/index.ts`
+- `supabase/functions/cleanup-listing-photos/index.ts`
+
+The current repository sources are not byte-identical to the currently deployed staging v3 sources: the branch includes additional explicit CORS origin allowlisting and known production alias handling. Before deploying the branch sources to staging, verify the preview origins that need to invoke them and configure the staging function's `APP_ORIGINS` environment variable if required. Do not replace the wildcard-CORS staging versions with allowlisted versions until preview and local development origins are tested.
+
+The cleanup function is absent from production. It validates the signed-in user's ownership of photo paths, uses the user's JWT for Storage deletion so Storage RLS applies, and reports actually deleted versus retained paths. The absence means the production cleanup workflow is not at staging parity; test listing photo replacement/deletion and orphan cleanup before any production deployment.
+
+**Release blocker:** do not deploy the production frontend version that expects these newer Edge Function behaviors until the matching function versions, database RPCs, environment variables, and two-account ownership/authorization tests are reconciled. No Edge Function was deployed or changed during this audit.
