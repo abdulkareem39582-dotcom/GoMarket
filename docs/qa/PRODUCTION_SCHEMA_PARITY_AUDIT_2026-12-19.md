@@ -119,3 +119,8 @@ The current Supabase advisor query returned **no critical issues** for either pr
 ### Public seller-follower aggregate function — reviewed
 
 The SECURITY DEFINER advisor warning for `public.get_seller_follower_count(uuid)` was inspected directly in both staging and production. Both definitions are identical, use an empty `search_path`, and return only `count(*)` for the supplied seller ID from `public.seller_follows`. They do not return follower identities or contact information. Execute is granted to anon and authenticated in both projects. This is a deliberate public aggregate-count capability, not evidence of a direct private-row disclosure; retain it only while the product intends follower counts to be public and keep the function limited to the aggregate result.
+
+
+### Staging admin RPC authorization review
+
+The ten `public.admin_*` functions present in staging were inspected individually through `pg_get_functiondef` and effective privilege checks. All ten are SECURITY DEFINER with an empty `search_path`; all explicitly require `auth.uid()` to exist in `public.admin_users`; anon cannot execute them, while authenticated users can invoke the functions and are checked inside each function. The functions perform row locking for state transitions and write audit records for moderation actions. This is a static authorization review, not a substitute for runtime attempts by a real non-admin and a staging admin. Production currently has none of these ten RPCs, so admin moderation workflows are not production-ready.
