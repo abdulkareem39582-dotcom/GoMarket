@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { USER_REPORT_REASONS, validateReportPayload } from "./lib/seller-trust-utils.js";
 import { validateChatPhoto } from "./lib/chat-photo";
 
 function getChatUploadError(error, t, fallback) {
@@ -1503,20 +1504,20 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
   }
 
-  async function reportUser(){
+  async function reportUser() {
     if (!selected?.otherUserId || selected.otherUserId === user.id) return;
-    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if (reason === null) return;
-    const cleanReason = reason.trim();
-    if (cleanReason.length < 3 || cleanReason.length > 1000) {
-      setError(t("Please enter a report reason between 3 and 1000 characters."));
-      return;
-    }
+    const choices = USER_REPORT_REASONS.map((value, index) => (index + 1) + ". " + value).join("\n");
+    const answer = window.prompt(t("Choose a report reason by number:") + "\n" + choices);
+    if (!answer?.trim()) return;
+    const index = Number(answer.trim()) - 1;
+    const reason = Number.isInteger(index) ? USER_REPORT_REASONS[index] : null;
+    const validation = validateReportPayload({ targetId: selected.otherUserId, reporterId: user.id, reason }, USER_REPORT_REASONS);
+    if (!validation.valid) { setError(t("Please choose a valid report reason.")); return; }
     const { error: reportError } = await supabase.from("user_reports").insert({
       reporter_id: user.id,
       reported_user_id: selected.otherUserId,
       conversation_id: selected.id,
-      reason: cleanReason
+      reason: validation.value.reason
     });
     setError(reportError
       ? t("Could not submit your report. Please try again.")
