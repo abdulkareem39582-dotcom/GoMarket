@@ -1303,6 +1303,29 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const blockedByOther = selected ? blockedPairs.some(x => x.blocker_id === selected.otherUserId && x.blocked_id === user.id) : false;
   const blocked = blockedByMe || blockedByOther;
 
+  // If either participant blocks the other, close the active chat immediately
+  // and discard its private snapshot and pending attachment previews.
+  useEffect(() => {
+    if (!blocked) return;
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause();
+      activeAudioRef.current.currentTime = 0;
+      activeAudioRef.current = null;
+    }
+    if (voicePreview?.url) URL.revokeObjectURL(voicePreview.url);
+    setSelectedId(null);
+    setMessages([]);
+    setReactions({});
+    setReactionMenuFor(null);
+    setReplyingTo(null);
+    setOtherContact(null);
+    setShowContactDetails(false);
+    setShowContactEditor(false);
+    setPhoto(null);
+    setPreviewImage("");
+    setVoicePreview(null);
+  }, [blocked]);
+
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
