@@ -315,8 +315,15 @@ test("360px responsive CSS contract keeps My Ads rows and action buttons shrinka
 test("notification center can mark unread notifications and incoming messages as read", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /async function markAllNotificationsRead\(\)/);
-  assert.match(app, /from\("user_notifications"\)\.update\(\{ read_at: readAt \}\)\.eq\("user_id", user\.id\)/);
-  assert.match(app, /from\("messages"\)\.update\(\{ read_at: readAt \}\)[\s\S]*\.neq\("sender_id", user\.id\)/);
+  const start = app.indexOf("async function markAllNotificationsRead()");
+  const end = app.indexOf("async function requestNotificationPermission()", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const pageSize = 500/);
+  assert.match(handler, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(handler, /for \(let index = 0; index < conversationIds.length; index \+= 100\)/);
+  assert.match(handler, /\.in\("conversation_id", conversationIds\.slice\(index, index \+ 100\)\)/);
+  assert.match(handler, /from\("user_notifications"\)[\s\S]*\.update\(\{ read_at: readAt \}\)/);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)\.is\("read_at", null\)/);
   assert.match(app, /ui\("Mark all read"\)/);
   assert.match(app, /disabled=\{isMarkingNotificationsRead\}/);
   assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
