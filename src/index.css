@@ -5213,8 +5213,14 @@ body { background: #F5F8F9; color: var(--ink); }
   font-size: 11px;
 }
 
-/* Keep sent-message text and timestamps readable across custom chat bubble colors. */
+/* Keep both incoming and outgoing message text readable across custom bubble colors. */
+.chat-bubble { color: var(--chat-theirs-text, var(--ink)); }
 .chat-bubble.mine { color: var(--chat-mine-text, var(--ink)); }
+.chat-bubble p,
+.chat-bubble time,
+.chat-read-status { color: inherit; }
+.chat-bubble.mine .chat-message-actions button,
+.chat-bubble.mine .chat-read-status.seen { color: inherit; }
 .chat-bubble.mine p,
 .chat-bubble.mine time { color: var(--chat-mine-text, var(--ink)); }
 .chat-panel[data-chat-theme="dark"] .chat-bubble p,
