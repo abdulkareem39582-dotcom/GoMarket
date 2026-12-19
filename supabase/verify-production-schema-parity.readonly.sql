@@ -92,6 +92,34 @@ with checks as (
       and cmd='INSERT' and 'authenticated'=any(roles)
   )::text
   union all
+  select 'authenticated_insert_profile_id', has_column_privilege(
+    'authenticated','public.profiles','id','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_profile_email_verified', has_column_privilege(
+    'authenticated','public.profiles','email_verified','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_profile_phone_verified', has_column_privilege(
+    'authenticated','public.profiles','phone_verified','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_profile_identity_verified', has_column_privilege(
+    'authenticated','public.profiles','identity_verified','INSERT'
+  )::text
+  union all
+  select 'authenticated_update_profile_email_verified', has_column_privilege(
+    'authenticated','public.profiles','email_verified','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_profile_phone_verified', has_column_privilege(
+    'authenticated','public.profiles','phone_verified','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_profile_identity_verified', has_column_privilege(
+    'authenticated','public.profiles','identity_verified','UPDATE'
+  )::text
+  union all
   select 'listing_photo_guard_schema_function', exists(
     select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='listing_photo_guard' and p.proname='can_delete_unreferenced_listing_photo'
