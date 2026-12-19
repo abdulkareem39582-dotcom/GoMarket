@@ -38,7 +38,7 @@ test("chat upload limit errors are translated for photo and voice messages", asy
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
   assert.match(messages, /function getChatUploadError/);
-  assert.match(messages, /setError\(cleanupFailed[\s\S]*getChatUploadError\(e, t, e\.message \|\| t\("Could not send message/);
+  assert.match(messages, /setError\(cleanupFailed[\s\S]*getChatUploadError\(e, t, t\("Could not send message/);
   assert.match(messages, /getChatUploadError\(e, t, e\.message \|\| t\("Could not send voice message/);
   assert.match(i18n, /ამ ტიპის ჩატის ფაილების ატვირთვის ლიმიტი ამოწურულია/);
   assert.match(i18n, /Вы достигли лимита загрузки вложений этого типа/);
