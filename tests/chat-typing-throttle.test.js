@@ -37,7 +37,7 @@ test("leaving a conversation broadcasts typing=false before removing the channel
   const start = messages.indexOf("if (!selectedId || !otherParticipantId)");
   const end = messages.indexOf("function handleDraftChange", start);
   const effect = messages.slice(start, end);
-  assert.match(effect, /if \(isBroadcastingTypingRef\.current\)[\s\S]*?channel\.send\(\{ type: "broadcast", event: "typing", payload: \{ user_id: user\.id, typing: false \} \}\)/);
+  assert.match(effect, /const wasTyping = isBroadcastingTypingRef\.current;[\s\S]*?if \(wasTyping\)[\s\S]*?channel\.send\(\{ type: "broadcast", event: "typing", payload: \{ user_id: user\.id, typing: false \} \}\)/);
   assert.ok(effect.indexOf("typing: false") < effect.indexOf("supabase.removeChannel(channel)"));
 });
 
