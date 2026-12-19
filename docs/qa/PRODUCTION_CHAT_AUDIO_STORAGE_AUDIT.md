@@ -43,3 +43,14 @@ The current `src/Messages.jsx` flow:
 Automated regression tests cover the upload/insert sequence, both-participant history hydration, Realtime hydration, retry, object-URL lifecycle and orphan cleanup after failed sends. The current CI run also passes the browser smoke test. These are not proof of audible playback in two real authenticated browser sessions.
 
 **Still required:** use two separate signed-in staging accounts on current preview commit `b1859729bafa1609fabb216c2922ae53863f1ddb`. Record a fresh message from account A; verify A can play it immediately and after reload; verify B can play it after Realtime delivery and after reload; then repeat with B as sender. Confirm playback on Android Chrome and iPhone/iPad Safari. Test the existing legacy WebM message only if it is safe and appropriate to use for acceptance. Record any exact browser/device error before changing playback code.
+
+
+## Chat-photo storage check
+
+The private `chat-photos` bucket is configured in both environments with a 5 MiB limit and JPG/JPEG, PNG and WebP MIME types. Its participant-aware read, own-folder upload and uploader-only delete policies are present in both environments.
+
+At the time of this audit, neither staging nor production contains a message with `image_url`, and both chat-photo buckets contain zero objects. There are therefore no existing chat-photo references to validate and no real attachment history to use for acceptance testing.
+
+The client helper `src/lib/chat-photo.js` checks the 5 MiB limit, allowed MIME type, matching file signature and (when supported) successful image decoding before upload. `tests/chat-photo-validation.test.js` covers valid JPG/PNG/WebP signatures, spoofed MIME types, empty/oversized files, invalid decoding and environments without `createImageBitmap`.
+
+**Still required:** send a real JPG, PNG and WebP between two staging accounts; verify both participants can view them after reload; verify an unrelated account cannot download; verify a blocked participant loses access; verify oversized and spoofed files are rejected; and verify deletion removes the correct object without affecting shared references.
