@@ -9,6 +9,8 @@ const migration = await readFile(
 
 test("browser roles can read public profile fields but cannot insert profiles or edit verification flags", () => {
   assert.match(migration, /revoke all privileges on table public\.profiles[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /information_schema\.column_privileges[\s\S]*table_name = 'profiles'[\s\S]*grantee in \('PUBLIC', 'anon', 'authenticated'\)/i);
+  assert.match(migration, /revoke all \(%i\) on table public\.profiles from %i/i);
   assert.match(migration, /grant select \([\s\S]*identity_verified[\s\S]*\) on table public\.profiles to anon, authenticated/i);
   const updateColumns = migration.match(/grant update \(([^)]*)\)/i)?.[1] ?? "";
   assert.ok(updateColumns.includes("display_name"));
