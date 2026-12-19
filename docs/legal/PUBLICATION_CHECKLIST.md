@@ -21,7 +21,7 @@ These drafts are intentionally not linked from the live site. Do not publish the
 - The application uses Supabase for authentication, database queries, and file storage.
 - The application uses Cloudflare Turnstile through the authentication flow.
 - The website is deployed on Vercel.
-- The application includes profiles, listings and photos, favourites, saved searches, chat messages and attachments, support tickets, reports, seller verification, moderation, and a limited signed-in last-active timestamp.
+- The application includes profiles, listings and photos, favourites, saved searches, chat messages and attachments, support tickets, reports, seller verification, and moderation. Optional first-party activity tracking is disabled in both connected environments; the `user_activity` table and `record_user_activity` function are absent. Do not describe last-active tracking as an active feature unless a future approved deployment enables and verifies it.
 - The application currently displays a safety notice on listing details and a Help Center guide.
 
 This inventory is based on the current repository implementation and must be rechecked before publication. It is not a complete legal data map.
