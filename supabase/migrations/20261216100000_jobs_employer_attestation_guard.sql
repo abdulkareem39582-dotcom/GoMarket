@@ -20,6 +20,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.require_jobs_employer_attestation() from public, anon, authenticated;
+
 drop trigger if exists listings_require_jobs_employer_attestation on public.listings;
 create trigger listings_require_jobs_employer_attestation
 before insert or update of category, details on public.listings
