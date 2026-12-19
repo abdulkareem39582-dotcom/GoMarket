@@ -5212,3 +5212,10 @@ body { background: #F5F8F9; color: var(--ink); }
   color: #8b3d1c;
   font-size: 11px;
 }
+
+/* Keep sent-message text and timestamps readable across custom chat bubble colors. */
+.chat-bubble.mine { color: var(--chat-mine-text, var(--ink)); }
+.chat-bubble.mine p,
+.chat-bubble.mine time { color: var(--chat-mine-text, var(--ink)); }
+.chat-panel[data-chat-theme="dark"] .chat-bubble p,
+.chat-panel[data-chat-theme="dark"] .chat-bubble time { color: #f3f6f8; }
