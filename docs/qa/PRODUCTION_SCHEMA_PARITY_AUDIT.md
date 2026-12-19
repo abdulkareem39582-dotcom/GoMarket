@@ -95,3 +95,16 @@ The read-only script `supabase/verify-production-schema-parity.readonly.sql` was
 - Production currently allows authenticated INSERT/UPDATE on all four of those system-managed columns.
 
 The script contains only catalog and information-schema SELECTs. It did not mutate either database.
+
+
+## Important controls already aligned in both environments
+
+The same read-only checks also confirmed these areas are aligned:
+
+- `chat-audio` and `chat-photos` are private buckets in both projects. Audio is limited to 10 MiB and permits WAV/WebM/OGG/MP4/MPEG; photos are limited to 5 MiB and permit JPEG/PNG/WebP.
+- Both environments have matching Storage RLS policies: only unblocked conversation participants can read a conversation's audio/photos; uploads require the authenticated user's own folder and conversation participation; deletes are limited to the uploader's own folder.
+- `user_contact_details` has matching policies: owners can manage their own row, while an unblocked conversation participant can read the other participant's contact row. The chat client additionally queries by the other participant's ID and validates the returned `user_id`.
+- `seller_follows` has matching owner-controlled INSERT/DELETE and own-follows SELECT policies. Public follower counts use `get_seller_follower_count`, a SECURITY DEFINER aggregate function with an empty search_path that returns only a count, not follower identities.
+- `messages` Realtime publication and the unblocked-conversation visibility policy are present in both projects.
+
+These aligned controls do not offset the missing production objects in the critical parity matrix above.
