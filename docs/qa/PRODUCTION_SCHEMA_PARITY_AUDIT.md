@@ -6,6 +6,21 @@
 
 ## Executive finding
 
+### Current production release blockers
+
+| Priority | Production gap | Required reconciliation |
+|---|---|---|
+| Critical | Moderation v2 Edge Function and schema lack durable operation locks, event history, listing snapshots and recovery state | Reconcile moderation tables/functions and deploy the reviewed v3 function as one tested unit |
+| Critical | Profile INSERT is still allowed for authenticated users, including trust flags; email-confirmation sync trigger is missing | Revoke browser INSERT, retain Auth-trigger creation, add email sync trigger |
+| Critical | Listing-photo DELETE policy does not protect referenced photos; guard schema/trigger and cleanup function are missing | Deploy the listing-photo reference guard, Storage policy and cleanup Edge Function together |
+| High | Production has broad authenticated admin table grants and legacy direct-write policies | Reconcile to staging's allowlist-checked admin RPC-only model |
+| High | Message-level report column/policy/index and sender read-receipt guard are missing | Reconcile report schema and read-receipt protection, then run two-account tests |
+| High | `conversations` is not in production Realtime; `search_public_listings_v2` and report rate limiting are absent | Apply reviewed schema/RPC/Realtime changes after clone testing |
+| High | Jobs employer-attestation trigger and listing system-managed field restrictions are missing | Reconcile triggers and column privileges, then verify seller/admin workflows |
+| Medium | Migration ledgers have 65 staging vs 49 production versions with zero shared IDs | Perform schema-based migration reconciliation; never blindly replay or bulk-push |
+
+The audit is read-only. The current production project has not been modified.
+
 Staging and production do not share a migration ledger history:
 
 | Environment | Recorded migrations | Latest recorded version |
