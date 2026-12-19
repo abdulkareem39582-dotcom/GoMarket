@@ -4,7 +4,7 @@ These drafts are intentionally not linked from the live site. Do not publish the
 
 - [ ] Confirm the operator's full legal name, legal form, registration details, and registered address.
 - [ ] Confirm the privacy contact mailbox and a process for handling data-subject requests.
-- [ ] Verify the production Supabase region, Vercel hosting/logging, Cloudflare Turnstile processing, provider subprocessors, and international-transfer safeguards.
+- [x] Verified on 2026-12-19: both Supabase projects report `ap-northeast-1` (Tokyo, Japan). The production Vercel preview deployment reports runtime region `iad1`; confirm the production runtime and Vercel data-processing disclosures before publication.\n- [ ] Verify Vercel hosting/logging, Cloudflare Turnstile processing, provider subprocessors, and international-transfer safeguards.
 - [ ] Document actual retention/deletion periods for accounts, listings, photos, messages, reports, moderation/audit logs, support tickets, seller-verification documents, backups, and provider logs.
 - [ ] Confirm whether cookies, local storage, analytics, crash reporting, or other tracking technologies are used and add any required notice/consent controls.
 - [ ] Confirm age/eligibility policy and the handling of requests from minors.
