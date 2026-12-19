@@ -1843,7 +1843,7 @@ export default function App() {
             </div>
             <div className="quick-searches"><span>{t.popular}</span>{["iPhone","Apartments","Cars","Jobs"].map((term) => <button key={term} onClick={() => { setSearch(term); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{ui(term)}</button>)}</div>
           </div>
-          <div className="hero-photo-wrap"><img className="hero-photo" src="/marketplace-hero.svg" alt="GoMarket marketplace illustration featuring electronics, fashion, footwear, cameras and home products" fetchPriority="high" /></div>
+          <div className="hero-photo-wrap"><img className="hero-photo" src="/marketplace-hero.svg" alt={ui("Marketplace illustration showing electronics, fashion, footwear, cameras and home products")} fetchPriority="high" /></div>
         </section>
         <section className="trust-strip trust-strip-three" aria-label="GoMarket benefits">
           <div><span>✓</span><strong>{t.sellerTrust}</strong><small>{t.sellerTrustDesc}</small></div>
