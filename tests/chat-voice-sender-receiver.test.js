@@ -40,13 +40,15 @@ test("voice retry cannot attach a recording to a different conversation", async 
   assert.match(fn, /URL\.revokeObjectURL\(signedAudio\)/);
 });
 
-test("audio source replacement does not run unmount cleanup", async () => {
+test("audio source replacement revokes the previous blob URL without clearing the replacement", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = source.indexOf("function ChatAudioPlayer(");
   const end = source.indexOf("\n\nexport default function Messages", start);
   const player = source.slice(start, end);
   const cleanup = player.match(/useEffect\(\(\) => \(\) => \{([\s\S]*?)\}, \[([^\]]+)\]\);/);
   assert.ok(cleanup, "player cleanup effect exists");
-  assert.equal(cleanup[2].trim(), "activeAudioRef");
-  assert.match(cleanup[1], /audio\.removeAttribute\(\"src\"\)/);
+  assert.equal(cleanup[2].replace(/\s/g, ""), "activeAudioRef,src");
+  assert.match(cleanup[1], /audio\.getAttribute\("src"\) === src/);
+  assert.match(cleanup[1], /URL\.revokeObjectURL\(src\)/);
+  assert.match(cleanup[1], /audio\.removeAttribute\("src"\)/);
 });
