@@ -401,3 +401,23 @@ Warnings returned:
 The follower-count function was inspected in both projects: it has an empty `search_path` and returns only `count(*)` for a seller ID; it does not expose follower identities. Its public execution is intentional for public seller counts, but remains a documented SECURITY DEFINER warning. The staging admin RPC warnings are expected for authenticated RPC endpoints: each of the ten functions checks the signed-in actor against `public.admin_users`, uses an empty search_path, and writes audit records. Runtime non-admin denial still needs to be tested.
 
 Production leaked-password protection remains disabled. Supabase's advisor points to the HaveIBeenPwned-backed protection feature. Do not change plans or incur a subscription cost automatically; evaluate the plan requirement and cost separately before enabling it. Multiple permissive policies are performance warnings and should be reviewed for query-plan cost, not treated as evidence of an authorization bypass by themselves.
+
+
+### Expanded table-level privilege snapshot
+
+The reusable read-only SQL script was expanded to check moderation, chat and contact table grants and re-run against both projects. It confirmed:
+
+| Authenticated table-level privilege | Staging | Production |
+|---|---:|---:|
+| UPDATE `user_reports` | false | true |
+| UPDATE `listing_reports` | false | true |
+| UPDATE `admin_audit_logs` | false | true |
+| DELETE `admin_audit_logs` | false | true |
+| UPDATE `conversations` | false | true |
+| DELETE `conversations` | false | true |
+| INSERT `messages` (table-wide) | false | true |
+| UPDATE `messages` | false | false |
+| DELETE `messages` | true | true |
+| Anonymous SELECT `user_contact_details` | false | false |
+
+Staging's table-wide `INSERT messages` privilege is false because its grants are column-scoped; the message insert flow remains supported through the explicit allowed-column grants. Production's broader table-level INSERT/UPDATE/DELETE grants are narrowed by RLS. In particular, production's report UPDATE policies allow admins to update reports directly, while staging removes those direct table-level UPDATE grants and uses the audited RPC workflow. Production's broad `admin_audit_logs` UPDATE/DELETE and `conversations` UPDATE/DELETE grants currently have no matching RLS policies, so RLS denies those operations; they should still be revoked to match least-privilege staging.
