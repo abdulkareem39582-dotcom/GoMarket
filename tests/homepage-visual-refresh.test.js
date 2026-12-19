@@ -38,3 +38,16 @@ test("homepage layout remains responsive and respects reduced-motion preferences
   assert.ok(css.includes("@media (max-width: 380px)"));
   assert.ok(css.includes("prefers-reduced-motion: reduce"));
 });
+
+test("homepage hero is preloaded, cached offline and has localized accessible text", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /rel="preload" as="image" href="\/marketplace-hero\.svg" fetchpriority="high"/);
+  assert.match(sw, /const CACHE_NAME = "gomarket-shell-v2"/);
+  assert.match(sw, /"\/marketplace-hero\.svg"/);
+  assert.match(app, /ui\("Marketplace illustration showing electronics, fashion, footwear, cameras and home products"\)/);
+  assert.match(i18n, /მარკეტპლეისის ილუსტრაცია/);
+  assert.match(i18n, /Иллюстрация маркетплейса/);
+});
