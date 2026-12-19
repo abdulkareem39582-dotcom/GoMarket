@@ -170,3 +170,16 @@ At code commit `633f457b3536c6f16975b1277aa4ba8502a93066`:
 - Android debug build: success.
 - iOS simulator workflow was queued when this record was written; do not mark it passed until its run completes.
 - npm audit continues to report four moderate findings in the development-only Capacitor asset chain, as recorded above.
+
+
+## Voice-message storage integrity snapshot — 2026-12-19
+
+A read-only aggregate query against production message metadata (no audio content or file paths were opened) found:
+- 8 messages with an `audio_url`;
+- all 8 values are storage paths, not remote/signed URLs;
+- all 8 paths match the sender ID as folder segment 1 and conversation ID as folder segment 2;
+- all 8 referenced objects exist in the private `chat-audio` bucket;
+- 7 objects have WAV MIME metadata and 1 has WebM MIME metadata;
+- object sizes range from 2,158 to 1,618,604 bytes, within the 10 MiB bucket limit.
+
+No chat-audio Storage API request appeared in the production Edge/API log aggregate for the last-24-hour window. This means the metadata and object references are intact, but it does **not** prove either participant can download or hear the audio. Do not inspect or download users' private recordings as part of this audit. The sender/receiver playback test after reload on two separate accounts/devices remains mandatory.
