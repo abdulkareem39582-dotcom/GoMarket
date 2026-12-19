@@ -329,6 +329,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [conversationSearch, setConversationSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [showHiddenConversations, setShowHiddenConversations] = useState(false);
+  const hiddenConversationUserIdRef = useRef(user.id);
   const [hiddenConversationIds, setHiddenConversationIds] = useState(() => {
     try { const saved = JSON.parse(localStorage.getItem(`gomarket-hidden-chats:${user?.id || "guest"}`) || "[]"); return Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []; }
     catch { return []; }
@@ -591,7 +592,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => { loadBlockRelationships(); }, [user.id]);
-  useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
+  useEffect(() => {
+    if (hiddenConversationUserIdRef.current !== user.id) {
+      hiddenConversationUserIdRef.current = user.id;
+      return;
+    }
+    try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {}
+  }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
     if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
     setHiddenConversationIds(current => current.includes(selectedId) ? current : [...current, selectedId]);
