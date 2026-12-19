@@ -115,6 +115,46 @@ with checks as (
   select 'authenticated_update_listing_expires_at', has_column_privilege(
     'authenticated','public.listings','expires_at','UPDATE'
   )::text
+  union all
+  select 'authenticated_update_user_reports', has_table_privilege(
+    'authenticated','public.user_reports','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_listing_reports', has_table_privilege(
+    'authenticated','public.listing_reports','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_admin_audit_logs', has_table_privilege(
+    'authenticated','public.admin_audit_logs','UPDATE'
+  )::text
+  union all
+  select 'authenticated_delete_admin_audit_logs', has_table_privilege(
+    'authenticated','public.admin_audit_logs','DELETE'
+  )::text
+  union all
+  select 'authenticated_update_conversations', has_table_privilege(
+    'authenticated','public.conversations','UPDATE'
+  )::text
+  union all
+  select 'authenticated_delete_conversations', has_table_privilege(
+    'authenticated','public.conversations','DELETE'
+  )::text
+  union all
+  select 'authenticated_insert_messages', has_table_privilege(
+    'authenticated','public.messages','INSERT'
+  )::text
+  union all
+  select 'authenticated_update_messages', has_table_privilege(
+    'authenticated','public.messages','UPDATE'
+  )::text
+  union all
+  select 'authenticated_delete_messages', has_table_privilege(
+    'authenticated','public.messages','DELETE'
+  )::text
+  union all
+  select 'anon_select_user_contact_details', has_table_privilege(
+    'anon','public.user_contact_details','SELECT'
+  )::text
 )
 select check_name, observed_value
 from checks
