@@ -6,14 +6,20 @@ test("GoMarket logo, favicon, app icon and PWA manifest use one brand palette", 
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const manifest = await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
   const icon = await readFile(new URL("../public/gomarket-icon.svg", import.meta.url), "utf8");
+  const maskableIcon = await readFile(new URL("../public/gomarket-icon-maskable.svg", import.meta.url), "utf8");
   const logo = await readFile(new URL("../public/gomarket-logo.svg", import.meta.url), "utf8");
   assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/gomarket-icon.svg"'));
   assert.ok(html.includes('rel="apple-touch-icon" href="/gomarket-icon.svg"'));
   assert.ok(html.includes('content="#0B2540"'));
   assert.ok(manifest.includes('"theme_color": "#0B2540"'));
-  assert.ok(manifest.includes('"/gomarket-icon.svg"'));
+  const manifestIcons = JSON.parse(manifest).icons;
+  assert.equal(manifestIcons.find(item => item.purpose === "any")?.src, "/gomarket-icon.svg");
+  assert.equal(manifestIcons.find(item => item.purpose === "maskable")?.src, "/gomarket-icon-maskable.svg");
   assert.ok(icon.includes('viewBox="0 0 64 64"'));
   assert.ok(icon.includes("#0E7C7B") && icon.includes("#FFAD4D"));
+  assert.ok(maskableIcon.includes('viewBox="0 0 512 512"'));
+  assert.ok(maskableIcon.includes('<rect width="512" height="512" fill="#0E7C7B"/>'));
+  assert.ok(maskableIcon.includes('stroke-width="30"') && maskableIcon.includes("#FFAD4D"));
   assert.ok(logo.includes("#0B2540") && logo.includes("#0E7C7B"));
 });
 
