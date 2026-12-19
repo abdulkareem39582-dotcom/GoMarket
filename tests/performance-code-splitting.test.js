@@ -10,6 +10,7 @@ test("secondary screens are lazy-loaded and have Suspense fallbacks", async () =
   }
   assert.ok((source.match(/<Suspense fallback=/g) || []).length >= 6);
   assert.ok(source.includes("screen-loading"));
+  assert.match(source, /<img className="listing-photo"[^>]*loading="lazy"[^>]*decoding="async"/);
 });
 
 test("vendor dependencies are split into independently cacheable chunks", async () => {
