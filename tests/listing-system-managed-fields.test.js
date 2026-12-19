@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { getSellerPauseUpdate } from "../src/lib/my-ads-utils.js";
 
 const migration = await readFile(
-  new URL("../supabase/migrations/20261215110000_listing_system_managed_fields.sql", import.meta.url),
+  new URL("../supabase/migrations/20261219010906_listing_system_managed_fields.sql", import.meta.url),
   "utf8",
 );
 const normalizedMigration = migration.replace(/\s+/g, " ").toLowerCase();
