@@ -194,3 +194,32 @@ The two staging index/policy migrations were applied only to staging. Production
 ### Public profile read scope
 
 The public `profiles` SELECT policy is `USING (true)` in both environments and anon has SELECT in both. The current profile table contains only `id`, `display_name`, `avatar_url`, `created_at`, `bio`, `location`, and verification-status booleans; it has no phone number, WhatsApp number, or email-address columns. This supports public seller profile display without exposing the private contact fields used in chat. Recheck this column inventory before adding any future profile/contact fields, because the public row policy is broad.
+
+
+### Table and column privilege parity — critical production hardening gap
+A read-only `information_schema.table_privileges` and `column_privileges` comparison found:
+- Table-level grants: staging 124 entries, production 162; **38 production-only table grants**.
+- Column-level grants: staging 655 entries, production 792; **147 production-only column grants**, including 83 extra entries granted to `authenticated`.
+
+Production still has broad authenticated table-level INSERT/UPDATE/DELETE grants on sensitive tables, including:
+- `admin_users`: INSERT, UPDATE, DELETE;
+- `admin_audit_logs`: INSERT, UPDATE, DELETE;
+- `conversations`: INSERT, UPDATE, DELETE;
+- `seller_verification_requests`: INSERT, UPDATE, DELETE;
+- `profiles`: INSERT and DELETE;
+- `listings`: INSERT and UPDATE;
+- `messages`: INSERT;
+- `user_reports` and `listing_reports`: INSERT, UPDATE, DELETE.
+
+Production also retains extra column-level grants that staging no longer has, including:
+- `admin_users.user_id/role/created_at` INSERT/UPDATE;
+- all `admin_audit_logs` business columns INSERT/UPDATE;
+- `profiles.email_verified/phone_verified/identity_verified` INSERT;
+- `listings.id/user_id/status/expires_at/created_at/updated_at` writes;
+- `messages.read_at` INSERT;
+- seller verification review fields (`status`, `reviewed_at`, `reviewed_by`, `admin_note`) INSERT/UPDATE;
+- conversation participant/identity fields UPDATE and identity fields INSERT.
+
+RLS policies still apply, so the catalog grant difference alone does not prove every listed operation is exploitable by every authenticated user. However, staging's least-privilege column grants and protected RPC design are not present in production. This is a **high-priority release blocker**: reconcile RLS and grants together, then test with ordinary authenticated and admin accounts. Do not blindly copy grants or revoke privileges in production without verifying every UI/Edge Function write path.
+
+The staging-only column grants on `user_reports.message_id` are expected because staging has the new message-linked report field; production does not yet have that column.
