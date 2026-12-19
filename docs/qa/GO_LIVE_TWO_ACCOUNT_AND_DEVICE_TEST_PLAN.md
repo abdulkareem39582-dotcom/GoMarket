@@ -193,3 +193,18 @@ The production catalog/data-only check also confirmed:
 - 7 of the 8 conversations are currently unblocked; 1 has a block between its participants.
 
 The `Chat participants can view chat audio` Storage SELECT policy allows either buyer or seller to download only while neither side has blocked the other. Therefore both participants should be able to read the 7 unblocked conversations; audio in the blocked conversation is intentionally inaccessible to both sides. The manual playback test must use an unblocked conversation and separately confirm the expected denial after a block.
+
+
+## Latest integration verification — 2026-12-19 19:20 Georgia time
+
+Exact candidate commit: `9db534a800203696f264c93dcbcef9cd64f5c20d` (PR #200; branch `integration/a11y-profile-message-security`).
+
+- GitHub GoMarket build: **success**.
+- GitHub GoMarket CI: **success** — **492 regression tests passed, 0 failed**; Playwright homepage browser suite **10 passed, 0 failed**.
+- Android debug build: **success**.
+- iOS simulator build: **success**.
+- Vercel preview for this exact SHA: **READY** — https://go-market-9amm75ieg-go-market2.vercel.app
+- Preview deployment ID: `dpl_9ahh7x8vjZBS3LJJSwpwbToLr3ap`; branch and SHA were confirmed from Vercel deployment metadata.
+- The CI dependency audit still reports **4 moderate** issues in the development-only Capacitor asset-generation dependency chain; `npm audit --audit-level=high` passes. Keep this as an open dependency-hygiene item; do not use a major-version override without testing asset generation.
+
+This is automated build and homepage smoke evidence only. It does not complete the manual two-account chat/voice, real listing data, admin, or physical-device checks. The exact-SHA preview is ready for those manual acceptance tests. Production remains unchanged.
