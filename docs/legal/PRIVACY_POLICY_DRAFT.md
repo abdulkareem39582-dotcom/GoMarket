@@ -23,7 +23,8 @@ Depending on how you use GoMarket, information may include:
 - **Saved items:** the listings you add to favourites and saved-search preferences.
 - **Trust and safety information:** reports, blocks, moderation decisions, seller verification status, and documents submitted for seller verification. Verification documents are restricted to authorized review workflows.
 - **Customer-care information:** support ticket subjects, categories, messages, and replies.
-- **Marketplace activity:** a limited last-active timestamp may be recorded for signed-in accounts. The app's first-party activity function is designed not to collect IP addresses, device fingerprints, precise location, or browsing history. Hosting, authentication, security, and infrastructure providers may independently process technical logs; verify their current logging practices before publication.
+- **Activity data:** GoMarket's optional first-party last-active tracking is currently disabled. The `user_activity` table and `record_user_activity` database function are not deployed in either staging or production, and the app now keeps this feature off unless an explicit environment flag is enabled after the schema and acceptance tests are deployed. If enabled in a future release, it is intended to store only the signed-in account's latest activity timestamp.
+- **Technical log data:** Supabase service logs can include request metadata such as IP address, user-agent, request time/path, and approximate region. Hosting and other infrastructure providers may process similar technical metadata for service operation, abuse prevention, and troubleshooting. Confirm exact provider roles, retention periods, subprocessors, and international-transfer disclosures before publication.
 
 Do not include passwords, one-time verification codes, payment-card details, or other secrets in listing descriptions or messages.
 
