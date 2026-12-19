@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const guard = await readFile(
-  new URL("../supabase/migrations/20261219160000_prevent_seller_reactivating_moderated_listings.sql", import.meta.url),
+  new URL("../supabase/migrations/20261219025745_prevent_seller_reactivating_moderated_listings.sql", import.meta.url),
   "utf8",
 );
 const adminModeration = await readFile(
