@@ -483,3 +483,14 @@ The production reconciliation must therefore:
 6. Verify admin and non-admin access with real JWT-backed accounts after the schema changes.
 
 The `private` schema itself is not exposed to anon or authenticated roles in either project, and those roles have no direct access to the report-rate-limit ledger. This is a positive control already aligned across environments.
+
+
+## Vercel preview-to-Supabase environment separation
+
+The current READY preview for commit `9bbd570cdbac4171f27734d5c0e433f9cd54ac83` was inspected in Vercel. Project environment-variable metadata (queried without requesting decrypted values) confirms:
+- Preview/Development `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` target the GoMarket staging project.
+- Production `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` target the production project.
+- The public Turnstile site key is separated between Preview/Development and Production.
+- No branch-specific environment-variable override was present for the integration branch.
+
+The preview environment is therefore configured for staging, while production variables remain scoped to Production. No secret values were retrieved or copied into the repository.
