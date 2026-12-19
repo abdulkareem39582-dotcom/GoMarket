@@ -597,3 +597,10 @@ The following files in the integration branch contain the current reviewed behav
 | Inbox Realtime | `supabase/migrations/20261219011558_enable_conversation_realtime.sql` |
 
 Before preparing the production bundle, compare each candidate against the live catalog and account for existing equivalent objects installed under older names. Preserve dependencies and ordering (e.g. moderation tables/functions before v3 Edge Function; photo guard schema and trigger before cleanup function; report column/index/policy before message-report UI). Test rollback on a clone. Do not run a bulk push.
+
+
+### Reconciliation hardening discovered while reviewing the profile migration
+
+The production profile INSERT grants are recorded as **column-level grants** on `profiles` (including `id`, `email_verified`, `phone_verified` and `identity_verified`). PostgreSQL table-level `REVOKE ALL PRIVILEGES ON TABLE` does not remove those existing column-level grants. The first version of the candidate profile migration only revoked table-level privileges, so replaying it alone would not have closed this production gap.
+
+I corrected the integration-branch migration `20261215120000_profile_trust_flag_hardening_current_main.sql` to enumerate and revoke all existing column-level privileges for `PUBLIC`, `anon` and `authenticated` before re-granting the intended public SELECT columns and seller-editable UPDATE columns. The regression test now checks this cleanup loop. This is a branch-only migration fix; it has not been applied to either Supabase project.
