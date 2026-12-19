@@ -560,3 +560,17 @@ The expanded `supabase/verify-production-schema-parity.readonly.sql` was re-run 
 The separate Edge Function inventory confirmed staging has active `moderate-user` v3 and `cleanup-listing-photos` v3, while production has only `moderate-user` v2 and no `cleanup-listing-photos` function. The preview Vercel environment is configured to use staging; production Supabase variables remain scoped to the Production environment.
 
 This execution was SELECT-only and read-only. No production or staging data/schema/function/deployment was modified by the audit.
+
+
+A column-level privilege check confirmed the profile risk precisely:
+
+| Authenticated column privilege | Staging | Production |
+|---|---:|---:|
+| INSERT `profiles.id` | Denied | Allowed |
+| INSERT `profiles.email_verified` | Denied | Allowed |
+| INSERT `profiles.phone_verified` | Denied | Allowed |
+| INSERT `profiles.identity_verified` | Denied | Allowed |
+| UPDATE any of the three verification flags | Denied | Denied |
+| UPDATE `profiles.display_name` / `avatar_url` | Allowed | Allowed |
+
+So the production trust-flag integrity issue is specifically the INSERT path: users cannot update existing verification flags directly, but can still create their own profile row with client-supplied verification flags while the INSERT grant/policy remains. Staging denies all browser INSERTs and leaves profile creation to the trusted Auth trigger.
