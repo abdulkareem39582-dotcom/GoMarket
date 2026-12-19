@@ -1075,3 +1075,13 @@ Object.assign(words.RU, {
   "The voice upload failed and its temporary audio could not be removed. Please contact support.": "Не удалось отправить голосовое сообщение и удалить временный аудиофайл. Обратитесь в службу поддержки.",
   "Cancel recording": "Отменить запись"
 });
+
+Object.assign(words.EN, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "Marketplace illustration showing electronics, fashion, footwear, cameras and home products"
+});
+Object.assign(words.KA, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "მარკეტპლეისის ილუსტრაცია ელექტრონიკით, მოდით, ფეხსაცმლით, კამერებითა და სახლის ნივთებით"
+});
+Object.assign(words.RU, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "Иллюстрация маркетплейса с электроникой, одеждой, обувью, камерами и товарами для дома"
+});
