@@ -365,3 +365,15 @@ The versioned cleanup migration `20261219033000_cleanup_report_rate_limit_events
 - it deletes only report-rate-limit events older than two days.
 
 Production was not touched. This staging migration does not resolve the production migration-history divergence; it must still be included in the reviewed production reconciliation bundle.
+
+
+## Read-receipt and admin-evidence policy definition comparison
+
+A fresh read-only query compared the actual `public.messages` policies in staging and production:
+
+- Staging's `Participants can send messages as themselves` INSERT policy requires `sender_id = auth.uid()`, `read_at IS NULL`, valid conversation participation, and no active block.
+- Production's same-named INSERT policy checks sender identity, conversation participation and blocks, but **does not require `read_at IS NULL`**. A sender can therefore attempt to insert a message already marked Seen.
+- Both environments have a recipient-only UPDATE policy that requires the actor not to be the sender and the resulting `read_at` to be non-null. The missing INSERT guard is still a real production gap.
+- Staging's admin conversation/message evidence SELECT policies require a recent `report_evidence_viewed` audit row for the current admin and matching report/conversation. Production's older `Admins can review reported chat evidence` policy checks admin membership only and does not require that audit record.
+
+The current typing indicator uses Realtime Presence/Broadcast rather than database rows. Source review confirms it stops on composer blur, text/photo send, voice send, and conversation-channel cleanup. Device-level presence testing remains pending.
