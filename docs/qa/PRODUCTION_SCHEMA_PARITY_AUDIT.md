@@ -239,3 +239,10 @@ Advisor remediation references:
 - [SECURITY DEFINER functions executable by authenticated](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
 - [Multiple permissive policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
 - [Leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+
+### Live staging non-admin RPC authorization test
+
+A database-level test set a synthetic, non-admin UUID in the transaction-local Supabase JWT claim settings and confirmed that `auth.uid()` resolved to that UUID with role `authenticated`. It then called all ten `admin_*` RPCs with null arguments. Every function rejected the caller with SQLSTATE `42501` (insufficient privilege) before argument validation or any data mutation. The test would have raised an exception if any RPC returned or failed with a different SQLSTATE.
+
+**Result:** 10/10 admin RPCs denied a signed-in non-admin identity. This is a live staging database authorization test, not only a source-code assertion. It does not replace the separate real admin/non-admin browser workflow test.
