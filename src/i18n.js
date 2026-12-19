@@ -1161,3 +1161,14 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Company name must be 120 characters or fewer.": "Название компании не должно превышать 120 символов."
 });
+
+Object.assign(words.KA, {
+  "Refresh": "განახლება",
+  "Refresh dashboard": "პანელის განახლება",
+  "No listings match your search.": "თქვენს ძიებას განცხადებები არ ემთხვევა."
+});
+Object.assign(words.RU, {
+  "Refresh": "Обновить",
+  "Refresh dashboard": "Обновить панель",
+  "No listings match your search.": "По вашему запросу объявления не найдены."
+});
