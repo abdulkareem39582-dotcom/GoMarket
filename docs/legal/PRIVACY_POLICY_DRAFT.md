@@ -55,7 +55,7 @@ Review each listing before publishing it. Removing a listing may not remove info
 GoMarket uses service providers to operate the product. The current implementation uses:
 
 - **Supabase** for authentication, database, and file storage. The current production Supabase project reports the `ap-northeast-1` region (Tokyo, Japan); confirm the applicable provider transfer and subprocessor disclosures with Supabase before publication;
-- **Vercel** for website hosting and deployment infrastructure;
+- **Vercel** for website hosting and deployment infrastructure. The currently assigned production deployment reports serverless function region `iad1` (Washington, D.C. area); this is not a complete statement of all Vercel processing, edge, logging, or storage locations;
 - **Cloudflare Turnstile** for CAPTCHA / automated-abuse protection.
 
 The operator must verify the current contracts, subprocessors, data locations, international-transfer safeguards, and provider retention settings before publication. Information may be disclosed where necessary to provide the service, protect users, respond to lawful requests, or address fraud and security incidents. GoMarket does not sell personal information to advertisers.
