@@ -18,6 +18,7 @@ import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload,
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
+import { validateChatPhoto } from "./lib/chat-photo.js";
 
 const translations = {
   EN: {
@@ -242,6 +243,7 @@ export default function App() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
+  const photoSelectionRequestRef = useRef(0);
   const [remainingEditPhotos, setRemainingEditPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
@@ -2023,13 +2025,29 @@ export default function App() {
         {categorySpecificFields[form.category] && <div className="category-fields"><h3>{ui("Specific product details")}</h3><p className="category-fields-hint">{ui("Add accurate details so buyers can find and compare your listing.")}</p><div className="form-row"><label>{ui("Subcategory")}<select name="subcategory" value={categoryDetails.subcategory || ""} onChange={updateCategoryDetails} required><option value="">{ui("Choose a subcategory")}</option>{categorySpecificFields[form.category].find(field => field.name === "itemType" || field.name === "vehicleType")?.options?.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select></label></div><div className="form-row category-specific-grid">{categorySpecificFields[form.category].filter(field => field.name !== "itemType" && field.name !== "vehicleType").map(field => <label key={field.name}>{ui(field.label)}{field.options ? <select name={field.name} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails}><option value="">{ui("Select")}</option>{field.options.map(option => <option key={option} value={option}>{ui(option)}</option>)}</select> : <input name={field.name} type={field.type || "text"} value={categoryDetails[field.name] || ""} onChange={updateCategoryDetails} placeholder={ui(field.placeholder || "")} required={Boolean(field.required)} min={field.type === "number" ? "0" : undefined} />}</label>)}</div></div>}
         </div><div className="listing-form-section"><div className="listing-form-step"><span>03</span><div><h3>{ui("Description and photos")}</h3><p>{ui("Add useful details and clear photos. You can upload up to five images.")}</p></div></div><label>{t.description}<textarea name="description" value={form.description} onChange={updateForm} rows="3" maxLength="500" required={form.category === "Jobs"} placeholder={form.category === "Jobs" ? ui("Describe the role and responsibilities...") : form.category === "Real Estate" ? ui("Describe the property...") : ui("Tell buyers about your item...")} /></label>
         <label className="listing-photo-label">{ui("Photos (up to 5, max 5 MB each)")}
-          <span className="photo-upload-guidance">{ui("Use bright, genuine photos. Show the full item or property and avoid screenshots or watermarks.")}</span><input className="listing-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
+          <span className="photo-upload-guidance">{ui("Use bright, genuine photos. Show the full item or property and avoid screenshots or watermarks.")}</span><input className="listing-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (event) => {
             const files = Array.from(event.target.files || []);
-            const valid = files.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
-            if (valid.length !== files.length) setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
+            const requestId = ++photoSelectionRequestRef.current;
             const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0));
-            setSelectedPhotos(valid.slice(0, slots));
-            if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
+            const candidates = files.slice(0, slots);
+            const valid = [];
+            let invalidFile = false;
+
+            for (const file of candidates) {
+              try {
+                await validateChatPhoto(file, ui);
+                valid.push(file);
+              } catch {
+                invalidFile = true;
+              }
+            }
+
+            if (requestId !== photoSelectionRequestRef.current) return;
+            setSelectedPhotos(valid);
+            const notices = [];
+            if (invalidFile) notices.push(ui("Only valid JPG, PNG or WebP photos up to 5 MB are allowed."));
+            if (files.length > slots) notices.push(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
+            setNotice(notices.join(" "));
           }} />
           <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : remainingEditPhotos.length ? `${remainingEditPhotos.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
           <div className="photo-preview-grid">{remainingEditPhotos.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{index === 0 ? ui("Cover photo") : ui("Saved")}</span><button type="button" className="photo-remove-button" onClick={() => setRemainingEditPhotos((current) => current.filter((photo) => photo !== url))} aria-label={ui("Remove existing photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveRemainingPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveRemainingPhoto(index, 1)} disabled={index === remainingEditPhotos.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
