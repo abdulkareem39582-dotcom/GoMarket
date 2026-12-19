@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { CHAT_PHOTO_MAX_BYTES, validateChatPhoto } from "../src/lib/chat-photo.js";
 
 function photo(type, bytes) {
@@ -57,4 +58,12 @@ test("invalid image decoding is rejected and the bitmap is closed", async () => 
 test("valid signature checks still work when createImageBitmap is unavailable", async () => {
   const result = await validateChatPhoto(photo("image/png", signatures[1][2]), value => value, null);
   assert.equal(result, "png");
+});
+
+test("listing photo selection validates signatures and image decoding before upload", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /import \{ validateChatPhoto \} from "\.\/lib\/chat-photo\.js"/);
+  assert.match(app, /await validateChatPhoto\(file, ui\)/);
+  assert.match(app, /photoSelectionRequestRef/);
+  assert.match(app, /Only valid JPG, PNG or WebP photos up to 5 MB are allowed/);
 });
