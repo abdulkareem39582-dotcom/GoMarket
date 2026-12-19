@@ -134,3 +134,8 @@ A direct grants/policies comparison found `public.admin_users` has RLS enabled i
 ### Moderation-hidden listing protection
 
 Read-only catalog checks confirmed staging has `public.guard_moderation_hidden_listing_state()` and the `listings_guard_moderation_hidden_state` trigger; production has neither. The staging function rejects a seller attempting to remove the moderation-hidden marker or reactivate a listing hidden by moderation, while allowing the admin path. The integration branch now includes a forward migration with the same function and trigger for production parity. It has not been applied to production.
+
+
+### Admin table grants — full comparison
+
+A broader table-grant comparison found production also retains authenticated INSERT/UPDATE/DELETE grants on `admin_audit_logs`, authenticated UPDATE on `listing_risk_flags`, and authenticated INSERT/UPDATE/DELETE on `seller_verification_requests`. Staging exposes authenticated SELECT only on these five admin/moderation tables (`admin_users`, `admin_audit_logs`, `listing_risk_flags`, `support_tickets`, `seller_verification_requests`). The existing integration migration `20261214203000_admin_moderation_write_privileges.sql` revokes these browser write privileges and retains only the seller-facing verification submission columns; `20261214210000_admin_moderation_privilege_followup.sql` narrows support-ticket INSERT to the intended submission fields. Production remains unmodified. Although RLS policies further constrain access, production's broader grants are a defense-in-depth gap until the reviewed migration set is safely reconciled and applied.
