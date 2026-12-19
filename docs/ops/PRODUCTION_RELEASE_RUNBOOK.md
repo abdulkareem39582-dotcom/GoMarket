@@ -159,3 +159,23 @@ A read-only comparison of PostgreSQL catalogs was performed against staging proj
 | Message-level report validation | Enforced | Not enforced |
 
 This comparison is a snapshot; repeat it immediately before any approved production rollout.
+
+
+## 2B. Staging-only public/private grant reconciliation — December 19, 2026
+
+After the read-only catalog comparison above, a separate staging-only grant reconciliation was applied. Production remained read-only.
+
+- `public.user_contact_details`: revoked all `anon` privileges; authenticated table privileges remain. RLS still limits reads to the owner and an unblocked conversation participant.
+- `public.user_blocks`: revoked anonymous table and column privileges; authenticated owner-scoped access remains.
+- `public.user_notifications`: revoked anonymous table and column privileges; authenticated owner/admin policies remain.
+- `public.profiles`: restored anonymous SELECT because the existing RLS policy intentionally exposes public seller profile fields. Contact information remains in the separate private table.
+
+Applied staging migration versions:
+- `20261219025803_restrict_contact_details_table_grants`
+- `20261219025949_restrict_user_blocks_anon_grants`
+- `20261219030052_restrict_user_notifications_anon_grants`
+- `20261219030203_restore_public_profile_select_for_anon`
+
+Post-change effective privilege checks confirmed that anon has no SELECT/INSERT/UPDATE/DELETE access to the three private tables, while the public profiles SELECT grant and public RLS policy are present. The same checks confirmed production already had the private-table restrictions and was not changed.
+
+These staging migrations are part of the current integration candidate. Repeat the privilege and RLS checks on the exact production schema before any approved rollout; do not copy staging grants wholesale.
