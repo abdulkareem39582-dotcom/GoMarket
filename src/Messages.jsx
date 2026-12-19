@@ -205,7 +205,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     { id: "purple", label: t("Lavender"), bg: "#f1edff", mine: "#7656c8", mineText: "#ffffff", theirs: "#ffffff", theirsText: "#20352a" },
     { id: "rose", label: t("Rose"), bg: "#fff0f3", mine: "#d94f78", mineText: "#101820", theirs: "#ffffff", theirsText: "#20352a" },
     { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", mineText: "#101820", theirs: "#ffffff", theirsText: "#20352a" },
-    { id: "green", label: t("Forest Green"), bg: "#edf5e9", mine: "#4d8b45", mineText: "#07110b", theirs: "#ffffff" },
+    { id: "green", label: t("Forest Green"), bg: "#edf5e9", mine: "#4d8b45", mineText: "#07110b", theirs: "#ffffff", theirsText: "#20352a" },
     { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", mineText: "#ffffff", theirs: "#ffffff", theirsText: "#20352a" },
     { id: "dark", label: t("Midnight"), bg: "#18232e", mine: "#075e54", mineText: "#f3f6f8", theirs: "#293947", theirsText: "#f3f6f8" },
     { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", mineText: "#101820", theirs: "#ffffff", theirsText: "#20352a" }
