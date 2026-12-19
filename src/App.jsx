@@ -735,22 +735,29 @@ export default function App() {
     setIsMarkingNotificationsRead(true);
     const readAt = new Date().toISOString();
     try {
-      const { data: chats, error: chatsError } = await supabase.from("conversations").select("id")
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`);
-      if (chatsError) throw chatsError;
-      const conversationIds = (chats || []).map(row => row.id);
-      const updates = [
-        supabase.from("user_notifications").update({ read_at: readAt }).eq("user_id", user.id).is("read_at", null)
-      ];
-      if (conversationIds.length) {
-        updates.push(
-          supabase.from("messages").update({ read_at: readAt })
-            .in("conversation_id", conversationIds).neq("sender_id", user.id).is("read_at", null)
-        );
+      const conversationIds = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("conversations").select("id")
+          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        conversationIds.push(...(data || []).map(row => row.id));
+        if (!data || data.length < pageSize) break;
       }
-      const results = await Promise.all(updates);
-      const failed = results.find(result => result.error);
-      if (failed?.error) throw failed.error;
+
+      for (let index = 0; index < conversationIds.length; index += 100) {
+        const { error } = await supabase.from("messages").update({ read_at: readAt })
+          .in("conversation_id", conversationIds.slice(index, index + 100))
+          .neq("sender_id", user.id).is("read_at", null);
+        if (error) throw error;
+      }
+
+      const { error: notificationError } = await supabase.from("user_notifications")
+        .update({ read_at: readAt }).eq("user_id", user.id).is("read_at", null);
+      if (notificationError) throw notificationError;
+
       setNotifications([]);
       setUnreadMessages(0);
     } catch (error) {
