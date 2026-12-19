@@ -104,3 +104,13 @@ The platform reports warning-level findings in both projects:
 - Production reports leaked-password protection disabled. This is a known Supabase plan limitation for this project; record it as a residual risk unless the plan changes.
 
 These findings add to the release blockers above; they do not authorize deploying functions, changing Auth settings, or editing production policies.
+
+
+### Moderation Edge Function behavior gap
+The version difference is functional, not just a version number:
+- Staging v3 uses durable per-target operation locks, idempotency keys, audit events, Auth/database compensation, and a reconciliation state when the external Auth update or database transition has an uncertain result.
+- Production v2 performs the Auth restriction and database upsert directly, without the v3 lock/idempotency/reconciliation flow. A database write failure after an Auth change can leave the two systems out of sync.
+- The production function must not be replaced until the production schema/RPC dependencies are safely migrated and the function is tested against them.
+
+### Advisor severity
+The current Supabase advisor query returned **no critical issues** for either project. Warning-level findings remain and are listed above; “no critical issues” is not equivalent to a clean security review.
