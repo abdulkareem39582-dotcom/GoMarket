@@ -24,3 +24,13 @@ test("inbox shows a desktop conversation placeholder when no chat is selected", 
   assert.match(css, /\.messages-layout\.conversation-only \{ grid-template-columns: minmax\(230px, 300px\) minmax\(0, 1fr\); \}/);
   assert.match(css, /\.messages-layout\.conversation-only \.chat-empty-panel \{ display: none; \}/);
 });
+
+test("legacy WebM and OGG recordings are normalized when browser decoding is supported", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function loadChatAudio(path)");
+  const end = messages.indexOf("\\n\\nfunction VerifiedBadge", start);
+  const loader = messages.slice(start, end);
+  assert.ok(loader.includes('contentType.startsWith("audio/webm") || contentType.startsWith("audio/ogg")'));
+  assert.match(loader, /playableBlob = await convertAudioToWav\\(playableBlob\\)/);
+  assert.match(loader, /Keep the original blob so native WebM\\/OGG playback can still work/);
+});
