@@ -7,8 +7,8 @@
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
   font-weight: 400;
-  --green: #16734c;
-  --green-dark: #10583b;
+  --green: #0E7C7B;
+  --green-dark: #0B6665;
   --ink: #17231f;
   --muted: #6d7973;
   --line: #e6ebe7;
@@ -3223,8 +3223,8 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   --green: #16734c;
   --green-dark: #10583b;
   --ink: var(--brand-charcoal);
-  --muted: #62756a;
-  --line: #e0ece3;
+  --muted: #62717f;
+  --line: #e0e8ed;
   --brand-teal: var(--brand-deep);
   --brand-navy: var(--brand-charcoal);
   --brand-orange: var(--brand-fresh);
@@ -3240,6 +3240,16 @@ body, .app-shell { background: var(--brand-soft); color: var(--brand-charcoal); 
   box-shadow: 0 5px 14px #0e7c7b2b, inset 0 1px 0 #ffffff55 !important;
 }
 .brand-symbol { color: #fff; }
+.header-post, .hero-post-button {
+  background: var(--brand-fresh) !important;
+  color: var(--brand-charcoal) !important;
+}
+.header-post:hover, .hero-post-button:hover {
+  background: #F39A35 !important;
+}
+.sell-banner {
+  background: linear-gradient(115deg, var(--brand-deep) 0%, var(--brand-charcoal) 100%);
+}
 .primary-button, .search-submit, .topbar-search button {
   background: var(--brand-deep);
 }
