@@ -28,19 +28,23 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
     if (!user?.id || !listing?.id || listing.user_id === user.id || loading) return;
     setLoading(true);
     setMessage("");
-    const { error } = await supabase.from("listing_reports").insert({
-      listing_id: listing.id,
-      reporter_id: user.id,
-      reason,
-      details: details.trim()
-    });
-    if (error) {
-      setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
+    try {
+      const { error } = await supabase.from("listing_reports").insert({
+        listing_id: listing.id,
+        reporter_id: user.id,
+        reason,
+        details: details.trim()
+      });
+      if (error) {
+        setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
+        return;
+      }
+      onSubmitted?.();
+    } catch {
+      setMessage(t("Could not submit your report. Please try again."));
+    } finally {
       setLoading(false);
-      return;
     }
-    setLoading(false);
-    onSubmitted?.();
   }
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
