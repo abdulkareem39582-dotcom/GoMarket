@@ -4,15 +4,14 @@ import { readFile } from "node:fs/promises";
 
 test("main navigation has a skip link, main landmark, named search regions and visible focus", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  const baseCss = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
-  const redesignCss = await readFile(new URL("../src/redesign.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/index.css", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(app.includes('className="skip-to-content" href="#main-content"'));
   assert.ok(app.includes('<main id="main-content" tabIndex={-1}>'));
   assert.ok(app.includes('role="search" aria-label={ui("Quick search")}'));
   assert.ok(app.includes('role="search" aria-label={ui("Search listings")}'));
-  assert.ok(redesignCss.includes(".app-shell .skip-to-content:focus"));
-  assert.ok(baseCss.includes(":where(a,button,input,select,textarea,[tabindex]):focus-visible"));
+  assert.ok(css.includes(".skip-to-content:focus-visible"));
+  assert.ok(css.includes(":where(a,button,input,select,textarea,[tabindex]):focus-visible"));
   assert.ok(html.includes("<title>GoMarket"));
 });
 
@@ -46,5 +45,5 @@ test("Escape closes the topmost app dialog while Messages manages its own overla
   assert.ok(app.includes("if (showMessages) return"));
   assert.ok(app.includes("else if (showForm)"));
   assert.ok(messages.includes('if (event.key === "Escape")'));
-  assert.ok(messages.includes('document.addEventListener("keydown", handleDialogKeyDown)'));
+  assert.ok(messages.includes("document.addEventListener(\"keydown\", handleDialogKeyDown)"));
 });
