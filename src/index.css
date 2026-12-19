@@ -1368,8 +1368,8 @@ button, input, select, textarea { font-family: inherit; }
 
 /* GoMarket professional green marketplace refresh — Dec 2026 */
 :root {
-  --green: #16734c;
-  --green-dark: #10583b;
+  --green: #0E7C7B;
+  --green-dark: #0B6665;
   --brand-teal: #16734c;
   --brand-navy: #17231f;
   --brand-orange: #f4b64b;
