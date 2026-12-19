@@ -9,7 +9,7 @@ on public.conversations
 for select
 to authenticated
 using (
-  (auth.uid() = buyer_id or auth.uid() = seller_id)
+  ((select auth.uid()) = buyer_id or (select auth.uid()) = seller_id)
   and not exists (
     select 1
     from public.user_blocks b
