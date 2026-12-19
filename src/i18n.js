@@ -1137,3 +1137,20 @@ Object.assign(words.RU, {
   "Default theme for all chats": "Тема по умолчанию для всех чатов",
   "Choose the starting look for every conversation. Individual chats can still have their own theme.": "Выберите исходное оформление для всех переписок. Для отдельных чатов по-прежнему можно выбрать собственную тему."
 });
+
+Object.assign(words.KA, {
+  "Admin list pages": "ადმინისტრირების სიის გვერდები",
+  "Previous": "წინა",
+  "Page": "გვერდი",
+  "of": "-დან",
+  "records": "ჩანაწერი",
+  "Next": "შემდეგი"
+});
+Object.assign(words.RU, {
+  "Admin list pages": "Страницы списка администратора",
+  "Previous": "Назад",
+  "Page": "Страница",
+  "of": "из",
+  "records": "записей",
+  "Next": "Далее"
+});
