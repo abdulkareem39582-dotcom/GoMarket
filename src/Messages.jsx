@@ -1289,6 +1289,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       } else if (preview.url) {
         URL.revokeObjectURL(preview.url);
       }
+      if (selectedIdRef.current === conversationId) stopTypingIndicator();
       loadConversations();
     } catch (e) {
       let cleanupFailed = false;
