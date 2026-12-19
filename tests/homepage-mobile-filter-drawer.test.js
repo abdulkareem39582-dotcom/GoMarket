@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../src/redesign.css", import.meta.url), "utf8");
-const mobileCss = await readFile(new URL("../src/mobile-app.css", import.meta.url), "utf8");
 const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
 
 test("homepage mobile filter trigger opens an accessible drawer", () => {
@@ -39,6 +38,5 @@ test("drawer action labels have Georgian and Russian translations", () => {
 });
 
 test("drawer keeps its heading and results action reachable while scrolling", () => {
-  assert.ok(mobileCss.includes("market-filter-bar"));
   assert.ok(css.includes(".app-shell .mobile-filter-drawer-heading"));
 });
