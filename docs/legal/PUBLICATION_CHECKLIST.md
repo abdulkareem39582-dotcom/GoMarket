@@ -33,3 +33,8 @@ This inventory is based on the current repository implementation and must be rec
 - Supabase staging and production projects both report region `ap-northeast-1` (Tokyo, Japan).
 - The currently assigned Vercel production deployment is READY and reports serverless function region `iad1` (Washington, D.C. area).
 - These are distinct service locations. Do not describe the Supabase database/storage region as the location of all website processing, and do not infer all Vercel data residency from the function region alone.
+
+
+### Listing-view retention check (2026-12-19)
+
+Read-only checks against staging and production confirm the same `listing_views` schema, unique per-visitor/listing index, and RLS policies: anonymous/authenticated visitors may insert a view for an active listing they do not own; only the listing owner can SELECT rows for their own listing. The scheduled `pg_cron` jobs in both environments contain no listing-view cleanup job. Therefore no automatic listing-view retention period has been verified. The operator must decide and implement a retention/deletion policy, then update the Privacy Policy before publication.
