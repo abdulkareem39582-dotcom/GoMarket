@@ -106,6 +106,32 @@ with checks as (
       and cmd='UPDATE' and coalesce(qual,'') ilike '%admin_users%'
   )::text
   union all
+  select 'audit_immutable_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='public.admin_audit_logs'::regclass
+      and not tgisinternal and tgname='admin_audit_logs_immutable'
+  )::text
+  union all
+  select 'admin_direct_audit_insert_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='admin_audit_logs'
+      and cmd='INSERT' and coalesce(with_check,'') ilike '%admin_users%'
+  )::text
+  union all
+  select 'direct_admin_listing_report_update_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='listing_reports' and cmd='UPDATE'
+  )::text
+  union all
+  select 'direct_admin_user_report_update_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='user_reports' and cmd='UPDATE'
+  )::text
+  union all
+  select 'anon_private_schema_usage', has_schema_privilege('anon','private','USAGE')::text
+  union all
+  select 'authenticated_private_schema_usage', has_schema_privilege('authenticated','private','USAGE')::text
+  union all
   select 'authenticated_insert_listing_id', has_column_privilege(
     'authenticated','public.listings','id','INSERT'
   )::text
@@ -142,12 +168,36 @@ with checks as (
     'authenticated','public.user_reports','UPDATE'
   )::text
   union all
+  select 'authenticated_insert_user_reports', has_table_privilege(
+    'authenticated','public.user_reports','INSERT'
+  )::text
+  union all
+  select 'authenticated_delete_user_reports', has_table_privilege(
+    'authenticated','public.user_reports','DELETE'
+  )::text
+  union all
   select 'authenticated_update_listing_reports', has_table_privilege(
     'authenticated','public.listing_reports','UPDATE'
   )::text
   union all
+  select 'authenticated_insert_listing_reports', has_table_privilege(
+    'authenticated','public.listing_reports','INSERT'
+  )::text
+  union all
+  select 'authenticated_delete_listing_reports', has_table_privilege(
+    'authenticated','public.listing_reports','DELETE'
+  )::text
+  union all
   select 'authenticated_update_admin_audit_logs', has_table_privilege(
     'authenticated','public.admin_audit_logs','UPDATE'
+  )::text
+  union all
+  select 'authenticated_insert_admin_audit_logs', has_table_privilege(
+    'authenticated','public.admin_audit_logs','INSERT'
+  )::text
+  union all
+  select 'authenticated_delete_admin_audit_logs', has_table_privilege(
+    'authenticated','public.admin_audit_logs','DELETE'
   )::text
   union all
   select 'authenticated_delete_admin_audit_logs', has_table_privilege(
