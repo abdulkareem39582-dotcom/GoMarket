@@ -32,6 +32,7 @@ test("only an authenticated administrator can set or clear the moderation-hidden
 test("admin moderation RPC remains able to hide and restore listings with an audit log", () => {
   const start = adminModeration.indexOf("function public.admin_moderate_listing(");
   const end = adminModeration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "admin moderation function is present");
   const body = adminModeration.slice(start, end);
   assert.ok(body.includes("auth.uid()"));
   assert.ok(body.includes("public.admin_users"));
