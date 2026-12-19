@@ -65,14 +65,14 @@ const categoryList = [
 ];
 
 const categoryTiles = [
-  { label: { EN: "Cars", KA: "მანქანები", RU: "Авто" }, category: "Vehicles", icon: "🚗" },
-  { label: { EN: "Real Estate", KA: "უძრავი ქონება", RU: "Недвижимость" }, category: "Real Estate", icon: "🏠" },
-  { label: { EN: "Electronics", KA: "ელექტრონიკა", RU: "Электроника" }, category: "Electronics", icon: "💻" },
-  { label: { EN: "Home & Garden", KA: "სახლი და ბაღი", RU: "Дом и сад" }, category: "Home & Garden", icon: "🛋️" },
-  { label: { EN: "Fashion", KA: "მода", RU: "Одежда" }, category: "Fashion", icon: "👕" },
-  { label: { EN: "Sports", KA: "სპორტი", RU: "Спорт" }, category: "Sports", icon: "⚽" },
-  { label: { EN: "Jobs", KA: "სამუშაო", RU: "Работа" }, category: "Jobs", icon: "💼" },
-  { label: { EN: "Services", KA: "სერვისები", RU: "Услуги" }, category: "Services", icon: "🛠️" }
+  { label: { EN: "Cars", KA: "მანქანები", RU: "Авто" }, category: "Vehicles", image: "/categories/vehicles.svg" },
+  { label: { EN: "Real Estate", KA: "უძრავი ქონება", RU: "Недвижимость" }, category: "Real Estate", image: "/categories/real-estate.svg" },
+  { label: { EN: "Electronics", KA: "ელექტრონიკა", RU: "Электроника" }, category: "Electronics", image: "/categories/electronics.svg" },
+  { label: { EN: "Home & Garden", KA: "სახლი და ბაღი", RU: "Дом и сад" }, category: "Home & Garden", image: "/categories/home-garden.svg" },
+  { label: { EN: "Fashion", KA: "მода", RU: "Одежда" }, category: "Fashion", image: "/categories/fashion.svg" },
+  { label: { EN: "Sports", KA: "სპორტი", RU: "Спорт" }, category: "Sports", image: "/categories/sports.svg" },
+  { label: { EN: "Jobs", KA: "სამუშაო", RU: "Работа" }, category: "Jobs", image: "/categories/jobs.svg" },
+  { label: { EN: "Services", KA: "სერვისები", RU: "Услуги" }, category: "Services", image: "/categories/services.svg" }
 ];
 
 const cities = ["Batumi", "Tbilisi", "Kutaisi", "Rustavi", "Zugdidi", "Gori", "Poti", "Telavi", "Other"];
@@ -1854,8 +1854,8 @@ export default function App() {
         <section className="category-section">
           <div className="section-heading"><div><span className="eyebrow">{ui("EXPLORE")}</span><h2>{t.categories}</h2></div></div>
           <div className="category-grid">
-            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory("All")}><span>🌐</span><b>{t.all}</b></button>
-            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory(category.category)}><span>{category.icon}</span><b>{category.label[language]}</b></button>)}
+            <button className={activeCategoryTile === "All" ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory("All")}><span className="category-thumb category-thumb-all"><img src="/categories/all.svg" alt="" loading="lazy" /></span><b>{t.all}</b></button>
+            {categoryTiles.map((category) => <button key={category.label.EN} className={activeCategoryTile === category.label.EN ? "category-tile active" : "category-tile"} onClick={() => navigateToCategory(category.category)}><span className="category-thumb"><img src={category.image} alt="" loading="lazy" /></span><b>{category.label[language]}</b></button>)}
           </div>
           <nav className="seo-category-links" aria-label={ui("Browse categories")}>
             {categoryList.map(category => <a key={category.name} href={seoCategoryPath(category.name)} onClick={event => { event.preventDefault(); navigateToCategory(category.name); }}>{ui(category.name)}</a>)}
