@@ -12,7 +12,7 @@ test("sender stores the voice file and message before attempting local playback"
   assert.match(fn, /\.insert\(\{ conversation_id: conversationId, sender_id: user\.id, body: \"🎤 Voice message\", audio_url: audioPath \}\)/);
   assert.match(fn, /messageInserted = true/);
   assert.match(fn, /next\.signedAudio = await loadChatAudio\(audioPath\)/);
-  assert.match(fn, /if \(audioPath && !messageInserted\).*\.remove\(\[audioPath\]\)/s);
+  assert.match(fn, /if \\(audioPath && audioUploaded && !messageInserted\\)[\\s\\S]*?\\.remove\\(\\[audioPath\\]\\)/);
 });
 
 test("received voice messages are hydrated from realtime events and rendered with the same player as sent messages", async () => {
