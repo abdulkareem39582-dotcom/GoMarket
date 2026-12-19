@@ -17,7 +17,7 @@
 | High | Message-level report column/policy/index and sender read-receipt guard are missing | Reconcile report schema and read-receipt protection, then run two-account tests |
 | High | `conversations` is not in production Realtime; `search_public_listings_v2` and report rate limiting are absent | Apply reviewed schema/RPC/Realtime changes after clone testing |
 | High | Jobs employer-attestation trigger and listing system-managed field restrictions are missing | Reconcile triggers and column privileges, then verify seller/admin workflows |
-| Medium | Migration ledgers have 65 staging vs 49 production versions with zero shared IDs | Perform schema-based migration reconciliation; never blindly replay or bulk-push |
+| Medium | Migration ledgers have 66 staging vs 49 production versions with zero shared IDs | Perform schema-based migration reconciliation; never blindly replay or bulk-push |
 
 The audit is read-only. The current production project has not been modified.
 
@@ -494,3 +494,58 @@ The current READY preview for commit `9bbd570cdbac4171f27734d5c0e433f9cd54ac83` 
 - No branch-specific environment-variable override was present for the integration branch.
 
 The preview environment is therefore configured for staging, while production variables remain scoped to Production. No secret values were retrieved or copied into the repository.
+
+
+## Additional verified critical gaps — moderation, profiles and listing-photo deletion
+
+These findings were checked against the live staging and production catalogs and Edge Function inventories on December 19, 2026.
+
+### Account moderation durability
+
+| Control | Staging | Production |
+|---|---|---|
+| `moderate-user` Edge Function | Active v3 | Active v2 |
+| `user_moderation_operation_locks` | Present | Missing |
+| `user_moderation_events` | Present | Missing |
+| `user_moderation_listing_snapshots` | Present | Missing |
+| Durable lock acquisition/release and reconciliation RPCs | Present | Missing |
+| Idempotent operation ID and retry handling | v3 implementation | Older v2 implementation |
+
+Staging v3 holds a durable per-target lock across the external Supabase Auth request, uses operation IDs for idempotency, records moderation events, and retains locks for manual reconciliation when Auth/database outcomes are uncertain. Production v2 directly updates Auth and the moderation row, can leave them inconsistent if one step fails, and has no equivalent durable lock/event/snapshot/recovery layer. Do not deploy the current admin moderation UI/behavior against production until the schema and Edge Function are reconciled together and tested.
+
+### Profile trust-field and email synchronization
+
+| Control | Staging | Production |
+|---|---|---|
+| Authenticated direct INSERT privilege on `public.profiles` | Denied | Allowed |
+| Authenticated profile INSERT RLS policy | Missing | Present |
+| Auth user profile-creation trigger | Present | Present |
+| Auth user email-sync trigger | Present | Missing |
+
+Production still allows authenticated users to INSERT their own profile row directly, while staging removes that browser write path and relies on the Auth trigger. Production also lacks the email synchronization trigger that staging has. This is a trust-field integrity and account-data consistency gap. Reconcile the profile grants/policy and email-sync trigger before release.
+
+### Listing-photo reference protection
+
+| Control | Staging | Production |
+|---|---|---|
+| Dedicated `listing_photo_guard` schema/functions | Present | Missing |
+| Listing reference-change guard trigger | Present | Missing |
+| Storage DELETE policy checks that photo is unreferenced | Present | Missing |
+| Storage DELETE policy restricts path to caller's own folder | Yes | Yes |
+| `cleanup-listing-photos` Edge Function | Active v3 | Missing |
+
+Production's Storage DELETE policy checks only that the object is in the caller's own folder; it does not check whether the object is still referenced by any listing. Staging's `listing_photo_guard.can_delete_unreferenced_listing_photo` checks the caller, bucket, path and all current listing references under an advisory lock. The listing trigger prevents a listing from being updated to reference a photo that no longer exists. Staging also has a JWT-verified cleanup Edge Function that validates listing ownership and uses the caller JWT for Storage deletion so the Storage RLS policy is enforced.
+
+This is a critical cross-listing data-integrity issue: a seller can potentially delete a photo that another listing still references if the object path is known and owned by that seller. Do not roll out the current listing-photo deletion behavior to production until the guard schema, trigger, Storage policy and cleanup function are reconciled and two-account/shared-reference tests pass.
+
+### Reconciliation priority update
+
+The production blockers are now ranked:
+1. **Critical privacy:** admin chat evidence must be gated by an evidence-view audit.
+2. **Critical data integrity:** listing-photo deletion must reject objects referenced by any listing.
+3. **Critical account integrity:** remove direct profile INSERT and restore email synchronization.
+4. **Critical moderation consistency:** deploy moderation v3 with its durable lock/event/snapshot/recovery schema and functions as one unit.
+5. High: close broad admin direct-write grants/policies and make audit logs append-only.
+6. High: align message reporting, read-receipt guard, Realtime conversations, Jobs employer attestation, report rate limits, listing system-managed fields and v2 search.
+
+These four critical areas are independent release gates. Passing CI or having a READY Vercel preview does not make production safe while any remains unresolved.
