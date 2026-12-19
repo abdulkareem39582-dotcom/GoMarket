@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./lib/supabase";
+import { featureFlags } from "./lib/feature-flags.js";
 const Auth = lazy(() => import("./Auth"));
 const Messages = lazy(() => import("./Messages"));
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
@@ -531,10 +532,9 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Record privacy-minimal activity while a signed-in user is actively using the app.
-  // No IP address, device fingerprint, location, or browsing history is collected.
+  // Optional activity tracking stays disabled until its database migration is deployed.
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !featureFlags.userActivityTracking) return;
     const key = `gomarket-last-seen-${user.id}`;
     let lastAttemptAt = 0;
     const recordActivity = () => {
