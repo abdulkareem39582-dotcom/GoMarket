@@ -6,7 +6,8 @@ test("a playback download failure cannot delete an already-sent voice recording"
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /let messageInserted = false/);
   assert.match(messages, /messageInserted = true/);
-  assert.match(messages, /if \(audioPath && !messageInserted\) await supabase\.storage\.from\("chat-audio"\)\.remove/);
+  assert.match(messages, /audioUploaded = true/);
+  assert.match(messages, /if \(audioPath && audioUploaded && !messageInserted\) \{[\s\S]*?\.from\("chat-audio"\)\.remove\(\[audioPath\]\)/);
   assert.match(messages, /Persisting the message is the send operation/);
 });
 
