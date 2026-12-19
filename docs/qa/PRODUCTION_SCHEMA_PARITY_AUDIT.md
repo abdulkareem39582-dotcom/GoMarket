@@ -488,7 +488,7 @@ The `private` schema itself is not exposed to anon or authenticated roles in eit
 
 ## Vercel preview-to-Supabase environment separation
 
-The current READY preview for commit `9bbd570cdbac4171f27734d5c0e433f9cd54ac83` was inspected in Vercel. Project environment-variable metadata (queried without requesting decrypted values) confirms:
+The latest READY preview inspected during this audit was for commit `9bbd570cdbac4171f27734d5c0e433f9cd54ac83`. Later branch commits changed only migrations, tests and documentation; no newer READY preview was present at the last check. Project environment-variable metadata (queried without requesting decrypted values) confirms:
 - Preview/Development `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` target the GoMarket staging project.
 - Production `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` target the production project.
 - The public Turnstile site key is separated between Preview/Development and Production.
