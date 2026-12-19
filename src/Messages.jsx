@@ -1132,6 +1132,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
+    let audioUploaded = false;
     let messageInserted = false;
     try {
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
@@ -1140,6 +1141,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
+      audioUploaded = true;
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
       messageInserted = true;
@@ -1168,8 +1170,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       loadConversations();
     } catch (e) {
-      if (audioPath && !messageInserted) await supabase.storage.from("chat-audio").remove([audioPath]);
-      if (selectedIdRef.current === conversationId) setError(getChatUploadError(e, t, e.message || t("Could not send voice message.")));
+      let cleanupFailed = false;
+      if (audioPath && audioUploaded && !messageInserted) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from("chat-audio").remove([audioPath]);
+          if (cleanupError) throw cleanupError;
+        } catch (cleanupError) {
+          cleanupFailed = true;
+          console.warn("GoMarket could not remove an unsent voice upload.", cleanupError);
+        }
+      }
+      if (selectedIdRef.current === conversationId) {
+        setError(cleanupFailed
+          ? t("The voice upload failed and its temporary audio could not be removed. Please contact support.")
+          : getChatUploadError(e, t, e.message || t("Could not send voice message.")));
+      }
     } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
   }
 
