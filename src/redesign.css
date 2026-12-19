@@ -1036,3 +1036,16 @@ body { background: var(--gm-bg); }
 
 .admin-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 @media (max-width: 480px) { .admin-heading-actions { flex-wrap: wrap; } }
+
+/* Resilient image fallbacks for listing cards and listing detail galleries. */
+.app-shell .listing-placeholder[hidden],
+.app-shell .detail-photo-fallback[hidden] { display: none !important; }
+.app-shell .detail-photo-fallback {
+  width: 100%;
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  color: var(--gm-navy);
+  background: linear-gradient(180deg, var(--gm-bg), var(--gm-teal-soft));
+  font-size: 44px;
+}
