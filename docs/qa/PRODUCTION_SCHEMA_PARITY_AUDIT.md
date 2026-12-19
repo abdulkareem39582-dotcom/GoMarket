@@ -549,3 +549,14 @@ The production blockers are now ranked:
 6. High: align message reporting, read-receipt guard, Realtime conversations, Jobs employer attestation, report rate limits, listing system-managed fields and v2 search.
 
 These four critical areas are independent release gates. Passing CI or having a READY Vercel preview does not make production safe while any remains unresolved.
+
+
+## Repeatable parity script — latest execution
+
+The expanded `supabase/verify-production-schema-parity.readonly.sql` was re-run separately against both live projects. It returned:
+- Staging: 66 migrations, latest `20261219163536`; all audited-admin, audit-immutability, moderation lock/event/snapshot, email-sync, profile least-privilege, listing-photo guard, message-report, read-receipt, Realtime, Jobs attestation, report-throttle and search-v2 checks present.
+- Production: 49 migrations, latest `20261213102233`; those corresponding current protections are absent. Production still allows authenticated profile INSERT and has the legacy profile INSERT policy; its photo delete policy is the old own-folder-only policy; its moderation lock/event/snapshot tables are absent.
+
+The separate Edge Function inventory confirmed staging has active `moderate-user` v3 and `cleanup-listing-photos` v3, while production has only `moderate-user` v2 and no `cleanup-listing-photos` function. The preview Vercel environment is configured to use staging; production Supabase variables remain scoped to the Production environment.
+
+This execution was SELECT-only and read-only. No production or staging data/schema/function/deployment was modified by the audit.
