@@ -75,3 +75,32 @@ The 53 staging migration versions and 49 production versions have no matching ve
 
 ## Evidence limitation
 This audit uses live catalog metadata through read-only SQL. It does not verify every row, every function body, runtime behavior, Edge Function deployment, Auth configuration, bucket object, or physical-device flow. Those require separate tests.
+
+
+## Additional parity checks — Realtime, Storage, Edge Functions and Supabase advisors
+
+### Realtime publication
+Staging publishes 11 public tables to `supabase_realtime`, including `conversations`. Production publishes 10 and does not include `conversations`. Both include `messages`. The inbox's conversation-level realtime refresh therefore is not at parity in production.
+
+### Storage buckets
+The four bucket configurations currently match between environments:
+- `chat-audio`: private, 10 MiB, accepted audio MIME types;
+- `chat-photos`: private, 5 MiB, JPG/PNG/WebP;
+- `listing-photos`: public, 5 MiB, JPG/PNG/WebP;
+- `seller-verification`: private, 5 MiB, JPG/PNG/WebP/PDF.
+
+Matching bucket metadata does not prove that every object policy or user-specific access path is equivalent; those policies still need a separate complete diff and two-account tests.
+
+### Edge Functions
+- Staging has `cleanup-listing-photos` version 3; production does not have this function listed. Listing-photo orphan cleanup therefore is not deployed to production.
+- `moderate-user` is version 3 in staging and version 2 in production. Review and test the exact source diff before deployment.
+- No Edge Function was deployed or changed during this audit.
+
+### Supabase advisor warnings
+The platform reports warning-level findings in both projects:
+- `get_seller_follower_count(uuid)` is SECURITY DEFINER and executable by anon and authenticated. Review whether public access is intended and ensure it only exposes aggregate, non-sensitive counts.
+- Staging reports 11 authenticated-executable SECURITY DEFINER admin RPCs; the functions are intended to enforce admin authorization internally, but that must be verified function-by-function. The advisor warning is not proof of an authorization bypass.
+- Both environments report multiple permissive RLS policies and an auth-function RLS init-plan warning.
+- Production reports leaked-password protection disabled. This is a known Supabase plan limitation for this project; record it as a residual risk unless the plan changes.
+
+These findings add to the release blockers above; they do not authorize deploying functions, changing Auth settings, or editing production policies.
