@@ -189,3 +189,8 @@ After these staging-only changes, the staging performance advisor no longer repo
 The latest security-advisor review reports no critical findings. Remaining warnings include the intentionally public aggregate `get_seller_follower_count(uuid)`, authenticated-executable admin SECURITY DEFINER RPCs that must continue to enforce the admin allowlist internally, private internal tables with RLS enabled and no client policies, and production leaked-password protection disabled on the current Supabase plan. Runtime non-admin denial and account-isolation tests remain required.
 
 The two staging index/policy migrations were applied only to staging. Production remains unchanged. The exact integration branch and all migration filenames must be reconciled again immediately before a release candidate is frozen.
+
+
+### Public profile read scope
+
+The public `profiles` SELECT policy is `USING (true)` in both environments and anon has SELECT in both. The current profile table contains only `id`, `display_name`, `avatar_url`, `created_at`, `bio`, `location`, and verification-status booleans; it has no phone number, WhatsApp number, or email-address columns. This supports public seller profile display without exposing the private contact fields used in chat. Recheck this column inventory before adding any future profile/contact fields, because the public row policy is broad.
