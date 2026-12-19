@@ -246,3 +246,23 @@ Advisor remediation references:
 A database-level test set a synthetic, non-admin UUID in the transaction-local Supabase JWT claim settings and confirmed that `auth.uid()` resolved to that UUID with role `authenticated`. It then called all ten `admin_*` RPCs with null arguments. Every function rejected the caller with SQLSTATE `42501` (insufficient privilege) before argument validation or any data mutation. The test would have raised an exception if any RPC returned or failed with a different SQLSTATE.
 
 **Result:** 10/10 admin RPCs denied a signed-in non-admin identity. This is a live staging database authorization test, not only a source-code assertion. It does not replace the separate real admin/non-admin browser workflow test.
+
+
+## Profile trust-field and email-verification parity
+
+A focused live comparison of `profiles` found another production-only risk:
+
+| Control | Staging | Production |
+|---|---|---|
+| Authenticated INSERT policy on `profiles` | None | `Users can insert their own profile` |
+| Authenticated column INSERT privileges | None | All profile columns |
+| Authenticated UPDATE of `phone_verified`, `email_verified`, `identity_verified` | Denied | Denied |
+| Phone-verification insert guard | Present | Present |
+| Trust-field UPDATE guard | Present | Present |
+| `auth.users` email-confirmation sync trigger | Present | **Missing** |
+
+Both environments create profiles through the `on_auth_user_created` trigger and `handle_new_user()` SECURITY DEFINER function. Staging has removed direct browser INSERT access, so clients cannot create a profile row or supply trust flags. Production still allows an authenticated user to INSERT every profile column under an own-row RLS policy. The phone guard rejects `phone_verified=true`, but the trust-field guard is UPDATE-only; it does not protect `email_verified` or `identity_verified` on INSERT. Normal signup usually creates the row first, but the remaining insert permission is an unnecessary trust-spoofing path if a profile row is absent.
+
+Production is also missing the staging `sync_profile_email_verification` trigger on `auth.users.email_confirmed_at`. Its `email_verified` profile field is set at signup and can be refreshed incidentally by the phone-sync trigger, but phone auth is currently disabled; therefore email verification may not update in the production profile after the user confirms their email.
+
+**Recommended production reconciliation:** remove the authenticated profile INSERT policy and all authenticated INSERT column/table grants (profile creation remains handled by the auth trigger); add the missing email-confirmation sync trigger; keep trust flags non-user-writable; and test signup, email confirmation, profile editing, and the verified-badge display on a production-like clone. Do not apply these production changes during this audit.
