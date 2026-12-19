@@ -25,10 +25,10 @@ Staging and production do not share a migration ledger history:
 
 | Environment | Recorded migrations | Latest recorded version |
 |---|---:|---|
-| Staging | 65 | `20261219030203` |
+| Staging | 66 | `20261219163536` |
 | Production | 49 | `20261213102233` |
 
-The version sets returned by `supabase_migrations.schema_migrations` had **zero common version IDs**. Staging and production therefore cannot safely be reconciled by blindly applying the staging-only migration list or running an unrestricted `supabase db push`. Their schema histories must first be reconciled against the actual database catalogs.
+The version sets returned by `supabase_migrations.schema_migrations` had **zero common version IDs**. A fresh `list_migrations` read confirmed the same 66-versus-49 split and the exact version names. Staging and production therefore cannot safely be reconciled by blindly applying the staging-only migration list or running an unrestricted `supabase db push`. Their schema histories must first be reconciled against the actual database catalogs.
 
 ## Critical object parity
 
