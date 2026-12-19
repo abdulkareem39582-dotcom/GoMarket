@@ -1,6 +1,7 @@
-export function formatListingPrice(value, currency = "GEL") {
+export function formatListingPrice(value, currency = "GEL", language = "EN") {
   const code = currency === "USD" ? "USD" : "GEL";
-  return new Intl.NumberFormat("en-US", {
+  const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-GE" : language === "EN" ? "en-US" : language;
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
     currencyDisplay: "narrowSymbol",
