@@ -25,3 +25,13 @@ test("voice player labels are translated in Georgian and Russian", () => {
     assert.notEqual(translate("RU", key), key);
   }
 });
+
+test("voice recording cleanup warnings and cancel controls are translated", () => {
+  for (const key of [
+    "The voice upload failed and its temporary audio could not be removed. Please contact support.",
+    "Cancel recording"
+  ]) {
+    assert.notEqual(translate("KA", key), key);
+    assert.notEqual(translate("RU", key), key);
+  }
+});
