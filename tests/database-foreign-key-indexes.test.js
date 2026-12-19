@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("database performance migration indexes uncovered foreign-key columns", async () => {
   const sql = await readFile(
-    new URL("../supabase/migrations/20261219160000_index_uncovered_foreign_keys.sql", import.meta.url),
+    new URL("../supabase/migrations/20261219025956_index_uncovered_foreign_keys.sql", import.meta.url),
     "utf8",
   );
   for (const [name, table, column] of [
