@@ -4,7 +4,8 @@ These drafts are intentionally not linked from the live site. Do not publish the
 
 - [ ] Confirm the operator's full legal name, legal form, registration details, and registered address.
 - [ ] Confirm the privacy contact mailbox and a process for handling data-subject requests.
-- [x] Verified on 2026-12-19: both Supabase projects report `ap-northeast-1` (Tokyo, Japan). The production Vercel preview deployment reports runtime region `iad1`; confirm the production runtime and Vercel data-processing disclosures before publication.\n- [ ] Verify Vercel hosting/logging, Cloudflare Turnstile processing, provider subprocessors, and international-transfer safeguards.
+- [x] Verified on 2026-12-19: both Supabase projects report `ap-northeast-1` (Tokyo, Japan). The current production Vercel deployment reports serverless function region `iad1` (Washington, D.C. area). This identifies the deployment's function region, not every Vercel processing or storage location; confirm the applicable Vercel data-processing disclosures before publication.
+- [ ] Verify Vercel hosting/logging, Cloudflare Turnstile processing, provider subprocessors, and international-transfer safeguards.
 - [ ] Document actual retention/deletion periods for accounts, listings, photos, messages, reports, moderation/audit logs, support tickets, seller-verification documents, backups, and provider logs.
 - [ ] Confirm whether cookies, local storage, analytics, crash reporting, or other tracking technologies are used and add any required notice/consent controls.
 - [ ] Confirm age/eligibility policy and the handling of requests from minors.
@@ -24,3 +25,10 @@ These drafts are intentionally not linked from the live site. Do not publish the
 - The application currently displays a safety notice on listing details and a Help Center guide.
 
 This inventory is based on the current repository implementation and must be rechecked before publication. It is not a complete legal data map.
+
+
+## Verified infrastructure locations (checked 2026-12-19)
+
+- Supabase staging and production projects both report region `ap-northeast-1` (Tokyo, Japan).
+- The currently assigned Vercel production deployment is READY and reports serverless function region `iad1` (Washington, D.C. area).
+- These are distinct service locations. Do not describe the Supabase database/storage region as the location of all website processing, and do not infer all Vercel data residency from the function region alone.
