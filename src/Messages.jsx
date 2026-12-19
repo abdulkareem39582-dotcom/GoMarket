@@ -60,9 +60,20 @@ async function loadChatAudio(path) {
   const contentType = data.type && data.type !== "application/octet-stream"
     ? data.type
     : fallbackType;
-  const playableBlob = data.type === contentType
+  let playableBlob = data.type === contentType
     ? data
     : new Blob([data], { type: contentType });
+
+  // Older messages may still use WebM or OGG from earlier recorder versions.
+  // Normalize them when this browser can decode the source, while preserving
+  // the original file as a fallback for browsers with native format support.
+  if (contentType.startsWith("audio/webm") || contentType.startsWith("audio/ogg")) {
+    try {
+      playableBlob = await convertAudioToWav(playableBlob);
+    } catch {
+      // Keep the original blob so native WebM/OGG playback can still work.
+    }
+  }
 
   return URL.createObjectURL(playableBlob);
 }
