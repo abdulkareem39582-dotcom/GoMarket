@@ -1,0 +1,120 @@
+# GoMarket pre-release QA plan
+
+**Status:** Prepared; not yet executed.  
+**Environment:** Staging only. Confirm the deployed preview is connected to Supabase project `xrkcbyohxnhbafqgrkfa` before creating any test data. Never run this checklist against production.  
+**Purpose:** Complete the two-account buyer/seller/admin and physical-device checks that CI cannot perform.
+
+## 1. Test setup and safety
+
+- [ ] Open only a READY Vercel preview whose Git commit SHA exactly matches the PR #200 head being tested; verify its environment points to GoMarket-Staging (`xrkcbyohxnhbafqgrkfa`), not production (`rxfqmhcgdzcyqnaezxfp`). If the latest preview is missing, stale or build-rate-limited, stop and wait for a matching preview instead of testing an older deployment.
+- [ ] Use three disposable accounts with separate email inboxes: Seller A, Buyer B, and Admin C. Do not use real customer accounts.
+- [ ] Grant Admin C staging-only admin access through the approved staging admin process; never grant admin access in production for testing.
+- [ ] Record browser/device, OS version, preview URL, test account role (not passwords), timestamp, and result for each test.
+- [ ] Prepare disposable JPG, PNG and WebP images; one unsupported file; one image over 5 MiB; and a short spoken test phrase with no personal information.
+- [ ] Create a unique test prefix in listing titles, e.g. `QA-2026-12-19-`, so all test records can be found and cleaned up.
+- [ ] Stop immediately if the app points to production, a test exposes another user's private data, or an unexpected destructive action occurs.
+
+## 2. Authentication and account security
+
+- [ ] Seller A and Buyer B can sign up, receive email confirmation, sign in, sign out and reset passwords.
+- [ ] CAPTCHA is required and valid tokens are accepted; missing/expired tokens fail closed and can be retried.
+- [ ] A signed-out visitor cannot create a listing, favourite, message, report or promotion request.
+- [ ] A user's private contact details are not visible on a public seller profile or public listing unless deliberately included in the listing itself.
+- [ ] Account switching clears the previous account's private inbox, saved searches, favourites, seller tools and contact details.
+
+## 3. Listings, photos and search
+
+- [ ] Seller A creates a normal listing with one valid photo; it appears in public search and opens its full details.
+- [ ] Seller A edits title, description, price and city; changes persist after reload.
+- [ ] Seller A can upload up to five JPG/PNG/WebP images, each no larger than 5 MiB.
+- [ ] A sixth photo, unsupported MIME type, spoofed extension and oversized image are rejected with a clear message.
+- [ ] Seller A removes one photo and saves; the removed photo is no longer referenced by that listing.
+- [ ] Buyer B cannot edit/delete Seller A's listing or remove Seller A's photo objects.
+- [ ] A photo still referenced by another listing is not deleted when removed from the first listing.
+- [ ] Seller A can mark a listing sold, pause it, reactivate it and renew it; public search excludes sold, hidden and expired listings.
+- [ ] Search checks keyword relevance, category, city, condition, currency, price range, sort order and load-more pagination.
+- [ ] Real Estate checks: rent/sale, property type, rental period, area, bedrooms, bathrooms, furnishing and district.
+- [ ] Jobs checks: company name, employer attestation, employment type, work mode, experience, schedule and salary range/period.
+- [ ] A Jobs listing without the required company name and employer attestation is rejected.
+- [ ] A company name longer than 120 characters is rejected in the form and by server-side validation.
+
+## 4. Favourites, saved searches and seller tools
+
+- [ ] Buyer B favourites and unfavourites a listing; the state persists after reload and sign-in on another device.
+- [ ] Seller A cannot read or delete Buyer B's favourites or saved searches.
+- [ ] Buyer B creates, applies, edits and deletes a saved search; it syncs to another device after sign-in.
+- [ ] A new matching listing creates one matching notification; duplicate retries do not create duplicate notifications.
+- [ ] Seller A's My Ads shows only Seller A's listings, views, conversations, messages and follower counts.
+- [ ] Seller A can follow/unfollow another seller; follower counts update without exposing private follower details.
+- [ ] Seller A requests a free featured promotion; Buyer B sees only an active promotion badge, never admin notes or pending requests.
+- [ ] Admin C can approve/reject a promotion; only the intended active period is shown.
+
+## 5. Buyer–seller messaging and voice (critical)
+
+Use Seller A and Buyer B in two separate signed-in sessions, ideally on two physical devices.
+
+- [ ] Buyer B starts a conversation from Seller A's listing; both accounts see the same conversation.
+- [ ] Send text in both directions; messages persist after refresh and reconnect.
+- [ ] Inbox updates with the new conversation, latest message and unread badge without a manual refresh.
+- [ ] Typing indicator and online presence appear and clear correctly.
+- [ ] Read receipts change from Sent to Seen only after the recipient opens/reads the message.
+- [ ] Sender-supplied `read_at` values are rejected; a sender cannot mark their own message as Seen.
+- [ ] Typing presence stops on composer blur, after text/photo/voice send, and when leaving a conversation.
+- [ ] Send a valid JPG/PNG/WebP attachment; both participants can view it after refresh.
+- [ ] Unsupported, spoofed and oversized attachments are rejected.
+- [ ] Record a voice note, stop, and listen to the local preview before sending.
+- [ ] Send the voice note; sender can play it immediately, after refresh, and after signing out/in.
+- [ ] Receiver can play the same voice note after delivery, after refresh, and after signing out/in.
+- [ ] Repeat voice playback with the app open on two different devices/browsers; test pause, resume, seek and retry after a temporary network interruption.
+- [ ] Confirm the microphone indicator stops and microphone permission is not retained after recording ends.
+- [ ] Confirm the voice object is private: a signed-out visitor and unrelated account cannot download it.
+- [ ] Change the global chat theme, set a per-conversation theme, reload and switch accounts; verify preferences stay with the correct account.
+- [ ] Verify all nine themes have readable incoming/outgoing text, timestamps and read states; CI checks WCAG AA contrast, but also inspect the physical display.
+- [ ] Block the other participant; new messages and attachment reads are denied, contact details are hidden, and unblock restores the expected behavior.
+
+**Voice acceptance criterion:** Do not mark the historical voice playback bug fixed unless both sender and receiver can play the same sent voice note after a full reload on separate accounts. A successful local preview alone is not sufficient.
+
+## 6. Reports, seller verification and admin moderation
+
+- [ ] Buyer B reports Seller A's listing with a valid reason; the reporter identity is bound to Buyer B.
+- [ ] Verify allowed user/listing report reasons, including harassment, and reject invalid reason values or oversized details.
+- [ ] Buyer B reports one exact message from Seller A; the report stores the correct `message_id`, conversation and reported sender, and duplicate reports are rejected.
+- [ ] Attempting to spoof another reporter, report an unrelated conversation message or read another user's report is denied.
+- [ ] Repeated report submissions hit the server-side rate limit and return a safe user-facing error.
+- [ ] Seller A submits a dummy verification document; it is private and inaccessible to Buyer B and signed-out users.
+- [ ] Admin C can review the request, approve/reject it and produce an audit record; Seller A sees the resulting status.
+- [ ] Admin C can review a listing/user report and hide/restore a test listing.
+- [ ] Admin C must perform the audited evidence-view action before reading reported conversation content.
+- [ ] Admin C can find the exact reported message even when it is older than the latest 200 messages; the evidence panel highlights the reported message and records the evidence-view audit before reading it.
+- [ ] Admin C can page through payments, user reports, listing reports, listings, blocks, users, risk flags, verification requests, support tickets and audit logs without duplicates or missing rows.
+- [ ] A non-admin cannot load the admin dashboard or invoke moderation RPCs/Edge Functions.
+- [ ] Admin C suspends a disposable test account in staging; the suspended account cannot activate listings or continue restricted actions.
+- [ ] Admin audit records identify the actor, target, action and timestamp; unauthorized users cannot alter or delete them.
+
+## 7. Physical-device and responsive checks
+
+Run the key flows on a real Android phone/tablet and a real iPhone/iPad if available.
+
+- [ ] Test narrow phone width (320–390 px), tablet portrait/landscape and desktop.
+- [ ] No horizontal overflow, clipped controls, hidden submit buttons or overlapping dialogs.
+- [ ] Mobile filter drawer opens/closes, traps focus, locks background scroll and restores focus.
+- [ ] Keyboard opens and does not cover message composer or listing form controls.
+- [ ] Camera/photo picker and gallery selection work; selected images preview correctly.
+- [ ] Microphone permission, recording, playback and interruption/recovery work on device.
+- [ ] Back navigation, safe areas, status bar, app resume and network reconnect behave correctly.
+- [ ] Check keyboard-only navigation, visible focus, labels and a screen reader on the supported devices.
+- [ ] Verify EN/KA/RU labels do not clip or overflow; have a fluent Georgian and Russian reviewer check natural wording.
+
+## 8. Cleanup and evidence
+
+- [ ] Delete only the uniquely prefixed test listings and test-only conversations/accounts using the supported application/admin workflows.
+- [ ] Confirm associated unreferenced test photos and audio objects are cleaned up; do not delete shared or unreferenced-by-proof objects manually.
+- [ ] Remove test verification documents and close test reports/promotions.
+- [ ] Keep a short evidence log with pass/fail, device, timestamp and redacted screenshots/video. Never capture passwords, access tokens, private contact details or real identity documents.
+- [ ] Re-run the CI workflows after any code changes; record each latest-head result separately for web build, regression/Playwright CI, Android and iOS.
+- [ ] Confirm listing cards prioritize the first three visible images and defer later images; test on a slow mobile connection.
+- [ ] Record all failures as actionable issues and keep PR #200 draft until critical security, voice and mobile checks pass.
+
+## Exit criteria
+
+Release QA is complete only when all critical authentication, listing ownership/photo deletion, two-party chat/voice, message-level reporting, blocking/contact privacy and admin authorization checks pass on staging; physical-device checks are recorded; legal drafts are approved; and the production migration/rollback plan has been reviewed. The separate `docs/qa/PRODUCTION_SCHEMA_PARITY_AUDIT.md` is a mandatory release gate: reconcile the divergent migration histories and prove production catalog parity before any production rollout. Do not treat a staging pass, successful CI, or a READY preview as permission to change production. Passing CI alone is not sufficient.

@@ -1,0 +1,181 @@
+# GoMarket production release runbook
+
+**Status:** Draft operational procedure. No production migration or deployment is authorized by this document.  
+**Current release candidate:** PR #200, draft.  
+**Staging project:** `xrkcbyohxnhbafqgrkfa`  
+**Production project:** `rxfqmhcgdzcyqnaezxfp`
+
+## 1. Release gates — all must pass before production changes
+
+- [ ] Owner explicitly approves the exact PR head and production rollout window.
+- [ ] PR #200 is reviewed and merged only after all code checks and required runtime QA pass.
+- [ ] Two-account buyer/seller/admin QA passes on staging, including sender/receiver voice playback after reload.
+- [ ] Physical Android/iOS device checks are recorded.
+- [ ] Legal policy drafts are completed and approved by qualified Georgian counsel; operator identity, retention and provider disclosures are verified.
+- [ ] Production backup/PITR status and restore procedure are confirmed.
+- [ ] Rollback owner, incident contact, monitoring and support coverage are assigned.
+- [ ] Production environment variables and Edge Function secrets are verified without exposing secret values.
+
+**Never run the staging test plan against production. Never use real customer accounts for destructive QA.**
+
+## 2. Mandatory schema and migration preflight
+
+Production and staging have different migration histories. Do **not** blindly replay the entire repository migration folder and do not infer that a migration is missing solely because its version string differs.
+
+Before applying each migration:
+1. Compare its target tables, columns, indexes, constraints, policies, grants, triggers and function definitions with production.
+2. Check the production migration ledger and identify equivalent migrations recorded under earlier version/name pairs.
+3. Classify it as already present, equivalent under a different migration ID, required, or unsafe/needs redesign.
+4. Take a fresh backup and record a before-state snapshot of the affected objects.
+5. Apply only the approved migration set in dependency order.
+6. Re-query effective grants and RLS policies; compare results with staging.
+7. Run the smoke tests in section 5 before proceeding to the next group.
+
+Known production/staging differences from the December 19, 2026 review:
+- Staging has `public.conversations` and `public.messages` in `supabase_realtime`; production currently publishes `public.messages` but not `public.conversations`.
+- Staging has the additional security/reconciliation tables `user_moderation_events`, `user_moderation_listing_snapshots` and `user_moderation_operation_locks`.
+- Staging previously lacked `listing_promotions` and `saved_searches`; both have now been restored and their RLS policy definitions and authenticated table grants match production.
+- Production still requires a reviewed rollout of the newer listing least-privilege/system-managed-field controls, shared-photo deletion guard, profile trust hardening, report rate limits, search improvements, Jobs employer attestation, admin evidence-read audit gate and associated moderation controls.
+
+## 3. Database rollout groups
+
+Apply only after the preflight in section 2 confirms the exact migration is not already represented in production.
+
+### A. Core listing safety
+- Listing system-managed fields and explicit seller-writable column grants.
+- Listing core field constraints and five-photo limit.
+- Server-side expiry/reactivation/renewal guard and suspended-account activation guard.
+- Jobs employer-attestation database guard.
+
+### B. Storage and seller trust
+- Shared listing-photo reference guard and serialized deletion.
+- Authenticated cleanup Edge Function using caller JWT and Storage RLS.
+- Profile trust-flag/verification-column hardening.
+- Seller-verification private bucket and owner/admin access controls.
+
+### C. Search, saved searches and promotions
+- Search filters/ranking before pagination.
+- Saved-search table, own-row RLS, server-side ten-search limit and matching-listing notification trigger.
+- Listing promotion table, public display-only column access, seller request policy and admin-only review policy.
+- Confirm the saved-search notification trigger uses the existing `user_notifications` dedupe key/index.
+
+### D. Reports and moderation
+- Report-rate-limit ledger and reporter-bound triggers.
+- Admin RPC membership checks, direct-write revocations and audit integrity.
+- Audited chat-evidence read gate.
+- Durable moderation operation locks/recovery and transition guards.
+- Review Edge Function deployment only after matching database functions/policies are in place.
+
+### E. Realtime and notifications
+- Add `public.conversations` to `supabase_realtime` only after confirming the production inbox depends on conversation-created events.
+- Verify `messages`, `conversations` and `user_notifications` publication and RLS behavior.
+- Confirm publication changes do not expose private rows to unauthorized clients.
+
+## 4. Edge Function rollout order
+
+For each function, compare source, secrets, JWT verification setting and current deployed version before rollout.
+
+1. Apply and verify the database objects/policies the function depends on.
+2. Deploy the matching function version to production only after explicit approval.
+3. Confirm JWT verification and caller identity checks.
+4. Test allowed owner/admin path and denied unrelated-user path using disposable test accounts.
+5. Check logs for errors and confirm no service-role key is exposed to the browser.
+6. Record deployed function version and rollback instructions.
+
+Functions requiring coordinated review include `cleanup-listing-photos` and `moderate-user`. Do not deploy a function from staging merely because its staging version is active.
+
+## 5. Post-migration smoke tests
+
+- [ ] Anonymous visitor can browse only public active, unexpired listings and currently active promotion badges.
+- [ ] Seller can create/update/delete only their own listing and cannot write system-managed fields.
+- [ ] Seller can attach no more than five allowed photos; deleting a shared photo reference does not remove the still-used object.
+- [ ] Buyer can create/read/delete only their own favourites and saved searches.
+- [ ] A matching new listing produces a deduplicated saved-search notification.
+- [ ] Seller can request promotion only for their own active listing; only admins can approve/reject.
+- [ ] Jobs without valid employer attestation are rejected by the database.
+- [ ] Search filters, sort and pagination operate server-side and exclude expired/inactive listings.
+- [ ] Reports are reporter-bound and rate-limited.
+- [ ] Non-admin cannot invoke moderation actions or read admin audit/chat evidence.
+- [ ] Conversation creation appears in the inbox via Realtime; unrelated users cannot read the conversation.
+- [ ] Sender and receiver can both play the same voice note after refresh on separate accounts/devices.
+- [ ] Production Auth, CAPTCHA, email confirmation and password recovery work after rollout.
+
+## 6. Rollback and monitoring
+
+- [ ] Keep the previous production deployment available for Vercel rollback.
+- [ ] Record every database migration and function deployment in the release log.
+- [ ] Prefer forward-fix migrations for schema changes; do not drop tables/columns or reverse data migrations without a reviewed recovery plan.
+- [ ] If a security regression appears, disable the affected feature or revert the application deployment while preserving evidence and audit records.
+- [ ] Monitor authentication errors, listing write failures, Storage denials, chat/Realtime delivery, report volume, Edge Function errors and Vercel runtime errors.
+- [ ] Verify backups and restore readiness; a successful backup job is not a restore test.
+- [ ] Keep a named person responsible for the report queue, user support, incident triage and rollback decision.
+
+## 7. Known plan limitation
+
+Supabase leaked-password protection is unavailable on the current Free plan and requires a Pro plan. Keep this explicitly documented in the release risk register; do not claim it is enabled.
+
+
+## 2A. Live catalog comparison — December 19, 2026
+
+A read-only comparison of PostgreSQL catalogs was performed against staging project `xrkcbyohxnhbafqgrkfa` and production project `rxfqmhcgdzcyqnaezxfp`. This is an object-level comparison, not a migration-ledger-only comparison. No database writes were performed.
+
+### Confirmed production gaps versus staging
+
+- **Listing constraints:** production still allows up to 10 photos; staging enforces 5. Production is also missing the staging title (3–80 characters), description (maximum 500), allowed-city and allowed-category constraints.
+- **Listing lifecycle:** production does not have the staging `guard_listing_expiry_write` trigger, `renew_listing(uuid)` RPC or suspended-account activation trigger. The production `refresh_listing_expiry_on_reactivation()` function has a different definition from staging and only refreshes an expired/null expiry, while staging refreshes on every activation transition.
+- **Jobs:** production is missing `require_jobs_employer_attestation()` and its listing trigger.
+- **Search:** production is missing `search_public_listings_v2(..., p_detail_filters jsonb)`; the current application branch calls this RPC.
+- **Report protection:** production is missing the private report-rate-limit function and the listing/user report insert triggers.
+- **Photo ownership:** production is missing the staging listing-photo reference-change trigger.
+- **Realtime:** production does not publish `public.conversations` to `supabase_realtime`.
+- **Admin chat evidence:** production retains the older policies `Admins can investigate reported conversations` and `Admins can review reported chat evidence`; staging replaces these with audited-evidence policies that require a recent audit entry before reading conversation/message evidence.
+- **Message insert policy:** staging requires `read_at IS NULL` on sender inserts; production's equivalent insert policy does not. Staging also rejects message-level reports that do not identify a message authored by the reported participant; production's corresponding report policy lacks that message-level condition.
+
+### Migration planning rules from this comparison
+
+1. Do not mark a migration as safe to apply merely because its version is absent from the production ledger. Some older production versions are not in the current repository, and the two ledgers have divergent histories.
+2. Do not apply the current listing/search/report/chat migrations as one batch. First inspect each migration's full dependency graph, production data compatibility, existing grants/RLS, and function signatures.
+3. Reconcile the photo-count constraint only after a read-only audit confirms no production listing has more than five photos. Do not delete or truncate user photo data to force the constraint.
+4. Review existing production listing values before adding title/description/city/category checks; any invalid row requires a data-owner-approved remediation plan, not silent rewriting.
+5. Deploy the frontend that calls `search_public_listings_v2` only after that exact RPC exists and passes authenticated/anonymous access tests in production.
+6. Keep admin evidence access closed until the audit-gated policies and their prerequisite report/audit relationships are verified together.
+7. Verify the complete report-rate-limit function, private ledger, grants, trigger attachment and abuse behavior before enabling report creation on production.
+8. The production release remains blocked pending a migration-by-migration compatibility map, backup/restore confirmation, and explicit owner authorization.
+
+### Live catalog result summary
+
+| Area | Staging | Production |
+|---|---|---|
+| Listing photo cap | 5 | 10 |
+| Listing core validation | Present | Missing |
+| System-managed expiry and renewal guard | Present | Missing / older function |
+| Jobs employer attestation | Present | Missing |
+| Server-side category search v2 | Present | Missing |
+| Listing/user report rate limit | Present | Missing |
+| Listing-photo shared-reference guard | Present | Missing |
+| Conversation Realtime publication | Present | Missing |
+| Audited admin chat evidence policies | Present | Older non-audited policies |
+| Sender cannot set `read_at` | Enforced | Not enforced |
+| Message-level report validation | Enforced | Not enforced |
+
+This comparison is a snapshot; repeat it immediately before any approved production rollout.
+
+
+## 2B. Staging-only public/private grant reconciliation — December 19, 2026
+
+After the read-only catalog comparison above, a separate staging-only grant reconciliation was applied. Production remained read-only.
+
+- `public.user_contact_details`: revoked all `anon` privileges; authenticated table privileges remain. RLS still limits reads to the owner and an unblocked conversation participant.
+- `public.user_blocks`: revoked anonymous table and column privileges; authenticated owner-scoped access remains.
+- `public.user_notifications`: revoked anonymous table and column privileges; authenticated owner/admin policies remain.
+- `public.profiles`: restored anonymous SELECT because the existing RLS policy intentionally exposes public seller profile fields. Contact information remains in the separate private table.
+
+Applied staging migration versions:
+- `20261219025803_restrict_contact_details_table_grants`
+- `20261219025949_restrict_user_blocks_anon_grants`
+- `20261219030052_restrict_user_notifications_anon_grants`
+- `20261219030203_restore_public_profile_select_for_anon`
+
+Post-change effective privilege checks confirmed that anon has no SELECT/INSERT/UPDATE/DELETE access to the three private tables, while the public profiles SELECT grant and public RLS policy are present. The same checks confirmed production already had the private-table restrictions and was not changed.
+
+These staging migrations are part of the current integration candidate. Repeat the privilege and RLS checks on the exact production schema before any approved rollout; do not copy staging grants wholesale.

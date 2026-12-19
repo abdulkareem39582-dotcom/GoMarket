@@ -1,0 +1,121 @@
+-- READ-ONLY production/staging schema parity snapshot.
+-- Run separately against each Supabase project. This script performs SELECTs only.
+
+with checks as (
+  select 'migration_count'::text as check_name, count(*)::text as observed_value
+  from supabase_migrations.schema_migrations
+  union all
+  select 'latest_migration_version', coalesce(max(version)::text, 'none')
+  from supabase_migrations.schema_migrations
+  union all
+  select 'user_reports.message_id', exists(
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='user_reports' and column_name='message_id'
+  )::text
+  union all
+  select 'user_reports_reporter_message_unique', exists(
+    select 1 from pg_indexes
+    where schemaname='public' and tablename='user_reports'
+      and indexname='user_reports_reporter_message_unique'
+  )::text
+  union all
+  select 'strict_message_report_insert_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='user_reports'
+      and policyname='Users can submit reports about chat participants'
+      and coalesce(with_check,'') ilike '%message_id%'
+  )::text
+  union all
+  select 'messages_read_at_insert_guard', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='messages' and cmd='INSERT'
+      and coalesce(with_check,'') ilike '%read_at%'
+  )::text
+  union all
+  select 'messages_realtime', exists(
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='messages'
+  )::text
+  union all
+  select 'conversations_realtime', exists(
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='conversations'
+  )::text
+  union all
+  select 'admin_rpc_count', count(*)::text
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname like 'admin\_%' escape '\'
+  union all
+  select 'admin_record_report_evidence_view', exists(
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='admin_record_report_evidence_view'
+  )::text
+  union all
+  select 'jobs_employer_attestation_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='public.listings'::regclass and not tgisinternal
+      and tgname='listings_require_jobs_employer_attestation'
+  )::text
+  union all
+  select 'private.report_rate_limit_events', exists(
+    select 1 from information_schema.tables
+    where table_schema='private' and table_name='report_rate_limit_events'
+  )::text
+  union all
+  select 'private.enforce_report_rate_limit', exists(
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='private' and p.proname='enforce_report_rate_limit'
+  )::text
+  union all
+  select 'search_public_listings_v2', exists(
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='search_public_listings_v2'
+  )::text
+  union all
+  select 'listing_report_harassment_constraint', exists(
+    select 1 from pg_constraint
+    where conrelid='public.listing_reports'::regclass
+      and pg_get_constraintdef(oid) ilike '%harassment%'
+  )::text
+  union all
+  select 'unblocked_conversation_policy', exists(
+    select 1 from pg_policies
+    where schemaname='public' and tablename='conversations'
+      and policyname='Unblocked participants can view conversations'
+  )::text
+  union all
+  select 'authenticated_insert_listing_id', has_column_privilege(
+    'authenticated','public.listings','id','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_listing_created_at', has_column_privilege(
+    'authenticated','public.listings','created_at','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_listing_updated_at', has_column_privilege(
+    'authenticated','public.listings','updated_at','INSERT'
+  )::text
+  union all
+  select 'authenticated_insert_listing_expires_at', has_column_privilege(
+    'authenticated','public.listings','expires_at','INSERT'
+  )::text
+  union all
+  select 'authenticated_update_listing_id', has_column_privilege(
+    'authenticated','public.listings','id','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_listing_created_at', has_column_privilege(
+    'authenticated','public.listings','created_at','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_listing_updated_at', has_column_privilege(
+    'authenticated','public.listings','updated_at','UPDATE'
+  )::text
+  union all
+  select 'authenticated_update_listing_expires_at', has_column_privilege(
+    'authenticated','public.listings','expires_at','UPDATE'
+  )::text
+)
+select check_name, observed_value
+from checks
+order by check_name;

@@ -21,3 +21,27 @@ test("failed read receipt updates do not clear the inbox unread count", async ()
   assert.match(handler, /if \(readError\) \{[\s\S]*?return;[\s\S]*?\}/);
   assert.match(handler, /setConversations\(current => current\.map\(conversation =>/);
 });
+
+
+test("read receipts only mark unread messages from the same conversation and another sender", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function markConversationSeen");
+  const end = messages.indexOf("\n  useEffect", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /message\.conversation_id === conversationId/);
+  assert.match(handler, /message\.sender_id !== user\.id && !message\.read_at/);
+  assert.match(handler, /\.eq\("conversation_id", conversationId\)/);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
+});
+
+
+test("read receipts only mark unread messages from the same conversation and another sender", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function markConversationSeen");
+  const end = messages.indexOf("\n  useEffect", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /message\.conversation_id === conversationId/);
+  assert.match(handler, /message\.sender_id !== user\.id && !message\.read_at/);
+  assert.match(handler, /\.eq\("conversation_id", conversationId\)/);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
+});

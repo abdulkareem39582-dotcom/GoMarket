@@ -879,3 +879,303 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.EN, {
+  "Choose a valid salary period.": "Choose a valid salary period.",
+  "Choose a valid work schedule.": "Choose a valid work schedule."
+});
+Object.assign(words.KA, {
+  "Choose a valid salary period.": "აირჩიეთ ხელფასის სწორი პერიოდი.",
+  "Choose a valid work schedule.": "აირჩიეთ სამუშაო გრაფიკის სწორი ვარიანტი."
+});
+Object.assign(words.RU, {
+  "Choose a valid salary period.": "Выберите корректный период выплаты зарплаты.",
+  "Choose a valid work schedule.": "Выберите корректный график работы."
+});
+
+
+Object.assign(words.KA, { "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება" });
+Object.assign(words.RU, { "Search admin records": "Поиск записей в панели администратора" });
+
+
+Object.assign(words.KA, {
+  "Skip to main content": "მთავარ შიგთავსზე გადასვლა",
+  "Quick search": "სწრაფი ძიება",
+  "Search listings": "განცხადებების ძიება",
+  "Photo preview": "ფოტოს გადახედვა"
+});
+Object.assign(words.RU, {
+  "Skip to main content": "Перейти к основному содержимому",
+  "Quick search": "Быстрый поиск",
+  "Search listings": "Поиск объявлений",
+  "Photo preview": "Предпросмотр фотографии"
+});
+
+
+// Accessible mobile filter drawer actions.
+Object.assign(words.EN, { "Close filters": "Close filters", "Show results": "Show results" });
+Object.assign(words.KA, { "Close filters": "ფილტრების დახურვა", "Show results": "შედეგების ჩვენება" });
+Object.assign(words.RU, { "Close filters": "Закрыть фильтры", "Show results": "Показать результаты" });
+
+Object.assign(words.EN, {
+  "Conversation-linked review": "Conversation-linked review",
+  "Checking your eligible conversations…": "Checking your eligible conversations…",
+  "Select an eligible conversation": "Select an eligible conversation",
+  "You've reviewed all eligible conversations with this seller.": "You've reviewed all eligible conversations with this seller.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "We couldn't check your eligible conversations. Please refresh and try again.",
+  "Audio could not be played.": "Audio could not be played.",
+  "Play voice message": "Play voice message",
+  "Pause voice message": "Pause voice message",
+  "Voice message playback position": "Voice message playback position"
+});
+Object.assign(words.KA, {
+  "Conversation-linked review": "შეფასება, რომელიც მიმოწერას უკავშირდება",
+  "Checking your eligible conversations…": "შესაბამისი მიმოწერების შემოწმება…",
+  "Select an eligible conversation": "აირჩიეთ შესაბამისი მიმოწერა",
+  "You've reviewed all eligible conversations with this seller.": "ამ გამყიდველთან ყველა შესაბამისი მიმოწერა უკვე შეაფასეთ.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "შესაბამისი მიმოწერების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Audio could not be played.": "აუდიოს დაკვრა ვერ მოხერხდა.",
+  "Play voice message": "ხმოვანი შეტყობინების დაკვრა",
+  "Pause voice message": "ხმოვანი შეტყობინების შეჩერება",
+  "Voice message playback position": "ხმოვანი შეტყობინების დაკვრის პოზიცია"
+});
+Object.assign(words.RU, {
+  "Conversation-linked review": "Отзыв, связанный с перепиской",
+  "Checking your eligible conversations…": "Проверка подходящих переписок…",
+  "Select an eligible conversation": "Выберите подходящую переписку",
+  "You've reviewed all eligible conversations with this seller.": "Вы уже оставили отзывы по всем подходящим перепискам с этим продавцом.",
+  "We couldn't check your eligible conversations. Please refresh and try again.": "Не удалось проверить подходящие переписки. Обновите страницу и попробуйте ещё раз.",
+  "Audio could not be played.": "Не удалось воспроизвести аудио.",
+  "Play voice message": "Воспроизвести голосовое сообщение",
+  "Pause voice message": "Приостановить голосовое сообщение",
+  "Voice message playback position": "Позиция воспроизведения голосового сообщения"
+});
+
+Object.assign(words.EN, {
+  "Retry": "Retry",
+  "Could not load shared photo.": "Could not load shared photo.",
+  "Loading shared photo…": "Loading shared photo…",
+  "Retry loading shared photo": "Retry loading shared photo",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "This file does not match its image type. Choose a valid JPG, PNG or WebP image.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "This file is not a valid image. Choose a JPG, PNG or WebP image.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "The photo upload failed and its temporary file could not be removed. Please contact support."
+});
+Object.assign(words.KA, {
+  "Retry": "ხელახლა ცდა",
+  "Could not load shared photo.": "გაზიარებული ფოტოს ჩატვირთვა ვერ მოხერხდა.",
+  "Loading shared photo…": "გაზიარებული ფოტო იტვირთება…",
+  "Retry loading shared photo": "გაზიარებული ფოტოს ჩატვირთვის ხელახლა ცდა",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "ფაილის შიგთავსი მითითებულ ფორმატს არ შეესაბამება. აირჩიეთ სწორი JPG, PNG ან WebP ფოტო.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "ეს ფაილი სწორი სურათი არ არის. აირჩიეთ JPG, PNG ან WebP ფოტო.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "ფოტოს ატვირთვა ვერ მოხერხდა და დროებითი ფაილის წაშლაც ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას."
+});
+Object.assign(words.RU, {
+  "Retry": "Повторить",
+  "Could not load shared photo.": "Не удалось загрузить общее фото.",
+  "Loading shared photo…": "Загрузка общего фото…",
+  "Retry loading shared photo": "Повторить загрузку общего фото",
+  "This file does not match its image type. Choose a valid JPG, PNG or WebP image.": "Содержимое файла не соответствует его формату. Выберите корректное изображение JPG, PNG или WebP.",
+  "This file is not a valid image. Choose a JPG, PNG or WebP image.": "Этот файл не является корректным изображением. Выберите JPG, PNG или WebP.",
+  "The photo upload failed and its temporary file could not be removed. Please contact support.": "Не удалось отправить фото и удалить временный файл. Обратитесь в службу поддержки."
+});
+
+
+// Localize vehicle, specification and form-example values used by listing filters.
+Object.assign(words.KA, {
+  "Car": "ავტომობილი",
+  "SUV": "ჯიპი",
+  "Motorcycle": "მოტოციკლი",
+  "Truck": "სატვირთო მანქანა",
+  "Van": "ფურგონი",
+  "Bus": "ავტობუსი",
+  "Special machinery": "სპეციალური ტექნიკა",
+  "LPG": "თხევადი გაზი (LPG)",
+  "CNG": "შეკუმშული ბუნებრივი აირი (CNG)",
+  "CVT": "უწყვეტად ცვლადი გადაცემათა კოლოფი (CVT)",
+  "Semi-automatic": "ნახევრად ავტომატური",
+  "FWD": "წინა წამყვანი",
+  "RWD": "უკანა წამყვანი",
+  "AWD": "სრულამძრავიანი (AWD)",
+  "4WD": "ოთხივე წამყვანი (4WD)",
+  "64 GB": "64 გბ",
+  "128 GB": "128 გბ",
+  "256 GB": "256 გბ",
+  "512 GB": "512 გბ",
+  "1 TB": "1 ტბ",
+  "2 TB": "2 ტბ",
+  "Not applicable": "არ გამოიყენება",
+  "Valid warranty": "მოქმედი გარანტია",
+  "No warranty": "გარანტიის გარეშე",
+  "Unknown": "უცნობია",
+  "e.g. Toyota": "მაგ. Toyota",
+  "e.g. Prius": "მაგ. Prius",
+  "e.g. 2018": "მაგ. 2018",
+  "e.g. 85000": "მაგ. 85000",
+  "e.g. 1.8": "მაგ. 1.8",
+  "e.g. Apple, Samsung, Sony": "მაგ. Apple, Samsung, Sony",
+  "e.g. iPhone 15 Pro": "მაგ. iPhone 15 Pro",
+  "e.g. Black": "მაგ. შავი",
+  "Brand (optional)": "ბრენდი (არასავალდებულო)",
+  "e.g. Wood, metal": "მაგ. ხე, ლითონი",
+  "e.g. 120 × 60 × 75 cm": "მაგ. 120 × 60 × 75 სმ",
+  "e.g. White": "მაგ. თეთრი",
+  "e.g. M, EU 42": "მაგ. M, EU 42",
+  "e.g. L, 27.5 inch": "მაგ. L, 27.5 დუიმი",
+  "e.g. Batumi and nearby areas": "მაგ. ბათუმი და მიმდებარე ტერიტორიები"
+});
+
+Object.assign(words.RU, {
+  "Car": "Автомобиль",
+  "SUV": "Внедорожник",
+  "Motorcycle": "Мотоцикл",
+  "Truck": "Грузовик",
+  "Van": "Фургон",
+  "Bus": "Автобус",
+  "Special machinery": "Спецтехника",
+  "LPG": "Сжиженный газ (LPG)",
+  "CNG": "Сжатый природный газ (CNG)",
+  "CVT": "Вариатор (CVT)",
+  "Semi-automatic": "Полуавтоматическая коробка передач",
+  "FWD": "Передний привод",
+  "RWD": "Задний привод",
+  "AWD": "Полный привод (AWD)",
+  "4WD": "Полный привод (4WD)",
+  "64 GB": "64 ГБ",
+  "128 GB": "128 ГБ",
+  "256 GB": "256 ГБ",
+  "512 GB": "512 ГБ",
+  "1 TB": "1 ТБ",
+  "2 TB": "2 ТБ",
+  "Not applicable": "Не применимо",
+  "Valid warranty": "Действующая гарантия",
+  "No warranty": "Без гарантии",
+  "Unknown": "Неизвестно",
+  "e.g. Toyota": "например, Toyota",
+  "e.g. Prius": "например, Prius",
+  "e.g. 2018": "например, 2018",
+  "e.g. 85000": "например, 85000",
+  "e.g. 1.8": "например, 1.8",
+  "e.g. Apple, Samsung, Sony": "например, Apple, Samsung, Sony",
+  "e.g. iPhone 15 Pro": "например, iPhone 15 Pro",
+  "e.g. Black": "например, чёрный",
+  "Brand (optional)": "Бренд (необязательно)",
+  "e.g. Wood, metal": "например, дерево, металл",
+  "e.g. 120 × 60 × 75 cm": "например, 120 × 60 × 75 см",
+  "e.g. White": "например, белый",
+  "e.g. M, EU 42": "например, M, EU 42",
+  "e.g. L, 27.5 inch": "например, L, 27,5 дюйма",
+  "e.g. Batumi and nearby areas": "например, Батуми и ближайшие районы"
+});
+
+Object.assign(words.KA, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "ხმოვანი შეტყობინების ატვირთვა ვერ მოხერხდა და დროებითი აუდიოფაილის წაშლაც ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას.",
+  "Cancel recording": "ჩაწერის გაუქმება"
+});
+Object.assign(words.RU, {
+  "The voice upload failed and its temporary audio could not be removed. Please contact support.": "Не удалось отправить голосовое сообщение и удалить временный аудиофайл. Обратитесь в службу поддержки.",
+  "Cancel recording": "Отменить запись"
+});
+
+Object.assign(words.EN, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "Marketplace illustration showing electronics, fashion, footwear, cameras and home products"
+});
+Object.assign(words.KA, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "მარკეტპლეისის ილუსტრაცია ელექტრონიკით, მოდით, ფეხსაცმლით, კამერებითა და სახლის ნივთებით"
+});
+Object.assign(words.RU, {
+  "Marketplace illustration showing electronics, fashion, footwear, cameras and home products": "Иллюстрация маркетплейса с электроникой, одеждой, обувью, камерами и товарами для дома"
+});
+
+Object.assign(words.KA, {
+  "Report message": "შეტყობინების გასაჩივრება",
+  "Tell us why you are reporting this message:": "გვითხარით, რატომ ასაჩივრებთ ამ შეტყობინებას:",
+  "You already reported this message.": "ეს შეტყობინება უკვე გაასაჩივრეთ.",
+  "Message report submitted. Thank you for helping keep GoMarket safe.": "შეტყობინების საჩივარი გაიგზავნა. მადლობა GoMarket-ის უსაფრთხოების მხარდაჭერისთვის.",
+  "Reported message ID:": "გასაჩივრებული შეტყობინების ID:",
+  "Reported message": "გასაჩივრებული შეტყობინება",
+  "Could not load the reported message.": "გასაჩივრებული შეტყობინების ჩატვირთვა ვერ მოხერხდა.",
+  "Submitting…": "იგზავნება…"
+});
+Object.assign(words.RU, {
+  "Report message": "Пожаловаться на сообщение",
+  "Tell us why you are reporting this message:": "Укажите, почему вы жалуетесь на это сообщение:",
+  "You already reported this message.": "Вы уже пожаловались на это сообщение.",
+  "Message report submitted. Thank you for helping keep GoMarket safe.": "Жалоба на сообщение отправлена. Спасибо, что помогаете обеспечивать безопасность GoMarket.",
+  "Reported message ID:": "ID сообщения, на которое пожаловались:",
+  "Reported message": "Сообщение, на которое пожаловались",
+  "Could not load the reported message.": "Не удалось загрузить сообщение, на которое пожаловались.",
+  "Submitting…": "Отправка…"
+});
+
+Object.assign(words.KA, {
+  "GoMarket Teal": "GoMarket ფირუზისფერი",
+  "Ocean Blue": "ოკეანის ლურჯი",
+  "Lavender": "ლავანდისფერი",
+  "Rose": "ვარდისფერი",
+  "GoMarket Orange": "GoMarket ნარინჯისფერი",
+  "Forest Green": "ტყის მწვანე",
+  "GoMarket Navy": "GoMarket მუქი ლურჯი",
+  "Midnight": "შუაღამე",
+  "Classic": "კლასიკური",
+  "Default theme": "ნაგულისხმევი თემა",
+  "Default chat theme": "ნაგულისხმევი ჩატის თემა",
+  "Default theme for all chats": "ნაგულისხმევი თემა ყველა ჩატისთვის",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.": "აირჩიეთ ყველა საუბრის საწყისი იერსახე. ცალკეულ ჩატებს კვლავ ექნებათ საკუთარი თემის არჩევის შესაძლებლობა."
+});
+Object.assign(words.RU, {
+  "GoMarket Teal": "Бирюзовый GoMarket",
+  "Ocean Blue": "Океанский синий",
+  "Lavender": "Лавандовый",
+  "Rose": "Розовый",
+  "GoMarket Orange": "Оранжевый GoMarket",
+  "Forest Green": "Лесной зелёный",
+  "GoMarket Navy": "Тёмно-синий GoMarket",
+  "Midnight": "Полночь",
+  "Classic": "Классическая",
+  "Default theme": "Тема по умолчанию",
+  "Default chat theme": "Тема чата по умолчанию",
+  "Default theme for all chats": "Тема по умолчанию для всех чатов",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.": "Выберите исходное оформление для всех переписок. Для отдельных чатов по-прежнему можно выбрать собственную тему."
+});
+
+Object.assign(words.KA, {
+  "Admin list pages": "ადმინისტრირების სიის გვერდები",
+  "Previous": "წინა",
+  "Page": "გვერდი",
+  "of": "-დან",
+  "records": "ჩანაწერი",
+  "Next": "შემდეგი"
+});
+Object.assign(words.RU, {
+  "Admin list pages": "Страницы списка администратора",
+  "Previous": "Назад",
+  "Page": "Страница",
+  "of": "из",
+  "records": "записей",
+  "Next": "Далее"
+});
+
+Object.assign(words.KA, {
+  "Company name must be 120 characters or fewer.": "სახელის სიგრძე არ უნდა აღემატებოდეს 120 სიმბოლოს."
+});
+Object.assign(words.RU, {
+  "Company name must be 120 characters or fewer.": "Название компании не должно превышать 120 символов."
+});
+
+Object.assign(words.KA, {
+  "Refresh": "განახლება",
+  "Refresh dashboard": "პანელის განახლება",
+  "No listings match your search.": "თქვენს ძიებას განცხადებები არ ემთხვევა."
+});
+Object.assign(words.RU, {
+  "Refresh": "Обновить",
+  "Refresh dashboard": "Обновить панель",
+  "No listings match your search.": "По вашему запросу объявления не найдены."
+});
+
+Object.assign(words.KA, {
+  "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება"
+});
+Object.assign(words.RU, {
+  "Search admin records": "Поиск записей админ-панели"
+});

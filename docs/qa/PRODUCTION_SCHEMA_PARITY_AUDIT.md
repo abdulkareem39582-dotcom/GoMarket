@@ -1,0 +1,122 @@
+# GoMarket production schema-parity audit
+
+**Audit date:** 2026-12-19  
+**Scope:** Read-only comparison of the staging and production Supabase databases.  
+**Status:** Production release blocked. No production data, schema, migrations, Edge Functions or deployment were changed during this audit.
+
+## Executive finding
+
+Staging and production do not share a migration ledger history:
+
+| Environment | Recorded migrations | Latest recorded version |
+|---|---:|---|
+| Staging | 65 | `20261219030203` |
+| Production | 49 | `20261213102233` |
+
+The version sets returned by `supabase_migrations.schema_migrations` had **zero common version IDs**. Staging and production therefore cannot safely be reconciled by blindly applying the staging-only migration list or running an unrestricted `supabase db push`. Their schema histories must first be reconciled against the actual database catalogs.
+
+## Critical object parity
+
+| Check | Staging | Production | Release implication |
+|---|---|---|---|
+| `user_reports.message_id` column | Present | Missing | Message-specific reports cannot be deployed to production yet. |
+| Unique reporter/message index | Present | Missing | Duplicate message reports are not prevented in production. |
+| Message-specific report INSERT policy | Strict conversation/message/sender checks | Missing | Do not expose the message-report UI in production before the migration. |
+| Message sender-supplied `read_at` INSERT guard | Present | Missing | Production can accept forged read-receipt values. |
+| `messages` in Realtime publication | Present | Present | Base message Realtime publication is aligned. |
+| `conversations` in Realtime publication | Present | Missing | Production inbox/unread Realtime behavior is not at staging parity. |
+| Protected `admin_*` RPCs | 10 | 0 | Production lacks the current admin moderation RPC layer. |
+| `admin_record_report_evidence_view` audit RPC | Present | Missing | Production does not have the current audited evidence-access workflow. |
+| Jobs employer-attestation trigger | Present | Missing | Production lacks the current server-side employer guard. |
+| Private report-rate-limit event table/function | Present | Missing | Production lacks the current server-side user/listing report throttle. |
+| `search_public_listings_v2` | Present | Missing | Production still uses the older public listing search path. |
+| Listing-report `harassment` reason constraint | Allowed | Not allowed | The new listing-report reason must not be enabled in production before the matching constraint migration. |
+| Unblocked-conversation visibility policy | Present | Present | This policy is already present in both environments. |
+| Anonymous listing INSERT | Denied | Denied | This baseline restriction is aligned. |
+
+## Listing column privileges — high priority
+
+A direct privilege check found these results:
+
+| Authenticated role privilege | Staging | Production |
+|---|---:|---:|
+| INSERT `listings.id` | Denied | Allowed |
+| INSERT `listings.created_at` | Denied | Allowed |
+| INSERT `listings.updated_at` | Denied | Allowed |
+| INSERT `listings.expires_at` | Denied | Allowed |
+| UPDATE `listings.id` | Denied | Allowed |
+| UPDATE `listings.created_at` | Denied | Allowed |
+| UPDATE `listings.updated_at` | Denied | Allowed |
+| UPDATE `listings.expires_at` | Allowed through the server-guarded renewal path | Allowed |
+
+The staging migration `20261219010906_listing_system_managed_fields.sql` revokes table-wide INSERT/UPDATE and re-grants only seller-editable columns. It also keeps expiry changes behind server-side trigger logic and the SECURITY INVOKER renewal RPC. The current production grants are broader and must be reconciled before release. The expiry UPDATE privilege is intentionally retained for the guarded renewal path; it must not be removed without preserving renewal behavior.
+
+## Relevant integration migrations to reconcile
+
+These are examples of current integration migrations whose effects are absent or materially different in production. This is **not** an instruction to replay them in timestamp order; first reconcile the migration history and schema state.
+
+- `20261215172548_message_read_receipt_insert_guard.sql`
+- `20261216100000_jobs_employer_attestation_guard.sql`
+- `20261219010906_listing_system_managed_fields.sql`
+- `20261219011356_report_rate_limits.sql`
+- `20261219011535_rank_public_listing_search_before_pagination.sql`
+- `20261219012443_gate_admin_chat_evidence_reads_by_audit.sql`
+- `20261219150000_enforce_unblocked_conversation_visibility.sql`
+- `20261219151000_add_message_level_user_reports.sql`
+- `20261219153000_listings_least_privilege.sql`
+
+Some policies and objects already exist in production under older migration names. Compare actual definitions, not just migration filenames. For example, the unblocked-conversation policy already exists in production, so its integration migration is intended to establish source-of-truth tracking and idempotent parity, not introduce a new product behavior.
+
+## Safe release sequence
+
+1. Take and verify a fresh production backup and export schema/catalog snapshots from both environments.
+2. Generate a read-only schema diff for the relevant schemas, extensions, grants, RLS policies, triggers, functions, storage policies and Realtime publication membership.
+3. Map each staging-only behavior to the production catalog. Distinguish genuinely missing objects from equivalent objects installed under older names.
+4. Build a reviewed production reconciliation bundle with explicit preconditions and postconditions. Do not assume every staging migration is safe to replay.
+5. Apply the bundle to a production-like clone first. Run the two-account RLS, storage ownership, message-report, read-receipt, admin/non-admin, Jobs attestation, report-rate-limit and search acceptance tests.
+6. Confirm rollback/restore steps and obtain explicit production-change approval.
+7. Only then apply approved production changes and deploy the matching frontend/Edge Function versions. Verify the live catalog again immediately afterward.
+
+## Guardrails
+
+- Do not run `supabase db push`, bulk replay staging migrations, or apply a migration directly to production as a shortcut.
+- Do not deploy frontend features that depend on missing production columns, policies, RPCs, Realtime publication or constraints before their approved schema rollout.
+- Keep service-role credentials server-side only.
+- Keep admin evidence reads behind the audit RPC and RLS gate.
+- Keep the production environment unchanged until the owner explicitly approves the release step.
+
+**Audit conclusion:** Staging has advanced substantially, but production is not schema-parity ready. The migration-history divergence plus the specific privilege, admin, chat, Jobs, report-throttling and search gaps make production rollout a controlled reconciliation project, not a routine deployment.
+
+
+## Verification script
+
+The read-only script `supabase/verify-production-schema-parity.readonly.sql` was executed against both connected projects after it was added. It reproduced the matrix above and returned the same migration counts/latest versions. It also confirmed the exact listing column privileges:
+- Staging denies authenticated INSERT/UPDATE on `id`, `created_at`, and `updated_at`; INSERT on `expires_at` is denied. UPDATE on `expires_at` remains available for the server-guarded renewal path.
+- Production currently allows authenticated INSERT/UPDATE on all four of those system-managed columns.
+
+The script contains only catalog and information-schema SELECTs. It did not mutate either database.
+
+
+## Important controls already aligned in both environments
+
+The same read-only checks also confirmed these areas are aligned:
+
+- `chat-audio` and `chat-photos` are private buckets in both projects. Audio is limited to 10 MiB and permits WAV/WebM/OGG/MP4/MPEG; photos are limited to 5 MiB and permit JPEG/PNG/WebP.
+- Both environments have matching Storage RLS policies: only unblocked conversation participants can read a conversation's audio/photos; uploads require the authenticated user's own folder and conversation participation; deletes are limited to the uploader's own folder.
+- `user_contact_details` has matching policies: owners can manage their own row, while an unblocked conversation participant can read the other participant's contact row. The chat client additionally queries by the other participant's ID and validates the returned `user_id`.
+- `seller_follows` has matching owner-controlled INSERT/DELETE and own-follows SELECT policies. Public follower counts use `get_seller_follower_count`, a SECURITY DEFINER aggregate function with an empty search_path that returns only a count, not follower identities.
+- `messages` Realtime publication and the unblocked-conversation visibility policy are present in both projects.
+
+These aligned controls do not offset the missing production objects in the critical parity matrix above.
+
+
+### Other rate-limit controls already present in both projects
+
+A read-only function-catalog comparison found these private SECURITY DEFINER enforcement functions in both staging and production, with browser roles denied direct EXECUTE:
+- `enforce_message_rate_limit`
+- `enforce_listing_rate_limit`
+- `enforce_chat_attachment_upload_rate_limit`
+- `enforce_saved_search_limit`
+- `enforce_seller_verification_upload_rate_limit`
+
+The missing item is specifically `private.enforce_report_rate_limit` and its `private.report_rate_limit_events` ledger. Do not interpret the report-throttle gap as evidence that every other rate limit is absent.
