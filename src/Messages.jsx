@@ -557,9 +557,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [user.id]);
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
+    const requestedUserId = user.id;
     const { data, error: blockError } = await supabase.from("user_blocks")
       .select("blocker_id,blocked_id")
       .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+    if (user.id !== requestedUserId) return;
     if (blockError) {
       setError(t("Could not load your blocked users. Please try again."));
       return;
@@ -575,6 +577,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const { data: profiles, error: profileError } = await supabase.from("profiles")
       .select("id,display_name,avatar_url")
       .in("id", blockedIds);
+    if (user.id !== requestedUserId) return;
     if (profileError) {
       setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
       return;
