@@ -54,7 +54,7 @@ Review each listing before publishing it. Removing a listing may not remove info
 
 GoMarket uses service providers to operate the product. The current implementation uses:
 
-- **Supabase** for authentication, database, and file storage;
+- **Supabase** for authentication, database, and file storage. The current production Supabase project reports the `ap-northeast-1` region (Tokyo, Japan); confirm the applicable provider transfer and subprocessor disclosures with Supabase before publication;
 - **Vercel** for website hosting and deployment infrastructure;
 - **Cloudflare Turnstile** for CAPTCHA / automated-abuse protection.
 
