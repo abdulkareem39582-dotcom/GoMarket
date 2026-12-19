@@ -454,3 +454,32 @@ Supabase advisor references:
 - [RLS enabled with no policies](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy)
 - [Multiple permissive RLS policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
 - [Leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
+
+
+## Further production write-permission and audit-log differences
+
+The read-only grant and policy checks found additional staging/production differences:
+
+| Control | Staging | Production |
+|---|---|---|
+| Browser-role access to `private` schema | No USAGE for anon/authenticated | No USAGE for anon/authenticated |
+| `admin_audit_logs` immutable trigger | Present | Missing |
+| Direct admin INSERT policy on audit logs | Missing; writes use audited SECURITY DEFINER RPCs | Present |
+| Direct admin UPDATE policy on `listing_reports` | Missing; updates use moderation RPC | Present |
+| Direct admin UPDATE policy on `user_reports` | Missing; updates use moderation RPC | Present |
+| Authenticated table-level writes on `admin_audit_logs` | SELECT only | INSERT, UPDATE and DELETE grants exist (RLS still applies) |
+| Authenticated table-level writes on `conversations` | SELECT only | INSERT, UPDATE and DELETE grants exist (RLS still applies) |
+| Authenticated table-level writes on `listing_reports` | SELECT only | INSERT, UPDATE and DELETE grants exist (RLS still applies) |
+| Authenticated table-level writes on `user_reports` | SELECT only | INSERT, UPDATE and DELETE grants exist (RLS still applies) |
+
+The broad production grants alone do not prove a non-admin can mutate protected rows: RLS policies still apply, and the policies inspected restrict these writes to administrators or participants. They do, however, weaken least-privilege defense in depth. More importantly, the production admin UPDATE policies allow direct report changes outside the audited moderation RPC workflow, and the production audit log lacks the append-only trigger and has a direct admin INSERT policy. Staging has already moved these writes behind SECURITY DEFINER RPCs and an immutable audit-log trigger.
+
+The production reconciliation must therefore:
+1. Remove direct browser-role INSERT/UPDATE/DELETE grants and residual column grants from moderation/audit tables.
+2. Remove direct admin UPDATE policies for user and listing reports and route changes through the audited moderation RPCs.
+3. Remove the direct audit-log INSERT policy; preserve only the admin read policy.
+4. Install the append-only audit-log trigger.
+5. Retain the existing participant-scoped message delete behavior only if product policy requires sender deletion; do not accidentally remove it during grant cleanup.
+6. Verify admin and non-admin access with real JWT-backed accounts after the schema changes.
+
+The `private` schema itself is not exposed to anon or authenticated roles in either project, and those roles have no direct access to the report-rate-limit ledger. This is a positive control already aligned across environments.
