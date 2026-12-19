@@ -200,17 +200,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
   // Keep device-side theme preferences isolated between accounts sharing a browser.
   const themeStorageKey = user?.id || "guest";
   const themeOptions = [
-    { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", theirs: "#ffffff" },
-    { id: "blue", label: t("Ocean Blue"), bg: "#eaf3ff", mine: "#2878c8", theirs: "#ffffff" },
-    { id: "purple", label: t("Lavender"), bg: "#f1edff", mine: "#7656c8", theirs: "#ffffff" },
-    { id: "rose", label: t("Rose"), bg: "#fff0f3", mine: "#d94f78", theirs: "#ffffff" },
-    { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", theirs: "#ffffff" },
-    { id: "green", label: t("Forest Green"), bg: "#edf5e9", mine: "#4d8b45", theirs: "#ffffff" },
-    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", theirs: "#ffffff" },
-    { id: "dark", label: t("Midnight"), bg: "#18232e", mine: "#075e54", theirs: "#293947" },
-    { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", theirs: "#ffffff" }
+    { id: "teal", label: t("GoMarket Teal"), bg: "#e7f5f1", mine: "#0d9488", mineText: "#101820", theirs: "#ffffff" },
+    { id: "blue", label: t("Ocean Blue"), bg: "#eaf3ff", mine: "#2878c8", mineText: "#ffffff", theirs: "#ffffff" },
+    { id: "purple", label: t("Lavender"), bg: "#f1edff", mine: "#7656c8", mineText: "#ffffff", theirs: "#ffffff" },
+    { id: "rose", label: t("Rose"), bg: "#fff0f3", mine: "#d94f78", mineText: "#101820", theirs: "#ffffff" },
+    { id: "orange", label: t("GoMarket Orange"), bg: "#fff3e8", mine: "#ea580c", mineText: "#101820", theirs: "#ffffff" },
+    { id: "green", label: t("Forest Green"), bg: "#edf5e9", mine: "#4d8b45", mineText: "#07110b", theirs: "#ffffff" },
+    { id: "navy", label: t("GoMarket Navy"), bg: "#edf1f7", mine: "#0f172a", mineText: "#ffffff", theirs: "#ffffff" },
+    { id: "dark", label: t("Midnight"), bg: "#18232e", mine: "#075e54", mineText: "#f3f6f8", theirs: "#293947" },
+    { id: "classic", label: t("Classic"), bg: "#f1f3f5", mine: "#dce2e8", mineText: "#101820", theirs: "#ffffff" }
   ];
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
+  const themeSaveQueueRef = useRef(Promise.resolve());
   const [globalTheme, setGlobalTheme] = useState(() => {
     try {
       const cached = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
@@ -257,14 +258,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
       localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
       localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
     } catch {}
-    const { error: preferenceError } = await supabase.auth.updateUser({
-      data: {
-        ...(user?.user_metadata || {}),
-        chat_theme: nextGlobal,
-        chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+    if (!user?.id) return;
+
+    // Serialize writes and read the latest auth metadata before merging theme fields.
+    // The user-ID guard prevents a queued write from leaking into a newly signed-in account.
+    themeSaveQueueRef.current = themeSaveQueueRef.current.catch(() => {}).then(async () => {
+      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
+      if (userError || !currentUser || currentUser.id !== user.id) {
+        if (componentMountedRef.current) setError(t("Your theme was changed on this device but could not sync to your account."));
+        return;
       }
+      const { error: preferenceError } = await supabase.auth.updateUser({
+        data: {
+          ...(currentUser.user_metadata || {}),
+          chat_theme: nextGlobal,
+          chat_themes_by_id: Object.fromEntries(Object.entries(nextByChat).slice(-30))
+        }
+      });
+      if (preferenceError && componentMountedRef.current) setError(t("Your theme was changed on this device but could not sync to your account."));
     });
-    if (preferenceError) setError(t("Your theme was changed on this device but could not sync to your account."));
+    await themeSaveQueueRef.current;
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
@@ -1587,7 +1600,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         <span className="conversation-avatar">{c.otherAvatar?<img src={c.otherAvatar} alt="" />:(c.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="conversation-preview"><strong>{c.otherName}{c.otherIdentityVerified&&<VerifiedBadge language={language} />}{c.unreadCount>0&&<i className="unread-badge">{c.unreadCount>99?"99+":c.unreadCount}</i>}</strong><time className="conversation-time">{new Date(c.lastMessage?.created_at||c.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time><small>{c.lastMessage?.body||c.listing?.title||"Start the conversation"}</small></span>
         {showHiddenConversations&&<small className="conversation-restore-hint">{t("Click to restore")}</small>}
       </button>)}
-    </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
+    </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs,"--chat-mine-text":activeTheme.mineText}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
       <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
