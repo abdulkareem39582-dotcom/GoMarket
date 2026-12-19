@@ -26,7 +26,7 @@ test("the Jobs form and validator enforce the same 120-character company-name li
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /name="companyName"[^>]*maxLength=\{120\}/);
   assert.match(validateCategoryDetails("Jobs", { companyName: "A".repeat(121), employerConfirmed: "yes" }), /120 characters or fewer/i);
-  assert.match(validateCategoryDetails("Jobs", { companyName: "Example Ltd", employerConfirmed: "yes" }), /^null$/);
+  assert.equal(validateCategoryDetails("Jobs", { companyName: "Example Ltd", employerConfirmed: "yes" }), null);
 });
 
 test("the company-name limit error is translated into Georgian and Russian", async () => {
