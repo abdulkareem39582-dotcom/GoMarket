@@ -1010,14 +1010,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       });
     return () => {
-      if (isBroadcastingTypingRef.current) {
-        isBroadcastingTypingRef.current = false;
-        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
-      }
       if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
-      supabase.removeChannel(channel);
+      const wasTyping = isBroadcastingTypingRef.current;
+      isBroadcastingTypingRef.current = false;
+      if (wasTyping) {
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } })
+          .finally(() => { void supabase.removeChannel(channel); });
+      } else {
+        void supabase.removeChannel(channel);
+      }
       setIsTyping(false);
     };
   }, [selectedId, otherParticipantId, user.id]);
@@ -1250,6 +1253,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const conversationId = selectedId;
     const preview = voicePreview;
     if (!preview || !conversationId || voiceBusy || blocked) return;
+    stopTypingIndicator();
     setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
@@ -1373,6 +1377,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const photoToSend = photo;
     const replyToSend = replyingTo;
     if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    stopTypingIndicator();
     const draftRisk = detectChatSafetyRisk(draftToSend);
     if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
