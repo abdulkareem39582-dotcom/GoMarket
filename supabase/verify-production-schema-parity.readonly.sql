@@ -200,10 +200,6 @@ with checks as (
     'authenticated','public.admin_audit_logs','DELETE'
   )::text
   union all
-  select 'authenticated_delete_admin_audit_logs', has_table_privilege(
-    'authenticated','public.admin_audit_logs','DELETE'
-  )::text
-  union all
   select 'authenticated_update_conversations', has_table_privilege(
     'authenticated','public.conversations','UPDATE'
   )::text
