@@ -8,6 +8,34 @@ alter table public.profiles enable row level security;
 revoke all privileges on table public.profiles
   from public, anon, authenticated;
 
+-- Table-level REVOKE does not remove column-level grants. Clear those too
+-- before restoring only the public profile read fields and editable fields.
+do $block$
+declare
+  v_grant record;
+begin
+  for v_grant in
+    select distinct column_name, grantee
+    from information_schema.column_privileges
+    where table_schema = 'public'
+      and table_name = 'profiles'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  loop
+    if v_grant.grantee = 'PUBLIC' then
+      execute pg_catalog.format(
+        'revoke all (%I) on table public.profiles from PUBLIC',
+        v_grant.column_name
+      );
+    else
+      execute pg_catalog.format(
+        'revoke all (%I) on table public.profiles from %I',
+        v_grant.column_name, v_grant.grantee
+      );
+    end if;
+  end loop;
+end;
+$block$;
+
 grant select (
   id,
   display_name,
