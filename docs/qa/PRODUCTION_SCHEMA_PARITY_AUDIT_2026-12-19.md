@@ -223,3 +223,13 @@ Production also retains extra column-level grants that staging no longer has, in
 RLS policies still apply, so the catalog grant difference alone does not prove every listed operation is exploitable by every authenticated user. However, staging's least-privilege column grants and protected RPC design are not present in production. This is a **high-priority release blocker**: reconcile RLS and grants together, then test with ordinary authenticated and admin accounts. Do not blindly copy grants or revoke privileges in production without verifying every UI/Edge Function write path.
 
 The staging-only column grants on `user_reports.message_id` are expected because staging has the new message-linked report field; production does not yet have that column.
+
+
+### Chat storage block-policy parity recheck
+A fresh read-only comparison of `storage.objects` policies for `chat-audio` and `chat-photos` found the six relevant SELECT/INSERT/DELETE policies are equivalent in staging and production:
+- uploads are restricted to the signed-in user's first folder and require the uploader to be a conversation participant;
+- uploads are denied when either participant has blocked the other;
+- reads require the requester to be a participant and the conversation to be unblocked;
+- deletion is limited to the caller's own storage folder.
+
+The integration branch also contains `20261219031000_block_chat_attachment_uploads_after_either_side_blocks.sql` and `tests/chat-storage-block-guard.test.js`. Because the live policy definitions already match in both environments, do not blindly reapply this migration based on its file presence; reconcile the migration ledger and test upload denial after a block using two accounts.
