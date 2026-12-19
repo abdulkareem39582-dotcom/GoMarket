@@ -2102,7 +2102,7 @@ export default function App() {
           />
         </Suspense>
       )}
-      {sellerProfileId && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} /></Suspense>}
+      {sellerProfileId && <Suspense fallback={<div className="screen-loading" role="status" aria-label={ui("Loading")} />}><SellerProfile key={sellerProfileId} language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} /></Suspense>}
     </div>
   );
 }
