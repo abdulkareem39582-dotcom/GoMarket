@@ -208,3 +208,8 @@ Exact candidate commit: `9db534a800203696f264c93dcbcef9cd64f5c20d` (PR #200; bra
 - The CI dependency audit still reports **4 moderate** issues in the development-only Capacitor asset-generation dependency chain; `npm audit --audit-level=high` passes. Keep this as an open dependency-hygiene item; do not use a major-version override without testing asset generation.
 
 This is automated build and homepage smoke evidence only. It does not complete the manual two-account chat/voice, real listing data, admin, or physical-device checks. The exact-SHA preview is ready for those manual acceptance tests. Production remains unchanged.
+
+
+### Capacitor asset-generator advisory follow-up
+
+The current npm registry and upstream `ionic-team/capacitor-assets` manifest were checked on 2026-12-19. The published `@capacitor/assets` release is still 4.0.0 and its manifest pins `node-html-parser@5.4.2`, the dependency at the start of the current moderate advisory chain. There is no safe package-only bump to record at this checkpoint. Keep the issue open until upstream changes the dependency or a tested replacement is adopted. Do not add an npm override that only silences the audit; it must be shown compatible with the asset generator and native icon/splash output.
