@@ -86,3 +86,12 @@ Some policies and objects already exist in production under older migration name
 - Keep the production environment unchanged until the owner explicitly approves the release step.
 
 **Audit conclusion:** Staging has advanced substantially, but production is not schema-parity ready. The migration-history divergence plus the specific privilege, admin, chat, Jobs, report-throttling and search gaps make production rollout a controlled reconciliation project, not a routine deployment.
+
+
+## Verification script
+
+The read-only script `supabase/verify-production-schema-parity.readonly.sql` was executed against both connected projects after it was added. It reproduced the matrix above and returned the same migration counts/latest versions. It also confirmed the exact listing column privileges:
+- Staging denies authenticated INSERT/UPDATE on `id`, `created_at`, and `updated_at`; INSERT on `expires_at` is denied. UPDATE on `expires_at` remains available for the server-guarded renewal path.
+- Production currently allows authenticated INSERT/UPDATE on all four of those system-managed columns.
+
+The script contains only catalog and information-schema SELECTs. It did not mutate either database.
