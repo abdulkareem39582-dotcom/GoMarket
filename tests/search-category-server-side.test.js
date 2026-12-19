@@ -7,7 +7,7 @@ const migration = await readFile(
   "utf8",
 );
 const relevanceMigration = await readFile(
-  new URL("../supabase/migrations/20261215191500_rank_public_listing_search_before_pagination.sql", import.meta.url),
+  new URL("../supabase/migrations/20261219011535_rank_public_listing_search_before_pagination.sql", import.meta.url),
   "utf8",
 );
 const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
