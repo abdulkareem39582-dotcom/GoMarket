@@ -339,3 +339,25 @@ test("deleting an ad triggers fail-closed cleanup for its now-unreferenced listi
   assert.match(deleteHandler, /if \(cleanupResult\.error\)[\s\S]*?console\.warn/);
   assert.ok(deleteHandler.indexOf("if (error)") < deleteHandler.indexOf("cleanupUploadedListingPhotos"), "photo cleanup only runs after the listing delete succeeds");
 });
+
+test("unread and notification conversation pagination uses deterministic tie-breakers and bounded message batches", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const unreadStart = app.indexOf("async function refreshUnread");
+  const unreadEnd = app.indexOf("refreshUnread();", unreadStart);
+  const unread = app.slice(unreadStart, unreadEnd);
+  assert.match(unread, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(unread, /index \+= 100/);
+  const notificationsStart = app.indexOf("async function loadNotifications");
+  const notificationsEnd = app.indexOf("loadNotifications();", notificationsStart);
+  const notifications = app.slice(notificationsStart, notificationsEnd);
+  assert.match(notifications, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(notifications, /index \+= 100/);
+});
+
+test("saved listing refresh paginates with a deterministic secondary key", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf("const refreshFavorites = async () =>");
+  const end = app.indexOf("refreshFavorites();", start);
+  const refresh = app.slice(start, end);
+  assert.match(refresh, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("listing_id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+});
