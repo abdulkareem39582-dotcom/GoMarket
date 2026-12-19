@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const sql = await readFile(
+  new URL("../supabase/verify-production-schema-parity.readonly.sql", import.meta.url),
+  "utf8",
+);
+
+test("production schema parity verification remains read-only", () => {
+  const executableSql = sql.replace(/--[^\n]*/g, "").toLowerCase();
+  assert.match(executableSql, /^\s*with\s+checks\s+as\s*\(/);
+  assert.match(executableSql, /\bselect\s+check_name\s*,\s*observed_value\s+from\s+checks/);
+  for (const statement of [
+    /\binsert\s+into\b/,
+    /\bupdate\s+[a-z_]/,
+    /\bdelete\s+from\b/,
+    /\balter\s+(table|publication|function)\b/,
+    /\b(create|drop|truncate)\s+(table|function|trigger|policy|index|publication|schema)\b/,
+    /\b(grant|revoke)\b/,
+    /\bcall\s+[a-z_]/,
+    /\bperform\s+[a-z_]/
+  ]) {
+    assert.doesNotMatch(executableSql, statement, "the parity script must not mutate a database");
+  }
+});
+
+test("parity checks cover the critical production release gates", () => {
+  for (const check of [
+    "user_reports.message_id",
+    "messages_read_at_insert_guard",
+    "conversations_realtime",
+    "admin_rpc_count",
+    "admin_record_report_evidence_view",
+    "jobs_employer_attestation_trigger",
+    "private.report_rate_limit_events",
+    "private.enforce_report_rate_limit",
+    "search_public_listings_v2",
+    "authenticated_insert_listing_id",
+    "authenticated_update_listing_created_at"
+  ]) {
+    assert.ok(sql.includes(check), "missing parity check: " + check);
+  }
+});
