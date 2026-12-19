@@ -23,9 +23,9 @@ test("Turnstile token is passed to every Supabase authentication request that re
 });
 
 test("expired or failed CAPTCHA cannot leave a stale token available for submission", () => {
-  assert.match(auth, /"expired-callback": \(\) => setCaptchaToken\(" "\)/);
+  assert.match(auth, /"expired-callback": \(\) => setCaptchaToken\(""\)/);
   assert.match(auth, /"error-callback": showCaptchaError/);
-  assert.match(auth, /setCaptchaToken\(" "\)/);
+  assert.match(auth, /setCaptchaToken\(""\)/);
   assert.match(auth, /window\.turnstile\.reset\(captchaWidgetId\.current\)/);
 });
 
