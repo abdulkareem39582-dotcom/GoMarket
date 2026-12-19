@@ -144,14 +144,19 @@ function ChatAudioPlayer({ src, label = "Voice message", activeAudioRef, onRetry
     setCurrentTime(nextTime);
   }
 
-  // Keep the media source intact when src changes. React updates the src
-  // attribute before passive-effect cleanup; removing it here can erase the
-  // replacement source and leave the player silent. Release it only on unmount.
+  // Revoke each blob URL when its source is replaced or the player unmounts.
+  // React may already have assigned the replacement src before this cleanup,
+  // so only clear the media element when it still points at the old source.
   useEffect(() => () => {
     const audio = audioRef.current;
-    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+    if (audio && audio.getAttribute("src") === src) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
     if (activeAudioRef?.current === audio) activeAudioRef.current = null;
-  }, [activeAudioRef]);
+  }, [activeAudioRef, src]);
 
   return (
     <div className="gomarket-audio-player" aria-label={label}>
