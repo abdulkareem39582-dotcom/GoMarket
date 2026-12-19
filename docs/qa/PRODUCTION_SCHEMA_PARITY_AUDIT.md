@@ -269,3 +269,29 @@ Production is also missing the staging `sync_profile_email_verification` trigger
 
 
 The staging fix is already represented by `supabase/migrations/20261215120000_profile_trust_flag_hardening_current_main.sql` and covered by `tests/profile-trust-flag-hardening.test.js`. The migration revokes all browser-role table privileges, restores only public profile SELECT and the four editable profile columns, removes the own-profile INSERT policy, and installs the email-confirmation sync trigger. This source is in the integration branch; the production catalog still lacks those changes.
+
+
+## Storage bucket and object-policy parity
+
+All four Storage buckets have matching settings in staging and production:
+
+| Bucket | Visibility | Size limit | Allowed MIME types |
+|---|---|---:|---|
+| `listing-photos` | Public (listing imagery) | 5 MiB | JPEG, PNG, WebP |
+| `chat-audio` | Private | 10 MiB | MPEG, WebM/Opus, OGG, WAV, MP4 |
+| `chat-photos` | Private | 5 MiB | JPEG, PNG, WebP |
+| `seller-verification` | Private | 5 MiB | JPEG, PNG, WebP, PDF |
+
+The chat and seller-verification object policies match across both projects: chat files are readable only by unblocked conversation participants, uploads are constrained to the caller's own folder and conversation, and verification documents are private to the owner and authorized admins. Public listing-photo reads are intentional.
+
+### Listing-photo deletion integrity is not aligned
+
+Staging has:
+- the `listing_photo_guard` schema;
+- `can_delete_unreferenced_listing_photo`, a SECURITY DEFINER guard with empty search_path that verifies the caller owns the folder, serializes the delete with an advisory lock, and rejects deletion while the object is referenced by any listing photo URL/details;
+- `guard_listing_photo_reference_changes` on listing INSERT/UPDATE, which verifies new referenced paths exist and uses the same advisory lock; and
+- Storage DELETE policy `Users delete unreferenced listing photos in their own folder`.
+
+Production has none of that guard schema/function/trigger and still uses the older `Users delete photos in their own folder` policy. A seller can therefore delete a photo object that remains referenced by a listing, leaving a broken public listing image. The production `cleanup-listing-photos` Edge Function is also absent, while staging has version 3.
+
+**Release blocker:** reconcile the listing-photo guard schema, trigger, Storage policy and cleanup Edge Function together. Test deleting a photo that is still referenced by the same listing, a photo shared by two listings, an unreferenced own photo, and another user's photo. Do not apply only the Storage policy or only the Edge Function; the database trigger and object deletion guard must move together.
