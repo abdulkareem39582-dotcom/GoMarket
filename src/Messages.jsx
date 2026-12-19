@@ -1341,7 +1341,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setPhoto(null);
     setPreviewImage("");
     setVoicePreview(null);
-  }, [blocked]);
+  }, [blocked, voicePreview]);
 
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
