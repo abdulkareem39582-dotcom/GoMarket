@@ -37,7 +37,7 @@ test("signed audio object URLs are released from the conversation being left", a
   assert.match(messages, /messagesByConversationRef\.current\.set\(selectedId, messages\)/);
   assert.match(messages, /const previousMessages = messagesByConversationRef\.current\.get\(selectedId\) \|\| \[\]/);
   assert.match(messages, /previousMessages\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
-  const cleanupStart = messages.indexOf("useEffect(() => () => {");
+  const cleanupStart = messages.indexOf("useEffect(() => () => {", messages.indexOf("const messagesByConversationRef"));
   const cleanupEnd = messages.indexOf("}, [selectedId]);", cleanupStart);
   const conversationCleanup = messages.slice(cleanupStart, cleanupEnd);
   assert.doesNotMatch(conversationCleanup, /messagesRef\.current\.forEach\(message => \{/);
