@@ -22,3 +22,19 @@ test("fetchAllAdminRows validates its query factory and page size", async () => 
   await assert.rejects(() => fetchAllAdminRows(null), TypeError);
   await assert.rejects(() => fetchAllAdminRows(() => ({}), 0), RangeError);
 });
+
+test("paginateAdminRows returns stable bounded slices", async () => {
+  const { paginateAdminRows } = await import("../src/lib/admin-query-utils.js");
+  const rows = Array.from({ length: 53 }, (_, index) => ({ id: index + 1 }));
+  assert.deepEqual(paginateAdminRows(rows, 0).map(row => row.id), Array.from({ length: 25 }, (_, index) => index + 1));
+  assert.deepEqual(paginateAdminRows(rows, 1).map(row => row.id), Array.from({ length: 25 }, (_, index) => index + 26));
+  assert.deepEqual(paginateAdminRows(rows, 2).map(row => row.id), [51, 52, 53]);
+  assert.deepEqual(paginateAdminRows(rows, 3), []);
+});
+
+test("paginateAdminRows validates page inputs", async () => {
+  const { paginateAdminRows } = await import("../src/lib/admin-query-utils.js");
+  assert.throws(() => paginateAdminRows(null, 0), TypeError);
+  assert.throws(() => paginateAdminRows([], -1), RangeError);
+  assert.throws(() => paginateAdminRows([], 0, 0), RangeError);
+});
