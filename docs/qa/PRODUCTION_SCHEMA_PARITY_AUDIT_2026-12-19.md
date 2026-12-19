@@ -114,3 +114,8 @@ The version difference is functional, not just a version number:
 
 ### Advisor severity
 The current Supabase advisor query returned **no critical issues** for either project. Warning-level findings remain and are listed above; “no critical issues” is not equivalent to a clean security review.
+
+
+### Public seller-follower aggregate function — reviewed
+
+The SECURITY DEFINER advisor warning for `public.get_seller_follower_count(uuid)` was inspected directly in both staging and production. Both definitions are identical, use an empty `search_path`, and return only `count(*)` for the supplied seller ID from `public.seller_follows`. They do not return follower identities or contact information. Execute is granted to anon and authenticated in both projects. This is a deliberate public aggregate-count capability, not evidence of a direct private-row disclosure; retain it only while the product intends follower counts to be public and keep the function limited to the aggregate result.
