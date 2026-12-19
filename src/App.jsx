@@ -585,6 +585,7 @@ export default function App() {
         const { data, error } = await supabase.from("conversations").select("id")
           .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
           .range(offset, offset + pageSize - 1);
         if (error || !active || requestId !== unreadRequestId) return;
         ids.push(...(data || []).map(row => row.id));
@@ -628,6 +629,7 @@ export default function App() {
         const { data, error } = await supabase.from("conversations").select("id,listing_id")
           .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
           .range(offset, offset + pageSize - 1);
         if (error || !active || requestId !== notificationRequestId) return;
         chatRows.push(...(data || []));
