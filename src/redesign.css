@@ -1009,13 +1009,17 @@ body { background: var(--gm-bg); }
 
 
 /* Keyboard navigation and consistent reduced-motion support. */
-.app-shell .skip-link {
-  position: absolute; left: 12px; top: 8px; z-index: 2000;
-  transform: translateY(-160%); padding: 10px 14px; border-radius: 8px;
-  background: var(--gm-navy); color: #fff; font-weight: 700;
+.app-shell .skip-to-content:focus,
+.app-shell .skip-to-content:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid var(--gm-orange);
+  outline-offset: 3px;
 }
-.app-shell .skip-link:focus { transform: translateY(0); }
-.app-shell #main-content:focus { outline: none; }
+.app-shell #main-content:focus,
+.app-shell #main-content:focus-visible {
+  outline: 2px solid var(--gm-teal);
+  outline-offset: 4px;
+}
 @media (prefers-reduced-motion: reduce) {
   .app-shell *, .app-shell *::before, .app-shell *::after {
     scroll-behavior: auto !important;
