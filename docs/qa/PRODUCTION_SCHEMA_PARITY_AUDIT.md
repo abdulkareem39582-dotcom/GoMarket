@@ -145,3 +145,28 @@ The staging Admin Dashboard performs privileged moderation/report/support/verifi
 Production also has a direct authenticated profile INSERT policy and duplicate own-request SELECT policies for seller verification; staging has moved profile creation to its controlled flow and has one canonical own-request policy. These differences should be reconciled by reviewing the staging RPC and trigger behavior, not by blindly copying old production policies.
 
 **Security recommendation:** prefer the staging least-privilege model in the production reconciliation bundle. Before removing legacy production policies, verify each UI workflow uses the corresponding RPC, compare RPC/Edge Function behavior and audit logging, and run admin/non-admin tests on a production-like clone. Do not modify production during this audit.
+
+
+### Admin RPC and browser privilege verification
+
+The ten staging `admin_*` RPCs were inspected from the live PostgreSQL function catalog. All ten:
+- are `SECURITY DEFINER`;
+- set an empty `search_path`;
+- derive the acting user from `auth.uid()`;
+- check membership in `public.admin_users` before changing data;
+- are not executable by `anon`; and
+- are executable by `authenticated`, with the in-function admin allowlist check providing the authorization boundary.
+
+The repository's `tests/admin-moderation-rpc-contract.test.js` asserts these contracts and confirms that the dashboard uses the RPCs rather than inserting audit logs directly.
+
+A separate table-grant comparison confirms the production browser-role grants are broader than staging:
+
+| Authenticated table-level privilege | Staging | Production |
+|---|---:|---:|
+| INSERT/UPDATE/DELETE on `admin_audit_logs` | No | Yes |
+| INSERT/UPDATE/DELETE on `user_reports` | No | Yes |
+| INSERT/UPDATE/DELETE on `listing_reports` | No | Yes |
+| UPDATE on `listing_risk_flags` | No | Yes |
+| INSERT/UPDATE/DELETE on `seller_verification_requests` | No | Yes |
+
+Staging restores only the narrow seller-facing column INSERT grants for verification requests and uses RPCs for all admin decisions. Production's broader grants remain constrained by its current RLS policies, but they provide unnecessary capability and depend on those legacy policies remaining correct. The approved reconciliation should remove these broad table-level grants and keep only the minimum user submission/read grants plus the protected RPC path. This is a production security hardening task; no grant or policy was changed during the audit.
