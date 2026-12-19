@@ -215,3 +215,27 @@ The 28 staging-only columns are:
 The one shared-column definition difference is `user_moderation.reason`: nullable in staging, NOT NULL in production. The current staging workflow permits an empty reason for restore/reconciliation events while requiring a reason for suspension/ban actions in the Edge Function; production's NOT NULL constraint is an older stricter shape.
 
 No production-only public columns were found. This confirms the earlier finding that the production moderation schema is missing the entire event/snapshot/lock model, not merely one RPC or one Edge Function version. These columns and tables must be reconciled with a reviewed migration and tested on a production-like clone before any rollout.
+
+
+## Supabase database-linter findings
+
+The current Supabase Issues/Advisors checks completed for both projects at warning severity; neither returned a critical-severity finding.
+
+### Security warnings reviewed
+
+- `public.get_seller_follower_count(uuid)` is a public `SECURITY DEFINER` function executable by anon and authenticated. Its live definition uses an empty `search_path` and returns only `count(*)` from `seller_follows`; it exposes no follower identities or row contents. Public execution is currently required for anonymous visitors to see seller follower totals. Treat this as an intentional, narrowly scoped aggregate exception, keep the function body count-only, and add an explicit test for that contract.
+- The ten staging `admin_*` SECURITY DEFINER RPCs are flagged because authenticated users can call their endpoints. This is intentional: each function checks `auth.uid()` against `admin_users` before it performs any privileged action; anon EXECUTE is revoked. The source-level contract tests cover the check, empty search path, and grants.
+- Production has the additional `auth_leaked_password_protection` warning. This HaveIBeenPwned-backed feature is currently a Pro-only Supabase feature; it remains disabled to preserve the project's low-cost plan. Keep it listed as an accepted residual risk unless the owner chooses to upgrade.
+- No other SECURITY DEFINER function was identified as publicly executable in these advisor results.
+
+### Performance warnings reviewed
+
+The linter reports multiple permissive policies on conversations, listings, listing promotions, messages and seller verification requests. Most are intentional layered access paths (public active listings, owner rows, conversation participants, and audited admin evidence). Staging also has a redundant duplicate own-request SELECT policy on `seller_verification_requests` (`Users can view own verification requests` and `Users can view their own seller verification requests`). Remove only the duplicate in a future versioned migration after confirming the canonical policy; no live policy was changed during this audit.
+
+Production additionally reports a permissive `listings` UPDATE policy for admin moderation alongside the owner policy. Staging uses the protected `admin_moderate_listing` RPC instead, consistent with the least-privilege parity recommendation above.
+
+Advisor remediation references:
+- [SECURITY DEFINER functions executable by anon](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable)
+- [SECURITY DEFINER functions executable by authenticated](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable)
+- [Multiple permissive policies](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies)
+- [Leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)
