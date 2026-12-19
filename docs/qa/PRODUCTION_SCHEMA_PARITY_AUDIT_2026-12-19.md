@@ -129,3 +129,8 @@ The ten `public.admin_*` functions present in staging were inspected individuall
 ### Admin membership table — additional least-privilege finding
 
 A direct grants/policies comparison found `public.admin_users` has RLS enabled in both environments and only a self-row SELECT policy in both; there are no authenticated INSERT/UPDATE/DELETE policies. Staging grants authenticated only SELECT, but production still has table-level INSERT, UPDATE and DELETE grants to authenticated. RLS currently blocks those writes because no matching write policies exist, so this is not evidence of a demonstrated privilege-escalation path; however, the broad grants are unnecessary and weaken defense in depth. Added migration `20261219013000_admin_users_read_only_browser_grants.sql` to revoke table- and column-level browser privileges and restore authenticated SELECT only. It is included in PR #200 but has not been applied to either environment.
+
+
+### Moderation-hidden listing protection
+
+Read-only catalog checks confirmed staging has `public.guard_moderation_hidden_listing_state()` and the `listings_guard_moderation_hidden_state` trigger; production has neither. The staging function rejects a seller attempting to remove the moderation-hidden marker or reactivate a listing hidden by moderation, while allowing the admin path. The integration branch now includes a forward migration with the same function and trigger for production parity. It has not been applied to production.
