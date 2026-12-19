@@ -20,7 +20,8 @@ test("listing reports remain reasoned, bounded and use the existing admin queue"
   const source = await readFile(new URL("../src/ReportListing.jsx", import.meta.url), "utf8");
   assert.match(source, /maxLength="1000"/);
   assert.match(source, /reason,/);
-  assert.match(source, /details: details\.trim\(\)/);
+  assert.match(source, /validateReportPayload\(\{ targetId: listing\.id, reporterId: user\.id, reason, details \}/);
+  assert.match(source, /details: validation\.value\.details/);
   const admin = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
   assert.match(admin, /supabase\.from\("listing_reports"\)/);
   assert.match(admin, /async function updateListingReport\(report, status\)/);
