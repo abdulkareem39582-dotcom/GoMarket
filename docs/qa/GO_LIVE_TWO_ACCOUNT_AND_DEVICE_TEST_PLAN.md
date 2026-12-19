@@ -21,6 +21,9 @@
 - [ ] A signed-out visitor cannot create a listing, favourite, message, report or promotion request.
 - [ ] A user's private contact details are not visible on a public seller profile or public listing unless deliberately included in the listing itself.
 - [ ] Account switching clears the previous account's private inbox, saved searches, favourites, seller tools and contact details.
+- [ ] After signup, profile creation is performed by the Auth trigger; direct browser INSERT of a profile row is denied.
+- [ ] Attempt to INSERT or UPDATE `email_verified`, `phone_verified` and `identity_verified` as the signed-in user; every attempt must be denied. Only Auth synchronization or admin review may change these trust flags.
+- [ ] Change the Auth email-confirmation state in staging and confirm `profiles.email_verified` follows the Auth source of truth.
 
 ## 3. Listings, photos and search
 
@@ -31,6 +34,10 @@
 - [ ] Seller A removes one photo and saves; the removed photo is no longer referenced by that listing.
 - [ ] Buyer B cannot edit/delete Seller A's listing or remove Seller A's photo objects.
 - [ ] A photo still referenced by another listing is not deleted when removed from the first listing.
+- [ ] Repeat with the remaining reference in a hidden/sold listing; hidden and non-public listings must also prevent deletion.
+- [ ] Attempt to delete a referenced object directly through Storage (not only through the UI); the Storage RLS guard must deny it.
+- [ ] Attempt to attach a missing/deleted photo path to a listing; the listing reference-change trigger must reject the write.
+- [ ] Remove the final reference and confirm the cleanup Edge Function deletes only that now-unreferenced object; check its retained/deleted path response and retry safely after a temporary function/CORS failure.
 - [ ] Seller A can mark a listing sold, pause it, reactivate it and renew it; public search excludes sold, hidden and expired listings.
 - [ ] Search checks keyword relevance, category, city, condition, currency, price range, sort order and load-more pagination.
 - [ ] Real Estate checks: rent/sale, property type, rental period, area, bedrooms, bathrooms, furnishing and district.
@@ -87,6 +94,13 @@ Use Seller A and Buyer B in two separate signed-in sessions, ideally on two phys
 - [ ] Admin C must perform the audited evidence-view action before reading reported conversation content.
 - [ ] Admin C can find the exact reported message even when it is older than the latest 200 messages; the evidence panel highlights the reported message and records the evidence-view audit before reading it.
 - [ ] Admin C can page through payments, user reports, listing reports, listings, blocks, users, risk flags, verification requests, support tickets and audit logs without duplicates or missing rows.
+- [ ] Before calling the evidence-view audit RPC, an admin cannot read private reported conversation/message content through direct table queries.
+- [ ] After the audit RPC succeeds for one exact report, the admin can read only that report's conversation evidence during the ten-minute audit window; unrelated conversations and expired audit windows remain denied.
+- [ ] A non-admin cannot call any admin moderation/evidence RPC or read audit/evidence tables.
+- [ ] Direct browser INSERT/UPDATE/DELETE of moderation reports and audit logs is denied; changes must use the protected RPCs and leave an append-only audit record.
+- [ ] Run two simultaneous moderation actions against one target; the durable per-target lock allows only one operation to proceed.
+- [ ] Retry the same operation ID; the action is idempotent and does not extend a suspension or create a second event.
+- [ ] Simulate an uncertain Auth/database failure; the lock remains in `needs_reconciliation` until the original request is confirmed stopped and a separate admin completes recovery.
 - [ ] A non-admin cannot load the admin dashboard or invoke moderation RPCs/Edge Functions.
 - [ ] Admin C suspends a disposable test account in staging; the suspended account cannot activate listings or continue restricted actions.
 - [ ] Admin audit records identify the actor, target, action and timestamp; unauthorized users cannot alter or delete them.
