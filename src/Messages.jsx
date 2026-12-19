@@ -357,6 +357,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const recordingStreamRef = useRef(null);
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
+  const initialConversationHandledRef = useRef(false);
   selectedIdRef.current = selectedId;
   const conversationLoadSequenceRef = useRef(0);
   const componentMountedRef = useRef(true);
