@@ -13,7 +13,7 @@ test("homepage hero uses original local marketplace artwork instead of stock ima
 test("listing cards lazily load photos and reveal a category fallback when a photo fails", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const css = await readFile(new URL("../src/redesign.css", import.meta.url), "utf8");
-  assert.match(app, /className="listing-photo"[^>]*loading="lazy"[^>]*decoding="async"[^>]*onError=/);
+  assert.match(app, /className="listing-photo"[^>]*loading=\{index < 3 \? "eager" : "lazy"\}[^>]*fetchPriority=\{index === 0 \? "high" : "auto"\}[^>]*decoding="async"[^>]*onError=/);
   assert.ok(app.includes('className="listing-placeholder" hidden'));
   assert.ok(app.includes("event.currentTarget.nextElementSibling.hidden = false"));
   assert.ok(css.includes(".app-shell .listing-placeholder"));
