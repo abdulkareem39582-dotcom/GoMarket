@@ -137,3 +137,52 @@ test("all homepage category illustrations load successfully", async ({ page }) =
     images.every(image => image.complete && image.naturalWidth > 0)
   )).toBe(true);
 });
+
+
+test("mobile header controls stay visible and inside the viewport in all supported languages", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+
+  for (const language of ["EN", "KA", "RU"]) {
+    await page.locator("#language").selectOption(language);
+
+    for (const width of [320, 360, 375, 390, 414]) {
+      await page.setViewportSize({ width, height: 844 });
+      const controls = page.locator(
+        ".top-actions .city-select, " +
+        ".top-actions .language-select, " +
+        ".top-actions .install-app-button, " +
+        ".top-actions > button.secondary-button"
+      );
+      await expect(controls.first()).toBeVisible();
+
+      const positions = await controls.evaluateAll(elements => elements
+        .filter(element => getComputedStyle(element).display !== "none")
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            label: element.getAttribute("aria-label") || element.textContent.trim(),
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            visible: rect.width > 0 && rect.height > 0
+          };
+        }));
+
+      expect(positions.length, language + " should expose the mobile header controls").toBeGreaterThanOrEqual(4);
+      for (const position of positions) {
+        expect(position.visible, language + " control should be visible: " + position.label).toBe(true);
+        expect(position.left, language + " control should not extend past the left edge: " + position.label).toBeGreaterThanOrEqual(-1);
+        expect(position.right, language + " control should not extend past the right edge: " + position.label).toBeLessThanOrEqual(width + 1);
+      }
+
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth
+      }));
+      expect(Math.max(dimensions.document, dimensions.body), language + " horizontal overflow at " + width + "px")
+        .toBeLessThanOrEqual(dimensions.viewport + 1);
+    }
+  }
+});
