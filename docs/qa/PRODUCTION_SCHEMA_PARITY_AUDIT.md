@@ -574,3 +574,25 @@ A column-level privilege check confirmed the profile risk precisely:
 | UPDATE `profiles.display_name` / `avatar_url` | Allowed | Allowed |
 
 So the production trust-flag integrity issue is specifically the INSERT path: users cannot update existing verification flags directly, but can still create their own profile row with client-supplied verification flags while the INSERT grant/policy remains. Staging denies all browser INSERTs and leaves profile creation to the trusted Auth trigger.
+
+
+## Candidate source-of-truth files for a production reconciliation bundle
+
+The following files in the integration branch contain the current reviewed behavior. They are listed as a source map for a future, reviewed reconciliation bundle — **not** as a command to replay them directly against production. Because the live migration ledgers have zero shared IDs, the production bundle must be generated from a schema diff and validated against a production-like clone.
+
+| Release gate | Candidate migration / function sources |
+|---|---|
+| Profile trust-field and email sync | `supabase/migrations/20261215120000_profile_trust_flag_hardening_current_main.sql` |
+| Listing-photo reference guard | `supabase/migrations/20261213103908_guard_shared_listing_photo_deletion.sql`; `20261213104004_isolate_listing_photo_guard_functions.sql`; `20261213104128_include_legacy_photo_path_references.sql`; `supabase/functions/cleanup-listing-photos/index.ts` |
+| Durable account moderation | `supabase/migrations/20261210000000_seller_trust_moderation.sql`; `20261211000000_moderation_operation_lock.sql`; `20261213000000_moderation_lock_recovery.sql`; `20261213130000_require_stale_moderation_lock_for_recovery.sql`; `supabase/functions/moderate-user/index.ts` |
+| Atomic admin moderation and append-only audit | `supabase/migrations/20261214200000_atomic_admin_moderation_decisions.sql`; `20261214203000_admin_moderation_write_privileges.sql`; `20261214210000_admin_moderation_privilege_followup.sql`; `20261214213000_admin_moderation_transition_guards.sql`; `20261219013000_admin_users_read_only_browser_grants.sql` |
+| Audited admin chat evidence | `supabase/migrations/20261219012443_gate_admin_chat_evidence_reads_by_audit.sql` |
+| Message-level reports | `supabase/migrations/20261219151000_add_message_level_user_reports.sql` |
+| Listing system-managed columns | `supabase/migrations/20261219010906_listing_system_managed_fields.sql`; `20261219153000_listings_least_privilege.sql` |
+| Sender read-receipt protection | `supabase/migrations/20261215172548_message_read_receipt_insert_guard.sql` |
+| Jobs employer attestation | `supabase/migrations/20261216100000_jobs_employer_attestation_guard.sql` |
+| Report rate limiting | `supabase/migrations/20261219011356_report_rate_limits.sql` |
+| Search ordering/pagination | `supabase/migrations/20261219011535_rank_public_listing_search_before_pagination.sql` |
+| Inbox Realtime | `supabase/migrations/20261219011558_enable_conversation_realtime.sql` |
+
+Before preparing the production bundle, compare each candidate against the live catalog and account for existing equivalent objects installed under older names. Preserve dependencies and ordering (e.g. moderation tables/functions before v3 Edge Function; photo guard schema and trigger before cleanup function; report column/index/policy before message-report UI). Test rollback on a clone. Do not run a bulk push.
