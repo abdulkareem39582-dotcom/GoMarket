@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { LISTING_REPORT_REASONS, validateReportPayload } from "./lib/seller-trust-utils.js";
 
 const reasons = [
   ["scam", "Scam or suspicious activity"],
@@ -10,6 +11,7 @@ const reasons = [
   ["misleading", "Misleading information"],
   ["duplicate", "Duplicate listing"],
   ["wrong_category", "Wrong category"],
+  ["harassment", "Harassment or abusive behaviour"],
   ["other", "Other"]
 ];
 
@@ -18,7 +20,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
   const [reason, setReason] = useState("scam");
-  const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
+  const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", harassment: "Harassment or abusive behaviour", other: "Other" };
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -26,6 +28,8 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   async function submit(event) {
     event.preventDefault();
     if (!user?.id || !listing?.id || listing.user_id === user.id || loading) return;
+    const validation = validateReportPayload({ targetId: listing.id, reporterId: user.id, reason, details }, LISTING_REPORT_REASONS);
+    if (!validation.valid) { setMessage(t("Please check the report details and try again.")); return; }
     setLoading(true);
     setMessage("");
     try {
@@ -33,7 +37,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
         listing_id: listing.id,
         reporter_id: user.id,
         reason,
-        details: details.trim()
+        details: validation.value.details
       });
       if (error) {
         setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
