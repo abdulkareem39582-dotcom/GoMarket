@@ -1172,3 +1172,10 @@ Object.assign(words.RU, {
   "Refresh dashboard": "Обновить панель",
   "No listings match your search.": "По вашему запросу объявления не найдены."
 });
+
+Object.assign(words.KA, {
+  "Search admin records": "ადმინისტრაციის ჩანაწერების ძიება"
+});
+Object.assign(words.RU, {
+  "Search admin records": "Поиск записей админ-панели"
+});
