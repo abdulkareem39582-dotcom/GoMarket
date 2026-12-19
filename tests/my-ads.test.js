@@ -293,7 +293,7 @@ test("My Ads row renders localized status, expiry and controls in EN, KA and RU"
       onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
     }));
     assert.match(html, /my-ad-row/);
-    assert.match(html, /(?:\\$100\\.00|100,00(?:\\u00a0|\\s)\\$)/);
+    assert.match(html, /(?:\$100\.00|100,00(?:\u00a0|\s)\$)/);
     assert.ok(html.includes(ui("Active")), language + " status translation");
     assert.ok(html.includes(ui("Pause")), language + " pause control");
     assert.ok(html.includes(ui("Expires in {days} days").replace("{days}", "2")), language + " expiry text");
