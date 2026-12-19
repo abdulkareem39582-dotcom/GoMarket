@@ -124,3 +124,8 @@ The SECURITY DEFINER advisor warning for `public.get_seller_follower_count(uuid)
 ### Staging admin RPC authorization review
 
 The ten `public.admin_*` functions present in staging were inspected individually through `pg_get_functiondef` and effective privilege checks. All ten are SECURITY DEFINER with an empty `search_path`; all explicitly require `auth.uid()` to exist in `public.admin_users`; anon cannot execute them, while authenticated users can invoke the functions and are checked inside each function. The functions perform row locking for state transitions and write audit records for moderation actions. This is a static authorization review, not a substitute for runtime attempts by a real non-admin and a staging admin. Production currently has none of these ten RPCs, so admin moderation workflows are not production-ready.
+
+
+### Admin membership table — additional least-privilege finding
+
+A direct grants/policies comparison found `public.admin_users` has RLS enabled in both environments and only a self-row SELECT policy in both; there are no authenticated INSERT/UPDATE/DELETE policies. Staging grants authenticated only SELECT, but production still has table-level INSERT, UPDATE and DELETE grants to authenticated. RLS currently blocks those writes because no matching write policies exist, so this is not evidence of a demonstrated privilege-escalation path; however, the broad grants are unnecessary and weaken defense in depth. Added migration `20261219013000_admin_users_read_only_browser_grants.sql` to revoke table- and column-level browser privileges and restore authenticated SELECT only. It is included in PR #200 but has not been applied to either environment.
