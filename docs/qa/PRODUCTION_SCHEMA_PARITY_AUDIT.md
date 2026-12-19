@@ -74,6 +74,7 @@ These are examples of current integration migrations whose effects are absent or
 - `20261216100000_jobs_employer_attestation_guard.sql`
 - `20261219010906_listing_system_managed_fields.sql`
 - `20261219011356_report_rate_limits.sql`
+- `20261219033000_cleanup_report_rate_limit_events.sql`
 - `20261219011535_rank_public_listing_search_before_pagination.sql`
 - `20261219012443_gate_admin_chat_evidence_reads_by_audit.sql`
 - `20261219150000_enforce_unblocked_conversation_visibility.sql`
@@ -328,3 +329,10 @@ The integration branch now includes `src/lib/feature-flags.js` and defaults thre
 The app no longer calls `record_user_activity` unless the first flag is enabled. The admin dashboard no longer queries the three absent tables unless their respective flags are enabled. `.env.example` documents all flags as false. This removes known missing-endpoint requests without pretending the optional backend features are implemented. Enable a flag only after its versioned migration, RLS, and end-to-end tests exist in the target environment.
 
 The Privacy Policy draft was corrected: first-party last-active tracking is currently disabled; provider technical logs may separately include request metadata such as IP address, user-agent, request time/path and approximate region. Exact retention and transfer disclosures remain a legal publication check.
+
+
+## Report-rate-limit event retention
+
+A further read-only cron catalog check found that both environments run a daily cleanup of the general `private.rate_limit_events` table, but neither had a cleanup job for `private.report_rate_limit_events`. The report trigger enforces a one-hour limit and deletes the current actor's events older than 24 hours on that actor's next report; without a scheduled job, inactive users' old rows could remain indefinitely.
+
+The integration now adds `20261219033000_cleanup_report_rate_limit_events.sql`, which replaces a named cron job idempotently and removes report-rate-limit events older than two days once daily. A regression test checks the job name, schedule, bounded retention and duplicate-safe replacement. This is a versioned migration only; it has **not** been applied to staging or production. Add it to the controlled reconciliation bundle and verify the scheduled job after the approved environment migration.
