@@ -179,3 +179,28 @@ Applied staging migration versions:
 Post-change effective privilege checks confirmed that anon has no SELECT/INSERT/UPDATE/DELETE access to the three private tables, while the public profiles SELECT grant and public RLS policy are present. The same checks confirmed production already had the private-table restrictions and was not changed.
 
 These staging migrations are part of the current integration candidate. Repeat the privilege and RLS checks on the exact production schema before any approved rollout; do not copy staging grants wholesale.
+
+
+## 2C. Expanded release blockers — December 19, 2026
+
+The detailed current source of truth is `docs/qa/PRODUCTION_SCHEMA_PARITY_AUDIT.md`. It supersedes older partial parity snapshots above when findings overlap.
+
+The expanded live audit additionally confirmed:
+- Staging has 185 public columns; production has 157. The 28 missing production columns are the moderation event/snapshot/operation-lock model and `user_reports.message_id`. The only shared column-definition difference is `user_moderation.reason` (nullable in staging, NOT NULL in production).
+- Production still allows authenticated INSERT on every `profiles` column under an own-row policy. This includes `email_verified` and `identity_verified`; staging has removed all browser INSERT privileges and creates profiles through the Auth trigger. Production also lacks the staging email-confirmation sync trigger. Do not allow user-supplied trust flags.
+- Production still has broad authenticated table-level write grants and legacy direct admin write policies for audit logs, reports, listings, and seller verification. Staging uses ten SECURITY DEFINER admin RPCs with empty search_path, server-derived `auth.uid()`, and `admin_users` membership checks. A live staging non-admin test denied all ten RPCs with SQLSTATE 42501.
+- Production's listing-photo Storage DELETE policy still permits deleting any photo in the caller's folder. Staging uses a listing-reference guard, advisory locking, and an unreferenced-only Storage policy. Reconcile this with `cleanup-listing-photos` as one coordinated change.
+- Edge Functions differ: staging has `moderate-user` v3 and `cleanup-listing-photos` v3; production has `moderate-user` v2 and no cleanup function. Production moderation v2 lacks the durable lock/idempotency/reconciliation/compensation path.
+- Production is missing message-level report schema/policy, read-receipt insert protection, conversation Realtime publication, report rate limiting, v2 search RPC, Jobs employer guard, and listing system-managed field restrictions.
+- All ordinary public tables have RLS enabled in both projects. All four Storage buckets and their size/MIME settings match; chat and seller-verification policies match. Listing-photo deletion is the important Storage exception.
+- Supabase advisor checks reported no critical-severity findings. Keep the four moderate npm findings in the dev-only Capacitor asset chain and the Pro-only leaked-password protection gap in the risk register.
+
+### Optional backend features and runtime noise
+
+The production Supabase log aggregate for the last 24 hours showed 18 POST 404s to the absent `record_user_activity` RPC and one GET 404 to the absent `service_payment_orders` table; no other API/Edge 4xx/5xx paths appeared in the aggregate. The current integration branch gates user activity, marketplace transaction analytics, and service payment orders behind explicit `VITE_ENABLE_*` flags that default to false. Do not enable them until their database migrations, RLS and end-to-end tests exist.
+
+The privacy draft now states that first-party last-active tracking is disabled and distinguishes provider technical logs (which may contain request metadata) from GoMarket's own activity feature.
+
+### Release decision
+
+**Production remains unchanged and not ready for rollout.** Do not apply staging migrations or deploy the staging Edge Function versions directly. First reconcile the migration history against actual catalogs, create a reviewed production bundle, test on a production-like clone, verify backups/restore, and obtain explicit owner approval for the exact release commit.
