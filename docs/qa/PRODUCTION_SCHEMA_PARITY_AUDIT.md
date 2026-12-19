@@ -336,3 +336,10 @@ The Privacy Policy draft was corrected: first-party last-active tracking is curr
 A further read-only cron catalog check found that both environments run a daily cleanup of the general `private.rate_limit_events` table, but neither had a cleanup job for `private.report_rate_limit_events`. The report trigger enforces a one-hour limit and deletes the current actor's events older than 24 hours on that actor's next report; without a scheduled job, inactive users' old rows could remain indefinitely.
 
 The integration now adds `20261219033000_cleanup_report_rate_limit_events.sql`, which replaces a named cron job idempotently and removes report-rate-limit events older than two days once daily. A regression test checks the job name, schedule, bounded retention and duplicate-safe replacement. This is a versioned migration only; it has **not** been applied to staging or production. Add it to the controlled reconciliation bundle and verify the scheduled job after the approved environment migration.
+
+
+## Staging admin RPC privilege review
+
+The ten staging `admin_*` functions were inspected from PostgreSQL's function catalog and definitions. All ten are SECURITY DEFINER functions with an empty `search_path`; all deny direct EXECUTE to `anon`. Authenticated users have EXECUTE permission, but every function checks that `auth.uid()` is non-null and has a matching row in `public.admin_users` before performing an action. The protected functions also use row locks for the records they moderate/update and write admin audit-log entries for their privileged actions.
+
+This catalog/definition review is not a substitute for runtime negative tests using an ordinary authenticated account. The two-account QA plan still requires proving a non-admin cannot call each protected RPC or read restricted evidence. Production currently has zero of these ten functions, so this staging review does not establish production readiness.
