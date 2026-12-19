@@ -708,7 +708,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
+    const unseen = list.filter(message => message.conversation_id === conversationId
+      && message.sender_id !== user.id && !message.read_at).map(message => message.id);
     if (!unseen.length) return;
 
     // Keep each update bounded and scoped to the conversation, using one
@@ -720,6 +721,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
         .in("id", batch)
+        .neq("sender_id", user.id)
         .is("read_at", null);
       if (readError) {
         setError(t("Could not update message status. Please try again."));
@@ -1008,10 +1010,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       });
     return () => {
+      if (isBroadcastingTypingRef.current) {
+        isBroadcastingTypingRef.current = false;
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
+      }
       if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
-      isBroadcastingTypingRef.current = false;
       supabase.removeChannel(channel);
       setIsTyping(false);
     };
@@ -1039,6 +1044,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
         void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
       }, 1800);
     }
+  }
+
+  function stopTypingIndicator() {
+    const channel = typingChannelRef.current;
+    if (typingBroadcastTimerRef.current) {
+      window.clearTimeout(typingBroadcastTimerRef.current);
+      typingBroadcastTimerRef.current = null;
+    }
+    if (!channel || !isBroadcastingTypingRef.current) return;
+    isBroadcastingTypingRef.current = false;
+    void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } });
   }
 
   async function enableNotifications() {
@@ -1392,6 +1408,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (selectedIdRef.current === conversationId) {
         if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
+        stopTypingIndicator();
       }
       loadConversations();
     } catch (e) {
@@ -1659,7 +1676,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     </div>)}</div><form className="chat-compose" onSubmit={sendMessage}>{replyingTo&&<div className="chat-replying"><span><strong>{t("Replying to")} {replyingTo.sender_id===user.id?t("You"):selected.otherName}</strong><small>{replyingTo.body|| (replyingTo.image_url?t("Photo"):t("Voice message"))}</small></span><button type="button" onClick={()=>setReplyingTo(null)} aria-label={t("Cancel reply")}>×</button></div>}
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
-      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
+      <input value={draft} onChange={e=>handleDraftChange(e.target.value)} onBlur={stopTypingIndicator} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
       <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
