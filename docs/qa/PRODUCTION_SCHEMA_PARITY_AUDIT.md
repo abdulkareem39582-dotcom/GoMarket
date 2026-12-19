@@ -604,3 +604,10 @@ Before preparing the production bundle, compare each candidate against the live 
 The production profile INSERT grants are recorded as **column-level grants** on `profiles` (including `id`, `email_verified`, `phone_verified` and `identity_verified`). PostgreSQL table-level `REVOKE ALL PRIVILEGES ON TABLE` does not remove those existing column-level grants. The first version of the candidate profile migration only revoked table-level privileges, so replaying it alone would not have closed this production gap.
 
 I corrected the integration-branch migration `20261215120000_profile_trust_flag_hardening_current_main.sql` to enumerate and revoke all existing column-level privileges for `PUBLIC`, `anon` and `authenticated` before re-granting the intended public SELECT columns and seller-editable UPDATE columns. The regression test now checks this cleanup loop. This is a branch-only migration fix; it has not been applied to either Supabase project.
+
+
+### Production frontend confirms the unsafe photo-cleanup path is live
+
+The currently deployed Vercel Production deployment was identified as branch `main`, commit `df3c2dd6a84e8e9d7680d37840b4426113e8835f`. The deployed `src/lib/my-ads-utils.js` performs a browser-side, RLS-scoped listing scan and then calls `supabase.storage.from("listing-photos").remove(orphanPaths)` directly. It does not invoke the guarded cleanup Edge Function. A seller's browser cannot necessarily see another seller's hidden/non-public listings, so this scan is not an authoritative reference check. The production Storage policy also lacks the shared-reference guard. This confirms that the shared-photo deletion gap is present in the live production code path, not merely an unused schema difference.
+
+The integration candidate replaces this with the `cleanup-listing-photos` Edge Function and a Storage RLS policy that performs the authoritative all-listings reference check. The integration candidate has not been merged or deployed to production.
