@@ -8,7 +8,7 @@ const migration = await readFile(
 );
 
 test("browser roles cannot update or delete conversation records directly", () => {
-  assert.match(migration, /revoke update, delete on table public\.conversations from public, anon, authenticated/i);
+  assert.match(migration, /revoke update, delete on table public\.conversations\s+from public, anon, authenticated/i);
 });
 
 test("column-level UPDATE grants are revoked as well as table-level grants", () => {
