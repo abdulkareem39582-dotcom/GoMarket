@@ -120,3 +120,28 @@ A read-only function-catalog comparison found these private SECURITY DEFINER enf
 - `enforce_seller_verification_upload_rate_limit`
 
 The missing item is specifically `private.enforce_report_rate_limit` and its `private.report_rate_limit_events` ledger. Do not interpret the report-throttle gap as evidence that every other rate limit is absent.
+
+
+## Row-level security catalog audit
+
+A second read-only catalog pass checked every ordinary table in the `public` schema in both environments.
+
+- **All public ordinary tables returned by the catalog have RLS enabled** in both staging and production.
+- The anonymous-role policies in both environments are limited to four named cases: SELECT active/unexpired listings, SELECT active promotions, SELECT public seller reviews, and INSERT a listing-view event for an active listing (excluding the signed-in owner's own listing).
+- No anonymous policy was found on admin, conversation, message, contact, support, verification, moderation, or report tables.
+- The staging-only `user_moderation_operation_locks` table has RLS enabled and no anon/authenticated table grants. The staging-only `user_moderation_listing_snapshots` table grants authenticated SELECT only, further restricted by its admin-only RLS policy. Both tables are absent from production's public-table catalog.
+
+### Production has older direct admin write policies that staging deliberately does not use
+
+The staging Admin Dashboard performs privileged moderation/report/support/verification changes through dedicated `admin_*` RPCs. The staging catalog has no direct authenticated UPDATE/INSERT policy on the following admin-controlled records. Production still has older direct authenticated admin write policies:
+
+- `admin_audit_logs`: production allows direct authenticated INSERT when the caller is an admin; staging exposes SELECT only and uses audited server-side RPCs to write logs.
+- `listing_reports`: production has a direct admin UPDATE policy; staging uses `admin_update_listing_report`.
+- `user_reports`: production has a direct admin UPDATE policy; staging uses `admin_update_user_report`.
+- `support_tickets`: production has a direct admin UPDATE policy; staging uses `admin_update_support_ticket`.
+- `seller_verification_requests`: production has a direct admin UPDATE policy; staging uses `admin_review_seller_verification` and the separate document-clear RPC.
+- `listings`: production has a direct admin UPDATE policy; staging routes moderation through `admin_moderate_listing`.
+
+Production also has a direct authenticated profile INSERT policy and duplicate own-request SELECT policies for seller verification; staging has moved profile creation to its controlled flow and has one canonical own-request policy. These differences should be reconciled by reviewing the staging RPC and trigger behavior, not by blindly copying old production policies.
+
+**Security recommendation:** prefer the staging least-privilege model in the production reconciliation bundle. Before removing legacy production policies, verify each UI workflow uses the corresponding RPC, compare RPC/Edge Function behavior and audit logging, and run admin/non-admin tests on a production-like clone. Do not modify production during this audit.
