@@ -5225,3 +5225,12 @@ body { background: #F5F8F9; color: var(--ink); }
 .chat-bubble.mine time { color: var(--chat-mine-text, var(--ink)); }
 .chat-panel[data-chat-theme="dark"] .chat-bubble p,
 .chat-panel[data-chat-theme="dark"] .chat-bubble time { color: #f3f6f8; }
+
+/* Admin management list pagination */
+.admin-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 10px; border-top: 1px solid var(--line); }
+.admin-pagination > span { color: var(--muted); font-size: 12px; text-align: center; }
+.admin-pagination .secondary-button { padding: 9px 13px; font-size: 12px; }
+@media (max-width: 480px) {
+  .admin-pagination { gap: 7px; flex-wrap: wrap; }
+  .admin-pagination .secondary-button { padding: 8px 10px; }
+}
