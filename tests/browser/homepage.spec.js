@@ -123,3 +123,17 @@ test("document title and main heading are accessible", async ({ page }) => {
   await expect(page).toHaveTitle(/GoMarket/i);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+
+test("all homepage category illustrations load successfully", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.locator(".category-section").scrollIntoViewIfNeeded();
+
+  const illustrations = page.locator(".category-tile .category-thumb img");
+  await expect(illustrations).toHaveCount(9);
+  await expect.poll(() => illustrations.evaluateAll(images =>
+    images.every(image => image.complete && image.naturalWidth > 0)
+  )).toBe(true);
+});
