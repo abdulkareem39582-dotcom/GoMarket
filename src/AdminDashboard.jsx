@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { featureFlags } from "./lib/feature-flags.js";
 import { translate as tr } from "./i18n";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
@@ -160,10 +161,18 @@ export default function AdminDashboard({ language = "EN", user, onClose, onOpenS
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
       supabase.from("profiles").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
       supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
-      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso),
-      supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso),
-      supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000),
-      supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
+      featureFlags.userActivityTracking
+        ? supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso)
+        : Promise.resolve({ count: 0, error: { message: "Activity tracking is disabled." } }),
+      featureFlags.userActivityTracking
+        ? supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso)
+        : Promise.resolve({ count: 0, error: { message: "Activity tracking is disabled." } }),
+      featureFlags.marketplaceTransactions
+        ? supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000)
+        : Promise.resolve({ data: [], error: { message: "Marketplace transactions are disabled." } }),
+      featureFlags.servicePaymentOrders
+        ? supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
+        : Promise.resolve({ data: [], error: { message: "Service payment orders are disabled." } })
     ]);
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
