@@ -388,3 +388,16 @@ A read-only catalog comparison found that staging revokes direct authenticated t
 - No user-report or listing-report audit trigger was found in the production trigger catalog.
 
 This means production admins can still directly update report rows through the table policies/grants instead of using the current atomic, row-locked, audited RPC workflow. The staging privilege hardening revokes those direct report-table mutations and routes moderation through the protected RPCs. Include this grant/policy/trigger mismatch in the production reconciliation bundle and test both admin and non-admin direct REST requests. No privileges or policies were changed by this audit.
+
+
+## Supabase Security Advisor snapshot
+
+The connected staging and production projects were checked with Supabase's current issue/advisor API on 2026-12-19. Both security/performance/health checks reported complete, and neither returned any **critical-severity** findings. This does not replace application-specific RLS and runtime testing.
+
+Warnings returned:
+- **Staging:** one public SECURITY DEFINER warning for `get_seller_follower_count`, 11 authenticated SECURITY DEFINER warnings (the ten protected admin RPCs plus the follower-count function), and five multiple-permissive-policy performance warnings.
+- **Production:** one public SECURITY DEFINER warning for `get_seller_follower_count`, one authenticated SECURITY DEFINER warning for that same function, six multiple-permissive-policy performance warnings, and leaked-password protection disabled.
+
+The follower-count function was inspected in both projects: it has an empty `search_path` and returns only `count(*)` for a seller ID; it does not expose follower identities. Its public execution is intentional for public seller counts, but remains a documented SECURITY DEFINER warning. The staging admin RPC warnings are expected for authenticated RPC endpoints: each of the ten functions checks the signed-in actor against `public.admin_users`, uses an empty search_path, and writes audit records. Runtime non-admin denial still needs to be tested.
+
+Production leaked-password protection remains disabled. Supabase's advisor points to the HaveIBeenPwned-backed protection feature. Do not change plans or incur a subscription cost automatically; evaluate the plan requirement and cost separately before enabling it. Multiple permissive policies are performance warnings and should be reviewed for query-plan cost, not treated as evidence of an authorization bypass by themselves.
