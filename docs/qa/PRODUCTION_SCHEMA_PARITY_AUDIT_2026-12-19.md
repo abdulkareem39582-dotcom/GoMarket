@@ -233,3 +233,11 @@ A fresh read-only comparison of `storage.objects` policies for `chat-audio` and 
 - deletion is limited to the caller's own storage folder.
 
 The integration branch also contains `20261219031000_block_chat_attachment_uploads_after_either_side_blocks.sql` and `tests/chat-storage-block-guard.test.js`. Because the live policy definitions already match in both environments, do not blindly reapply this migration based on its file presence; reconcile the migration ledger and test upload denial after a block using two accounts.
+
+
+### Forward-only grant remediation prepared in the integration branch
+Two non-destructive migration scripts and regression tests have now been added to the release candidate:
+- `20261219152000_revoke_unused_conversation_write_grants.sql` + `tests/conversation-write-privileges.test.js`: revoke browser-role UPDATE/DELETE on conversations and remove legacy column-level UPDATE grants while preserving service_role.
+- `20261219153000_listings_least_privilege.sql` + `tests/listings-least-privilege.test.js`: revoke anonymous listing mutations and unnecessary table-maintenance privileges, preserve required authenticated seller CRUD, and remove legacy anonymous column writes plus authenticated REFERENCES grants.
+
+These are code-only changes. They have **not** been applied to staging or production. Review them with the full grant/RLS catalog and test every seller/admin/browser write path before applying. Their timestamp order is after the current integration migration set.
