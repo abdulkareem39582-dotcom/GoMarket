@@ -192,3 +192,26 @@ The current repository sources are not byte-identical to the currently deployed 
 The cleanup function is absent from production. It validates the signed-in user's ownership of photo paths, uses the user's JWT for Storage deletion so Storage RLS applies, and reports actually deleted versus retained paths. The absence means the production cleanup workflow is not at staging parity; test listing photo replacement/deletion and orphan cleanup before any production deployment.
 
 **Release blocker:** do not deploy the production frontend version that expects these newer Edge Function behaviors until the matching function versions, database RPCs, environment variables, and two-account ownership/authorization tests are reconciled. No Edge Function was deployed or changed during this audit.
+
+
+## Full public-column inventory comparison
+
+A second read-only comparison enumerated every `information_schema.columns` row in the `public` schema and compared table/column names, types, nullability and defaults.
+
+| | Staging | Production |
+|---|---:|---:|
+| Public columns | 185 | 157 |
+| Staging-only columns | 28 | — |
+| Production-only columns | — | 0 |
+| Shared columns with a definition difference | 1 | 1 |
+
+The 28 staging-only columns are:
+- `user_reports.message_id` (message-specific report evidence);
+- `user_moderation.current_event_id`;
+- all 10 columns of `user_moderation_events` (operation/event history);
+- all 8 columns of `user_moderation_listing_snapshots` (listing state captured during moderation); and
+- all 8 columns of `user_moderation_operation_locks` (durable moderation operation locks/reconciliation state).
+
+The one shared-column definition difference is `user_moderation.reason`: nullable in staging, NOT NULL in production. The current staging workflow permits an empty reason for restore/reconciliation events while requiring a reason for suspension/ban actions in the Edge Function; production's NOT NULL constraint is an older stricter shape.
+
+No production-only public columns were found. This confirms the earlier finding that the production moderation schema is missing the entire event/snapshot/lock model, not merely one RPC or one Edge Function version. These columns and tables must be reconciled with a reviewed migration and tested on a production-like clone before any rollout.
