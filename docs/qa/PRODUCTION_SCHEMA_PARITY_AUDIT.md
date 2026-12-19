@@ -354,3 +354,14 @@ A second read-only catalog query checked all ten current `public.admin_*` functi
 - contains row-locking logic and writes to the admin audit log.
 
 The repository test `tests/admin-moderation-rpc-contract.test.js` also checks the ten function definitions, grants/revokes, dashboard RPC usage, restricted direct table mutations, and that chat evidence is audited before its conversation/messages are fetched. This static test does not replace the required negative runtime test using a normal authenticated non-admin account. Production still has none of these ten functions.
+
+
+## Staging-only follow-up — report-ledger cleanup
+
+The versioned cleanup migration `20261219033000_cleanup_report_rate_limit_events.sql` has now been applied to **staging only** using the Supabase migration workflow. Supabase recorded the applied migration as `20261219163536` (`cleanup_report_rate_limit_events`). Read-only verification confirmed:
+- the private report-rate-limit ledger table exists;
+- the active cron job `gomarket-clean-report-rate-limit-events` exists;
+- its schedule is `17 3 * * *` (daily at 03:17 UTC);
+- it deletes only report-rate-limit events older than two days.
+
+Production was not touched. This staging migration does not resolve the production migration-history divergence; it must still be included in the reviewed production reconciliation bundle.
