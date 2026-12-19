@@ -108,7 +108,7 @@ test("chat evidence is not displayed unless the access audit RPC succeeds", () =
   const end = dashboard.indexOf("async function moderateListing", start);
   const handler = dashboard.slice(start, end);
   const audit = handler.indexOf('rpc("admin_record_report_evidence_view"');
-  const display = handler.indexOf("setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: messages || [] } }))");
+  const display = handler.indexOf("setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: evidenceMessages, reportedMessageError } }))");
   assert.notEqual(audit, -1);
   assert.notEqual(display, -1);
   assert.ok(audit < display, "audit must succeed before evidence is placed in display state");
