@@ -37,7 +37,17 @@ test("parity checks cover the critical production release gates", () => {
     "private.enforce_report_rate_limit",
     "search_public_listings_v2",
     "authenticated_insert_listing_id",
-    "authenticated_update_listing_created_at"
+    "authenticated_update_listing_created_at",
+    "authenticated_update_user_reports",
+    "authenticated_update_listing_reports",
+    "authenticated_update_admin_audit_logs",
+    "authenticated_delete_admin_audit_logs",
+    "authenticated_update_conversations",
+    "authenticated_delete_conversations",
+    "authenticated_insert_messages",
+    "authenticated_update_messages",
+    "authenticated_delete_messages",
+    "anon_select_user_contact_details"
   ]) {
     assert.ok(sql.includes(check), "missing parity check: " + check);
   }
