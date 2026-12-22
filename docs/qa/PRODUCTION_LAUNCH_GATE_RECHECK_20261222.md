@@ -210,3 +210,25 @@ This is source-level caller verification only. It does not prove the live previe
 ### Backup capability recheck — December 23, 2026
 
 The connected Supabase toolset exposes project restore and read-only SQL/catalog operations, but no PostgreSQL logical export/backup action and no Storage-object export/backup action. A project restore action is not a substitute for a known-good, independently verified pre-change backup. No backup was created, and no production changes are authorized by this audit. The backup gate remains BLOCKED until a supported export route and separate Storage backup are arranged and a restore test is completed.
+
+
+### Backup destination and Storage inventory recheck — December 23, 2026
+
+The production project is PostgreSQL 17.12.0.002 and ACTIVE_HEALTHY. A read-only Storage metadata query found four buckets:
+
+| Bucket | Visibility | Objects | Metadata-reported bytes |
+|---|---|---:|---:|
+| `chat-audio` | Private | 18 | 17,795,546 |
+| `chat-photos` | Private | 0 | 0 |
+| `listing-photos` | Public | 12 | 1,922,139 |
+| `seller-verification` | Private | 0 | 0 |
+
+The current snapshot therefore contains 30 objects totalling about 19.7 MB by Storage metadata. The private chat-audio files are user communications and must be treated as sensitive. The seller-verification bucket is empty in this snapshot, but its contents must be included in future backups if they appear.
+
+The GitHub repository is currently **public**. Consequently, GitHub Actions artifacts or files committed to this repository are not an acceptable destination for unencrypted database or Storage backups. Do not put raw backup files, service-role keys, database connection strings, S3 credentials, or encryption keys in the repository, issues, logs, or public artifacts. Encryption before any external transfer is mandatory, and the encryption key must be stored separately from the backup.
+
+Supabase's documented free-tier approach is manual logical database export with the CLI. The CLI dump excludes managed `auth`, `storage`, and extension schemas; it also excludes data and custom roles by default, so role, schema, and data dumps must be handled separately. Storage objects require their own export: the current CLI provides remote recursive storage copy, and Supabase also documents S3-compatible tools. A database dump alone is not a complete backup.
+
+A connected Dropbox destination is not currently available. A Dropbox connection suggestion was surfaced as a possible private off-site destination; it must be explicitly connected and its file-upload capability/permissions verified before it can be used. Do not upload private user data until the destination's access controls and encryption-at-rest/client-side encryption strategy are verified.
+
+**Backup gate remains BLOCKED:** no DB dump, object download, encrypted archive, upload, or restore test has been performed. The next implementation should use a private off-site destination and client-side encryption, with a manual trigger only after secrets are configured. After export, verify archive checksums, object counts/bytes and a restore into an isolated staging target before any production migration.
