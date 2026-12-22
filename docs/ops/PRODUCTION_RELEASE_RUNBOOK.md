@@ -298,3 +298,30 @@ The latest PR-head CI run was inspected directly. The 497 Node regression tests 
 - The audit findings are in development/build tooling rather than the shipped browser dependency graph, but they remain a CI/security release gate until resolved. Do not represent the production app as vulnerable at runtime solely from this development-tool dependency report.
 
 **Status:** root cause confirmed; no dependency manifest or lockfile changed in this recheck; no remediation is marked complete.
+
+## Native asset generator replacement assessment — 2026-12-23
+
+Inspected the actual project configuration and current upstream documentation before changing dependencies.
+
+### Current GoMarket usage
+
+- `assets/logo.svg` is the sole source asset.
+- `package.json` invokes `@capacitor/assets generate` through `cap:assets`, with explicit GoMarket light/dark icon and splash colors.
+- Both Android and iOS CI workflows run `npm ci`, add the Capacitor platform, run `npm run cap:assets`, then build the native project.
+- The generated resources are therefore part of the mobile build path, not an unused optional developer dependency.
+- The current Capacitor documentation continues to recommend `@capacitor/assets` and documents its input formats, source asset sizes and generation behavior. The upstream repository still publishes 4.0.0 with the exact `node-html-parser@5.4.2` dependency chain present in this lockfile.
+
+### Replacement decision: defer custom generator
+
+A custom replacement based on image-resizing alone is not a safe drop-in. It would need to reproduce Android density/adaptive icon resources, iOS app icon catalogs and launch-screen configuration, dark-mode variants, PWA manifest handling, and the current color/containment behavior. The repository currently does not commit native platform projects or generated outputs, so the only evidence of correct output is the mobile CI generation-and-build pipeline.
+
+A separate isolated package would isolate the vulnerable dependency from the web app's root dependency graph but would **not remediate** the vulnerable package; it would still be installed and executed in mobile CI. Do not describe that as a security fix.
+
+### Safe next action
+
+- Keep the official generator and Capacitor 9 versions unchanged until a tested replacement or upstream fix exists.
+- In a disposable branch, prototype a replacement only if it can generate the same Android/iOS/PWA outputs and pass both mobile workflows plus visual inspection of generated resources.
+- Require Android adaptive icon and splash checks, iOS asset catalog and LaunchScreen checks, PWA manifest checks, and a before/after image comparison before switching.
+- Keep the current audit as a release gate; do not suppress it or claim the toolchain is clean.
+
+**Result:** no package, lockfile, native asset, or workflow change made. The investigated replacement is deferred because the current evidence does not support a safe drop-in replacement.
