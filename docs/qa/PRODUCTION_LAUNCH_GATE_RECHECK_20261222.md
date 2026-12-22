@@ -135,3 +135,12 @@ These groups are a planning order only. They are not a ready-to-run migration bu
 - Obtain explicit owner approval for the exact commit, SQL bundle, Edge Function versions, backup artifacts, deployment target, and timing. No approval is implied by this planning work.
 
 No production SQL, Storage policy, Edge Function, Auth setting, or deployment was changed during this reconciliation.
+
+
+### Listing column-grant hardening follow-up — December 22, 2026
+
+- A second live privilege comparison found that production retained authenticated column-level INSERT grants on `status`, `id`, `created_at`, `updated_at`, and `expires_at`, and UPDATE grants on `user_id`, `id`, `created_at`, and `updated_at` (alongside ordinary seller fields). These survive a table-level REVOKE. The earlier `20261219010906_listing_system_managed_fields.sql` does not clear every legacy column grant before re-granting its allowlist.
+- Staging's effective allowlist has no authenticated INSERT on system-managed fields or `status`, and no UPDATE on `user_id`, `id`, `created_at`, or `updated_at`.
+- Added follow-up migration `20261222110000_reconcile_listing_column_write_grants.sql` on the integration branch. It revokes table-level INSERT/UPDATE and all existing column-level INSERT/UPDATE grants for PUBLIC/anon/authenticated, then restores only the intended authenticated seller INSERT and UPDATE column lists. It does not change SELECT grants or RLS policies.
+- Applied this follow-up migration to the staging project only. Post-apply catalog checks confirmed: no table-level INSERT/UPDATE grants for PUBLIC/anon/authenticated; authenticated INSERT is limited to `user_id,title,price,currency,city,category,condition,description,photo_urls,details`; authenticated UPDATE is limited to `title,price,city,category,condition,description,photo_urls,status,details,expires_at,currency`. The forbidden system-managed INSERT and UPDATE grants are absent.
+- This is staging catalog verification, not two-account runtime testing. Production remains unchanged and still requires this grant reconciliation as part of its separately reviewed rollout.
