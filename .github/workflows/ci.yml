@@ -135,3 +135,12 @@ jobs:
             process.exit(1);
           }
           NODE
+
+      - name: Upload validated candidate lockfiles
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-canary-lockfiles
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 3
