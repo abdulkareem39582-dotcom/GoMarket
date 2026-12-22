@@ -100,3 +100,38 @@ This means a new production user can attempt to create their own profile with fo
 - Latest PR #200 remains open, draft, unmerged. Current checked head: `865643e64f1ff061b00d122bc47f1c9f394cc8dc`. For that head: 497/497 Node regression tests passed; GoMarket build passed; Android debug build passed; iOS simulator workflow remains queued. GoMarket CI failed only at `npm audit` after tests passed.
 - The audit failure reports 7 high and 3 moderate advisories in development/native tooling. `plist@3.1.1` is constrained by Capacitor CLI/native-run dependency ranges `^3.1.0`; npm's force recommendation would downgrade Capacitor CLI to an incompatible major. The `css-what@6.2.2` issue is pulled through `@capacitor/assets@4.0.0 -> node-html-parser@5.4.2 -> css-select@4.3.0`, whose declared range is `^6.0.1`; the patched css-what 8.1.0 is outside that range. No dependency override or lockfile edit was made because compatibility and native builds have not yet been proven. Never use `npm audit fix --force` here.
 - No production database, Auth setting, Edge Function, deployment, merge, or dependency files were changed during this follow-up.
+
+
+## Production migration reconciliation — December 22, 2026 (read-only)
+
+### Ledger and live-object facts
+
+- Production migration ledger still ends at `20261213102233` (49 entries). Staging ledger has 66 entries and begins with a staging baseline at `20261203014546`. There are no shared version IDs between the ledgers. This is a history divergence, not a normal forward-only migration situation.
+- Production already has a constraint named `listings_photo_count_max`, but its live definition is `CHECK (cardinality(photo_urls) <= 10)`. The staging/current target is 5. The migration `20261219011941_enforce_five_listing_photos.sql` drops the existing constraint and adds/validates a <=5 check; it must be treated as a deliberate constraint replacement after a fresh row audit, not as a simple missing-object addition.
+- Production has only the old 10-argument `search_public_listings` RPC; it does not have `search_public_listings_v2`. The current integration frontend must not be promoted before the exact v2 signature and access tests are deployed.
+- Production has four conversations and 24 messages in the latest read-only count. Conversation Realtime publication and sender read-receipt insert guard remain staging-only; validate actual client behavior and data semantics before enabling.
+- Production already has listing expiry refresh triggers, so do not treat the trigger name alone as evidence that the newer system-managed expiry logic is installed. The live function definition and trigger behavior must be compared before replacing it.
+- Production still has the legacy profile INSERT policy and authenticated INSERT/DELETE table grants; the matching staging state has only anon SELECT table grant and the public SELECT plus authenticated owner UPDATE policies. Profile migration is a high-priority candidate but requires a production-specific reviewed migration and post-change effective-grant checks.
+
+### Candidate rollout groups — NOT APPROVED / NOT READY TO APPLY
+
+These groups are a planning order only. They are not a ready-to-run migration bundle and must be re-derived from production's actual catalog immediately before execution.
+
+1. **Identity and profile trust:** reconcile the current profile migration against production's actual column list, grants, Auth trigger function, existing profile trust guard, and email/phone sync behavior. Check existing rows against Auth state and preserve public seller profile SELECT. This closes forged trust-flag insertion.
+2. **Moderation foundation and admin authority:** first establish the exact moderation tables/columns, audit schema, admin RPC signatures, and lock/recovery prerequisites. Then revoke direct browser writes only after all frontend callers have moved to and tested the RPCs. Preserve existing six audit records. Apply audited chat-evidence policies only after the report-to-audit RPC path is verified end-to-end.
+3. **Listing ownership and lifecycle:** compare all current listing triggers/functions and column/table grants; then enforce system-managed identity/timestamps/expiry and suspended-account/moderation activation guards. Do not overwrite the production expiry function without checking its existing semantics and scheduled jobs.
+4. **Listing input constraints and Jobs:** run fresh compatibility queries for title, description, city, category, price, condition, status and Jobs attestation. Validate existing data; add strict constraints only after zero violations or owner-approved remediation. Replace the <=10 photo constraint with <=5 only after confirming no listing exceeds five photos at execution time.
+5. **Photo reference integrity:** deploy the listing-photo path parser, isolated SECURITY DEFINER guard schema, reference-change trigger, legacy raw-path reference check, and Storage DELETE policy as one coordinated database change. Deploy and test the matching `cleanup-listing-photos` Edge Function only after its exact code, auth, idempotency and failure behavior are reviewed. Never apply the Storage policy without the guard function and never deploy cleanup without the guard.
+6. **Reports and chat:** establish message-level report schema/policies before report rate limiting; validate existing reports and trigger compatibility. Then add sender read-receipt protection and conversation Realtime publication after checking current message grants, policies, subscriptions and duplicate event behavior.
+7. **Search:** add/replace the precise search RPC only after its full SQL and indexes are reviewed against production data volume, category metadata and RLS. Keep the old RPC available until the new client and RPC pass anonymous/authenticated tests; deploy client usage only after v2 exists.
+8. **Edge functions and cleanup:** upgrade `moderate-user` from production v2 to the reviewed v3 only after its required moderation schema/RPCs/locks are present and the function's compensation/recovery behavior is tested. Deploy cleanup function in the same release window as the photo guard. Verify JWT remains enabled.
+
+### Mandatory gates before any production execution
+
+- Obtain a verified PostgreSQL logical backup and separately verified Storage object backup; record locations, checksums, timestamps, and access controls. Perform a restore test in an isolated project. No verified backups currently exist.
+- Resolve migration-history divergence without inserting fake ledger rows or replaying the staging ledger wholesale. Build a reviewed production-specific migration set with unique versions and exact SQL diffs; document which existing objects are retained, replaced, or intentionally skipped.
+- Re-run preflight data checks and effective privilege/RLS checks on production immediately before the approved change window.
+- Apply and test on a production-like clone first. Verify rollback/forward-recovery steps for non-transactional external changes (Edge Functions, Storage policies, publication changes) separately.
+- Obtain explicit owner approval for the exact commit, SQL bundle, Edge Function versions, backup artifacts, deployment target, and timing. No approval is implied by this planning work.
+
+No production SQL, Storage policy, Edge Function, Auth setting, or deployment was changed during this reconciliation.
