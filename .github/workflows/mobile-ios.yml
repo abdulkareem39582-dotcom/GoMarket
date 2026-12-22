@@ -20,7 +20,9 @@ permissions:
 
 jobs:
   ios-simulator:
-    runs-on: macos-15
+    # Capacitor 9 requires Xcode 27+. The macos-15 image defaults to Xcode 16.4
+    # and only includes Xcode 26.x, so use GitHub's Xcode-major runner image.
+    runs-on: xcode-27
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
