@@ -79,3 +79,14 @@ Remaining P0 gates:
 6. Obtain explicit owner approval before any production database change, merge, or production deployment.
 
 No production changes were made during this recheck.
+
+## Additional profile-trust recheck
+
+A fresh comparison of `profiles` privileges and `auth.users` triggers confirms another production blocker:
+
+- Production grants authenticated users INSERT on every profile column, including `email_verified`, `phone_verified`, and `identity_verified`; the own-row INSERT policy only checks that `id = auth.uid()`.
+- Production has the Auth user-created profile trigger and phone-verification sync trigger, but lacks the email-confirmation sync trigger.
+- Staging has removed authenticated profile INSERT privileges and the INSERT policy, retaining owner-scoped UPDATE only. It also has `sync_profile_email_verification` on `auth.users.email_confirmed_at`.
+- Both environments have profile UPDATE guards, but an UPDATE guard does not prevent a user from supplying trust flags on INSERT when the INSERT grant/policy permits it.
+
+This means a new production user can attempt to create their own profile with forged trust flags through direct API calls. The profile hardening migration must revoke existing table-level **and column-level** browser INSERT grants, remove the browser INSERT policy, and ensure the trusted Auth trigger creates the profile. Production profile email-verification synchronization must also be reconciled. No production changes were made.
