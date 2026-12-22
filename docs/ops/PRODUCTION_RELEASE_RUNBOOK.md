@@ -204,3 +204,36 @@ The privacy draft now states that first-party last-active tracking is disabled a
 ### Release decision
 
 **Production remains unchanged and not ready for rollout.** Do not apply staging migrations or deploy the staging Edge Function versions directly. First reconcile the migration history against actual catalogs, create a reviewed production bundle, test on a production-like clone, verify backups/restore, and obtain explicit owner approval for the exact release commit.
+
+
+## 2D. Production trust-profile and listing grant preflight — December 23, 2026
+
+A fresh read-only catalog review was completed after the earlier parity notes. No production writes were made.
+
+### Profile trust hardening dependency check
+
+The current profile migration `20261215120000_profile_trust_flag_hardening_current_main.sql` was compared with live production and staging function definitions:
+
+- Production `public.handle_new_user()` is already a `SECURITY DEFINER` trigger function owned by `postgres` with an empty search_path. It inserts only `id`, `display_name`, and the Auth-derived `email_verified` value. The profile migration reattaches this existing trusted function after removing the browser INSERT policy and all browser write grants.
+- Production already has `public.sync_profile_phone_verification()` as a `SECURITY DEFINER` function with an empty search_path. Its current body syncs both phone and email verification. The migration revokes API-role direct EXECUTE and reattaches the phone trigger.
+- Production does not currently have `public.sync_profile_email_verification()` or its trigger; the migration creates both. Staging has both sync triggers.
+- Existing production profile snapshot: 5 profiles; zero email verification mismatches against `auth.users`, zero phone verification mismatches, zero profiles without a matching Auth user, zero blank display names, and zero identity-verified profiles. These aggregate checks indicate no current email/phone reconciliation discrepancy, but they do not replace pre- and post-migration row-level validation or new-account signup testing.
+- Staging currently has zero profiles, so its existing state cannot provide meaningful coverage for existing-profile reconciliation or real signup trigger behavior. A disposable staging signup must be tested before production rollout.
+
+**Migration dependency:** keep the Auth profile-creation trigger function owned by a trusted role and verify it remains `SECURITY DEFINER` with a pinned empty search_path. Do not grant browser EXECUTE on the sync functions; PostgreSQL trigger execution does not require browser callers to invoke them directly. Validate signup, email confirmation/unconfirmation and phone confirmation flows using disposable staging accounts.
+
+### Listing system-field grant dependency check
+
+The current grant reconciliation migration `20261222110000_reconcile_listing_column_write_grants.sql` revokes table-level and column-level INSERT/UPDATE grants, then restores seller INSERT columns and seller UPDATE columns. It is not a standalone system-field protection release: the UPDATE allowlist includes `status` and `expires_at`, and safe handling depends on the coordinated staging trigger/constraint set that enforces expiry refresh, suspended-account activation denial and moderation-hidden state protection. Apply only as part of the full listing lifecycle guard group after comparing all trigger definitions and testing status transitions. Do not apply this grant migration alone to production.
+
+A fresh production catalog check confirms RLS is enabled on `public.listings`, with owner-scoped seller INSERT/UPDATE policies and a separate admin moderation UPDATE policy. RLS does not remove the need for least-privilege column grants and server-side field guards. Production still lacks several staging lifecycle triggers, including the expiry-write guard and suspended-account activation guard. The exact production trigger set and function definitions must be reconciled before the grant migration can be considered safe.
+
+### Release gate additions
+
+- [ ] Test a new staging signup after profile INSERT is revoked; verify Auth trigger creates the profile.
+- [ ] Test email confirmation/unconfirmation and phone confirmation against the profile sync triggers.
+- [ ] Verify ordinary users cannot set or alter verification flags or profile IDs through REST.
+- [ ] Test seller listing create/update with system-managed columns omitted; test status and expiry transitions against the full staging trigger set.
+- [ ] Test non-owner and non-admin denial, plus intended admin moderation operations.
+- [ ] Repeat aggregate profile/Auth consistency and listing data compatibility checks immediately before any approved production rollout.
+
