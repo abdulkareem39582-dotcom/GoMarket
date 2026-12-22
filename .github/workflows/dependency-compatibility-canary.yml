@@ -1,6 +1,11 @@
 name: Dependency compatibility canary
 
 on:
+  push:
+    branches:
+      - integration/a11y-profile-message-security
+    paths:
+      - '.github/workflows/dependency-compatibility-canary.yml'
   pull_request:
     paths:
       - '.github/workflows/dependency-compatibility-canary.yml'
