@@ -144,3 +144,52 @@ No production SQL, Storage policy, Edge Function, Auth setting, or deployment wa
 - Added follow-up migration `20261222110000_reconcile_listing_column_write_grants.sql` on the integration branch. It revokes table-level INSERT/UPDATE and all existing column-level INSERT/UPDATE grants for PUBLIC/anon/authenticated, then restores only the intended authenticated seller INSERT and UPDATE column lists. It does not change SELECT grants or RLS policies.
 - Applied this follow-up migration to the staging project only. Post-apply catalog checks confirmed: no table-level INSERT/UPDATE grants for PUBLIC/anon/authenticated; authenticated INSERT is limited to `user_id,title,price,currency,city,category,condition,description,photo_urls,details`; authenticated UPDATE is limited to `title,price,city,category,condition,description,photo_urls,status,details,expires_at,currency`. The forbidden system-managed INSERT and UPDATE grants are absent.
 - This is staging catalog verification, not two-account runtime testing. Production remains unchanged and still requires this grant reconciliation as part of its separately reviewed rollout.
+
+
+## Admin moderation and audit-path verification — December 23, 2026 (read-only)
+
+### Live production versus staging
+
+Fresh catalog queries against both projects confirmed:
+
+| Control | Production | Staging |
+|---|---|---|
+| Existing admin audit rows | 6 | 0 |
+| Direct authenticated INSERT policy on `admin_audit_logs` | Present | Absent |
+| Authenticated UPDATE policies on user/listing reports | 2 | 0 |
+| `user_moderation_events` | Missing | Present |
+| `user_moderation_operation_locks` | Missing | Present |
+| Append-only audit trigger | Missing | Present |
+
+Production's direct audit INSERT policy checks that the caller is an admin and that `admin_id = auth.uid()`, but it still permits browser-side audit-row creation. Production report UPDATE policies similarly allow admins to change report status directly. These are not just missing audit metadata: the direct paths bypass the intended atomic RPC workflow.
+
+Staging has the expected event and lock tables, admin-only read policies, no direct browser audit/report update policies, and an append-only audit trigger. Staging catalog ACLs show:
+- `apply_user_moderation`, lock acquisition/release and reconciliation service functions are executable by `service_role`, not `authenticated`.
+- The unlocked moderation implementation is owned by postgres and has no API-role execute grant.
+- Admin report/evidence RPCs are executable by `authenticated`; each inspected function derives the acting admin from `auth.uid()` and checks membership in `admin_users`.
+- Staging has no current moderation events or lock rows in the queried snapshot. Its zero audit-row count is expected for the staging environment and is not a reason to copy or fabricate audit history.
+
+### Moderation function and Edge Function dependency chain
+
+Source review of the integration candidate confirms the intended dependency chain:
+
+1. `20261210000000_seller_trust_moderation.sql` establishes moderation event/snapshot tables, constraints, append-only guards, suspended-listing activation guard and the initial transactional state transition. It writes the admin audit row in the same DB transaction.
+2. `20261211000000_moderation_operation_lock.sql` introduces the durable per-target lock, renames the original transition to the private/unlocked implementation, and exposes a service-role-only wrapper requiring a matching active lock.
+3. `20261212000000_expired_suspension_recovery.sql` updates the unlocked transition to preserve unresolved listing snapshots when an expired suspension is followed by a new suspension or ban.
+4. `20261213000000_moderation_lock_recovery.sql` adds the `reconciling` lock state and audited recovery RPCs. Recovery is only safe after an operator verifies the original Edge Function request has stopped.
+5. `20261213120000_admin_audit_reconciliation_action.sql` allows the `moderation_lock_reconciled` audit action.
+6. `20261214200000_atomic_admin_moderation_decisions.sql`, `20261214203000_admin_moderation_write_privileges.sql`, `20261214210000_admin_moderation_privilege_followup.sql`, and `20261214213000_admin_moderation_transition_guards.sql` establish admin-checked report/risk/verification/support RPCs, remove direct browser write privileges (including residual column grants), and constrain report transitions.
+7. `20261219012443_gate_admin_chat_evidence_reads_by_audit.sql` makes admin chat-evidence reads depend on a recent matching `report_evidence_viewed` audit record. `20261219151000_add_message_level_user_reports.sql` adds optional message-level report targeting and a participant/sender ownership check.
+
+The reviewed `moderate-user` Edge Function verifies the supplied JWT through Supabase Auth, derives the caller ID from the verified user, checks `admin_users`, validates target/action/duration UUID inputs, and calls the service-role-only lock and moderation RPCs. It applies the Supabase Auth ban first, then commits the database transition; ambiguous outcomes retain a durable lock for reconciliation rather than blindly undoing a potentially committed operation. The reconciliation path rechecks Auth state against database state and records an audit event before clearing the lock. Source review is not runtime proof.
+
+### Important rollout and verification cautions
+
+- The migration files are dependent and must be treated as a single ordered feature chain. Do not cherry-pick the privilege revocation or evidence-read policy ahead of the RPCs and frontend caller migration.
+- The production migration ledger has none of these staging migration versions, and production lacks the event/lock tables. A production-specific migration bundle must be assembled against the live production schema; do not replay the staging directory wholesale.
+- Preserve all six existing production audit rows. Do not drop/recreate the audit table, truncate it, or replace its history.
+- Before production rollout, inspect the exact live audit action constraint and table/column grants, confirm all frontend moderation/report callers use the reviewed RPCs, then test non-admin denial, admin success, direct table-write denial, evidence audit-before-read, idempotent retries, concurrent lock acquisition, Auth compensation and recovery.
+- The migration chain's database functions and Edge Function must be deployed in a coordinated order. The production Edge Function is still v2 while staging has v3; deploying v3 before its complete schema/RPC prerequisites would break moderation.
+- No production SQL, data, Storage, Auth setting, Edge Function, merge or deployment was changed during this audit.
+
+**Status:** Production moderation/audit path remains a P0 launch blocker. Staging catalog-level controls are present, but no two-admin/two-account runtime acceptance test has been completed.
