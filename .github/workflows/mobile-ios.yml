@@ -38,11 +38,24 @@ jobs:
       - name: Run application tests
         run: npm test
 
+      # Use the staging backend for simulator builds; never package placeholder or production settings.
+      - name: Validate staging backend configuration
+        env:
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$VITE_SUPABASE_URL" = "https://xrkcbyohxnhbafqgrkfa.supabase.co"
+          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || [ "$VITE_SUPABASE_PUBLISHABLE_KEY" = "sb_publishable_build_placeholder" ]; then
+            echo "::error::Configure the GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions secret before building the iOS simulator app."
+            exit 1
+          fi
+
       - name: Build web application
         run: npm run build
         env:
-          VITE_SUPABASE_URL: https://example.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Generate iOS Capacitor project
         run: npm run cap:ios:add
