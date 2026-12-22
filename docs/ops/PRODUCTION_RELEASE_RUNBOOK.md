@@ -268,3 +268,33 @@ The staging `guard_listing_photo_reference_changes` function is SECURITY DEFINER
 
 `src/SellerProfile.jsx` calls `get_seller_follower_count` to display the public aggregate and reads only the current viewer's own follow row. The profile view does not expose follower identities. This supports keeping the aggregate count public if product intent requires it, but the RPC should retain a pinned empty search_path and should be tested for only returning counts—not row data. Do not revoke public execution without replacing the UI's anonymous follower-count behavior or changing its copy/state handling.
 
+## Dependency audit root-cause recheck — 2026-12-23
+
+The latest PR-head CI run was inspected directly. The 497 Node regression tests pass; the CI job fails only at `npm audit --audit-level=high` with 11 findings (2 moderate, 9 high).
+
+### Root causes confirmed from the committed lockfile and npm audit output
+
+1. **Capacitor asset-generation toolchain**
+   - `@capacitor/assets@4.0.0` declares `node-html-parser@5.4.2` exactly.
+   - That version resolves `css-select@4.3.0`, `css-what@6.2.2` and `domutils@2.8.0`.
+   - Audit reports CSS selector parsing/serialization issues in `css-what` and multiple high-severity resource-exhaustion/stack-overflow issues in `domutils`.
+   - npm currently publishes `@capacitor/assets@4.0.0` as latest; its published manifest still declares the vulnerable parser chain. Upstream has not yet released a fixed 4.x manifest in the evidence checked on 2026-12-23.
+
+2. **Capacitor CLI / iOS plist toolchain**
+   - `@capacitor/cli@9.2.0` declares `plist@^3.1.0`, and its `native-run` / `xcode` dependency paths also resolve vulnerable plist 3.x packages.
+   - `@trapezedev/project` and `simple-plist` add further paths to the same vulnerable parser.
+   - Audit reports high severity uncontrolled recursion in plist binary property-list parsing; patched upstream release is plist 5.0.1.
+   - The current official Capacitor CLI 9.2.0 manifest still declares plist 3.x. Therefore changing only the lockfile or upgrading within the same CLI release cannot fix this dependency range.
+
+### Remediation decision
+
+- Do **not** run `npm audit fix --force`; npm proposes incompatible downgrades of Capacitor packages.
+- Do **not** reapply the previous scoped overrides experiment unchanged; it failed clean dependency installation on CI.
+- Do not lower the audit threshold, suppress advisories, remove the audit job, or mark the findings as accepted.
+- Keep Capacitor core, Android, iOS and CLI aligned at v9.2.0 until a compatible upstream fix or a fully tested alternative is available.
+- Evaluate two isolated remediation tracks:
+  1. Replace or isolate the asset-generation CLI so its parser dependencies are not part of the normal application install, while preserving reproducible native icon/splash generation and verifying generated resources.
+  2. Test a narrow, compatibility-proven plist remediation against all Capacitor commands used by the project (`cap sync`, `cap add`, Android build preparation, iOS project preparation) on a disposable branch. A green `npm ci`, full `npm audit`, web build, Android build and iOS build are required before accepting it.
+- The audit findings are in development/build tooling rather than the shipped browser dependency graph, but they remain a CI/security release gate until resolved. Do not represent the production app as vulnerable at runtime solely from this development-tool dependency report.
+
+**Status:** root cause confirmed; no dependency manifest or lockfile changed in this recheck; no remediation is marked complete.
