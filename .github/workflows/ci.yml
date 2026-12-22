@@ -21,7 +21,8 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: true
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -68,6 +69,8 @@ jobs:
   # still audits the untouched lockfile and remains the hard release gate.
   dependency-compatibility-canary:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 30
     env:
       VITE_SUPABASE_URL: https://example.supabase.co
@@ -135,6 +138,21 @@ jobs:
             process.exit(1);
           }
           NODE
+
+      - name: Commit validated dependency updates to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "Candidate dependency files already match the branch."
+            exit 0
+          fi
+          git commit -m "fix(deps): update vulnerable Capacitor tooling dependencies"
+          git push origin "HEAD:${BRANCH_NAME}"
 
       - name: Upload validated candidate lockfiles
         uses: actions/upload-artifact@v7
