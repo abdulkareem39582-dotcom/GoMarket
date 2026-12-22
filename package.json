@@ -38,23 +38,6 @@
     "node": ">=24 <27"
   },
   "overrides": {
-    "tar": "^8.0.2",
-    "node-html-parser": {
-      "css-select": {
-        "css-what": "^8.1.0",
-        "domutils": "^3.2.2"
-      }
-    },
-    "native-run": {
-      "plist": "^5.0.1"
-    },
-    "@trapezedev/project": {
-      "plist": "^5.0.1"
-    },
-    "xcode": {
-      "simple-plist": {
-        "plist": "^5.0.1"
-      }
-    }
+    "tar": "^8.0.2"
   }
 }
