@@ -95,3 +95,18 @@ Every candidate must be reconciled with the live production catalog and data bef
 - Backups and restore test: **not verified**.
 - Two-account runtime acceptance: **pending**.
 - Production reconciliation: **blocked pending verified backup/restore, clone validation and explicit approval**.
+
+
+## Follow-up catalog verification — 2026-12-23
+
+A fresh read-only catalog query compared the live `listings` policies and browser grants in production and staging, and inspected the moderation RPC definitions.
+
+- Production has **no** `public.admin_moderate_listing(uuid,text)` function.
+- Staging has `public.admin_moderate_listing(p_listing_id uuid, p_status text)`, owned by `postgres`, SECURITY DEFINER, with `search_path = ''`, and EXECUTE granted to `authenticated`. Its body derives the caller from `auth.uid()`, checks `public.admin_users`, validates supported status transitions, locks the listing row, updates moderation state, and inserts an audit record.
+- Production still has `Admins can moderate listings` permissive UPDATE policy. Staging does not.
+- Production also has table-level authenticated UPDATE plus broad column-level INSERT/UPDATE grants. Staging has no table-level authenticated UPDATE/INSERT; it retains narrower column-level seller grants. The listing grant migration must therefore be sequenced with all relevant lifecycle/system-field guards.
+- The atomic moderation migration `20261214200000_atomic_admin_moderation_decisions.sql` contains the protected listing RPC and its authenticated EXECUTE grant. It is a candidate prerequisite, not a production-ready standalone command; all referenced tables, audit protections, function ACLs and trigger dependencies must be checked on the restored clone.
+
+**Updated sequencing requirement:** in a restored clone, install and validate the protected listing moderation RPC and its audit dependencies first; prove an authenticated non-admin cannot execute a successful moderation action and an authorized admin can. Then remove the direct admin listing UPDATE policy and prove direct table UPDATE is denied while the RPC still works. Only after those tests should listing table/column grants be narrowed in coordination with the listing lifecycle guards.
+
+No production or staging changes were made by this inspection.
