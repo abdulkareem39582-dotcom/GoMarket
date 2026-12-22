@@ -237,3 +237,14 @@ A fresh production catalog check confirms RLS is enabled on `public.listings`, w
 - [ ] Test non-owner and non-admin denial, plus intended admin moderation operations.
 - [ ] Repeat aggregate profile/Auth consistency and listing data compatibility checks immediately before any approved production rollout.
 
+
+
+### Fresh production data compatibility snapshot — December 23, 2026
+
+A read-only aggregate query against production returned 5 listings and no rows violating the currently proposed core checks: no listing has more than five photos; no title is null or outside 3–80 characters; no description exceeds 500 characters; no unsupported city or null/negative price was found; no active listing is expired or missing an expiry; and no Jobs listing lacks the current company/employer confirmation fields. This is a point-in-time preflight only. Repeat immediately before any approved migration; it does not authorize schema changes or data cleanup.
+
+A separate profile/Auth consistency query returned 5 production profiles, with zero email/phone verification mismatches, zero profiles without an Auth user, zero blank display names and zero identity-verified profiles. Staging currently has zero profiles, so real signup/verification trigger testing is still required there before production rollout.
+
+### CI status note — December 23, 2026
+
+On the reverted dependency experiment commit `cb963f31845a399cad27242c0da3f19ab1bf149d`, the latest observed GitHub workflow results were: web build success, Android debug build success, GoMarket CI failed at `npm audit` after 497/497 regression tests passed, and iOS simulator build queued at the last poll. The audit reported 9 high and 2 moderate transitive native-tooling findings. The scoped override experiment was reverted because clean installation failed across workflows. No dependency remediation is currently verified. Documentation-only commits after that code commit do not imply new CI execution.
