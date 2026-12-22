@@ -347,3 +347,39 @@ If a disposable experiment is later approved, it must verify:
 - full `npm audit` with no suppressed advisories.
 
 **Result:** no dependency, lockfile, source, or workflow changes. The plist issue remains an unresolved release gate, with a concrete reason the simple major override is unsafe.
+
+## css-what and domutils remediation compatibility review — 2026-12-23
+
+### Verified locked dependency path
+
+The current lockfile confirms this exact development-only chain:
+
+`@capacitor/assets@4.0.0`
+→ `node-html-parser@5.4.2`
+→ `css-select@4.3.0`
+→ `css-what@6.2.2` and `domutils@2.8.0`.
+
+The relevant manifest constraints are:
+- `@capacitor/assets@4.0.0` pins `node-html-parser@5.4.2` exactly.
+- `node-html-parser@5.4.2` declares `css-select: ^4.2.1`.
+- `css-select@4.3.0` declares `css-what: ^6.0.1` and `domutils: ^2.8.0`.
+
+### Advisory and compatibility findings
+
+- css-what advisories GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff and GHSA-4x64-245j-54h4 affect the installed 6.2.2 release. The published patched release is 8.1.0. The security fix includes iterative parsing/stringification and safe handling of structural CSS delimiters.
+- domutils advisories GHSA-67qx-9g9r-35qr and GHSA-42h4-gpjh-8xhf, plus GHSA-pvqx-4ghw-x6gp, affect installed 2.8.0. The published patched release is 4.1.0 or later (current 4.1.2).
+- Both remediations cross the old dependency ranges. css-what 8.1.0 is a major version beyond css-select 4's declared range. domutils 4.1.x is a major version beyond css-select 4's declared `^2.8.0` range.
+- The current upstream `@capacitor/assets@4.0.0` manifest still pins `node-html-parser@5.4.2`; there is no confirmed upstream release in this review that updates this parser chain.
+
+### Decision
+
+Do not apply a root override or modify the lockfile. The previous scoped override experiment already caused clean dependency installation failures in CI; repeating it without a new compatibility basis is not justified.
+
+A viable remediation needs one of:
+1. An upstream `@capacitor/assets` release that updates its parser/selector chain and passes native generation tests.
+2. A maintained fork or narrowly scoped patch to the asset generator and its parser dependencies, with source/API compatibility tests.
+3. A replacement generator that reproduces and validates Android, iOS and PWA outputs (see the preceding asset-generator assessment).
+
+Any experiment must occur on a disposable branch and prove clean `npm ci`, full `npm audit`, application tests, web build, Android debug build, iOS Simulator build, and visual inspection of generated assets. Do not lower audit thresholds, suppress advisories, or run `npm audit fix --force`.
+
+**Result:** root cause and compatible remediation boundary documented. No dependency, lockfile, source, workflow, production, or deployment changes made. The 11-finding dependency audit remains an open release gate until a compatible fix is demonstrated.
