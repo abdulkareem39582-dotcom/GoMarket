@@ -24,10 +24,23 @@ jobs:
       - run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      # Never publish an installable-looking APK with placeholder backend credentials.
+      # This build is explicitly bound to GoMarket-Staging, not production.
+      - name: Validate staging backend configuration
+        env:
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$VITE_SUPABASE_URL" = "https://xrkcbyohxnhbafqgrkfa.supabase.co"
+          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || [ "$VITE_SUPABASE_PUBLISHABLE_KEY" = "sb_publishable_build_placeholder" ]; then
+            echo "::error::Configure the GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions secret before building the Android staging APK."
+            exit 1
+          fi
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: https://example.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
       - run: npm run cap:android:add
       - run: npm run cap:assets
       - run: npx cap sync android
