@@ -248,3 +248,23 @@ A separate profile/Auth consistency query returned 5 production profiles, with z
 ### CI status note — December 23, 2026
 
 On the reverted dependency experiment commit `cb963f31845a399cad27242c0da3f19ab1bf149d`, the latest observed GitHub workflow results were: web build success, Android debug build success, GoMarket CI failed at `npm audit` after 497/497 regression tests passed, and iOS simulator build queued at the last poll. The audit reported 9 high and 2 moderate transitive native-tooling findings. The scoped override experiment was reverted because clean installation failed across workflows. No dependency remediation is currently verified. Documentation-only commits after that code commit do not imply new CI execution.
+
+
+### Listing trigger parity — fresh catalog comparison, December 23, 2026
+
+The live `public.listings` trigger inventory was queried again in production and staging. Production currently has six non-internal listing triggers: listing rate limit, expiry refresh on status change, updated_at, follower notification, saved-search notification, and risk scan. Staging has those plus the following guards that are not present in production:
+
+- `guard_listing_photo_reference_changes` — rejects newly referenced photo paths that are no longer present in the listing-photos Storage bucket and serializes reference changes.
+- `listings_block_suspended_activation` — prevents a suspended or permanently banned account from activating listings.
+- `listings_guard_expiry_write` — converts authenticated client expiry writes into a server-calculated 30-day renewal.
+- `listings_guard_moderation_hidden_state` — prevents sellers from removing a moderation-hidden marker or reactivating a moderation-hidden listing; admin and trusted server operations follow separate paths.
+- `listings_require_jobs_employer_attestation` — requires a company name and employer authorization confirmation for Jobs listings.
+
+Staging also has the photo-path validation and five-photo cap in the relevant trigger/constraint chain. Production currently has the 10-photo constraint and lacks the five guards above. This means the production listing grant reconciliation cannot be applied by itself: the allowlisted `status` and `expires_at` updates rely on the full guard chain. Production rollout must bundle and test the dependency chain in order, including Storage reference checks and admin moderation transitions.
+
+The staging `guard_listing_photo_reference_changes` function is SECURITY DEFINER in a dedicated non-exposed schema with an empty search_path. Its helper reads Storage object metadata and takes per-path advisory transaction locks. Review helper EXECUTE privileges and lock ordering as part of the migration bundle; do not copy only the public trigger wrapper.
+
+### Follow-state UI caller review
+
+`src/SellerProfile.jsx` calls `get_seller_follower_count` to display the public aggregate and reads only the current viewer's own follow row. The profile view does not expose follower identities. This supports keeping the aggregate count public if product intent requires it, but the RPC should retain a pinned empty search_path and should be tested for only returning counts—not row data. Do not revoke public execution without replacing the UI's anonymous follower-count behavior or changing its copy/state handling.
+
