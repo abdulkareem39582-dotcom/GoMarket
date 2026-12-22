@@ -193,3 +193,20 @@ The reviewed `moderate-user` Edge Function verifies the supplied JWT through Sup
 - No production SQL, data, Storage, Auth setting, Edge Function, merge or deployment was changed during this audit.
 
 **Status:** Production moderation/audit path remains a P0 launch blocker. Staging catalog-level controls are present, but no two-admin/two-account runtime acceptance test has been completed.
+
+
+### Admin frontend caller-path verification — December 23, 2026
+
+A source-level call-site audit of `src/AdminDashboard.jsx`, `src/SupportCenter.jsx` and `src/Messages.jsx` found:
+
+- Report status changes call `admin_update_user_report` and `admin_update_listing_report`; no direct report UPDATE call was found in the inspected admin component.
+- Risk-flag decisions, seller-verification decisions/document-path clearing, listing moderation, support-ticket replies/status changes and user-warning records call their corresponding admin RPCs.
+- The chat-evidence UI calls `admin_record_report_evidence_view` first. If that RPC fails, it returns without fetching or displaying conversation/message content. Only after the audit call succeeds does it query `conversations` and `messages`.
+- Direct support-ticket INSERT in `SupportCenter.jsx` is the intended customer submission path; admin response operations use the admin RPC.
+- User report INSERT in `Messages.jsx` is the intended reporter submission path and is constrained by RLS. No direct admin report UPDATE was found in these inspected files.
+
+This is source-level caller verification only. It does not prove the live preview is connected to the expected staging project for every session, that the RPCs work with real admin/non-admin sessions, or that every alternate/admin client path is covered. Runtime permission tests remain required.
+
+### Backup capability recheck — December 23, 2026
+
+The connected Supabase toolset exposes project restore and read-only SQL/catalog operations, but no PostgreSQL logical export/backup action and no Storage-object export/backup action. A project restore action is not a substitute for a known-good, independently verified pre-change backup. No backup was created, and no production changes are authorized by this audit. The backup gate remains BLOCKED until a supported export route and separate Storage backup are arranged and a restore test is completed.
