@@ -325,3 +325,25 @@ A separate isolated package would isolate the vulnerable dependency from the web
 - Keep the current audit as a release gate; do not suppress it or claim the toolchain is clean.
 
 **Result:** no package, lockfile, native asset, or workflow change made. The investigated replacement is deferred because the current evidence does not support a safe drop-in replacement.
+
+## Capacitor CLI plist override compatibility review — 2026-12-23
+
+### Upstream source findings
+
+- The exact `@capacitor/cli@9.2.0` manifest declares `plist: ^3.1.0` and `@types/plist: ^3.0.5`. Its CLI source imports the package as a default import (`import plist from 'plist'`) and calls `plist.parse(...)`.
+- `plist@5.2.2` is published as an ES module package (`"type": "module"`) with conditional exports and no CommonJS entry point in its manifest. Its documented API is named exports (for example `parse`, `build`), not the CLI's historical default-import contract.
+- Therefore an npm override to `plist@5.2.2` is not merely outside the CLI's declared semver range; it may break the CLI's runtime module loading or the expected `plist.parse` API shape. No compatibility test is available to establish otherwise.
+- Do not use `plist@5.0.1` as the security target: a separate advisory affects `plist@5.0.1`, `5.1.0`, and `5.1.1`; the fixed release is `5.1.2` or later. Current upstream npm metadata lists `5.2.2`.
+
+### Decision
+
+**Do not add a root npm override for plist.** The earlier proposed major-version override is rejected on source-compatibility grounds. The safe remediation requires an upstream Capacitor CLI release that updates its plist dependency and import contract, or a maintained fork/patch with a compatibility test suite.
+
+If a disposable experiment is later approved, it must verify:
+- clean `npm ci` from the committed lockfile;
+- `npx cap --version`, `cap sync android`, and `cap sync ios`;
+- Cordova iOS Info.plist parsing and plugin configuration paths;
+- Android debug build and iOS Simulator build;
+- full `npm audit` with no suppressed advisories.
+
+**Result:** no dependency, lockfile, source, or workflow changes. The plist issue remains an unresolved release gate, with a concrete reason the simple major override is unsafe.
