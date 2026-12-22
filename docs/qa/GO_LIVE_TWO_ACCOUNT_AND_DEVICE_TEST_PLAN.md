@@ -227,3 +227,27 @@ This is automated build and homepage smoke evidence only. It does not complete t
 ### Capacitor asset-generator advisory follow-up
 
 The current npm registry and upstream `ionic-team/capacitor-assets` manifest were checked on 2026-12-19. The published `@capacitor/assets` release is still 4.0.0 and its manifest pins `node-html-parser@5.4.2`, the dependency at the start of the current moderate advisory chain. There is no safe package-only bump to record at this checkpoint. Keep the issue open until upstream changes the dependency or a tested replacement is adopted. Do not add an npm override that only silences the audit; it must be shown compatible with the asset generator and native icon/splash output.
+
+## Fresh staging readiness baseline — 2026-12-23
+
+Read-only preflight against GoMarket-Staging (`xrkcbyohxnhbafqgrkfa`):
+
+- Project status: active/healthy.
+- Auth users: 0; profiles: 0; listings: 0; conversations: 0; messages: 0; seller follows: 0.
+- Existing public schema: 67 RLS policies and 23 non-internal public triggers.
+- Storage buckets: `listing-photos` (public), `chat-photos` (private), `chat-audio` (private), and `seller-verification` (private).
+- Staging Edge Functions: `moderate-user` v3 and `cleanup-listing-photos` v3, both ACTIVE with JWT verification enabled.
+- Verified Auth triggers: trusted profile creation, email-verification synchronization and phone-verification synchronization.
+- Verified listing triggers: photo-reference validation, suspended-account activation guard, expiry-write guard, moderation-hidden-state guard, expiry refresh, Jobs employer-attestation enforcement, listing rate limit, saved-search matching and risk scan.
+- Verified Storage policies include owner-folder upload, participant-scoped private chat reads, block-aware chat access, private seller-verification reads, and guarded deletion of unreferenced listing photos.
+- Staging `admin_users` count: 0. No Admin C account is currently authorized.
+
+### Test execution prerequisites
+
+1. Create Seller A and Buyer B through the staging preview's normal signup flow using two separate inboxes. Do not insert rows into `auth.users` or `profiles` with SQL.
+2. Confirm both Auth users receive their profile rows from the Auth trigger and email verification syncs to the profile.
+3. Admin tests are **BLOCKED** until an operator provisions a disposable staging-only admin through the approved admin bootstrap procedure. Do not grant production admin rights or use SQL to bypass the approved process.
+4. Verify the preview URL's deployment commit and staging Supabase project before signing up. Stop if either cannot be confirmed.
+5. Record actual test outcomes only after completing the browser/device action and its negative/ownership test. This baseline is catalog evidence, not proof of runtime behavior.
+
+**Baseline result:** staging schema and required Edge Functions are present for the planned tests; the environment is clean. Runtime acceptance has not started because there are no test users and no staging admin.
