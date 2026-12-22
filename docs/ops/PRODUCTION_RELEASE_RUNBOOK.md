@@ -383,3 +383,23 @@ A viable remediation needs one of:
 Any experiment must occur on a disposable branch and prove clean `npm ci`, full `npm audit`, application tests, web build, Android debug build, iOS Simulator build, and visual inspection of generated assets. Do not lower audit thresholds, suppress advisories, or run `npm audit fix --force`.
 
 **Result:** root cause and compatible remediation boundary documented. No dependency, lockfile, source, workflow, production, or deployment changes made. The 11-finding dependency audit remains an open release gate until a compatible fix is demonstrated.
+
+
+## Latest exact-head CI status — 2026-12-23 (supersedes older CI snapshots above)
+
+The following evidence was rechecked against PR #200 head `663bf54576951f5936c7dbab74bda626dcf88e6b`. Earlier sections in this runbook are historical snapshots and must not be treated as the latest workflow result.
+
+- PR #200 remains **open, draft and unmerged**.
+- GoMarket build workflow run `51192823155`: **success**.
+- Android debug workflow run `51192822912`: **success**. The workflow completed dependency installation, 497 regression tests, web build, Capacitor asset generation, Android sync, Gradle debug assembly and artifact upload.
+- GoMarket CI workflow run `51192823275`: **failure at the dependency audit step**. Regression tests, production build and Playwright homepage smoke all completed successfully before the audit step. The audit reports **11 vulnerabilities (2 moderate, 9 high)**.
+- Playwright homepage smoke: **10 passed**. This is homepage-focused browser coverage, not authenticated marketplace integration testing.
+- iOS Simulator workflow run `51192822964`: **queued**, not passed. Do not infer a runner failure or success until the job actually starts and completes.
+
+### Current release interpretation
+
+The earlier historical note describing four moderate development-only advisories is superseded for this exact candidate by the current full audit result of 11 findings. Keep the 11-finding audit as a hard release gate. Do not downgrade Capacitor packages, suppress advisories, alter audit thresholds, or add unverified overrides to make CI green.
+
+The Android artifact is a **debug build** produced by CI using placeholder backend credentials. It is not a production-configured app or a Play Store release candidate.
+
+No production database, Storage, Auth, Edge Function, Vercel production deployment, or PR merge was performed as part of this verification.
