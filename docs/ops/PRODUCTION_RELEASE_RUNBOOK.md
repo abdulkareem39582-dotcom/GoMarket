@@ -245,9 +245,9 @@ A read-only aggregate query against production returned 5 listings and no rows v
 
 A separate profile/Auth consistency query returned 5 production profiles, with zero email/phone verification mismatches, zero profiles without an Auth user, zero blank display names and zero identity-verified profiles. Staging currently has zero profiles, so real signup/verification trigger testing is still required there before production rollout.
 
-### CI status note — December 23, 2026
+### CI status note — December 23, 2026 (historical snapshot)
 
-On the reverted dependency experiment commit `cb963f31845a399cad27242c0da3f19ab1bf149d`, the latest observed GitHub workflow results were: web build success, Android debug build success, GoMarket CI failed at `npm audit` after 497/497 regression tests passed, and iOS simulator build queued at the last poll. The audit reported 9 high and 2 moderate transitive native-tooling findings. The scoped override experiment was reverted because clean installation failed across workflows. No dependency remediation is currently verified. Documentation-only commits after that code commit do not imply new CI execution.
+This was the state before the validated dependency remediation recorded in the final section below. On the reverted dependency experiment commit `cb963f31845a399cad27242c0da3f19ab1bf149d`, the latest observed GitHub workflow results were: web build success, Android debug build success, GoMarket CI failed at `npm audit` after 497/497 regression tests passed, and iOS simulator build queued at the last poll. The audit reported 9 high and 2 moderate transitive native-tooling findings. The scoped override experiment was reverted because clean installation failed across workflows. No dependency remediation is currently verified. Documentation-only commits after that code commit do not imply new CI execution.
 
 
 ### Listing trigger parity — fresh catalog comparison, December 23, 2026
@@ -297,7 +297,7 @@ The latest PR-head CI run was inspected directly. The 497 Node regression tests 
   2. Test a narrow, compatibility-proven plist remediation against all Capacitor commands used by the project (`cap sync`, `cap add`, Android build preparation, iOS project preparation) on a disposable branch. A green `npm ci`, full `npm audit`, web build, Android build and iOS build are required before accepting it.
 - The audit findings are in development/build tooling rather than the shipped browser dependency graph, but they remain a CI/security release gate until resolved. Do not represent the production app as vulnerable at runtime solely from this development-tool dependency report.
 
-**Status:** root cause confirmed; no dependency manifest or lockfile changed in this recheck; no remediation is marked complete.
+**Historical status at the time of this recheck.** This was superseded by the validated dependency remediation recorded in the final section below.
 
 ## Native asset generator replacement assessment — 2026-12-23
 
@@ -337,7 +337,7 @@ A separate isolated package would isolate the vulnerable dependency from the web
 
 ### Decision
 
-**Do not add a root npm override for plist.** The earlier proposed major-version override is rejected on source-compatibility grounds. The safe remediation requires an upstream Capacitor CLI release that updates its plist dependency and import contract, or a maintained fork/patch with a compatibility test suite.
+**Historical decision before runtime compatibility testing.** The later isolated Node 24 CI canary demonstrated that the `plist@5.2.2` override loads with the current Capacitor CLI and completes the project commands tested there. See the superseding remediation record at the end of this file.
 
 If a disposable experiment is later approved, it must verify:
 - clean `npm ci` from the committed lockfile;
@@ -346,7 +346,7 @@ If a disposable experiment is later approved, it must verify:
 - Android debug build and iOS Simulator build;
 - full `npm audit` with no suppressed advisories.
 
-**Result:** no dependency, lockfile, source, or workflow changes. The plist issue remains an unresolved release gate, with a concrete reason the simple major override is unsafe.
+**Historical result before the isolated canary.** The later CI canary superseded this conclusion; see the verified remediation record at the end of this file.
 
 ## css-what and domutils remediation compatibility review — 2026-12-23
 
@@ -403,3 +403,30 @@ The earlier historical note describing four moderate development-only advisories
 The Android artifact is a **debug build** produced by CI using placeholder backend credentials. It is not a production-configured app or a Play Store release candidate.
 
 No production database, Storage, Auth, Edge Function, Vercel production deployment, or PR merge was performed as part of this verification.
+
+## Dependency audit remediation — verified 2026-12-23
+
+**Status: VERIFIED IN CI.** This section supersedes the earlier dependency-audit blocker and the pre-canary compatibility concerns above.
+
+The following npm overrides are now committed on the integration branch in `package.json` and `package-lock.json`:
+
+- `@capacitor/assets` → `node-html-parser@9.0.22`
+- `plist` → `5.2.2`
+- The resulting graph resolves `css-select@7.0.0`, `css-what@8.1.0`, and `domutils@4.1.2`.
+- A lockfile inspection confirmed there are no older copies of `node-html-parser@5.x`, `plist` before `5.0.1`, `domutils` through `4.0.2`, or `css-what` through `8.0.0`.
+
+**Dependency-fix commit:** `fc0e81d77038a4d57ba420fe60324599375ae427`
+
+**Full CI verification on the subsequent PR head:** run `51196434032` completed successfully:
+- `npm ci` passed.
+- Node regression suite: 497 passed, 0 failed.
+- Production web build passed.
+- Playwright homepage smoke suite: 10 passed.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- The separate dependency compatibility canary also passed clean install, tests, web build, Capacitor asset generation, `npx cap --version`, and a full zero-vulnerability audit before the lockfile was committed.
+
+**Native verification on the committed lockfile:**
+- Android workflow run `51196434119`: clean install, regression tests, web build, `cap add android`, asset generation, and `cap sync android` passed; Gradle debug assembly was still running at the last check.
+- iOS workflow run `51196434212`: queued at the last check. Do not mark the iOS native build complete until `xcodebuild` succeeds.
+
+This is development-tool dependency remediation; it does not by itself prove every production runtime or mobile-device scenario. The main CI audit remains a hard-failing release gate. No production deployment, database migration, or production setting change was made as part of this remediation.
