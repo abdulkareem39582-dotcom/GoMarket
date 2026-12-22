@@ -611,3 +611,39 @@ I corrected the integration-branch migration `20261215120000_profile_trust_flag_
 The currently deployed Vercel Production deployment was identified as branch `main`, commit `df3c2dd6a84e8e9d7680d37840b4426113e8835f`. The deployed `src/lib/my-ads-utils.js` performs a browser-side, RLS-scoped listing scan and then calls `supabase.storage.from("listing-photos").remove(orphanPaths)` directly. It does not invoke the guarded cleanup Edge Function. A seller's browser cannot necessarily see another seller's hidden/non-public listings, so this scan is not an authoritative reference check. The production Storage policy also lacks the shared-reference guard. This confirms that the shared-photo deletion gap is present in the live production code path, not merely an unused schema difference.
 
 The integration candidate replaces this with the `cleanup-listing-photos` Edge Function and a Storage RLS policy that performs the authoritative all-listings reference check. The integration candidate has not been merged or deployed to production.
+
+
+## Fresh RLS policy-definition recheck — 2026-12-23
+
+A new read-only query compared the live `pg_policies` definitions for `listings`, `conversations`, `messages`, `seller_verification_requests` and `listing_promotions` in staging (`xrkcbyohxnhbafqgrkfa`) and production (`rxfqmhcgdzcyqnaezxfp`). No policy or data was changed.
+
+### Confirmed security-relevant differences
+
+1. **Conversation evidence SELECT**
+   - Staging policy `Admins can investigate audited reported conversations` requires an `admin_users` membership check and a matching `report_evidence_viewed` audit record by the same admin within the last ten minutes.
+   - Production policy `Admins can investigate reported conversations` checks only `admin_users` membership. It does not require an evidence-view audit.
+
+2. **Message evidence SELECT**
+   - Staging policy `Admins can review audited reported chat evidence` requires admin membership plus the matching recent evidence-view audit record.
+   - Production policy `Admins can review reported chat evidence` checks only admin membership. It does not require an evidence-view audit.
+
+3. **Direct listing moderation UPDATE**
+   - Production has an additional permissive policy `Admins can moderate listings` allowing an authenticated admin to update listings directly, in addition to the owner-update policy.
+   - Staging does not have that direct admin UPDATE policy; moderation is routed through the protected admin workflow/RPC path.
+
+4. **Seller verification SELECT duplication**
+   - Both environments contain two own-row SELECT policies with equivalent `user_id = auth.uid()` predicates, plus an admin SELECT policy. This is redundant policy definition, not evidence of broader access by itself.
+
+5. **Other reviewed policies**
+   - Listing owner/public/admin/buyer SELECT policies, listing owner INSERT/UPDATE/DELETE policies, conversation participant SELECT and buyer INSERT, message participant SELECT/INSERT/read-status UPDATE, seller verification owner INSERT, and listing promotion request/read/review policies were otherwise aligned in the compared definitions.
+   - The audited evidence policy difference is material: PostgreSQL combines permissive policies with OR semantics. A broad production admin policy is independently sufficient to allow the row, even when a separate staging policy requires an audit record.
+
+### Required remediation and tests
+
+- Keep production admin conversation/message evidence reads blocked until the audit-gated policies, report relationship, audit RPC and grants are reconciled as one reviewed change.
+- Remove/restrict the production direct listing moderation path only as part of a coordinated migration that preserves required admin functionality through tested protected RPCs.
+- Retain the seller-verification own-row SELECT policy only once in the final reconciled schema after checking dependencies; this is cleanup, not the priority security fix.
+- On staging, test non-admin denial; test admin denial before evidence audit; perform the exact report evidence audit; verify access only to the matching conversation/message evidence during the permitted window; verify expiry and unrelated-report denial.
+- Test admin listing moderation through the intended RPC and verify direct table UPDATE is denied. Test owner listing edits still work and cannot alter system-managed columns.
+
+**Assessment:** The evidence-read and direct-moderation differences are confirmed production release blockers. This was catalog-level inspection only; it does not replace runtime authorization tests. No production or staging changes were made.
