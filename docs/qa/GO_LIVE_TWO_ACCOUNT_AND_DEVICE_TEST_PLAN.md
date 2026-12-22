@@ -251,3 +251,30 @@ Read-only preflight against GoMarket-Staging (`xrkcbyohxnhbafqgrkfa`):
 5. Record actual test outcomes only after completing the browser/device action and its negative/ownership test. This baseline is catalog evidence, not proof of runtime behavior.
 
 **Baseline result:** staging schema and required Edge Functions are present for the planned tests; the environment is clean. Runtime acceptance has not started because there are no test users and no staging admin.
+
+
+## Staging Auth dashboard preflight — 2026-12-23
+
+The Auth configuration is not exposed by the connected Supabase project-management API, so it must be checked in the Supabase Dashboard before creating test accounts. This is an operator check, not a code or database migration.
+
+For GoMarket-Staging (`xrkcbyohxnhbafqgrkfa`), inspect **Authentication → URL Configuration, Providers, SMTP, Rate Limits and CAPTCHA**:
+
+- [ ] Confirm the project URL belongs to the staging project and the Site URL is the intended staging callback origin.
+- [ ] Add only the exact staging preview URL pattern needed for email confirmation and password recovery redirects (for example, the Vercel preview hostname pattern for this project). Do not use a broad all-host wildcard. Keep production redirect URLs configured separately in the production project.
+- [ ] Confirm Email provider is enabled and email confirmation is enabled for the staging test.
+- [ ] Confirm confirmation and password-reset emails can actually be delivered to the two disposable inboxes; check SMTP/provider status and rate limits without exposing credentials.
+- [ ] Confirm Supabase CAPTCHA is enabled for staging and its server-side Turnstile secret belongs to the same Cloudflare Turnstile site key configured as the preview's `VITE_TURNSTILE_SITE_KEY`.
+- [ ] Confirm the staging email and CAPTCHA rate limits allow two controlled test signups without weakening protections.
+- [ ] Do not paste SMTP credentials, CAPTCHA secrets, publishable keys, passwords or verification codes into chat or repository documentation.
+
+### Source-level auth review
+
+At PR #200 head `6ea2468587ea7c527b3f29633225caadf3282def`, `src/Auth.jsx` was reviewed read-only:
+
+- Signup calls Supabase `signUp` with the display name, email redirect to the current origin and the Turnstile token.
+- Password sign-in and password-reset requests also pass the Turnstile token; the form stays disabled until a token is received.
+- Signup without an immediate session displays an email-confirmation instruction.
+- Password recovery redirects to `/?flow=recovery`; the app listens for `PASSWORD_RECOVERY` and opens the new-password form.
+- The frontend reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no service-role key is referenced by the inspected Supabase client module.
+
+This is a source/configuration review only. It does not prove the staging Auth dashboard settings, email delivery, Turnstile server-side verification, signup, sign-in or password recovery work at runtime. Complete the dashboard checks above and the two-account tests before marking authentication verified.
