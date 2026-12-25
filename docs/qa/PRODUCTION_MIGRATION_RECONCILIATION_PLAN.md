@@ -88,3 +88,16 @@ A read-only catalog check found `public.service_payment_orders` absent in both s
 - The deployed `admin_audit_logs_action_check` definition was queried directly in both staging and production. Both allow the same original 17 actions and omit the seven newer moderation action values. The source migration `20261226010000_sync_admin_audit_action_constraint.sql` preserves the original set and adds the seven values; it remains unapplied.
 - No database changes, migration-history edits, Edge Function deployments, Storage changes, merges or production deployments were performed during this refresh.
 - The source plan and the migration files have been reviewed for dependency grouping only. No production-like clone or restore test has yet been run, so the sequence remains a review plan, not an approved execution script.
+
+
+### Newly confirmed profile trust-flag privilege gap — 2026-12-26
+
+A fresh read-only comparison of `information_schema`, `pg_policies` and `auth.users` triggers confirmed the profile hardening migration is a critical production prerequisite:
+
+- **Production** still has an authenticated `INSERT` policy on `public.profiles`, table-level INSERT, and column-level INSERT grants including `identity_verified`, `phone_verified`, `email_verified`, `id`, and other profile fields. Its trust-field guard trigger is UPDATE-only, so it does not protect the INSERT path.
+- **Staging** has no authenticated profile INSERT policy or table-level INSERT grant. It grants only public profile SELECT and authenticated updates to the editable profile fields.
+- Both environments retain the `auth.users` `on_auth_user_created` trigger and its protected `handle_new_user()` function, so trusted Auth-trigger profile creation exists.
+- **Production is missing** the `sync_profile_email_verification` trigger on `auth.users`; staging has it. Production's phone-sync trigger also synchronizes email state only when phone fields change, so email confirmation alone is not reliably synchronized.
+- The source migration `20261215120000_profile_trust_flag_hardening_current_main.sql` removes table and legacy column INSERT grants, drops the browser INSERT policy, adds the email-confirmation sync trigger, and backfills current email/phone flags from Auth. Its source regression tests assert those protections.
+
+This is a confirmed catalog/privilege mismatch, not a live exploit demonstration. The migration has **not** been applied to production. On a production-like clone, test that a normal authenticated user cannot insert a profile or forge any verification flag, while the Auth signup trigger still creates a profile and email confirmation updates `email_verified`. Recheck profile display/edit behavior and existing account rows before any approved rollout.
