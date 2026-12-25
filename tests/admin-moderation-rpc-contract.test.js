@@ -157,7 +157,7 @@ test("chat evidence access is audited before conversation and message content is
 });
 
 const auditActionConstraint = await readFile(
-  new URL("../supabase/migrations/20261226010000_sync_admin_audit_action_constraint.sql", import.meta.url),
+  new URL("../supabase/migrations/20261225233828_sync_admin_audit_action_constraint.sql", import.meta.url),
   "utf8",
 );
 
