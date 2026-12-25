@@ -141,3 +141,16 @@ A read-only comparison of `pg_policies`, `information_schema.role_column_grants`
 - **Block-aware storage and contact controls:** both environments currently show participant-aware chat-audio/photo read policies, blocked-pair upload denial and blocked-pair contact-detail denial. This is catalog parity only; two-account runtime tests remain required.
 
 The query was read-only. No policies, grants, columns, publication membership, data or migration history were changed. The findings above are confirmed live catalog differences, not proof that a particular exploit has been executed.
+
+
+### Staging admin audit action constraint — applied and verified 2026-12-26
+
+This addendum supersedes the earlier snapshot above that described both environments as having only the original 17 action values.
+
+- Staging preflight confirmed the existing CHECK constraint contained the original 17 values and `admin_audit_logs` had zero rows.
+- Applied the reviewed source migration `20261226010000_sync_admin_audit_action_constraint.sql` to **staging only**.
+- Postflight confirmed staging now allows all 24 action values, including the seven newer moderation actions. No audit rows were inserted, updated or deleted.
+- Production was queried read-only after the staging change: it still has the original 17-action constraint and its six existing audit rows. No production migration or write was performed.
+- Supabase recorded the staging application as `20261225233828 sync_admin_audit_action_constraint`, while the repository source file is timestamped `20261226010000`. This is a ledger-ID mismatch. Do not edit migration history manually or assume the repository filename is already recorded; future reconciliation must identify the applied staging change by its live constraint definition and document the equivalent version.
+- The staging security advisor reports no critical-severity finding. It reports informational no-policy lints for private rate-limit/operation-lock tables that intentionally deny browser access, and a SECURITY DEFINER warning for `get_seller_follower_count(uuid)`. Source inspection confirmed that function returns only `count(*)`, has an empty search_path and exposes no follower identities; its public aggregate behavior is intentional. The authenticated SECURITY DEFINER moderation RPC warnings remain expected only because those RPCs enforce server-derived `auth.uid()` plus `admin_users` membership; they still require non-admin runtime denial tests.
+- This does not prove the moderation RPCs work end-to-end, and it does not authorize production rollout. Production's audit constraint remains a required production-specific migration step before enabling RPCs that emit the seven new actions.
