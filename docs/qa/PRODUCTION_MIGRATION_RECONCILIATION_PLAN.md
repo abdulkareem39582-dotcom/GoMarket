@@ -161,3 +161,14 @@ This addendum supersedes the earlier snapshot above that described both environm
 The live table-grant query additionally confirmed production has table-level `INSERT`, `UPDATE` and `DELETE` on `public.user_reports` for `authenticated`; staging has only table-level `SELECT`. Production also retains column-level INSERT grants for `id`, `created_at` and `status`, plus broad column-level UPDATE grants. The source migration `20261214203000_admin_moderation_write_privileges.sql` revokes UPDATE and DELETE but does not explicitly revoke the table-level INSERT or all legacy INSERT column grants.
 
 A candidate follow-up migration, `20261226060000_restrict_user_report_write_privileges.sql`, has now been added to PR #200. It revokes browser INSERT/UPDATE/DELETE table privileges and legacy INSERT/UPDATE column grants, then restores only INSERT on `reporter_id`, `reported_user_id`, `conversation_id`, `reason` and `message_id`. It preserves existing SELECT access under RLS. A source-contract regression test was added. Both files remain unapplied; test results must be checked on the exact new commit before treating the source change as validated.
+
+
+### Superseding live update — staging audit constraint rollout and migration ledger (2026-12-26)
+
+A separate staging-only rollout has now applied the reviewed audit action constraint migration. Fresh read-only postflight confirms:
+- Staging `admin_audit_logs_action_check` now allows all 24 action values. Staging has 0 audit rows.
+- Supabase recorded the applied migration as `20261225233828 sync_admin_audit_action_constraint`, while the repository source filename is `20261226010000_sync_admin_audit_action_constraint.sql`. This is a migration-ID mismatch; do not edit migration history manually or assume filename parity.
+- Production remains unchanged: its constraint still allows only the original 17 actions, and it retains 6 audit rows (two each for `listing_hidden`, `listing_restored`, and `support_ticket_reopened`). Production still needs its own clone-tested, approved reconciliation before enabling the newer RPC action paths.
+- The staging migration ledger now has **68** entries (latest `20261225233828`); production remains at **49** (latest `20261213102233`). There are still zero shared version IDs.
+
+This supersedes the earlier 2026-12-26 note in this document that both environments had 17 allowed values and that the migration was unapplied to both. No production migration, write, or deployment was performed.
