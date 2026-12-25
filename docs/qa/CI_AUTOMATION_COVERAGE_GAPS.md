@@ -120,3 +120,18 @@ Only after a staging-only admin is provisioned through the approved process:
 - Dependency audit: **release blocker until the reported vulnerabilities are remediated**.
 
 **Decision:** Do not promote or merge the integration branch to production on the strength of homepage smoke tests or source-contract tests alone. Continue with staging two-account acceptance and the separate backup/schema/dependency release gates.
+
+
+## Fresh exact-head verification — 2026-12-26
+
+The earlier historical status above is superseded for automated checks by this exact-head result:
+
+- Candidate commit: `ee74e28dd9b13fcb5bb8aad3af9350d5f0aff068`.
+- Node regression suite: **499 passed, 0 failed**.
+- Playwright homepage smoke: **10 passed**.
+- Production web build: passed.
+- `npm audit --audit-level=high`: passed; npm reported **0 vulnerabilities** in this run.
+- Android debug build: stopped at the intentional staging-configuration gate because the GitHub Actions secret `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is not configured. The 499 Node tests had passed before this gate; no APK artifact was produced.
+- iOS Simulator build: queued at the time of this verification; no build result or artifact is claimed.
+
+This does not change the automation gaps above: authenticated two-account marketplace E2E, deployed RLS behavior, chat/voice acceptance and physical-device tests remain unimplemented or unexecuted. A passing homepage smoke suite does not certify those flows.
