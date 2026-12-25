@@ -181,3 +181,30 @@ A second read-only catalog comparison found the same class of issue on `public.l
 **Recommended reconciliation:** add a dedicated migration (created through the Supabase CLI migration workflow) that revokes authenticated table-level and column-level INSERT/UPDATE/DELETE privileges, removes legacy column-level grants, then grants INSERT only on `listing_id`, `reporter_id`, `reason`, and `details`. Keep SELECT privileges and reporter/admin SELECT RLS. Remove the direct admin UPDATE policy only after verifying the protected admin RPC is installed and tested in that environment. No migration was created or applied during this review.
 
 **Acceptance tests:** authenticated reporter can submit a report for another user's active listing; cannot report own/inactive/nonexistent listings; cannot set `id`, `created_at`, or `status`; cannot update/delete any report; non-admin cannot read other reporters' reports; admin RPC can change status and writes the expected audit event. Verify table and column grants after rollout.
+
+
+## 9. Follow-up effective privilege audit — DDL and audit-log access (2026-12-26)
+
+A read-only inventory of authenticated table-level write/DDL privileges, RLS state and effective privileges found additional gaps:
+
+### Staging: excess DDL privileges on user-owned tables
+
+`has_table_privilege('authenticated', ...)` returned **true** for `TRUNCATE`, `REFERENCES` and `TRIGGER` on both `public.user_blocks` and `public.user_notifications` in staging. The same checks returned false for both tables in production.
+
+RLS is enabled on both tables, but PostgreSQL `TRUNCATE` is not row-filtered by RLS. The application has no client-side need to create triggers, foreign keys or truncate either table. This is an excess privilege in staging and means staging is not yet a clean least-privilege baseline. Revoke these three privileges from `PUBLIC`, `anon` and `authenticated` on both tables, then re-run `has_table_privilege` checks. Preserve intended row-level INSERT/UPDATE/DELETE behavior: in particular, notification owners need their existing read-status update path, and users need their own block insert/delete path.
+
+### Production: direct admin audit-log insertion
+
+Production currently grants authenticated table-level INSERT/UPDATE/DELETE on `admin_audit_logs`. Its RLS policies include an admin-only INSERT policy that accepts a row when `admin_id = auth.uid()` and the caller is in `admin_users`. Staging instead grants authenticated SELECT only and has no browser INSERT policy. Production UPDATE/DELETE grants currently have no matching RLS policies, but should still be revoked.
+
+**Integrity risk:** a production admin can create audit rows directly, outside the protected moderation RPC path. That can create unverified/fabricated audit entries and weaken the reliability of audited evidence. Production should revoke browser INSERT/UPDATE/DELETE and all residual column write grants only after the protected audit-writing RPCs and their dependent moderation functions are deployed and verified. Keep the admin-only SELECT policy.
+
+### Production: unnecessary admin membership write grants
+
+Production also grants authenticated table-level INSERT/UPDATE/DELETE on `admin_users`, while the only inspected policy is SELECT of the caller's own admin row. RLS currently blocks direct writes, but the grants are unnecessary. Revoke all browser table and column writes and retain only authenticated SELECT under the own-row policy, matching staging.
+
+### Other broad grants requiring ordered reconciliation
+
+The same inventory found production-only table-level writes on `conversations`, `profiles`, `seller_verification_requests`, and `user_moderation`. Their RLS policies currently limit or deny many of those operations, so table grants alone do not establish a row-level exploit. Nevertheless, production must be reconciled to the staging least-privilege model only after checking each frontend operation and server-side RPC replacement. In particular, profile INSERT remains a trust-boundary issue; seller verification review must move to protected admin RPCs; conversation metadata should remain immutable to browser clients; and user moderation state must be server-managed.
+
+No privileges, policies, data or functions were changed during this audit. All findings are catalog/effective-privilege observations, not destructive runtime tests.
