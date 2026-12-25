@@ -107,3 +107,11 @@ Profile migration data preflight (same read-only refresh, 2026-12-26):
 - Staging currently has 0 Auth users and 0 profiles, so it cannot validate signup/profile synchronization with existing accounts.
 - Production currently has 5 Auth users and 5 profiles, with 0 orphan profiles, 0 Auth users missing profiles, and 0 current email/phone verification-flag mismatches.
 - The zero mismatch count is a point-in-time snapshot; it does not remove the need for the missing production email-confirmation trigger or the browser INSERT/trust-flag privilege fix. Repeat the counts immediately before a clone rehearsal and approved rollout.
+
+
+
+### Follow-up source review — audit constraint and optional payment RPC (2026-12-26)
+
+- **Admin audit action constraint:** the candidate migration `20261226010000_sync_admin_audit_action_constraint.sql` preserves the 17 existing action values and adds the seven action values emitted by the current moderation RPC set (24 total). The live staging and production constraints were both read-only checked and still contain only the original 17. This migration is a prerequisite **before** enabling/deploying RPC paths that emit the seven newer values; otherwise the audit INSERT can violate the CHECK constraint and roll back the enclosing moderation transaction. The migration remains unapplied to both projects.
+- **Optional service-payment review RPC:** source review found the candidate fix `20261226033000_fix_service_payment_review_row_detection.sql` replaces a `FOUND` check after dynamic `EXECUTE` with `GET DIAGNOSTICS ... ROW_COUNT`. Dynamic `EXECUTE` does not set PL/pgSQL `FOUND`, so the prior row-existence test is incorrect. However, `public.service_payment_orders` is absent in both staging and production and the frontend feature flag is false by default. Keep service payments excluded from the core release; do not deploy or enable this RPC until the order schema, payment-provider verification, idempotency, refund/dispute handling, audit flow and end-to-end tests are designed and verified.
+- These are source-level findings and dependency notes, not live RPC acceptance tests. No migration was applied, no payment feature was enabled, and production remained unchanged.
