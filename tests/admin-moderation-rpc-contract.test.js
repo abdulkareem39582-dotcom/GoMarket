@@ -155,3 +155,28 @@ test("chat evidence access is audited before conversation and message content is
   const earlyReturn = handler.indexOf("return;", stopLoading);
   assert.ok(auditFailure >= 0 && stopLoading > auditFailure && earlyReturn > stopLoading);
 });
+
+const auditActionConstraint = await readFile(
+  new URL("../supabase/migrations/20261226010000_sync_admin_audit_action_constraint.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin audit action constraint includes every action emitted by moderation RPCs", () => {
+  const requiredActions = [
+    "moderation_lock_reconciled",
+    "listing_risk_reviewed",
+    "listing_risk_dismissed",
+    "seller_identity_verified",
+    "seller_identity_verification_rejected",
+    "seller_verification_document_deleted",
+    "service_payment_review_note",
+  ];
+  for (const action of requiredActions) {
+    assert.ok(
+      auditActionConstraint.includes(`'${action}'`),
+      `admin_audit_logs_action_check must permit ${action}`,
+    );
+  }
+  assert.match(auditActionConstraint, /drop constraint if exists admin_audit_logs_action_check/i);
+  assert.match(auditActionConstraint, /add constraint admin_audit_logs_action_check[\\s\\S]*?check \\(action = any/i);
+});
