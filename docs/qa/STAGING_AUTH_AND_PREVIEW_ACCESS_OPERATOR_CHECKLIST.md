@@ -61,3 +61,16 @@ Then create Seller A and Buyer B through the normal signup UI, confirm each emai
 ## Not authorized by this checklist
 
 This document does not authorize production changes, disabling deployment protection, broad access grants, schema changes, test account creation by SQL, paid plan upgrades, or production deployments.
+
+
+## GitHub Actions native-build prerequisite — 2026-12-26
+
+The Android and iOS workflows intentionally refuse to package a native app with placeholder or production backend credentials.
+
+Before either staging native build can complete, add this repository Actions secret:
+
+- **Name:** `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY`
+- **Value:** the GoMarket-Staging Supabase **publishable** key only (project ref `xrkcbyohxnhbafqgrkfa`).
+- **GitHub location:** [Repository Actions secrets](https://github.com/abdulkareem39582-dotcom/GoMarket/settings/secrets/actions).
+
+Do not use a Supabase secret/service-role key, do not use the production project's key, and do not paste any key into chat or commit it to the repository. After saving the secret, rerun the Android and iOS workflows for the current integration head and confirm that the APK/simulator build steps and artifact upload complete. Until then, native build status is blocked by configuration, not a source-code or compiler failure.
