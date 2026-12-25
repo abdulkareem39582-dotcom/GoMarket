@@ -11,7 +11,7 @@ A fresh `list_migrations` read returned:
 
 | Environment | Recorded migrations | Latest recorded version |
 |---|---:|---|
-| Staging (`xrkcbyohxnhbafqgrkfa`) | 66 | `20261222021151` |
+| Staging (`xrkcbyohxnhbafqgrkfa`) | 67 | `20261222021151` |
 | Production (`rxfqmhcgdzcyqnaezxfp`) | 49 | `20261213102233` |
 
 The two ledgers have no shared version IDs. Staging starts from a baseline snapshot of a production schema; production has older migration names and versions for many equivalent features. **Do not bulk replay the staging migration folder, fabricate migration-history rows, or run an unrestricted `supabase db push`.** Classify each behavior against live catalogs first.
@@ -106,3 +106,8 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 - Staging and production remain unchanged by this review.
 - Production migration rollout remains blocked pending backup/restore evidence, clone acceptance tests, exact object mapping and explicit owner approval.
 - The next safe work is to continue source/catalog review and prepare a clone-tested, narrowly scoped reconciliation bundle—not to apply migrations to production.
+
+
+### Ledger-count correction — live query refresh
+
+The staging migration count in Section 1 was corrected from 66 to **67**. A direct SQL count of `supabase_migrations.schema_migrations` and the Supabase migration-list response both returned 67 staging entries (latest `20261222021151`); production returned 49 (latest `20261213102233`). The version sets still have zero shared IDs. This correction is based on the 2026-12-26 live read-only checks.
