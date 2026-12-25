@@ -58,3 +58,33 @@ These checks do not need to be recreated blindly:
 - The staging cleanup migration was applied and verified on staging only; production remains unchanged.
 - The integration branch and PR #200 remain unmerged. A READY Vercel Preview is not a production deployment.
 - Production deployment and production database changes require explicit owner approval.
+
+
+## Live ledger refresh and dependency-aware rollout addendum
+
+**Refreshed:** 2026-12-26 by read-only Supabase catalog/tool checks.  
+**Current live migration ledgers:** staging has **67** entries (latest `20261222021151`); production has **49** entries (latest `20261213102233`). The earlier 66-entry staging count above is superseded. The two live version sets still have no shared version IDs. This count refresh does not imply schema parity or that any migration is safe to replay.
+
+### Dependency-aware rollout bundles (clone first; not a production execution order)
+
+The following groups describe functional dependencies, not permission to replay filenames in timestamp order. Before each bundle, compare the exact live objects and data against its preconditions. Build a reconciled clone script from the diff, not from a blind migration replay.
+
+1. **Backup and baseline (mandatory first):** verified production database export/restore, schema/catalog snapshots, Storage inventory/backup, and a disposable production-like clone. Stop if restore is not demonstrated.
+2. **Identity, seller trust and moderation foundation:** profile trust-flag hardening and email/profile synchronization; seller trust/moderation event history and listing snapshots; moderation operation locks, expiry recovery and stale-lock reconciliation. Preserve existing users and moderation state. Install the schema and RPC/function dependencies before deploying `moderate-user` v3. Keep the function's JWT verification enabled.
+3. **Listing integrity and seller privileges:** preflight existing rows first; reconcile core-field constraints and duplicate checks, five-photo limit, Jobs employer attestation, system-managed identity/timestamp/expiry fields, and least-privilege grants. The final listing-column grant reconciliation (`20261222110000_reconcile_listing_column_write_grants.sql`) must be evaluated after earlier listing grant changes because it removes legacy column grants and re-grants the current seller field allowlist. Verify renewal still works through the guarded server-calculated expiry path. Do not validate constraints until existing data passes.
+4. **Photo-storage integrity:** reconcile the shared-photo reference guard in dependency order: initial reference guard, move helpers into the non-exposed `listing_photo_guard` schema, then include legacy raw-path references. Confirm the Storage bucket and policy state first. Deploy `cleanup-listing-photos` v3 only after the SQL guard and ownership rules are live; retain `verify_jwt=true`. A missing cleanup function should fail deletion safely, not be bypassed by a weaker client-side delete.
+5. **Chat and report integrity:** apply the sender-forged `read_at` INSERT guard; add message-level report column/FK/index/policy; add report rate-limit ledger and trigger for both report tables; add conversation Realtime publication only after confirming the publication and table exist. Add report-rate-limit cleanup scheduling only after the ledger exists and retention/cron behavior is approved.
+6. **Admin authorization and audit:** install the moderation/admin schema and protected RPC foundation before any admin UI path is enabled. Reconcile admin table grants and function EXECUTE grants; verify every privileged function checks `auth.uid()` and `admin_users`. Update the audit action CHECK constraint to include every action actually emitted by the installed RPCs **before** enabling those RPCs. The current source constraint migration enumerates 24 actions; the live staging and production constraints were both read and currently contain only the original 17, so the seven newer action values are absent in both. Install the audited chat-evidence RPC/policies only after the audit foundation and message/report schema exist. Test non-admin denial with direct RPC/REST calls.
+7. **Search and category behavior:** reconcile the category filter/schema functions first, then the current `search_public_listings_v2` definition and grants. Confirm the frontend's argument and return shape exactly, and test ranking/filtering before pagination, currency, Jobs salary and category-specific filters against representative data.
+8. **Secondary grants and performance:** reconcile contact-details, notification, blocks, favourites/reviews, FK indexes and RLS init-plan changes only after confirming the corresponding objects and intended client workflows. Do not treat a filename as proof that an object is absent or present.
+9. **Clone acceptance and release candidate:** run two-account seller/buyer tests, admin/non-admin negative tests, shared-photo deletion tests, chat/voice after reload, listing create/edit/renew, Jobs validation, search pagination, rate-limit boundaries, Realtime, and backup restore. Then perform a fresh object-level parity check and obtain explicit owner approval before any production window.
+
+### Optional service payments — explicitly excluded from core rollout
+
+A read-only catalog check found `public.service_payment_orders` absent in both staging and production. The frontend service-payment integration is disabled by default behind `VITE_ENABLE_SERVICE_PAYMENT_ORDERS`. Keep it disabled. Do not treat the service-payment review RPC fix or the audit action value as evidence that payment orders are deployable; first design and test the order schema, payment provider/webhook verification, idempotency, refunds/disputes and audit flow.
+
+### Additional live verification on 2026-12-26
+
+- The deployed `admin_audit_logs_action_check` definition was queried directly in both staging and production. Both allow the same original 17 actions and omit the seven newer moderation action values. The source migration `20261226010000_sync_admin_audit_action_constraint.sql` preserves the original set and adds the seven values; it remains unapplied.
+- No database changes, migration-history edits, Edge Function deployments, Storage changes, merges or production deployments were performed during this refresh.
+- The source plan and the migration files have been reviewed for dependency grouping only. No production-like clone or restore test has yet been run, so the sequence remains a review plan, not an approved execution script.
