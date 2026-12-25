@@ -208,3 +208,12 @@ Production also grants authenticated table-level INSERT/UPDATE/DELETE on `admin_
 The same inventory found production-only table-level writes on `conversations`, `profiles`, `seller_verification_requests`, and `user_moderation`. Their RLS policies currently limit or deny many of those operations, so table grants alone do not establish a row-level exploit. Nevertheless, production must be reconciled to the staging least-privilege model only after checking each frontend operation and server-side RPC replacement. In particular, profile INSERT remains a trust-boundary issue; seller verification review must move to protected admin RPCs; conversation metadata should remain immutable to browser clients; and user moderation state must be server-managed.
 
 No privileges, policies, data or functions were changed during this audit. All findings are catalog/effective-privilege observations, not destructive runtime tests.
+
+
+## 10. Default privileges and public-schema RLS coverage (2026-12-26)
+
+Read-only catalog checks found the same PostgreSQL default ACLs in staging and production: newly created tables in `public` inherit broad table privileges for `anon`, `authenticated` and `service_role` from the current owner/default-privilege configuration. These include ordinary DML and DDL-related table privileges. This explains why table-specific migrations that revoke only anonymous access can leave authenticated `TRUNCATE`, `TRIGGER` and `REFERENCES` privileges behind.
+
+A separate catalog check found **no public ordinary/partitioned table with browser SELECT or INSERT privileges and RLS disabled** in either staging or production at the time of review. This is a useful current-state check, not a guarantee for future migrations.
+
+**Migration rule:** every new table in an exposed schema must explicitly enable RLS and define its intended policies, then reduce table/column grants to the minimum required. The project-wide default ACLs should be reviewed separately in a production-like clone; do not globally revoke or rewrite them during this release without mapping all current Data API dependencies. The immediate remediation remains table-specific revocation of unnecessary DDL privileges on `user_blocks` and `user_notifications`.
