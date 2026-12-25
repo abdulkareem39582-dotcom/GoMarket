@@ -127,3 +127,17 @@ Read-only aggregate checks were repeated against production before preparing the
 - **Current production refresh function:** it is SECURITY INVOKER, but its current search path is `public`; the staging candidate uses `pg_catalog, public` and qualifies `now()` with `pg_catalog`. Reconcile the exact definition and trigger order in the clone rather than assuming the function name proves parity.
 
 No profile or listing rows were changed. No production or staging migrations, grants, triggers, or functions were modified.
+
+
+### Chat, report and Realtime live parity refresh — 2026-12-26
+
+A read-only comparison of `pg_policies`, `information_schema.role_column_grants`, `information_schema.columns` and `pg_publication_tables` found additional production blockers:
+
+- **Message insert hardening:** staging grants authenticated INSERT only on the message payload fields and its INSERT policy requires `read_at IS NULL`. Production still grants INSERT on `id`, `created_at` and `read_at` as well, and its sender policy does not enforce `read_at IS NULL`. This allows clients to submit forged message timestamps/IDs/read receipts subject to other constraints. Apply the existing read-receipt INSERT guard and reconcile column grants before release; test direct REST inserts with forged fields are rejected.
+- **Message-level reports:** staging has `user_reports.message_id`, the FK/indexes, column grants and an INSERT policy that validates the reported message belongs to the conversation and was sent by the reported user. Production has no `message_id` column and its report INSERT policy lacks that message-level validation. The current UI submits `message_id`; therefore message-specific reporting is not production-ready until the schema, grants and policy are reconciled.
+- **Report write surface:** production still grants authenticated users INSERT on system fields such as `id`, `created_at` and `status`, and UPDATE on all listed report columns. Staging narrows INSERT to reporter-supplied fields and does not expose direct UPDATE to authenticated users. Production also retains an admin direct-update policy; staging routes moderation through protected RPCs. Reconcile grants and remove direct browser mutation paths before enabling the updated report/admin UI.
+- **Admin chat evidence:** production's conversation and message SELECT policies allow any `admin_users` member to read reported chat evidence without the audited-report/evidence-view condition present in staging. Staging requires an audit record tied to a report and recent evidence-view action. Reconcile these policies and test a normal admin cannot read conversation/message rows before recording the required evidence audit.
+- **Conversation Realtime:** staging publishes both `public.conversations` and `public.messages` to `supabase_realtime`; production publishes only `public.messages`. Production inbox/conversation updates may therefore be stale or fail to arrive until the conversations publication is reconciled and verified.
+- **Block-aware storage and contact controls:** both environments currently show participant-aware chat-audio/photo read policies, blocked-pair upload denial and blocked-pair contact-detail denial. This is catalog parity only; two-account runtime tests remain required.
+
+The query was read-only. No policies, grants, columns, publication membership, data or migration history were changed. The findings above are confirmed live catalog differences, not proof that a particular exploit has been executed.
