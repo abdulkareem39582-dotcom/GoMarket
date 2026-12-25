@@ -278,3 +278,19 @@ At PR #200 head `6ea2468587ea7c527b3f29633225caadf3282def`, `src/Auth.jsx` was r
 - The frontend reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no service-role key is referenced by the inspected Supabase client module.
 
 This is a source/configuration review only. It does not prove the staging Auth dashboard settings, email delivery, Turnstile server-side verification, signup, sign-in or password recovery work at runtime. Complete the dashboard checks above and the two-account tests before marking authentication verified.
+
+
+## Listing-photo cleanup CORS acceptance — added 2026-12-26
+
+The cleanup Edge Function intentionally uses an exact-origin allowlist. Vercel preview hostnames can change between deployments, so a previous preview being allowlisted does not prove that the current preview can call the function.
+
+For the exact READY preview whose deployment SHA matches the PR head under test:
+
+- [ ] Record the exact preview origin (scheme + hostname, no path).
+- [ ] Confirm the staging `cleanup-listing-photos` function's `APP_ORIGINS` includes that exact origin, or that `APP_ORIGIN` is deliberately set to it for this staging test. Do not use a broad `*.vercel.app` or `Access-Control-Allow-Origin: *` workaround.
+- [ ] Send an OPTIONS preflight from that preview and confirm the response contains `Access-Control-Allow-Origin` equal to the exact requesting origin and `Vary: Origin`.
+- [ ] From Seller A, invoke a harmless cleanup request only against a disposable, unreferenced test photo; confirm the authenticated request succeeds and the response accurately distinguishes deleted and retained paths.
+- [ ] From Buyer B, attempt cleanup against Seller A's listing and confirm the function denies ownership. Also verify a referenced object remains protected by Storage RLS.
+- [ ] Confirm a request from an unrelated origin receives no CORS grant. CORS is a browser access control, not a substitute for JWT, ownership checks or Storage RLS.
+
+Do not update staging function configuration or deploy a function as part of this checklist without recording the approved operator change. A CORS preflight alone is not proof that deletion authorization or shared-reference protection works.
