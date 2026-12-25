@@ -197,3 +197,22 @@ test("admin audit action constraint includes every action emitted by moderation 
   assert.match(auditActionConstraint, /drop constraint if exists admin_audit_logs_action_check/i);
   assert.match(auditActionConstraint, /add constraint admin_audit_logs_action_check[\s\S]*?check \(action = any/i);
 });
+
+
+const paymentReviewFix = await readFile(
+  new URL("../supabase/migrations/20261226033000_fix_service_payment_review_row_detection.sql", import.meta.url),
+  "utf8",
+);
+
+test("service payment review checks dynamic query row count instead of stale FOUND", () => {
+  const start = paymentReviewFix.indexOf("function public.admin_record_service_payment_review_note(");
+  const body = paymentReviewFix.slice(start, paymentReviewFix.indexOf("$function$;", start));
+  const execute = body.indexOf("execute 'select user_id");
+  const diagnostics = body.indexOf("get diagnostics v_rows = row_count", execute);
+  const missingCheck = body.indexOf("if v_rows = 0", diagnostics);
+  const auditInsert = body.indexOf("insert into public.admin_audit_logs", missingCheck);
+  assert.ok(execute >= 0 && diagnostics > execute && missingCheck > diagnostics && auditInsert > missingCheck);
+  assert.doesNotMatch(body, /if not found/i);
+  assert.match(body, /set search_path = ''/i);
+  assert.match(body, /public\.admin_users/);
+});
