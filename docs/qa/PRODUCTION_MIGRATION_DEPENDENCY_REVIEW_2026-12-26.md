@@ -139,3 +139,29 @@ Fresh read-only catalog queries on 2026-12-26 confirmed:
 - The seller column allowlist deliberately retains `status` and `expires_at` updates. Therefore it must be released with the full suspended-account, moderation-hidden-state, Jobs, expiry-write and renewal guard chain—not as an isolated grant change.
 
 This confirms a critical coupled rollout: database-controlled listing lifecycle and least-privilege grants must be treated as one tested unit. Clone acceptance must include seller pause/reactivation, expired reactivation, owner renewal, admin moderation hide/restore, non-owner denial, and attempts to forge IDs/timestamps/expiry. No production grants, triggers or functions were changed.
+
+
+## 7. Follow-up live comparison — user report write privileges (2026-12-26)
+
+Read-only catalog queries against staging and production confirmed a concrete report-table privilege gap:
+
+| Check | Staging | Production |
+|---|---|---|
+| `user_reports.message_id` | Present (nullable UUID) | Absent |
+| Table-level authenticated INSERT | None | Present |
+| Table-level authenticated UPDATE | None | Present |
+| Table-level authenticated DELETE | None | Present |
+| Column-level authenticated INSERT | `reporter_id`, `reported_user_id`, `conversation_id`, `reason`, `message_id` | Includes system fields `id`, `created_at`, `status`, plus report fields |
+| Column-level authenticated UPDATE | None | Broad legacy grants across report columns |
+| Message-aware INSERT policy | Validates message belongs to the conversation and was sent by the reported participant | Current policy validates conversation participants but does not bind `message_id` to the message/conversation/sender |
+
+The integration migration pair is therefore dependency ordered:
+
+1. `20261219151000_add_message_level_user_reports.sql`: add nullable `message_id`, FK with `ON DELETE SET NULL`, supporting indexes, and the strict participant/message-bound INSERT policy.
+2. `20261226060000_restrict_user_report_write_privileges.sql`: revoke table-level and legacy column-level browser INSERT/UPDATE/DELETE grants, then grant INSERT only on the five reporter-supplied fields.
+
+The second migration references `message_id` and must not be applied before the first migration or an independently verified equivalent schema/policy change. Applying the grant migration alone would narrow writes but would not supply the missing message binding on production. Applying only the message-level migration would leave production's broad table-level INSERT/UPDATE/DELETE privileges in place.
+
+Frontend source review confirms both chat-report insert paths provide the allowed fields: conversation reports provide reporter, reported user, conversation and reason; message reports provide those fields plus message ID. Admin report state changes use the protected admin RPC path, not direct browser UPDATE.
+
+**Preflight required before production rollout:** inspect existing report rows and constraints; verify FK target and delete behavior; verify the exact `user_reports` RLS policies; run disposable reporter/non-reporter/admin tests; verify duplicate message-report rejection and non-owner denial; then query table and column privileges after each migration. No data mutation or migration was performed during this review.
