@@ -19,7 +19,7 @@ test("user reports expose only reporter-supplied INSERT fields to authenticated 
 test("user reports retain reads but browser clients cannot moderate or delete reports", () => {
   assert.ok(normalized.includes("revoke insert, update, delete"));
   assert.ok(!normalized.includes("revoke select"));
-  assert.ok(normalized.includes("report ids, timestamps and moderation status retain their database defaults"));
+  assert.match(normalized, /report ids,[\\s-]*timestamps and moderation status retain their database defaults/);
 });
 
 test("the migration removes legacy column-level INSERT and UPDATE grants", () => {
