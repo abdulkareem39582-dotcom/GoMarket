@@ -178,5 +178,5 @@ test("admin audit action constraint includes every action emitted by moderation 
     );
   }
   assert.match(auditActionConstraint, /drop constraint if exists admin_audit_logs_action_check/i);
-  assert.match(auditActionConstraint, /add constraint admin_audit_logs_action_check[\\s\\S]*?check \\(action = any/i);
+  assert.match(auditActionConstraint, /add constraint admin_audit_logs_action_check[\s\S]*?check \(action = any/i);
 });
