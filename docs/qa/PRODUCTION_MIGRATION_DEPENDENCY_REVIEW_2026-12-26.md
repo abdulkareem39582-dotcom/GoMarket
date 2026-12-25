@@ -217,3 +217,20 @@ Read-only catalog checks found the same PostgreSQL default ACLs in staging and p
 A separate catalog check found **no public ordinary/partitioned table with browser SELECT or INSERT privileges and RLS disabled** in either staging or production at the time of review. This is a useful current-state check, not a guarantee for future migrations.
 
 **Migration rule:** every new table in an exposed schema must explicitly enable RLS and define its intended policies, then reduce table/column grants to the minimum required. The project-wide default ACLs should be reviewed separately in a production-like clone; do not globally revoke or rewrite them during this release without mapping all current Data API dependencies. The immediate remediation remains table-specific revocation of unnecessary DDL privileges on `user_blocks` and `user_notifications`.
+
+
+## 11. SECURITY DEFINER public execution audit (2026-12-26)
+
+A read-only inventory of every `SECURITY DEFINER` function in the exposed `public` schema found one function executable by `anon` in both staging and production: `public.get_seller_follower_count(uuid)`. All other inspected SECURITY DEFINER functions deny anonymous execution; admin RPCs are executable by authenticated users only and use an empty/fixed search path.
+
+The public function body is:
+
+```sql
+select count(*)::bigint
+from public.seller_follows
+where seller_id = p_seller_id;
+```
+
+It is `STABLE`, sets an empty search path, schema-qualifies `public.seller_follows`, and returns only an aggregate count. The underlying `seller_follows` table has RLS enabled, denies anonymous SELECT, and permits authenticated SELECT only for the caller's own follows. Its INSERT/DELETE policies bind follower identity to `auth.uid()` and prohibit self-following. This makes the public aggregate count an intentional narrow disclosure rather than general access to follower identities; confirm product/privacy acceptance because it reveals the follower count for any supplied seller UUID.
+
+No additional public-executable SECURITY DEFINER function or unsafe search-path issue was identified in this inventory. This is a catalog/source review, not proof against every possible side channel. No database change was made.
