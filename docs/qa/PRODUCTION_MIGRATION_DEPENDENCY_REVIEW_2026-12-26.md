@@ -71,7 +71,7 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 6. Deploy `moderate-user` v3 only after the matching database objects and policies are verified.
 7. Test every admin RPC as an administrator and as an authenticated non-admin; test failure recovery, retries, stale locks and audit append-only behavior.
 
-**New source finding and rollout update:** the live production action CHECK constraint still lists only the original 17 values. The PR migration `20261226010000_sync_admin_audit_action_constraint.sql` expands this to 24 values, including the seven newer moderation/payment-review action names. It has now been applied to **staging only** and read-only postflight confirmed all 24 values; Supabase recorded it as `20261225233828 sync_admin_audit_action_constraint` (different from the repository filename). Staging has zero audit rows. Production remains on the original 17-value constraint and has six existing rows across `listing_hidden`, `listing_restored`, and `support_ticket_reopened`. The migration preserves all 17 original values and adds the seven new ones. Production still requires its own clone-tested, approved reconciliation before enabling any RPC that emits the new values.
+**New source finding and rollout update:** the live production action CHECK constraint still lists only the original 17 values. The PR migration `20261225233828_sync_admin_audit_action_constraint.sql` expands this to 24 values, including the seven newer moderation/payment-review action names. It has now been applied to **staging only** and read-only postflight confirmed all 24 values; Supabase recorded it as `20261225233828 sync_admin_audit_action_constraint` (different from the repository filename). Staging has zero audit rows. Production remains on the original 17-value constraint and has six existing rows across `listing_hidden`, `listing_restored`, and `support_ticket_reopened`. The migration preserves all 17 original values and adds the seven new ones. Production still requires its own clone-tested, approved reconciliation before enabling any RPC that emits the new values.
 
 ### Gate 6 — Search and optional integrations
 1. Reconcile the exact `search_public_listings_v2` signature, return columns, grants, category/detail filters and query plan.
@@ -110,7 +110,7 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 
 ### Ledger-count correction — live query refresh
 
-The staging migration count in Section 1 was refreshed again after the staging-only audit-constraint rollout: **68** entries (latest `20261225233828`); production remains **49** (latest `20261213102233`). A direct SQL count and the Supabase migration-list response agree. The version sets still have zero shared IDs. The source migration is named `20261226010000_sync_admin_audit_action_constraint.sql`, while the staging ledger records `20261225233828`; do not manually rewrite migration history or infer equivalence from the name alone.
+The staging migration count in Section 1 was refreshed again after the staging-only audit-constraint rollout: **68** entries (latest `20261225233828`); production remains **49** (latest `20261213102233`). A direct SQL count and the Supabase migration-list response agree. The version sets still have zero shared IDs. The source migration is named `20261225233828_sync_admin_audit_action_constraint.sql`, while the staging ledger records `20261225233828`; do not manually rewrite migration history or infer equivalence from the name alone.
 
 
 ## Static DML/destructive-operation scan
