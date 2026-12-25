@@ -85,7 +85,7 @@ A read-only catalog check found `public.service_payment_orders` absent in both s
 
 ### Additional live verification on 2026-12-26
 
-- The deployed `admin_audit_logs_action_check` definition was queried directly in both staging and production. Both allow the same original 17 actions and omit the seven newer moderation action values. The source migration `20261226010000_sync_admin_audit_action_constraint.sql` preserves the original set and adds the seven values; it remains unapplied.
+- The deployed `admin_audit_logs_action_check` definition was queried directly in both staging and production. Both allow the same original 17 actions and omit the seven newer moderation action values. The source migration `20261225233828_sync_admin_audit_action_constraint.sql` preserves the original set and adds the seven values; it remains unapplied.
 - No database changes, migration-history edits, Edge Function deployments, Storage changes, merges or production deployments were performed during this refresh.
 - The source plan and the migration files have been reviewed for dependency grouping only. No production-like clone or restore test has yet been run, so the sequence remains a review plan, not an approved execution script.
 
@@ -112,7 +112,7 @@ Profile migration data preflight (same read-only refresh, 2026-12-26):
 
 ### Follow-up source review — audit constraint and optional payment RPC (2026-12-26)
 
-- **Admin audit action constraint:** the candidate migration `20261226010000_sync_admin_audit_action_constraint.sql` preserves the 17 existing action values and adds the seven action values emitted by the current moderation RPC set (24 total). The live staging and production constraints were both read-only checked and still contain only the original 17. This migration is a prerequisite **before** enabling/deploying RPC paths that emit the seven newer values; otherwise the audit INSERT can violate the CHECK constraint and roll back the enclosing moderation transaction. The migration remains unapplied to both projects.
+- **Admin audit action constraint:** the candidate migration `20261225233828_sync_admin_audit_action_constraint.sql` preserves the 17 existing action values and adds the seven action values emitted by the current moderation RPC set (24 total). The live staging and production constraints were both read-only checked and still contain only the original 17. This migration is a prerequisite **before** enabling/deploying RPC paths that emit the seven newer values; otherwise the audit INSERT can violate the CHECK constraint and roll back the enclosing moderation transaction. The migration remains unapplied to both projects.
 - **Optional service-payment review RPC:** source review found the candidate fix `20261226033000_fix_service_payment_review_row_detection.sql` replaces a `FOUND` check after dynamic `EXECUTE` with `GET DIAGNOSTICS ... ROW_COUNT`. Dynamic `EXECUTE` does not set PL/pgSQL `FOUND`, so the prior row-existence test is incorrect. However, `public.service_payment_orders` is absent in both staging and production and the frontend feature flag is false by default. Keep service payments excluded from the core release; do not deploy or enable this RPC until the order schema, payment-provider verification, idempotency, refund/dispute handling, audit flow and end-to-end tests are designed and verified.
 - These are source-level findings and dependency notes, not live RPC acceptance tests. No migration was applied, no payment feature was enabled, and production remained unchanged.
 
@@ -148,7 +148,7 @@ The query was read-only. No policies, grants, columns, publication membership, d
 This addendum supersedes the earlier snapshot above that described both environments as having only the original 17 action values.
 
 - Staging preflight confirmed the existing CHECK constraint contained the original 17 values and `admin_audit_logs` had zero rows.
-- Applied the reviewed source migration `20261226010000_sync_admin_audit_action_constraint.sql` to **staging only**.
+- Applied the reviewed source migration `20261225233828_sync_admin_audit_action_constraint.sql` to **staging only**.
 - Postflight confirmed staging now allows all 24 action values, including the seven newer moderation actions. No audit rows were inserted, updated or deleted.
 - Production was queried read-only after the staging change: it still has the original 17-action constraint and its six existing audit rows. No production migration or write was performed.
 - Supabase recorded the staging application as `20261225233828 sync_admin_audit_action_constraint`, while the repository source file is timestamped `20261226010000`. This is a ledger-ID mismatch. Do not edit migration history manually or assume the repository filename is already recorded; future reconciliation must identify the applied staging change by its live constraint definition and document the equivalent version.
@@ -167,7 +167,7 @@ A candidate follow-up migration, `20261226060000_restrict_user_report_write_priv
 
 A separate staging-only rollout has now applied the reviewed audit action constraint migration. Fresh read-only postflight confirms:
 - Staging `admin_audit_logs_action_check` now allows all 24 action values. Staging has 0 audit rows.
-- Supabase recorded the applied migration as `20261225233828 sync_admin_audit_action_constraint`, while the repository source filename is `20261226010000_sync_admin_audit_action_constraint.sql`. This is a migration-ID mismatch; do not edit migration history manually or assume filename parity.
+- Supabase recorded the applied migration as `20261225233828 sync_admin_audit_action_constraint`, while the repository source filename is `20261225233828_sync_admin_audit_action_constraint.sql`. This is a migration-ID mismatch; do not edit migration history manually or assume filename parity.
 - Production remains unchanged: its constraint still allows only the original 17 actions, and it retains 6 audit rows (two each for `listing_hidden`, `listing_restored`, and `support_ticket_reopened`). Production still needs its own clone-tested, approved reconciliation before enabling the newer RPC action paths.
 - The staging migration ledger now has **68** entries (latest `20261225233828`); production remains at **49** (latest `20261213102233`). There are still zero shared version IDs.
 
