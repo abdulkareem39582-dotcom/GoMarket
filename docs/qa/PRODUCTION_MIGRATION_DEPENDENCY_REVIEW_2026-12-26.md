@@ -165,3 +165,19 @@ The second migration references `message_id` and must not be applied before the 
 Frontend source review confirms both chat-report insert paths provide the allowed fields: conversation reports provide reporter, reported user, conversation and reason; message reports provide those fields plus message ID. Admin report state changes use the protected admin RPC path, not direct browser UPDATE.
 
 **Preflight required before production rollout:** inspect existing report rows and constraints; verify FK target and delete behavior; verify the exact `user_reports` RLS policies; run disposable reporter/non-reporter/admin tests; verify duplicate message-report rejection and non-owner denial; then query table and column privileges after each migration. No data mutation or migration was performed during this review.
+
+
+## 8. Follow-up live comparison — listing report write privileges (2026-12-26)
+
+A second read-only catalog comparison found the same class of issue on `public.listing_reports`:
+
+- Staging has no authenticated table-level INSERT/UPDATE/DELETE grant. It grants INSERT only on `listing_id`, `reporter_id`, `reason`, and `details`; SELECT remains available under reporter/admin RLS.
+- Production has table-level authenticated INSERT, UPDATE, DELETE, plus column-level INSERT grants on `id`, `created_at`, and `status`, and broad UPDATE grants.
+- Both environments have the same table columns and the same reporter INSERT predicate: reporter must be the signed-in user, the listing must exist and be active, and the reporter cannot report their own listing.
+- Production still has an admin-only direct UPDATE RLS policy; staging uses the protected `admin_update_listing_report` RPC path instead. The current AdminDashboard calls that RPC for status changes.
+
+**Integrity risk:** because the INSERT policy does not constrain the supplied `status`, production's legacy INSERT grant lets an authenticated reporter supply a non-default moderation status. It also lets the client forge report IDs and creation timestamps. RLS still limits report rows, but does not repair these writable system fields.
+
+**Recommended reconciliation:** add a dedicated migration (created through the Supabase CLI migration workflow) that revokes authenticated table-level and column-level INSERT/UPDATE/DELETE privileges, removes legacy column-level grants, then grants INSERT only on `listing_id`, `reporter_id`, `reason`, and `details`. Keep SELECT privileges and reporter/admin SELECT RLS. Remove the direct admin UPDATE policy only after verifying the protected admin RPC is installed and tested in that environment. No migration was created or applied during this review.
+
+**Acceptance tests:** authenticated reporter can submit a report for another user's active listing; cannot report own/inactive/nonexistent listings; cannot set `id`, `created_at`, or `status`; cannot update/delete any report; non-admin cannot read other reporters' reports; admin RPC can change status and writes the expected audit event. Verify table and column grants after rollout.
