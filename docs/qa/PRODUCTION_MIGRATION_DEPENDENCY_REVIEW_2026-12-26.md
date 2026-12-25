@@ -111,3 +111,18 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 ### Ledger-count correction — live query refresh
 
 The staging migration count in Section 1 was corrected from 66 to **67**. A direct SQL count of `supabase_migrations.schema_migrations` and the Supabase migration-list response both returned 67 staging entries (latest `20261222021151`); production returned 49 (latest `20261213102233`). The version sets still have zero shared IDs. This correction is based on the 2026-12-26 live read-only checks.
+
+
+## Static DML/destructive-operation scan
+
+A read-only scan of the PR migration patch found no added `DROP TABLE`, `DROP COLUMN`, or executable `TRUNCATE TABLE` statements. The occurrences of `TRUNCATE` in the patch are privilege revocations, not table truncations. This is a source scan, not proof that every migration is safe.
+
+Data-changing behavior that still requires clone rehearsal and pre/postcondition checks:
+- The profile hardening migration backfills `email_verified` and `phone_verified` from `auth.users`.
+- Report-rate-limit enforcement removes that caller's events older than 24 hours; the scheduled cleanup job removes events older than two days.
+- The saved-search limit trigger removes the oldest saved search when a user attempts to exceed the ten-search limit.
+- Moderation RPCs hide eligible active listings on suspension/ban and restore only the exact snapshotted listings that still meet ownership/status/expiry checks.
+- Moderation recovery functions delete only operation-lock rows matching the specified target, operation and state.
+- Audit history and moderation event history are intended to be append-only; preserve all existing production audit rows and never truncate or rebuild those tables.
+
+The production preflight currently finds six existing audit rows (two each for `listing_hidden`, `listing_restored`, and `support_ticket_reopened`); staging has zero. Repeat the row/action inventory immediately before the clone rehearsal and production window.
