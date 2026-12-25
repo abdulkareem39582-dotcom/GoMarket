@@ -101,3 +101,9 @@ A fresh read-only comparison of `information_schema`, `pg_policies` and `auth.us
 - The source migration `20261215120000_profile_trust_flag_hardening_current_main.sql` removes table and legacy column INSERT grants, drops the browser INSERT policy, adds the email-confirmation sync trigger, and backfills current email/phone flags from Auth. Its source regression tests assert those protections.
 
 This is a confirmed catalog/privilege mismatch, not a live exploit demonstration. The migration has **not** been applied to production. On a production-like clone, test that a normal authenticated user cannot insert a profile or forge any verification flag, while the Auth signup trigger still creates a profile and email confirmation updates `email_verified`. Recheck profile display/edit behavior and existing account rows before any approved rollout.
+
+
+Profile migration data preflight (same read-only refresh, 2026-12-26):
+- Staging currently has 0 Auth users and 0 profiles, so it cannot validate signup/profile synchronization with existing accounts.
+- Production currently has 5 Auth users and 5 profiles, with 0 orphan profiles, 0 Auth users missing profiles, and 0 current email/phone verification-flag mismatches.
+- The zero mismatch count is a point-in-time snapshot; it does not remove the need for the missing production email-confirmation trigger or the browser INSERT/trust-flag privilege fix. Repeat the counts immediately before a clone rehearsal and approved rollout.
