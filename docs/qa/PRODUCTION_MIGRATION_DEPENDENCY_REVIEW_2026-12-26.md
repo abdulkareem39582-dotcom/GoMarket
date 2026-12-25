@@ -1,0 +1,108 @@
+# GoMarket production migration dependency review
+
+**Reviewed:** 2026-12-26  
+**Branch:** `integration/a11y-profile-message-security` (PR #200)  
+**Scope:** Read-only comparison of migration ledgers and source migrations; release sequencing guidance.  
+**Status:** Planning only. No database migration, data mutation, Edge Function deployment, production setting change, PR merge, or production deployment was performed.
+
+## 1. Current migration-ledger evidence
+
+A fresh `list_migrations` read returned:
+
+| Environment | Recorded migrations | Latest recorded version |
+|---|---:|---|
+| Staging (`xrkcbyohxnhbafqgrkfa`) | 66 | `20261222021151` |
+| Production (`rxfqmhcgdzcyqnaezxfp`) | 49 | `20261213102233` |
+
+The two ledgers have no shared version IDs. Staging starts from a baseline snapshot of a production schema; production has older migration names and versions for many equivalent features. **Do not bulk replay the staging migration folder, fabricate migration-history rows, or run an unrestricted `supabase db push`.** Classify each behavior against live catalogs first.
+
+## 2. Dependency-ordered production reconciliation
+
+This is a planning order, not authorization to apply changes. A production-like clone, backup and restore test, explicit pre/postconditions, and owner approval are required before production rollout.
+
+### Gate 0 — Recovery and baseline
+1. Confirm production backup/PITR coverage and perform a restore test to a separate environment.
+2. Export schema/catalog snapshots for both projects.
+3. Record production row counts and compatibility checks for affected tables.
+4. Map existing production objects to staging behavior, including functions, triggers, policies, column grants, Storage policies, publication membership, extensions and cron jobs.
+
+### Gate 1 — Auth/profile trust boundary
+1. Verify the trusted Auth profile-creation trigger and function owner/search_path.
+2. Add email-verification synchronization and verify phone/email sync behavior.
+3. Remove browser profile INSERT/write paths that allow clients to set trust flags.
+4. Verify new signup, confirmation changes and direct REST attempts with disposable staging accounts.
+
+Do not revoke browser INSERT before confirming the trusted Auth trigger creates profiles correctly.
+
+### Gate 2 — Listing lifecycle and write permissions
+1. Reconcile listing/photo reference guard helper schema, helper function permissions, trigger and advisory-lock behavior.
+2. Reconcile suspended-account activation and moderation-hidden-state guards.
+3. Reconcile expiry refresh, expiry-write guard and owner-only renewal RPC.
+4. Reconcile Jobs employer-attestation trigger.
+5. Audit existing rows, then validate the five-photo and core title/description/city/category constraints. Never delete or rewrite existing customer data to make constraints pass.
+6. Apply system-managed field restrictions and the exact seller column allowlist.
+7. Apply the final least-privilege cleanup of table and column grants.
+8. Verify create/edit/renew/status transitions, admin moderation, non-owner denial, and attempts to forge IDs/timestamps/expiry.
+
+**Important coupling:** the seller column allowlist includes `status` and `expires_at`. It is unsafe to apply the grant migration by itself; its safety depends on the complete expiry, suspended-account, moderation-hidden and Jobs guard chain. The later column-grant reconciliation must be coordinated with the earlier system-managed-fields and least-privilege migrations.
+
+### Gate 3 — Listing-photo storage deletion
+1. Install and verify the database-side shared-reference guard, legacy-path reference check and transaction lock.
+2. Reconcile Storage DELETE policies so referenced objects cannot be deleted.
+3. Deploy the matching `cleanup-listing-photos` Edge Function only after database and Storage dependencies exist.
+4. Test owner deletion, non-owner denial, failed-upload cleanup, legacy path references and concurrent attach/delete behavior using two disposable accounts.
+
+Production currently has no `cleanup-listing-photos` function; staging has active v3. Do not deploy the staging function as a standalone fix.
+
+### Gate 4 — Reports and chat privacy
+1. Install the server-side report-rate-limit ledger/function and attach triggers only after confirming both report tables and reporter columns.
+2. Add message-level report schema, FK, indexes and participant/message-bound INSERT policy.
+3. Install the sender read-receipt guard; verify sender cannot set `read_at` and only the recipient can mark a message read.
+4. Add `conversations` to Realtime only after verifying publication and RLS behavior.
+5. Install the audited chat-evidence RPC and audit policy together. The evidence policy must not be opened before the RPC/audit relationship is functional.
+6. Verify block visibility, attachment blocking, message report ownership, duplicate rejection, rate limits, unread inbox refresh and audited evidence denial for non-admins.
+
+### Gate 5 — Admin moderation and durable recovery
+1. Reconcile audit table structure, append-only protections, report references and existing audit action values.
+2. Expand `admin_audit_logs_action_check` to include every action emitted by the current moderation RPCs **before enabling those RPCs**.
+3. Install admin RPCs with server-derived `auth.uid()`, explicit `admin_users` membership checks, pinned empty search paths, minimal EXECUTE grants, row locks and atomic audit writes.
+4. Revoke legacy direct browser writes and broad admin table grants only after all intended UI operations have working RPC replacements.
+5. Install moderation operation-lock, event-history, snapshot, recovery and transition-guard dependencies.
+6. Deploy `moderate-user` v3 only after the matching database objects and policies are verified.
+7. Test every admin RPC as an administrator and as an authenticated non-admin; test failure recovery, retries, stale locks and audit append-only behavior.
+
+**New source finding:** the live action CHECK constraint on both environments currently lists 17 action values. The PR migration `20261226010000_sync_admin_audit_action_constraint.sql` expands this to 24 values, including the seven newer moderation/payment-review action names. Staging's audit table currently has no rows; production has existing rows using three older allowed actions. The migration preserves all 17 existing allowed values and adds the seven new ones. Apply this constraint update before enabling any RPC that emits the new values, and verify all existing rows satisfy the replacement CHECK.
+
+### Gate 6 — Search and optional integrations
+1. Reconcile the exact `search_public_listings_v2` signature, return columns, grants, category/detail filters and query plan.
+2. Deploy the frontend path that calls v2 only after the RPC exists and anonymous/authenticated tests pass.
+3. Keep activity tracking, marketplace transactions and service-payment features disabled until their schemas, RLS, providers and end-to-end acceptance tests exist.
+
+**Optional payment note:** `service_payment_orders` is currently absent in both staging and production. The PR migration `20261226033000_fix_service_payment_review_row_detection.sql` repairs row-count detection inside the admin payment-review RPC, but that function depends on the missing table. Treat it as a deferred optional-feature migration; do not enable or roll it out as a core marketplace dependency.
+
+## 3. Source-level migration hazards to verify in the clone
+
+- Constraints added with immediate validation can fail if even one legacy row is incompatible. Repeat the data audit immediately before applying; stop for owner-approved remediation if invalid rows exist.
+- Listing permission migrations are order-sensitive because table-level REVOKE does not remove column-level grants. Re-query effective table and column privileges after the complete group.
+- SECURITY DEFINER admin and storage helper functions require explicit authorization checks, pinned search paths, minimal EXECUTE grants and advisor review.
+- The audited-evidence policy depends on a matching audit row and a working evidence-view RPC. Verify both conversation and message reads, including direct API requests.
+- Realtime publication membership does not replace RLS; test participant isolation after adding `conversations`.
+- Edge Functions and database migrations are coordinated releases. Verify JWT validation, caller ownership, secrets and exact deployed source hashes.
+
+## 4. Required acceptance evidence before production
+
+- Restored production backup on a separate environment.
+- Schema/object parity report with each migration classified as already present, equivalent under a different ID, required, or unsafe.
+- Successful disposable-account signup/profile tests.
+- Buyer/seller two-account listing, favourite, photo deletion, chat, voice-after-reload and block/report tests.
+- Admin and non-admin negative tests for every moderation RPC and audited chat evidence.
+- Realtime inbox/unread tests, search pagination/filter tests, Jobs attestation tests and rate-limit boundary/concurrency tests.
+- Physical mobile/tablet/desktop smoke tests and legal/privacy publication approval.
+- Named rollback owner, incident contact, monitoring and support coverage.
+
+## 5. Current disposition
+
+- PR #200 remains a draft integration candidate; this review does not authorize merge.
+- Staging and production remain unchanged by this review.
+- Production migration rollout remains blocked pending backup/restore evidence, clone acceptance tests, exact object mapping and explicit owner approval.
+- The next safe work is to continue source/catalog review and prepare a clone-tested, narrowly scoped reconciliation bundle—not to apply migrations to production.
