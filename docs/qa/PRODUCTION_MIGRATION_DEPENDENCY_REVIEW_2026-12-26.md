@@ -11,7 +11,7 @@ A fresh `list_migrations` read returned:
 
 | Environment | Recorded migrations | Latest recorded version |
 |---|---:|---|
-| Staging (`xrkcbyohxnhbafqgrkfa`) | 67 | `20261222021151` |
+| Staging (`xrkcbyohxnhbafqgrkfa`) | 68 | `20261225233828` |
 | Production (`rxfqmhcgdzcyqnaezxfp`) | 49 | `20261213102233` |
 
 The two ledgers have no shared version IDs. Staging starts from a baseline snapshot of a production schema; production has older migration names and versions for many equivalent features. **Do not bulk replay the staging migration folder, fabricate migration-history rows, or run an unrestricted `supabase db push`.** Classify each behavior against live catalogs first.
@@ -71,7 +71,7 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 6. Deploy `moderate-user` v3 only after the matching database objects and policies are verified.
 7. Test every admin RPC as an administrator and as an authenticated non-admin; test failure recovery, retries, stale locks and audit append-only behavior.
 
-**New source finding:** the live action CHECK constraint on both environments currently lists 17 action values. The PR migration `20261226010000_sync_admin_audit_action_constraint.sql` expands this to 24 values, including the seven newer moderation/payment-review action names. Staging's audit table currently has no rows; production has existing rows using three older allowed actions. The migration preserves all 17 existing allowed values and adds the seven new ones. Apply this constraint update before enabling any RPC that emits the new values, and verify all existing rows satisfy the replacement CHECK.
+**New source finding and rollout update:** the live production action CHECK constraint still lists only the original 17 values. The PR migration `20261226010000_sync_admin_audit_action_constraint.sql` expands this to 24 values, including the seven newer moderation/payment-review action names. It has now been applied to **staging only** and read-only postflight confirmed all 24 values; Supabase recorded it as `20261225233828 sync_admin_audit_action_constraint` (different from the repository filename). Staging has zero audit rows. Production remains on the original 17-value constraint and has six existing rows across `listing_hidden`, `listing_restored`, and `support_ticket_reopened`. The migration preserves all 17 original values and adds the seven new ones. Production still requires its own clone-tested, approved reconciliation before enabling any RPC that emits the new values.
 
 ### Gate 6 — Search and optional integrations
 1. Reconcile the exact `search_public_listings_v2` signature, return columns, grants, category/detail filters and query plan.
@@ -103,14 +103,14 @@ Production currently has no `cleanup-listing-photos` function; staging has activ
 ## 5. Current disposition
 
 - PR #200 remains a draft integration candidate; this review does not authorize merge.
-- Staging and production remain unchanged by this review.
+- This documentation review made no database changes. A separate staging-only application of the audit-action constraint is now verified; production remains unchanged.
 - Production migration rollout remains blocked pending backup/restore evidence, clone acceptance tests, exact object mapping and explicit owner approval.
 - The next safe work is to continue source/catalog review and prepare a clone-tested, narrowly scoped reconciliation bundle—not to apply migrations to production.
 
 
 ### Ledger-count correction — live query refresh
 
-The staging migration count in Section 1 was corrected from 66 to **67**. A direct SQL count of `supabase_migrations.schema_migrations` and the Supabase migration-list response both returned 67 staging entries (latest `20261222021151`); production returned 49 (latest `20261213102233`). The version sets still have zero shared IDs. This correction is based on the 2026-12-26 live read-only checks.
+The staging migration count in Section 1 was refreshed again after the staging-only audit-constraint rollout: **68** entries (latest `20261225233828`); production remains **49** (latest `20261213102233`). A direct SQL count and the Supabase migration-list response agree. The version sets still have zero shared IDs. The source migration is named `20261226010000_sync_admin_audit_action_constraint.sql`, while the staging ledger records `20261225233828`; do not manually rewrite migration history or infer equivalence from the name alone.
 
 
 ## Static DML/destructive-operation scan
