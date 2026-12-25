@@ -126,3 +126,16 @@ Data-changing behavior that still requires clone rehearsal and pre/postcondition
 - Audit history and moderation event history are intended to be append-only; preserve all existing production audit rows and never truncate or rebuild those tables.
 
 The production preflight currently finds six existing audit rows (two each for `listing_hidden`, `listing_restored`, and `support_ticket_reopened`); staging has zero. Repeat the row/action inventory immediately before the clone rehearsal and production window.
+
+
+## Live listing grants and lifecycle-trigger comparison
+
+Fresh read-only catalog queries on 2026-12-26 confirmed:
+
+- **Staging:** authenticated has table-level SELECT/DELETE, but no table-level INSERT/UPDATE. Column-level INSERT is limited to seller fields (`user_id`, title/price/currency/city/category/condition/description/photo_urls/details); column-level UPDATE is limited to seller-editable fields plus `status` and guarded `expires_at`. No browser INSERT/UPDATE grant exists for `id`, `created_at`, or `updated_at`; no INSERT grant exists for `expires_at`.
+- **Production:** authenticated still has table-level INSERT and UPDATE plus column-level writes to system-managed `id`, `created_at`, `updated_at`, `expires_at`, and `user_id`. This permits client-supplied system values unless other database guards reject them; the current production catalog does not have the staging guard chain.
+- **Staging trigger set** includes the photo-reference guard, suspended-account activation guard, moderation-hidden-state guard, expiry-write guard, and Jobs employer-attestation guard. **Production** currently has only the older listing rate-limit, expiry-refresh, updated-at, follower/saved-search notification and risk-scan triggers among those reviewed.
+- **Expiry semantics differ:** staging resets expiry to 30 days from now whenever a listing is newly activated (including reactivation even if the previous expiry is still in the future). Production only resets on activation if the previous expiry is NULL or already elapsed. Staging also has `guard_listing_expiry_write()` and owner-only `renew_listing(uuid)`; production has neither.
+- The seller column allowlist deliberately retains `status` and `expires_at` updates. Therefore it must be released with the full suspended-account, moderation-hidden-state, Jobs, expiry-write and renewal guard chain—not as an isolated grant change.
+
+This confirms a critical coupled rollout: database-controlled listing lifecycle and least-privilege grants must be treated as one tested unit. Clone acceptance must include seller pause/reactivation, expired reactivation, owner renewal, admin moderation hide/restore, non-owner denial, and attempts to forge IDs/timestamps/expiry. No production grants, triggers or functions were changed.
