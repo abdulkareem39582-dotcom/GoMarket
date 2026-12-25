@@ -284,6 +284,8 @@ This is a source/configuration review only. It does not prove the staging Auth d
 
 The cleanup Edge Function intentionally uses an exact-origin allowlist. Vercel preview hostnames can change between deployments, so a previous preview being allowlisted does not prove that the current preview can call the function.
 
+A read-only inspection of the deployed staging v3 function confirms that it reads `APP_ORIGIN` and comma-separated `APP_ORIGINS` and compares the request origin against exact strings. The connected function metadata/source response does not reveal the configured environment-variable values, so the current preview's allowlist membership remains unverified until the preflight above is run.
+
 For the exact READY preview whose deployment SHA matches the PR head under test:
 
 - [ ] Record the exact preview origin (scheme + hostname, no path).
