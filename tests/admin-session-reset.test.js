@@ -59,3 +59,41 @@ test("pending My Ads requests cannot write data after the signed-in account chan
   assert.match(handler, /p_seller_id: requestedUserId/);
   assert.ok(handler.lastIndexOf("if (!isCurrentAccount()) return;") < handler.indexOf("setShowMyAds(true)"));
 });
+
+
+test("listing mutations cannot write stale account results into the next session", () => {
+  const handler = (startMarker, endMarker) => {
+    const start = app.indexOf(startMarker);
+    const end = app.indexOf(endMarker, start);
+    assert.ok(start >= 0 && end > start, `missing handler: ${startMarker}`);
+    return app.slice(start, end);
+  };
+
+  const publish = handler("async function publishListing(event)", "async function startConversation(");
+  assert.match(publish, /const requestedUserId = user\.id/);
+  assert.match(publish, /const isCurrentAccount = \(\) => authUserIdRef\.current === requestedUserId/);
+  assert.match(publish, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(publish, /user_id: requestedUserId/);
+  assert.match(publish, /if \(!isCurrentAccount\(\)\) return;/);
+  assert.match(publish, /if \(!isCurrentAccount\(\)\) throw Object\.assign\(new Error\("Account changed during listing upload\."\)/);
+  assert.ok(publish.indexOf("if (!isCurrentAccount()) return;") < publish.indexOf("setListings("));
+
+  const pause = handler("async function toggleAdPause(item)", "async function renewAd(item)");
+  const renew = handler("async function renewAd(item)", "async function setAdStatus(item, status)");
+  const status = handler("async function setAdStatus(item, status)", "async function deleteAd(item)");
+  const deletion = handler("async function deleteAd(item)", "async function toggleFavorite(listing)");
+  const favorite = handler("async function toggleFavorite(listing)", "async function installGoMarket()");
+
+  for (const [name, source] of [["pause", pause], ["renew", renew], ["status", status], ["delete", deletion], ["favorite", favorite]]) {
+    assert.match(source, /const requestedUserId = user\.id/, `${name} captures initiating identity`);
+    assert.match(source, /const isCurrentAccount = \(\) => authUserIdRef\.current === requestedUserId/, `${name} defines session guard`);
+    assert.match(source, /if \(!isCurrentAccount\(\)\) return;/, `${name} suppresses stale UI writes`);
+  }
+  assert.match(pause, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(status, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(deletion, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(deletion, /await cleanupUploadedListingPhotos/);
+  assert.ok(deletion.lastIndexOf("if (!isCurrentAccount()) return;") > deletion.indexOf("await cleanupUploadedListingPhotos"));
+  assert.match(favorite, /\.delete\(\)\.eq\("user_id", requestedUserId\)/);
+  assert.match(favorite, /insert\(\{ user_id: requestedUserId,/);
+});
