@@ -8,24 +8,27 @@
 ## Scope
 
 - Add skip navigation, named search landmarks, reusable dialog focus management, Escape handling and focus management for seller/admin/support/report dialogs.
-- Add the visible keyboard-focus CSS required by the existing accessibility test.
-- Bring the tested integration dependency baseline into main: Capacitor 9.2.0, the repository's existing safe overrides, and the matching committed `package-lock.json`.
+- Add visible keyboard-focus styling required by the existing accessibility test.
+- Bring the tested integration dependency baseline into main: Capacitor 9.2.0, the repository's existing safe overrides and the matching committed `package-lock.json`.
+- Replace the unsafe Android placeholder-backend workflow with a fail-closed staging configuration gate.
 - No new packages are introduced; package versions are updated to the exact already-tested integration baseline.
 
 ## Steps and verification
 
 - [x] Reproduce the main-branch accessibility test failure on Dependabot PRs #203 and #204.
-- [x] Apply the focused accessibility source changes; no full integration files were copied.
-- [x] Add the CSS focus styles required by the existing test.
-- [x] Confirm all 275 main-branch tests pass on the focused repair branch before dependency audit (including the previously failing accessibility tests).
-- [x] Identify the audit failure root cause: old main dependency tree pulled vulnerable `domutils` and `css-what` through `@capacitor/assets`.
-- [x] Select the exact integration dependency baseline: Capacitor 9.2.0, `node-html-parser` override 9.0.22, `plist` override 5.2.2, and the matching lockfile. Integration CI has 519 passing tests, 10 Playwright passes and 0 high-severity audit vulnerabilities on this baseline.
-- [x] Update the native package test to assert all four Capacitor platform packages remain aligned at 9.2.0; retain the Android workflow checks without forcing an unrelated setup-java action upgrade.
-- [x] Replace the main Android workflow's example Supabase URL and placeholder publishable key with the integration workflow's fail-closed staging configuration check; no APK is built without the staging key.
-- [x] Add regression assertions that reject the placeholder backend configuration and require the staging key.
-- [ ] Run GitHub Actions on the updated PR head and verify the full suite, production build, Playwright smoke tests and npm audit.
-- [ ] Keep the PR draft; do not merge without owner approval.
+- [x] Apply focused accessibility source changes; no full integration files were copied.
+- [x] Add the visible keyboard-focus CSS required by the existing test.
+- [x] Identify the old main dependency tree's 2 high and 3 moderate transitive findings through `@capacitor/assets`.
+- [x] Add the matching integration lockfile, Capacitor 9.2.0 versions and existing overrides for `node-html-parser` 9.0.22 and `plist` 5.2.2.
+- [x] Update native package tests to verify all four Capacitor platform packages remain aligned at 9.2.0.
+- [x] Replace the Android workflow's example Supabase URL and placeholder publishable key with a fail-closed staging configuration check.
+- [x] Require `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY`; reject the placeholder; use `npm ci`.
+- [x] Restrict the Android workflow token to `contents: read`, disable persisted checkout credentials and check out the exact PR head SHA.
+- [x] Verify exact source commit `44f4a43afe7e6b155768c63f2a0ff173f8e3d8c7`: GoMarket CI #52011409635 passed 275/275 tests, npm audit found 0 vulnerabilities, production build passed and 4 Playwright smoke tests passed.
+- [x] Web build #52011409634 passed.
+- [x] Android workflow #52011409648 failed closed at the missing staging-key gate; no APK was produced. The earlier placeholder-config artifact from run #52010744133 must not be used.
+- [x] Keep the PR draft and unmerged; owner approval is still required.
 
 ## Safety
 
-No database, Storage, Auth, Vercel production deployment, secrets or environment variables are changed. No tests are removed or weakened. Android/iOS native builds remain separate: Android requires the missing staging publishable-key Actions secret; iOS runner allocation remains unresolved.
+No database, Storage, Auth, Vercel production deployment, secret or environment variable was changed. No tests were removed or weakened. Android remains blocked until the owner adds the staging publishable key to GitHub Actions secrets. iOS and physical-device acceptance remain separate.
