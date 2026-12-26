@@ -436,3 +436,17 @@ Production moderate-user is v2; staging is v3 with durable operation locks/recon
 ### Release decision
 
 These are not fixed by a READY Vercel preview. Production migrations, Storage policies/functions, Edge Functions, and Auth settings have not been changed. Applying the staging hardening to production requires a separate explicit approval and a production-specific migration-history/dependency/rollback review. Until then, these remain P0/P1 launch blockers.
+
+
+## 25. Migration-ledger reconciliation blocker — 2026-12-26
+
+A fresh comparison of the current PR-head repository tree with both live migration ledgers found:
+- Repository contains 60 SQL migration files.
+- Staging ledger contains 71 applied versions.
+- Production ledger contains 49 applied versions.
+- 23 staging ledger entries have no exact filename/version match in the repository. Several appear to be semantically equivalent to repository migrations under different names or timestamps (for example, staging 20261222021151 reconcile_listing_column_write_grants versus repository 20261222110000_reconcile_listing_column_write_grants.sql), but equivalence must be verified by SQL diff, not inferred from similar names.
+- 14 repository migration filenames have no exact name match in staging. Some may already be represented by differently named applied migrations; others are genuinely pending. The 20261226060000 restrict_user_report_write_privileges migration is not recorded as applied, although the current staging user_reports ACLs are already narrow due to earlier migrations.
+
+**Safety decision:** do not run supabase db push or replay the whole repository migration directory against either environment. First build a version/name/content mapping, identify semantic duplicates, confirm dependencies and reconcile only the missing history through an approved, reversible process. The three migrations applied during this execution cycle have exact matching local filenames and live history versions: 20261226003419, 20261226003913, and 20261226004456.
+
+This ledger drift is a release/rollback blocker, not permission to rewrite migration history. No migration history rows were repaired or deleted during this audit.
