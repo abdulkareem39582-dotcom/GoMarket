@@ -27,3 +27,23 @@ The repository contains a targeted migration named restrict_user_report_write_pr
 ## Environment safety
 
 No production database, Auth, Storage, environment variable, merge, or production deployment was changed.
+
+
+## Full admin SECURITY DEFINER function-body review
+
+All ten live staging function bodies were individually retrieved with pg_get_functiondef and reviewed, not merely screened by catalog metadata:
+
+- admin_clear_seller_verification_document
+- admin_moderate_listing
+- admin_record_report_evidence_view
+- admin_record_service_payment_review_note
+- admin_record_user_warning
+- admin_review_listing_risk_flag
+- admin_review_seller_verification
+- admin_update_listing_report
+- admin_update_support_ticket
+- admin_update_user_report
+
+Confirmed common controls: each function derives the actor from auth.uid(), checks membership in public.admin_users before target-row work, pins search_path to an empty string, schema-qualifies sensitive objects, validates its inputs, and writes an admin_audit_logs record. Mutable target rows are locked where needed. The one dynamic SQL statement uses a bound parameter; its stale-FOUND bug is fixed by migration 20261226004456.
+
+The staging negative authorization test against all ten RPCs passed: every non-admin authenticated invocation was denied with the expected Administrator access error. Positive admin actions remain untested because staging has zero Auth users and zero admin_users rows. This review is source-level plus non-admin runtime verification, not full admin acceptance.
