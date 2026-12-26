@@ -3,6 +3,7 @@ import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { formatAccountAge } from "./lib/seller-trust-utils.js";
+import { cleanupUploadedListingPhotos, getListingStoragePath } from "./lib/my-ads-utils.js";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
@@ -239,6 +240,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setSaving(true);
     setMessage("");
     let avatarUrl = form.avatar_url.trim() || null;
+    let uploadedAvatarPath = null;
+    const previousAvatarPath = getListingStoragePath(profile?.avatar_url, user.id);
     try {
       if (avatarFile) {
         const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
@@ -246,6 +249,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         const { error: uploadError } = await supabase.storage.from("listing-photos")
           .upload(path, avatarFile, { cacheControl: "3600", upsert: false, contentType: avatarFile.type });
         if (uploadError) throw uploadError;
+        uploadedAvatarPath = path;
         avatarUrl = supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl;
       }
       const { data, error } = await supabase.from("profiles")
@@ -264,7 +268,19 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
       setAvatarFile(null);
       setMessage(t("Your seller profile has been saved."));
       onUpdated?.(data);
+
+      // Clean up a replaced avatar only after the profile update commits.
+      // Storage RLS performs the authoritative listing + profile reference check.
+      const nextAvatarPath = getListingStoragePath(data.avatar_url, user.id);
+      if (previousAvatarPath && previousAvatarPath !== nextAvatarPath) {
+        await cleanupUploadedListingPhotos({ supabase, uploadedPaths: [previousAvatarPath] });
+      }
     } catch (error) {
+      // A failed profile update can leave the newly uploaded object orphaned.
+      // The same server-side Storage guard prevents deleting a committed reference.
+      if (uploadedAvatarPath) {
+        await cleanupUploadedListingPhotos({ supabase, uploadedPaths: [uploadedAvatarPath] });
+      }
       setMessage(t("Could not save your seller profile. Please try again."));
     }
     setSaving(false);
