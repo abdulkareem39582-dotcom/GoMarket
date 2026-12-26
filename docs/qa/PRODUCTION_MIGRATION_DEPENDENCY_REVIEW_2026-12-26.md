@@ -299,3 +299,22 @@ A fresh read-only expansion of `pg_default_acl` for newly created ordinary table
 This confirms that the current project-wide default ACLs are materially broader than a least-privilege browser baseline. Table-specific revokes remain necessary for existing tables, but they do not correct the defaults for future tables. Do not globally rewrite defaults during this release without mapping every exposed-schema Data API dependency and checking owner-specific ACL behavior. Prepare a separate, owner-scoped default-privilege migration for a production-like clone: preserve the intended service-role and owner capabilities, grant only the minimum required browser access per newly created table, and require each new exposed table to enable RLS and declare explicit policies. Verify behavior by creating disposable test tables under each relevant owner in the clone, checking effective grants for anon/authenticated/service_role, then dropping only those disposable tables.
 
 This is a read-only catalog finding; no default privileges or existing table grants were changed. The immediate `user_blocks`/`user_notifications` remediation remains a separate narrow change and should revoke MAINTAIN, TRUNCATE, REFERENCES, and TRIGGER while preserving required row-level CRUD. Because default ACLs apply to future objects, the narrow table correction alone will not prevent recurrence on newly created tables.
+
+
+## 17. Latest staging ACL/RLS and CI recheck (2026-12-26)
+
+Fresh read-only staging queries reconfirmed that `authenticated` retains `TRUNCATE`, `REFERENCES`, and `TRIGGER` on both `public.user_blocks` and `public.user_notifications`. The current role-table-grants view does not list `MAINTAIN` for these two tables, so the immediate table-specific remediation should be based on effective `has_table_privilege` checks for each role and privilege, not a copied historical grant list. The broader public-schema default ACL finding remains separately documented in section 16.
+
+The current policies were inspected directly:
+- `user_blocks`: authenticated users can select rows where they are blocker or blocked (admins also see relevant rows), insert only rows with their own `blocker_id`, and update/delete only rows whose `blocker_id` is their own. The UPDATE check preserves ownership of `blocker_id`.
+- `user_notifications`: users can select/update only rows whose `user_id` is their own; only admins can insert; there is no browser DELETE policy.
+
+No table grants, RLS policies, or data were changed. The ACL regression SQL probe is read-only and is intended to be run before and after a properly generated migration.
+
+Latest workflow evidence for commit `25bbed0dae9ef39c9d1131dc000071529a7046ff`:
+- GoMarket build: passed.
+- GoMarket CI: passed, including automated regression tests, production bundle build, 10 Playwright browser smoke tests, and `npm audit --audit-level=high` reporting zero vulnerabilities.
+- Android debug build: failed at the staging backend configuration gate because `VITE_SUPABASE_PUBLISHABLE_KEY` was empty; APK and Gradle steps were skipped. The preceding `npm test` step passed.
+- iOS simulator workflow: queued; no build result or artifact.
+
+These CI/browser checks do not constitute live two-account acceptance, production database validation, or physical-device verification. The staging ACL remediation and Android secret remain P0 blockers. No production resources were modified, no PR was merged, and no production deployment was made.
