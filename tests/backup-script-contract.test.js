@@ -14,14 +14,14 @@ test("database backup requires an explicit, validated Supabase project ref", () 
   assert.doesNotMatch(backupScript, /supabase link --project-ref/);
 });
 
-test("backup validates all exports before archiving and records exclusions", () => {
+test("backup validates all exports and records included metadata plus exclusions", () => {
   for (const name of ["roles.sql", "schema.sql", "data.sql"]) {
     assert.ok(backupScript.includes(`"${name}"`));
   }
   assert.match(backupScript, /BACKUP-MANIFEST\.txt/);
-  assert.match(backupScript, /Supabase-managed Auth and Storage schemas/);
-  assert.match(backupScript, /Storage object binaries/);
-  assert.match(backupScript, /Auth users\/configuration/);
+  assert.match(backupScript, /Storage bucket\/object metadata, Auth database records/);
+  assert.match(backupScript, /Not included: Storage object binaries; Auth provider\/site\/SMTP\/CAPTCHA settings; project secrets/);
+  assert.match(backupScript, /password hashes, MFA factor secrets and active refresh tokens/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
 });
