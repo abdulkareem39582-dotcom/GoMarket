@@ -6,7 +6,7 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227120000_require_audited_admin_chat_evidence_access.sql", import.meta.url),
   "utf8",
 );
-const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("admin chat evidence access requires an explicit audited report-view RPC", () => {
   assert.ok(normalized.includes("create or replace function public.admin_record_report_evidence_view(p_report_id uuid)"));
