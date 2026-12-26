@@ -23,7 +23,7 @@ test("browser clients cannot update or delete seller verification decisions", ()
 });
 
 test("document cleanup uses an admin-only locked and audited RPC", () => {
-  assert.match(normalized, /create or replace function public\\.admin_clear_seller_verification_document\\s*\\(p_request_id uuid, p_expected_document_path text\\)/);
+  assert.ok(normalized.includes("create or replace function public.admin_clear_seller_verification_document ( p_request_id uuid, p_expected_document_path text )"));
   assert.ok(normalized.includes("security definer"));
   assert.ok(normalized.includes("set search_path = ''"));
   assert.ok(normalized.includes("from public.admin_users a where a.user_id = v_admin_id"));
