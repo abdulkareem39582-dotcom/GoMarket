@@ -57,7 +57,7 @@ try {
     $Manifest.Add("Project ref: $ProjectRef")
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
-    $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED; export separately before claiming a complete restore set")
+    $Manifest.Add("Bucket/object metadata and per-object custom metadata: stored in the separate database backup; NOT INCLUDED in this binary-only archive")
     $Manifest.Add("Auth users/configuration and project secrets: NOT INCLUDED")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
