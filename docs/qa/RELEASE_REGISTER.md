@@ -252,3 +252,52 @@ Cosmetic redesign, advanced themes/animations, additional seller features, broad
 ### Exit rule
 
 If backup/restore, production-specific security remediation, or required two-account acceptance cannot be evidenced by 13:41:11 UTC+4, the decision remains **NOT READY**. A deadline does not convert unknowns into accepted risks.
+
+## Live parity and CI revalidation — 2026-12-27 01:42 UTC+4
+
+Read-only execution of `supabase/verify-production-schema-parity.readonly.sql` was performed against both connected projects. No writes were executed.
+
+### Exact database ledger state
+
+| Check | Staging | Production |
+|---|---:|---:|
+| Migration count | 71 | 49 |
+| Latest migration | `20261226004456` | `20261213102233` |
+| Message-level reports | Present | Missing |
+| Conversation Realtime | Enabled | Missing |
+| Admin moderation RPC count | 10 | 0 |
+| Audited admin chat evidence policies | Present | Missing |
+| Append-only audit trigger | Present | Missing |
+| Authenticated direct audit INSERT/UPDATE/DELETE | Denied | Allowed |
+| Profile trust-flag INSERT/UPDATE | Denied | Some grants remain |
+| Listing system-field INSERT | Denied | Some grants remain |
+| Shared listing-photo delete guard | Present | Missing |
+| Report rate-limit ledger/function | Present | Missing |
+| Jobs employer-attestation trigger | Present | Missing |
+| Public listing search v2 RPC | Present | Missing |
+
+The staging snapshot also reports authenticated UPDATE privilege on `listings.expires_at`; this is not automatically classified as a vulnerability because the application has a guarded renewal flow. It remains a specific negative-test requirement: direct arbitrary expiry changes must be denied or constrained to the intended owner renewal path. Staging's authenticated DELETE on `messages` is paired with a sender-and-participant RLS policy; test that boundary rather than classifying the grant alone as an IDOR.
+
+### Newly confirmed production audit-log integrity gap
+
+Production catalog inspection returned:
+- `authenticated` has INSERT, UPDATE and DELETE on `public.admin_audit_logs`.
+- No `admin_audit_logs_immutable` trigger exists.
+- An admin-only direct INSERT policy exists.
+- Staging denies browser-role INSERT/UPDATE/DELETE and has the append-only trigger.
+
+The existing staging implementation is in `20261214203000_admin_moderation_write_privileges.sql`; it revokes direct browser writes and installs `private.reject_admin_audit_mutation()` plus the immutable trigger. The existing `tests/admin-moderation-rpc-contract.test.js` verifies this staging migration contract. Production remediation must be separately reconciled against the production catalog and exercised on a restored clone; do not apply this staging migration blindly.
+
+### Exact-commit workflow verification
+
+For integration HEAD `eb2b649a9653fd38ab29ab7f03925eae825c91b1`:
+- GoMarket CI run #52012777125: **519/519 tests passed**, 0 failed.
+- Playwright browser smoke tests: **10 passed**.
+- npm audit: **0 vulnerabilities**.
+- Web build run #52012777133: passed.
+- Android run #52012777110: failed closed at the explicit staging-key gate because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is not configured; no APK produced.
+- iOS run #52012777128: queued; no build result.
+
+### Current release interpretation
+
+The integration staging database has materially stronger controls than production, but staging is not production parity and still has no disposable acceptance identities/data. The production audit-log integrity gap and the other parity differences remain P0 blockers. No production schema, data, grants, policies, Auth settings, Storage settings, Edge Function or deployment was changed.
