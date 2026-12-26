@@ -114,7 +114,7 @@ try {
         }
 }
 catch {
-    if ($ArchiveCreated -and (Test-Path $Archive)) {
+    if (Test-Path $Archive) {
         Remove-Item $Archive -Force
     }
     if (Test-Path $ChecksumFile) {
