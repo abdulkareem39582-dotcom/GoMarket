@@ -796,6 +796,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       return;
     }
     let alive = true;
+    const requestedUserId = user.id;
+    const isActive = () => alive && currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === selectedId;
     async function fetchMessages() {
       setMessageHistoryLoading(true);
       setMessageHistoryError("");
@@ -807,7 +810,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const {data: newestFirst,error:fetchError}=await supabase.from("messages").select("*").eq("conversation_id",selectedId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(messageHistoryPageSize);
         if (fetchError) throw fetchError;
         const data = [...(newestFirst || [])].reverse();
-        if (!alive) return;
+        if (!isActive()) return;
         setHasOlderMessages((newestFirst || []).length === messageHistoryPageSize);
         const hydrated=await Promise.all(data.map(async m=>{
           const next = {...m};
@@ -827,7 +830,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           }
           return next;
         }));
-        if (!alive) {
+        if (!isActive()) {
           hydrated.forEach(message => {
             if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
           });
@@ -847,17 +850,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if (messageIds.length) {
           const { data: reactionRows } = await supabase.from("message_reactions")
             .select("id,message_id,user_id,reaction").in("message_id", messageIds);
-          if (!alive) return;
+          if (!isActive()) return;
           const grouped = {};
           (reactionRows || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
           setReactions(grouped);
         } else setReactions({});
-        if (!alive) return;
+        if (!isActive()) return;
         await markConversationSeen(selectedId,completeHistory);
       } catch (historyError) {
-        if (alive) setMessageHistoryError(t("Could not load messages. Please try again."));
+        if (isActive()) setMessageHistoryError(t("Could not load messages. Please try again."));
       } finally {
-        if (alive) setMessageHistoryLoading(false);
+        if (isActive()) setMessageHistoryLoading(false);
       }
     }
     fetchMessages();
@@ -874,7 +877,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           }
         }
         if(next.audio_url){try { next.signedAudio = await loadChatAudio(next.audio_url); } catch (audioError) { next.audioLoadError = audioError.message || "Could not load voice recording."; }}
-        if (!alive) {
+        if (!isActive()) {
           if (next.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(next.signedAudio);
           return;
         }
@@ -923,13 +926,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const ids = messagesRef.current.map(message => message.id);
         if (!alive || !ids.length) return;
         const { data } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id",ids);
-        if (!alive) return;
+        if (!isActive()) return;
         const grouped = {};
         (data || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
         setReactions(grouped);
       }).subscribe();
     return ()=>{alive=false;supabase.removeChannel(channel);};
-  },[selectedId,messageHistoryRetry]);
+  },[selectedId,messageHistoryRetry,user.id]);
 
   async function loadOlderMessages() {
     if (!selectedId || olderMessagesLoading || !hasOlderMessages || !messages.length) return;
