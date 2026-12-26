@@ -30,8 +30,8 @@ test("My Ads queries are scoped to the signed-in seller", async () => {
   const start = app.indexOf("async function openMyAds()");
   const end = app.indexOf("function startEditingAd(item)", start);
   const source = app.slice(start, end);
-  assert.match(source, /\.eq\("user_id", user\.id\)/);
-  assert.match(source, /\.eq\("seller_id", user\.id\)/);
+  assert.match(source, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(source, /\.eq\("seller_id", requestedUserId\)/);
 });
 
 test("My Ads and seller profile pagination use stable timestamp-plus-ID ordering", async () => {
