@@ -2,7 +2,9 @@ name: GoMarket CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - integration/a11y-profile-message-security
   pull_request:
     branches: [main]
 
