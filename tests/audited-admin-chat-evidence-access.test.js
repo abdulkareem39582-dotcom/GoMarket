@@ -6,7 +6,7 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227120000_require_audited_admin_chat_evidence_access.sql", import.meta.url),
   "utf8",
 );
-const normalized = migration.replace(/\s+/g, " ").toLowerCase();
+const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
 
 test("admin chat evidence access requires an explicit audited report-view RPC", () => {
   assert.ok(normalized.includes("create or replace function public.admin_record_report_evidence_view(p_report_id uuid)"));
@@ -21,7 +21,7 @@ test("admin chat evidence access requires an explicit audited report-view RPC", 
 });
 
 test("conversation evidence policy is admin-only, report-linked and time-limited", () => {
-  assert.ok(normalized.includes("create policy "admins can investigate audited reported conversations""));
+  assert.ok(normalized.includes('create policy "admins can investigate audited reported conversations"'));
   assert.ok(normalized.includes("r.conversation_id = conversations.id"));
   assert.ok(normalized.includes("audit.admin_id = (select auth.uid())"));
   assert.ok(normalized.includes("audit.action = 'report_evidence_viewed'"));
@@ -29,7 +29,7 @@ test("conversation evidence policy is admin-only, report-linked and time-limited
 });
 
 test("message evidence policy is admin-only, report-linked and time-limited", () => {
-  assert.ok(normalized.includes("create policy "admins can review audited reported chat evidence""));
+  assert.ok(normalized.includes('create policy "admins can review audited reported chat evidence"'));
   assert.ok(normalized.includes("r.conversation_id = messages.conversation_id"));
   assert.ok(normalized.includes("audit.admin_id = (select auth.uid())"));
   assert.ok(normalized.includes("audit.action = 'report_evidence_viewed'"));
