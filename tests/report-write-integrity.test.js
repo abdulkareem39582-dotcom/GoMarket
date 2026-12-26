@@ -24,7 +24,11 @@ function insertColumns(source, table, handlerStart) {
   const payloadEnd = handler.indexOf("});", payloadStart);
   assert.ok(payloadEnd > payloadStart, `unterminated ${table} insert in ${handlerStart}`);
   const payload = handler.slice(payloadStart, payloadEnd);
-  return [...payload.matchAll(/^\s*([a-z_]+)\s*:/gm)].map(item => item[1]).sort();
+  const fields = [
+    ...payload.matchAll(/^\s*([a-z_]+)\s*:/gm),
+    ...payload.matchAll(/^\s*([a-z_]+)\s*,\s*$/gm),
+  ];
+  return [...new Set(fields.map(item => item[1]))].sort();
 }
 
 test("user-report submissions send only reporter-controlled fields", () => {
