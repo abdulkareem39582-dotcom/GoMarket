@@ -78,7 +78,9 @@ test("parity checks cover the critical production release gates", () => {
     "anon_execute_admin_update_listing_report",
     "admin_update_user_report_rpc_exists",
     "authenticated_execute_admin_update_user_report",
-    "anon_execute_admin_update_user_report"
+    "anon_execute_admin_update_user_report",
+    "report_rate_limit_listing_trigger",
+    "report_rate_limit_user_trigger"
   ]) {
     assert.ok(sql.includes(check), "missing parity check: " + check);
   }
