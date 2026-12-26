@@ -38,7 +38,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Auth users\/configuration and project secrets: NOT INCLUDED/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
-  assert.match(backupScript, /metadata: preserved separately in the database logical backup/);
+  assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED/);
 });
 
 test("failed Storage backup removes incomplete archives and temporary plaintext", () => {
