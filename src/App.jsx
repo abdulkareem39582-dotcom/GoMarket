@@ -1246,7 +1246,6 @@ export default function App() {
       const { data, error } = await query.select().single();
 
       if (error) throw error;
-      if (!isCurrentAccount()) throw Object.assign(new Error("Account changed after listing save."), { staleAccount: true });
 
       // Clean up removed objects only after the listing update has succeeded.
       if (editingListing) {
@@ -1780,9 +1779,8 @@ export default function App() {
     const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
     const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", requestedUserId);
-    if (!isCurrentAccount()) return;
     if (error) {
-      setNotice(ui("Could not delete this ad."));
+      if (isCurrentAccount()) setNotice(ui("Could not delete this ad."));
       return;
     }
     // The listing is gone now, so run the orphan scan without a listing ID.
@@ -1798,6 +1796,7 @@ export default function App() {
         console.warn("Listing deleted, but photo cleanup was skipped or incomplete:", cleanupResult.error);
       }
     }
+    if (!isCurrentAccount()) return;
     if (!isCurrentAccount()) return;
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
