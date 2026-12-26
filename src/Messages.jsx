@@ -37,6 +37,25 @@ async function convertAudioToWav(blob) {
   }
 }
 
+async function captureChatCleanupAccessToken() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const accessToken = data?.session?.access_token;
+  if (!accessToken) throw new Error("Please sign in again before sending an attachment.");
+  return accessToken;
+}
+
+async function cleanupChatAttachmentWithToken(bucket, path, accessToken) {
+  const { data, error } = await supabase.functions.invoke("cleanup-chat-attachments", {
+    body: { bucket, path },
+    // Preserve the uploading account's RLS identity if the app session changes
+    // while the attachment is being uploaded.
+    headers: { Authorization: "Bearer " + accessToken }
+  });
+  if (error) throw error;
+  if (data?.deleted !== true) throw new Error("The temporary chat attachment was not confirmed as deleted.");
+}
+
 async function loadChatAudio(path) {
   // Download through the signed-in user's session so Storage RLS checks the
   // conversation participant on every load. A local object URL also avoids
@@ -1277,6 +1296,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setVoiceBusyConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
     setError("");
     let audioPath = null;
+    let cleanupAccessToken = null;
     let audioUploaded = false;
     let messageInserted = false;
     try {
@@ -1285,6 +1305,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (preview.conversionError) throw new Error(preview.conversionError);
+      cleanupAccessToken = await captureChatCleanupAccessToken();
       const extension = "wav";
       const uniqueName = window.crypto?.randomUUID?.() || (Date.now() + "-" + Math.random().toString(36).slice(2));
       audioPath = user.id + "/" + conversationId + "/" + uniqueName + "." + extension;
@@ -1327,8 +1348,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let cleanupFailed = false;
       if (audioPath && audioUploaded && !messageInserted) {
         try {
-          const { error: cleanupError } = await supabase.storage.from("chat-audio").remove([audioPath]);
-          if (cleanupError) throw cleanupError;
+          await cleanupChatAttachmentWithToken("chat-audio", audioPath, cleanupAccessToken);
         } catch (cleanupError) {
           cleanupFailed = true;
           console.warn("GoMarket could not remove an unsent voice upload.", cleanupError);
@@ -1411,12 +1431,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
     setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
     let imagePath=null;
+    let cleanupAccessToken = null;
     let messageInserted = false;
     try {
       if (currentUserIdRef.current !== user.id || selectedIdRef.current !== conversationId) {
         throw new Error(t("Your account or conversation changed. Please try sending again."));
       }
       if(photoToSend){
+        cleanupAccessToken = await captureChatCleanupAccessToken();
         const extension = await validateChatPhoto(photoToSend, t);
         const uniqueName = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         const path = `${user.id}/${conversationId}/${uniqueName}.${extension}`;
@@ -1457,8 +1479,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let cleanupFailed = false;
       if (imagePath && !messageInserted) {
         try {
-          const { error: cleanupError } = await supabase.storage.from("chat-photos").remove([imagePath]);
-          if (cleanupError) throw cleanupError;
+          await cleanupChatAttachmentWithToken("chat-photos", imagePath, cleanupAccessToken);
         } catch (cleanupError) {
           cleanupFailed = true;
           console.warn("GoMarket could not remove an unsent chat photo.", cleanupError);
