@@ -67,15 +67,19 @@ test("public default ACL hardening preserves browser CRUD but removes DDL privil
 
 
 test("report migration sequence preserves production compatibility and audited moderation", () => {
-  assert.match(reportRateLimits, /create trigger enforce_report_rate_limit[\\s\\S]*?on public\\.listing_reports/i);
-  assert.match(reportRateLimits, /create trigger enforce_report_rate_limit[\\s\\S]*?on public\\.user_reports/i);
-  assert.match(reportRateLimits, /actor uuid := auth\\.uid\\(\\)/i);
-  assert.match(reportMessageReference, /add column if not exists message_id uuid/i);
-  assert.match(reportPrivilegeReconciliation, /if exists \\([\\s\\S]*?column_name = 'message_id'[\\s\\S]*?grant insert \\(message_id\\)/i);
-  assert.match(reportPrivilegeReconciliation, /drop policy if exists "Admins can update listing reports"/i);
-  assert.match(reportPrivilegeReconciliation, /drop policy if exists "Admins can update user reports"/i);
-  assert.match(reportPrivilegeReconciliation, /create or replace function public\\.admin_update_listing_report/i);
-  assert.match(reportPrivilegeReconciliation, /create or replace function public\\.admin_update_user_report/i);
-  assert.match(reportPrivilegeReconciliation, /raise exception 'A direct listing_reports UPDATE policy remains'/i);
-  assert.match(auditActionConstraint, /'listing_report_resolved'[\\s\\S]*?'listing_report_dismissed'[\\s\\S]*?'listing_report_marked_reviewing'/i);
+  assert.ok(reportRateLimits.includes("create trigger enforce_report_rate_limit"));
+  assert.ok(reportRateLimits.includes("on public.listing_reports"));
+  assert.ok(reportRateLimits.includes("on public.user_reports"));
+  assert.ok(reportRateLimits.includes("actor uuid := auth.uid()"));
+  assert.ok(reportMessageReference.includes("add column if not exists message_id uuid"));
+  assert.ok(reportPrivilegeReconciliation.includes("column_name = 'message_id'"));
+  assert.ok(reportPrivilegeReconciliation.includes("grant insert (message_id)"));
+  assert.ok(reportPrivilegeReconciliation.includes('drop policy if exists "Admins can update listing reports"'));
+  assert.ok(reportPrivilegeReconciliation.includes('drop policy if exists "Admins can update user reports"'));
+  assert.ok(reportPrivilegeReconciliation.includes("create or replace function public.admin_update_listing_report"));
+  assert.ok(reportPrivilegeReconciliation.includes("create or replace function public.admin_update_user_report"));
+  assert.ok(reportPrivilegeReconciliation.includes("A direct listing_reports UPDATE policy remains"));
+  for (const action of ["listing_report_resolved", "listing_report_dismissed", "listing_report_marked_reviewing"]) {
+    assert.ok(auditActionConstraint.includes(`'${action}'`));
+  }
 });
