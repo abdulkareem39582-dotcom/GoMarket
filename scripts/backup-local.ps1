@@ -13,8 +13,9 @@ $ErrorActionPreference = "Stop"
 # IMPORTANT:
 # - This exports only the selected Postgres database target.
 # - The documented data-only dump includes Auth records and Storage metadata.
-# - The default schema dump excludes managed auth/storage schemas; a separate auth_storage.sql
-#   export preserves custom policies/triggers for review. Never restore that raw dump wholesale.
+# - The default schema dump excludes managed auth/storage schemas and their customizations.
+# - Capture custom Auth/Storage policies and triggers separately with the documented
+#   supabase db pull --schema auth,storage workflow; do not assume this archive contains them.
 # - Storage object binaries and Auth/project configuration settings need separate recovery.
 # - Auth data can include password hashes, MFA secrets and active refresh tokens: protect the archive accordingly.
 # - This script does NOT upload off-site and does NOT prove restoreability.
@@ -62,13 +63,10 @@ try {
     Write-Host "Exporting schema from project $ProjectRef..."
     Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "schema.sql"))
 
-    Write-Host "Exporting custom Auth and Storage schema definitions from project $ProjectRef..."
-    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "auth_storage.sql"), "--schema", "auth,storage")
-
     Write-Host "Exporting database records from project $ProjectRef..."
     Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "data.sql"), "--use-copy", "--data-only", "-x", "storage.buckets_vectors", "-x", "storage.vector_indexes", "-x", "storage.buckets_analytics")
 
-    foreach ($File in @("roles.sql", "schema.sql", "auth_storage.sql", "data.sql")) {
+    foreach ($File in @("roles.sql", "schema.sql", "data.sql")) {
         $Path = Join-Path $WorkDir $File
         if (-not (Test-Path $Path) -or (Get-Item $Path).Length -eq 0) {
             throw "Expected export '$File' is missing or empty. No verified archive will be retained."
@@ -79,9 +77,9 @@ try {
         "GoMarket database logical backup",
         "Project ref: $ProjectRef",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
-        "Exports: roles.sql, schema.sql, auth_storage.sql, data.sql",
+        "Exports: roles.sql, schema.sql, data.sql",
         "data.sql includes Auth database records and Storage bucket/object metadata under the documented CLI workflow",
-        "auth_storage.sql is a separate raw managed-schema definition export for manual review; extract only custom policies/triggers as documented, never restore the managed schema dump wholesale",
+        "Custom Auth/Storage policies and triggers are NOT INCLUDED; capture separately with supabase db pull --schema auth,storage and review the generated migration",
         "Not included: Storage object binaries; Auth provider/site/SMTP/CAPTCHA settings; project secrets; Edge Function deployments/secrets",
         "Sensitive Auth data may include password hashes, MFA factor secrets and active refresh tokens; restrict archive access",
         "Restore status: NOT RESTORE-TESTED",
