@@ -375,6 +375,20 @@ with checks as (
     when to_regprocedure('public.admin_update_user_report(uuid,text)') is null then 'false'
     else has_function_privilege('anon','public.admin_update_user_report(uuid,text)','EXECUTE')::text
   end
+  union all
+  select 'report_rate_limit_listing_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='public.listing_reports'::regclass
+      and tgname='enforce_report_rate_limit'
+      and not tgisinternal
+  )::text
+  union all
+  select 'report_rate_limit_user_trigger', exists(
+    select 1 from pg_trigger
+    where tgrelid='public.user_reports'::regclass
+      and tgname='enforce_report_rate_limit'
+      and not tgisinternal
+  )::text
 )
 select check_name, observed_value
 from checks
