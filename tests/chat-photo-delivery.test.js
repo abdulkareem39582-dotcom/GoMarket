@@ -68,7 +68,7 @@ test("failed chat photo cleanup is logged and surfaced to the sender", async () 
   const end = source.indexOf("async function toggleReaction", start);
   const send = source.slice(start, end);
   assert.match(send, /let cleanupFailed = false/);
-  assert.match(send, /\.from\("chat-photos"\)\.remove\(\[imagePath\]\)/);
+  assert.match(send, /cleanupChatAttachmentWithToken\("chat-photos", imagePath, cleanupAccessToken\)/);
   assert.match(send, /GoMarket could not remove an unsent chat photo/);
   assert.match(send, /The photo upload failed and its temporary file could not be removed/);
 });
