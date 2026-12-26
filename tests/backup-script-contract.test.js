@@ -20,7 +20,9 @@ test("backup validates all exports and records included metadata plus exclusions
     assert.ok(backupScript.includes(`"${name}"`));
   }
   assert.match(backupScript, /BACKUP-MANIFEST\.txt/);
-  assert.match(backupScript, /Storage bucket\/object metadata, Auth database records/);
+  assert.match(backupScript, /data\.sql includes Auth database records and Storage bucket\/object metadata/);
+  assert.ok(backupScript.includes('"--schema", "auth,storage"'));
+  assert.match(backupScript, /extract only custom policies\/triggers as documented, never restore the managed schema dump wholesale/);
   assert.match(backupScript, /Not included: Storage object binaries; Auth provider\/site\/SMTP\/CAPTCHA settings; project secrets/);
   assert.match(backupScript, /password hashes, MFA factor secrets and active refresh tokens/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
