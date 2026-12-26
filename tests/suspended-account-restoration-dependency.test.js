@@ -23,9 +23,8 @@ test("account restoration schema is a prerequisite for suspended-listing protect
 test("suspension and listing activation serialize on the same per-user advisory lock", () => {
   const foundation = normalize(moderationFoundation);
   const guard = normalize(suspendedActivation);
-  const lock = "pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(";
-  assert.ok(foundation.includes(lock + "p_target_user_id::text, 0))"));
-  assert.ok(guard.includes(lock + "new.user_id::text, 0))"));
+  assert.match(foundation, /pg_catalog\.pg_advisory_xact_lock\(\s*pg_catalog\.hashtextextended\(p_target_user_id::text,\s*0\)\s*\)/);
+  assert.match(guard, /pg_catalog\.pg_advisory_xact_lock\(\s*pg_catalog\.hashtextextended\(new\.user_id::text,\s*0\)\s*\)/);
   assert.ok(guard.includes("m.status = 'permanently_banned'"));
   assert.ok(guard.includes("(m.status = 'suspended' and m.suspended_until > pg_catalog.now())"));
 });
