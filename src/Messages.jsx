@@ -643,6 +643,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   useEffect(() => {
     const channel = supabase.channel("gomarket-inbox-updates-" + user.id)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, payload => {
+        if (currentUserIdRef.current !== user.id) return;
         const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         const conversationId = changed?.conversation_id;
         if (!conversationId || conversationId === selectedIdRef.current) return;
@@ -651,12 +652,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
         void loadConversations({ silent: true });
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "conversations" }, payload => {
+        if (currentUserIdRef.current !== user.id) return;
         const conversation = payload.new;
         if (conversation && [conversation.buyer_id, conversation.seller_id].includes(user.id)) {
           void loadConversations({ silent: true });
         }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, payload => {
+        if (currentUserIdRef.current !== user.id) return;
         const changed = payload.eventType === "DELETE" ? payload.old : payload.new;
         if (changed?.blocker_id === user.id || changed?.blocked_id === user.id) {
           void loadBlockRelationships();
