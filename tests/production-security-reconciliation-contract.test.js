@@ -53,10 +53,10 @@ test("public default ACL hardening preserves browser CRUD but removes DDL privil
   assert.match(defaultAcl, /alter default privileges for role postgres in schema public\s+revoke references, trigger, truncate, maintain on tables\s+from anon, authenticated/i);
   for (const role of ["anon", "authenticated"]) {
     for (const privilege of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
-      assert.match(defaultAcl, new RegExp(`has_table_privilege\('${role}', v_probe, '${privilege}'\)`));
+      assert.ok(defaultAcl.includes(`has_table_privilege('${role}', v_probe, '${privilege}')`));
     }
     for (const privilege of ["REFERENCES", "TRIGGER", "TRUNCATE", "MAINTAIN"]) {
-      assert.match(defaultAcl, new RegExp(`has_table_privilege\('${role}', v_probe, '${privilege}'\)`));
+      assert.ok(defaultAcl.includes(`has_table_privilege('${role}', v_probe, '${privilege}')`));
     }
   }
 });
