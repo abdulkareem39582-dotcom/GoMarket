@@ -9,7 +9,7 @@ const probe = await readFile(
 const normalized = probe.replace(/\s+/g, " ").toLowerCase();
 
 test("read-only ACL probe covers both user-owned tables and all browser DDL privileges", () => {
-  assert.match(normalized, /values \('user_blocks'::text\), \('user_notifications'::text\)/);
+  assert.ok(normalized.includes("values ('user_blocks'::text), ('user_notifications'::text)"));
   for (const privilege of ["truncate", "references", "trigger", "maintain"]) {
     assert.ok(normalized.includes("'" + privilege + "'::text"));
   }
