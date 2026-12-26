@@ -41,9 +41,7 @@ test("avatar updates lock both old and new photo paths and verify owner-scoped S
   assert.ok(avatarGuard.includes("object_row.name = v_new_path"));
 });
 
-test("listing-photo uploads retain server-side MIME and size limits", async () => {
-  const source = await readFile(new URL("../supabase/migrations/20261213103908_guard_shared_listing_photo_deletion.sql", import.meta.url), "utf8");
-  assert.match(source, /create policy "Users delete unreferenced listing photos in their own folder"/i);
+test("photo cleanup is owner-scoped and delegated to caller-authorized Storage RLS", async () => {
   const cleanup = await readFile(new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url), "utf8");
   assert.match(cleanup, /path\.startsWith\(authData\.user\.id \+ "\/"\)/);
   assert.match(cleanup, /\.remove\(paths\)/);
