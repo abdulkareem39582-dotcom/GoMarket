@@ -56,8 +56,8 @@ test("saved-search mutations discard stale results after the signed-in account c
     const end = Math.min(...candidates);
     assert.ok(start >= 0 && Number.isFinite(end) && end > start, name + " should exist");
     const handler = app.slice(start, end);
-    assert.match(handler, /const requestedUserId = user\\?\\.id \\?\\? null/);
-    assert.match(handler, /const isCurrentAccount = \\(\\) => authUserIdRef\\.current === requestedUserId/);
-    assert.match(handler, /if \\(!isCurrentAccount\\(\\)\\) return;/);
+    assert.ok(handler.includes("const requestedUserId = user?.id ?? null"));
+    assert.ok(handler.includes("const isCurrentAccount = () => authUserIdRef.current === requestedUserId"));
+    assert.ok(handler.includes("if (!isCurrentAccount()) return;"));
   }
 });
