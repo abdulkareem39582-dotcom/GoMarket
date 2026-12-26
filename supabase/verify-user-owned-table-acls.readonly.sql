@@ -26,3 +26,17 @@ from targets t
 cross join roles r
 cross join privileges p
 order by t.table_name, r.role_name, p.privilege_name;
+
+-- Column-level REFERENCES grants are separate from table-level grants.
+-- This query must return zero rows for browser roles after hardening.
+select
+  table_name,
+  grantee,
+  privilege_type,
+  column_name
+from information_schema.column_privileges
+where table_schema = 'public'
+  and table_name in ('user_blocks', 'user_notifications')
+  and grantee in ('anon', 'authenticated')
+  and privilege_type = 'REFERENCES'
+order by table_name, grantee, column_name;
