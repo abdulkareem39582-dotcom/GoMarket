@@ -1,62 +1,50 @@
-# Integration Branch Synchronization Implementation Plan
+# Integration Branch Synchronization — Execution Record
 
-> **For agentic workers:** Use the repository's remote GitHub workflow and verify every resulting commit against its exact SHA. Production remains read-only.
+**Plan created:** 27 December 2026  
+**Code synchronization commit:** `78a648662dfeae99056024e65486b1d24fb06253`  
+**Branch:** `integration/a11y-profile-message-security`  
+**PR:** #200 (open, draft, unmerged)  
+**Production:** read-only; no production action performed.
 
-**Goal:** Bring `integration/a11y-profile-message-security` up to date with the two main-only commits while preserving all integration work and including the report-write hardening migration.
+## Outcome
 
-**Architecture:** Create a merge commit whose first parent is the current integration HEAD and whose second parent is current `main`. Reuse the exact migration blob already committed on `main`; preserve all other integration tree entries. No application code is rewritten and no production resources are changed.
+### Task 1 — Synchronize integration with main
 
-**Tech Stack:** GitHub Git Database API, Supabase read-only catalog inspection, GitHub Actions.
+- [x] Confirmed the only main-only file absent from the integration tree was `supabase/migrations/20261226070000_restrict_listing_report_write_privileges.sql`.
+- [x] Added the exact existing migration blob from main; no SQL was rewritten.
+- [x] Created a two-parent merge commit with integration as first parent and main as second parent.
+- [x] Updated the integration branch with an expected-SHA lease; no force update.
+- [x] Verified the branch is now **664 commits ahead and 0 behind** main.
 
-**Spec:** GoMarket master autonomous CTO/security/QA/release operating system supplied by the owner; `docs/qa/PRODUCTION_MIGRATION_DEPENDENCY_REVIEW_2026-12-26.md`.
+### Task 2 — Verify the synchronized candidate
 
-## Global Constraints
+Exact code synchronization commit: `78a648662dfeae99056024e65486b1d24fb06253`.
 
-- Do not write to production databases, Auth, Storage, functions, environment variables, or deployments.
-- Do not force-update the integration branch; use the observed HEAD as an expected-SHA lease.
-- Do not replay the staging migration directory into production.
-- Keep report write privileges least-privilege and preserve reporter-owned submission fields only.
-- Verify CI against the exact resulting commit SHA.
-- Do not mark runtime two-account or physical-device tests complete from source/catalog inspection.
+- [x] GoMarket CI run #52007966437 passed.
+- [x] Automated regression suite: **519 passed, 0 failed, 0 skipped**.
+- [x] Production bundle build passed; Vite transformed 96 modules.
+- [x] Playwright Chromium homepage smoke tests: **10 passed** across mobile, tablet and desktop viewport simulations.
+- [x] `npm audit --audit-level=high`: **0 vulnerabilities**.
+- [x] GoMarket web build run #52007966405 passed.
+- [ ] Android debug build remains blocked at the staging backend configuration gate. Run #52007966440 reports missing repository Actions secret `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY`; 519 tests passed before the gate. No APK was built.
+- [ ] iOS simulator run #52007966456 is queued and has not executed build steps. No iOS result is available.
+- [x] Vercel preview for this exact commit is READY: https://go-market-3ljm7iv29-go-market2.vercel.app. Preview environment is bound to staging.
 
-## Review Focus
+### Task 3 — Verify staging report migration effects
 
-- The merge commit must preserve integration as first parent and current main as second parent.
-- The integration tree must remain unchanged except for the missing main-only report ACL migration and this plan.
-- The migration must not expose report IDs, timestamps, status, or admin writes to browser roles.
-- The migration's admin RPCs must retain caller-derived `auth.uid()`, admin membership checks, pinned search paths, and audit writes.
-- Staging catalog state must be compared before deciding whether applying the migration would be redundant; production remains read-only.
+- [x] Staging has no direct table-level INSERT, UPDATE or DELETE privileges for `listing_reports` or `user_reports`.
+- [x] Staging column-level INSERT grants are limited to reporter-controlled fields.
+- [x] No direct UPDATE policies remain on either report table.
+- [x] Both report moderation RPCs are callable by authenticated users only; anon and service_role EXECUTE are denied. The RPC bodies derive the actor from `auth.uid()`, check `admin_users`, pin `search_path`, and write audit records.
+- [x] The private report-rate-limit table has RLS enabled and both report tables have the server-side rate-limit trigger.
+- [x] The listing-report reason constraint includes `harassment`.
+- [x] Live staging effects already match the new migration's report-write postconditions. The migration itself is **not** in the staging ledger (latest recorded version remains `20261226004456`), so it was deliberately **not** redundantly applied.
+- [x] Production was not modified.
 
----
+## Remaining blockers
 
-### Task 1: Synchronize the integration branch
-
-**Files:**
-- Add exact existing blob: `supabase/migrations/20261226070000_restrict_listing_report_write_privileges.sql`.
-- Add this plan: `docs/superpowers/plans/2026-12-27-report-acl-sync.md`.
-
-**Interfaces:**
-- Input parent commits: integration `88fbec61723758816043e84960d64c10fdd45c27`, main `cbef68e91129d1a365ebeae1848e8354abb37a6f`.
-- Output: merge commit with integration as first parent and main as second parent.
-
-- [ ] Verify the only main-only file blob missing from integration is the report ACL migration.
-- [ ] Create a tree based on integration, adding the exact migration blob and this plan.
-- [ ] Create a two-parent merge commit and update the integration ref using an expected-SHA lease.
-- [ ] Verify the branch points to the new commit and main is now an ancestor.
-
-### Task 2: Verify the synchronized candidate
-
-**Files:** no further code changes unless verification identifies a concrete issue.
-
-- [ ] Inspect the exact merge commit tree and parent SHAs.
-- [ ] Confirm the migration blob SHA matches the existing main commit.
-- [ ] Wait for GoMarket CI and web build on the exact commit; record Android/iOS outcomes separately.
-- [ ] Inspect any failures; do not weaken gates to make CI green.
-
-### Task 3: Verify staging migration effects
-
-**Environment:** GoMarket-Staging only; read-only catalog inspection first.
-
-- [ ] Compare report table grants, column grants, UPDATE policies, report RPC definitions, report rate-limit triggers, and reason constraint against the migration's postconditions.
-- [ ] Do not apply the migration if the exact effects are already present; record that the source migration is not in the ledger separately from the live catalog state.
-- [ ] Never apply this migration to production without a separate restored-clone rehearsal and explicit owner approval.
+1. Owner must configure the staging publishable-key GitHub Actions secret without pasting it into chat.
+2. iOS runner allocation/queue must be resolved or explicitly deferred from the web-first launch.
+3. Two-account runtime acceptance remains blocked: staging currently has zero Auth users, profiles, listings, conversations and messages; the preview is SSO-protected.
+4. Production migration reconciliation requires a verified backup and restored-clone rehearsal. Staging migrations must not be replayed blindly into production.
+5. Production deployment remains unauthorized and was not initiated.
