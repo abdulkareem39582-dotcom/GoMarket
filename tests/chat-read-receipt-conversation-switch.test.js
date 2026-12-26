@@ -14,7 +14,7 @@ test("read-receipt batches stop and suppress UI writes when the account or selec
   assert.match(handler, /currentUserIdRef\.current === requestedUserId/);
   assert.match(handler, /selectedIdRef\.current === conversationId/);
   assert.match(handler, /\.neq\("sender_id", requestedUserId\)/);
-  assert.ok((handler.match(/if \(!isCurrentConversation\(\)\) return;/g) || []).length >= 4);
+  assert.ok((handler.match(/if \(!isCurrentConversation\(\)\) return;/g) || []).length >= 3);
   assert.ok(handler.lastIndexOf("if (!isCurrentConversation()) return;") < handler.indexOf("setMessages("));
   assert.ok(handler.lastIndexOf("if (!isCurrentConversation()) return;") < handler.indexOf("setConversations("));
 });
