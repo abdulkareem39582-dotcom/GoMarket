@@ -234,3 +234,22 @@ where seller_id = p_seller_id;
 It is `STABLE`, sets an empty search path, schema-qualifies `public.seller_follows`, and returns only an aggregate count. The underlying `seller_follows` table has RLS enabled, denies anonymous SELECT, and permits authenticated SELECT only for the caller's own follows. Its INSERT/DELETE policies bind follower identity to `auth.uid()` and prohibit self-following. This makes the public aggregate count an intentional narrow disclosure rather than general access to follower identities; confirm product/privacy acceptance because it reveals the follower count for any supplied seller UUID.
 
 No additional public-executable SECURITY DEFINER function or unsafe search-path issue was identified in this inventory. This is a catalog/source review, not proof against every possible side channel. No database change was made.
+
+
+## 12. Supabase advisor classification — live staging and production (2026-12-26)
+
+Fresh Supabase `get_issues` checks were run against both projects. Staging returned **zero critical findings**. The warning-level SECURITY DEFINER checks were reviewed against the live staging function catalog:
+
+- The eleven admin RPCs exposed to `authenticated` derive the actor from `auth.uid()`, check membership in `public.admin_users`, and pin an empty search path.
+- The internal moderation orchestration/recovery functions in this inventory are not executable by either `anon` or `authenticated`; their use is through the trusted server-side moderation path.
+- The only function executable by `anon` is `get_seller_follower_count(uuid)`. It returns only an aggregate count, uses an empty search path, and reads the RLS-protected `seller_follows` table. This is an intentional public aggregate disclosure pending product/privacy acceptance, not a grant to read follower identities.
+
+The SECURITY DEFINER advisor warning is therefore **not by itself evidence of an authorization bypass**. Keep the catalog/source checks and negative non-admin RPC tests as release requirements; do not blindly revoke EXECUTE from the admin RPCs or break the seller follower-count feature merely to silence the generic advisor.
+
+The staging performance advisor also reports multiple permissive SELECT policies on `conversations`, `listing_promotions`, `listings`, `messages`, and `seller_verification_requests`. This is a performance/maintainability warning, not a demonstrated access-control defect. Policy consolidation requires a semantic equivalence review and before/after EXPLAIN plus participant/admin RLS tests; defer unless measured performance or policy behavior justifies it.
+
+Production's current security advisor additionally reports **Leaked Password Protection Disabled**. Staging did not report this finding in the corresponding live check. This production Auth setting remains a launch hardening item; enabling it requires a supported Supabase plan/configuration and an approved Auth-setting change. No Auth settings were changed.
+
+The production security advisor returned three warning categories: the same intentional public follower-count function, the generic authenticated SECURITY DEFINER category (one function), and leaked-password protection. The staging all-severity critical query returned zero issues. These advisor snapshots are point-in-time checks and do not replace end-to-end authorization tests.
+
+No database, Auth, policy, function, Storage, or production configuration was changed during this review.
