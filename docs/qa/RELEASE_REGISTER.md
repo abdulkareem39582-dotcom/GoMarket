@@ -12,25 +12,26 @@
 | Repository | `abdulkareem39582-dotcom/GoMarket` |
 | Default / production branch | `main` |
 | Integration branch | `integration/a11y-profile-message-security` |
-| Last fully verified integration source HEAD | `58174e61aa7095d1849205d964eddc1ca814e526` (latest register addendum is documentation-only) |
+| Last fully verified integration source HEAD | `f8a1341eef086bc7a0721217a8a17784bf330e56` (this register refresh is documentation-only) |
 | Code synchronization commit | `78a648662dfeae99056024e65486b1d24fb06253` |
-| Branch relationship | Last observed: 667 commits ahead, 0 behind main; check live PR metadata for current count |
-| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged; last observed 667 commits / 216 changed files |
-| Staging preview | https://go-market-ptnaazd33-go-market2.vercel.app (READY, last fully verified source HEAD; SSO-protected) |
+| Branch relationship | Last observed: 668 commits ahead, 0 behind main; check live PR metadata for current count |
+| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged; last observed 668 commits / 216 changed files |
+| Staging preview | https://go-market-pzql1sm2b-go-market2.vercel.app (READY, last fully verified source HEAD; SSO-protected) |
 | Preview backend | Staging Supabase project verified; preview access is SSO-protected |
 | Production deployment | `df3c2dd6a84e8e9d7680d37840b4426113e8835f`, 14 December 2026; older than current main |
 | Main HEAD | `cbef68e91129d1a365ebeae1848e8354abb37a6f`, 26 December 2026 |
-| CI | Run #52009193399 on source HEAD `58174e61`: 519 tests passed, 0 failed/skipped; production bundle built; 10 Playwright smoke tests passed; `npm audit --audit-level=high` found 0 vulnerabilities |
-| Web build | Run #52009193368 on source HEAD `58174e61`: passed |
-| Android | Run #52009193615: blocked at staging backend configuration because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty; no APK |
-| iOS | Run #52009193387: queued, no build steps executed. The `xcode-27` runner label is documented; queue/capacity remains unresolved. |
+| CI | Run #52010226460 on source HEAD `f8a1341e`: 519 tests passed, 0 failed/skipped; production bundle built; 10 Playwright smoke tests passed; `npm audit --audit-level=high` found 0 vulnerabilities |
+| Web build | Run #52010226492 on source HEAD `f8a1341e`: passed |
+| Android | Run #52010226461: blocked at staging backend configuration because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty; no APK |
+| iOS | Run #52010226454: queued, no build steps executed. The `xcode-27` runner label is documented; queue/capacity remains unresolved. |
 | Database changes this cycle | None. Both projects inspected read-only. |
 | Production actions this cycle | None. |
 
 ## Main-branch CI repair
 
 - Main contains `tests/accessibility-focus.test.js` but lacks its corresponding dialog-focus implementation; Dependabot PRs #203 and #204 each report 271 passing and 4 failing tests from this mismatch.
-- A focused draft repair is prepared in [PR #205](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/205), branch `fix/main-accessibility-focus-ci-20261227`, commit `82f742eed6a23bc6603dbdcfdd46deaa6173be55`, 7 files changed. Its CI is pending; do not merge until it passes.
+- A focused draft repair is prepared in [PR #205](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/205), branch `fix/main-accessibility-focus-ci-20261227`, last observed head `1a21aeac8c78c6a93ab746739914d925584fc270`, 12 files / 8 commits. It adds the accessibility implementation, audited dependency lockfile, Capacitor 9.2.0 alignment, and fail-closed Android staging configuration.
+- PR #205 CI #52011668768 passed 275/275 tests, 0 high-severity audit findings, production build and 4 Playwright smoke tests; web build #52011668760 passed. Android workflow #52011668744 correctly fails closed because the staging publishable-key secret is absent; no APK was produced. Its preview `https://go-market-reedy1h5i-go-market2.vercel.app` is READY and SSO-protected. Keep PR #205 draft and unmerged.
 - Main does not currently contain `package-lock.json`; integration does. Dependabot PRs #203/#204 change only `package.json`, not a lockfile. Keep them unmerged until the lockfile and main CI baseline are addressed.
 
 ## Prioritized top 10 unfinished tasks
@@ -212,3 +213,11 @@ The configured `xcode-27` label is a documented GitHub-hosted macOS runner label
 
 - No Cloudflare connector was found in the available Plugin Directory search, and the inspected repository tree contains no Wrangler/Cloudflare configuration. Cloudflare account-level routes, DNS, Workers, Pages and rules remain unverified until read-only account access is connected.
 - The current Vercel preview is marked READY but protected by SSO. The public website could not be independently rendered through the available web reader. This is not evidence of an application error; physical/browser acceptance still requires an authorized preview session.
+
+### Historical PR reconciliation and deployment-cost note
+
+- Merged historical work: #78 (chat architecture), #76 (SEO), #116 (favourites), #115 (My Ads), #120 (inbox), #127 (expiry), #74 (automation). These are already in the relevant branch history; do not recreate them.
+- Closed without merge: #145, #150, #149, #151, #152, #117, #118, #148, #66, #144 and #147. Their intended work must be verified in the current integration code; a closed PR is not proof of delivery.
+- Open PRs at last inspection: #200 (broad integration draft), #203 and #204 (Dependabot updates; based on stale main and failing the missing accessibility implementation), and #205 (focused main CI/dependency/Android workflow repair).
+- Vercel previously reported the free 100-deployments-per-day limit was exceeded on 15 December. Current previews are READY, but minimize unnecessary commits and preview deployments; no paid upgrade is authorized.
+- The main-branch preview build on PR #205 still emits a 936.30 kB minified JS chunk and Vite's >500 kB warning. The integration candidate build is code-split at approximately 356.91 kB for its main JS chunk. Track the main-branch bundle warning as P2; do not hide it by raising the warning threshold.
