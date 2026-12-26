@@ -334,7 +334,7 @@ test("notification center can mark unread notifications and incoming messages as
 test("deleting an ad triggers fail-closed cleanup for its now-unreferenced listing photos", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   const deleteHandler = app.slice(app.indexOf("async function deleteAd(item)"), app.indexOf("async function toggleFavorite", app.indexOf("async function deleteAd(item)")));
-  assert.match(deleteHandler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], user\.id\)/);
+  assert.match(deleteHandler, //getRemovedListingStoragePaths\\\(item\\\.photo_urls \\\|\\\| \\\[\\\], \\\[\\\], requestedUserId\\\)/g/);
   assert.match(deleteHandler, /cleanupUploadedListingPhotos\(\{[\s\S]*?uploadedPaths: removedPhotoPaths/);
   assert.match(deleteHandler, /if \(cleanupResult\.error\)[\s\S]*?console\.warn/);
   assert.ok(deleteHandler.indexOf("if (error)") < deleteHandler.indexOf("cleanupUploadedListingPhotos"), "photo cleanup only runs after the listing delete succeeds");
