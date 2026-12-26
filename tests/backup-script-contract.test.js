@@ -11,6 +11,7 @@ test("database backup requires an explicit, validated Supabase project ref", () 
   assert.match(backupScript, /Parameter\(Mandatory = \$true\)/);
   assert.match(backupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)/);
   assert.match(backupScript, /--remote=\$ProjectRef/);
+  assert.match(backupScript, /"storage\.buckets_vectors", "-x", "storage\.vector_indexes", "-x", "storage\.buckets_analytics"/);
   assert.doesNotMatch(backupScript, /supabase link --project-ref/);
 });
 
