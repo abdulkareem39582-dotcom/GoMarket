@@ -544,6 +544,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setRecording(false);
     setSendingConversationIds([]);
     setVoiceBusyConversationIds([]);
+    setDeletingMessageId(null);
     setOtherContact(null);
     setMyContact({ phone: "", whatsapp: "", contact_email: user.email || "" });
     setShowContactDetails(false);
@@ -1476,7 +1477,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function deleteMessage(message){
-    if(!message || message.sender_id!==user.id || deletingMessageId) return;
+    const requestedUserId = user.id;
+    if(!message || message.sender_id!==requestedUserId || currentUserIdRef.current!==requestedUserId || deletingMessageId) return;
     if(!window.confirm(t("Delete this message for everyone?"))) return;
     setDeletingMessageId(message.id);
     setError("");
@@ -1492,6 +1494,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .maybeSingle();
       if(deleteError) throw deleteError;
       if(!deletedMessage) throw new Error("Message was not deleted.");
+
+      // A successful old-account request may finish after the user switches
+      // accounts. Never write its private result into the newly active inbox or
+      // issue attachment cleanup with the new account's Storage session.
+      if (currentUserIdRef.current !== requestedUserId) return;
 
       if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
       setMessages(current=>current.filter(item=>item.id!==message.id));
@@ -1509,9 +1516,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
       }
     } catch(deleteError) {
-      setError(t("Could not delete this message. Please try again."));
+      if (currentUserIdRef.current === requestedUserId) {
+        setError(t("Could not delete this message. Please try again."));
+      }
     } finally {
-      setDeletingMessageId(null);
+      if (currentUserIdRef.current === requestedUserId) setDeletingMessageId(null);
     }
   }
 
