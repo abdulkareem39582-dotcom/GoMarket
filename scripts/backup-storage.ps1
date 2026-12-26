@@ -78,10 +78,14 @@ try {
 
     $Manifest | Set-Content -Path (Join-Path $WorkDir "STORAGE-BACKUP-MANIFEST.txt") -Encoding UTF8
 
-    $HashLines = foreach ($File in Get-ChildItem -Path $WorkDir -File -Recurse) {
-        $Hash = Get-FileHash -Path $File.FullName -Algorithm SHA256
-        $Relative = $File.FullName.Substring($WorkDir.Length).TrimStart('\', '/')
-        "$($Hash.Hash)  $Relative"
+    # Hash object binaries only; do not mislabel the backup manifest as an object.
+    $HashLines = foreach ($Bucket in $Buckets) {
+        $BucketRoot = Join-Path $WorkDir $Bucket
+        foreach ($File in Get-ChildItem -Path $BucketRoot -File -Recurse) {
+            $Hash = Get-FileHash -Path $File.FullName -Algorithm SHA256
+            $Relative = $File.FullName.Substring($WorkDir.Length).TrimStart('\\', '/')
+            "$($Hash.Hash)  $Relative"
+        }
     }
     $HashLines | Set-Content -Path (Join-Path $WorkDir "OBJECTS-SHA256.txt") -Encoding ASCII
 
