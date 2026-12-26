@@ -1280,13 +1280,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
     let audioUploaded = false;
     let messageInserted = false;
     try {
+      if (currentUserIdRef.current !== user.id || selectedIdRef.current !== conversationId) {
+        throw new Error(t("Your account or conversation changed. Please try sending again."));
+      }
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (preview.conversionError) throw new Error(preview.conversionError);
       const extension = "wav";
-      audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
+      const uniqueName = window.crypto?.randomUUID?.() || (Date.now() + "-" + Math.random().toString(36).slice(2));
+      audioPath = user.id + "/" + conversationId + "/" + uniqueName + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
       if (uploadError) throw uploadError;
       audioUploaded = true;
+      // Do not send a voice message through a session that changed mid-upload.
+      if (currentUserIdRef.current !== user.id || selectedIdRef.current !== conversationId) {
+        throw new Error(t("Your account or conversation changed. Please try sending again."));
+      }
       const { data, error: sendError } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_id: user.id, body: "🎤 Voice message", audio_url: audioPath }).select().single();
       if (sendError) throw sendError;
       messageInserted = true;
@@ -1405,6 +1413,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
     let imagePath=null;
     let messageInserted = false;
     try {
+      if (currentUserIdRef.current !== user.id || selectedIdRef.current !== conversationId) {
+        throw new Error(t("Your account or conversation changed. Please try sending again."));
+      }
       if(photoToSend){
         const extension = await validateChatPhoto(photoToSend, t);
         const uniqueName = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1412,6 +1423,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
         if (uploadError) throw uploadError;
         imagePath = path;
+        // The session may have changed while Storage was uploading. Never
+        // insert a message using the newly active account for an old draft.
+        if (currentUserIdRef.current !== user.id || selectedIdRef.current !== conversationId) {
+          throw new Error(t("Your account or conversation changed. Please try sending again."));
+        }
       }
       const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
