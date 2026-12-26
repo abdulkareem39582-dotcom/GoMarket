@@ -19,6 +19,7 @@ test("account changes immediately clear the previous account's privileged and pr
   assert.ok(setAdminFalse > accountChangeGuard && setAdminFalse < updateUser);
   assert.ok(hideAdmin > accountChangeGuard && hideAdmin < updateUser);
   assert.ok(hideMessages > accountChangeGuard && hideMessages < updateUser);
+  assert.match(app, /\\{showMyAds && user &&/);
 
   for (const reset of [
     "setShowMyAds(false)",
