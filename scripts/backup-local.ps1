@@ -12,8 +12,9 @@ $ErrorActionPreference = "Stop"
 #
 # IMPORTANT:
 # - This exports only the selected Postgres database target.
-# - Supabase-managed Auth and Storage schemas are excluded by pg_dump/CLI.
-# - Storage object binaries and Auth users/configuration need separate recovery.
+# - Supabase's documented CLI workflow exports schema and data, including Storage metadata and Auth database records.
+# - Storage object binaries and Auth/project configuration settings need separate recovery.
+# - Auth data can include password hashes, MFA secrets and active refresh tokens: protect the archive accordingly.
 # - This script does NOT upload off-site and does NOT prove restoreability.
 # - Never restore this archive over production during a rehearsal.
 
@@ -74,7 +75,9 @@ try {
         "Project ref: $ProjectRef",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql",
-        "Excluded: Supabase-managed Auth and Storage schemas; Storage object binaries; Auth users/configuration",
+        "Included by documented CLI dump workflow: database schema/data, Storage bucket/object metadata, Auth database records (verify contents before relying on restore)",
+        "Not included: Storage object binaries; Auth provider/site/SMTP/CAPTCHA settings; project secrets; Edge Function deployments/secrets",
+        "Sensitive Auth data may include password hashes, MFA factor secrets and active refresh tokens; restrict archive access",
         "Restore status: NOT RESTORE-TESTED",
         "Off-site status: NOT UPLOADED"
     )
@@ -99,7 +102,8 @@ try {
     Write-Host "Encrypted database archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
     Write-Host "Reminder: this is not an off-site backup or a restore test."
-    Write-Host "Auth users/configuration and Storage objects require separate recovery."
+    Write-Host "Storage object binaries and Auth/project configuration require separate recovery."
+    Write-Host "The archive may contain password hashes, MFA secrets and active refresh tokens; restrict access."
     
     Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
         Sort-Object LastWriteTime -Descending |
