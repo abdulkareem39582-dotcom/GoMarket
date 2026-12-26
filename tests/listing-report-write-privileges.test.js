@@ -53,12 +53,16 @@ test("only authenticated callers can execute the listing-report admin RPC", () =
   assert.match(dashboard, /rpc\("admin_update_listing_report"/);
 });
 
-test("user reports retain only reporter-submitted fields across schema variants", () => {
+test("user reports add message linkage and retain only reporter-submitted fields", () => {
+  assert.ok(normalized.includes("alter table public.user_reports add column if not exists message_id uuid"));
+  assert.ok(normalized.includes("foreign key (message_id) references public.messages(id) on delete set null"));
+  assert.ok(normalized.includes("create index if not exists user_reports_message_id_idx"));
+  assert.ok(normalized.includes("create unique index if not exists user_reports_reporter_message_unique"));
   assert.ok(normalized.includes("revoke insert, update, delete on table public.user_reports"));
-  assert.ok(normalized.includes("grant insert (reporter_id, reported_user_id, conversation_id, reason)"));
-  assert.ok(normalized.includes("information_schema.columns"));
-  assert.ok(normalized.includes("column_name = 'message_id'"));
-  assert.ok(normalized.includes("grant insert (message_id) on table public.user_reports"));
+  assert.ok(normalized.includes("grant insert (reporter_id, reported_user_id, conversation_id, reason, message_id)"));
+  assert.ok(normalized.includes("grant select (message_id)"));
+  assert.ok(normalized.includes("m.sender_id = user_reports.reported_user_id"));
+  assert.ok(normalized.includes("m.sender_id <> (select auth.uid())"));
   assert.ok(normalized.includes('drop policy if exists "admins can update user reports"'));
   assert.ok(normalized.includes("unexpected user_reports column grant"));
   assert.doesNotMatch(normalized, /grant insert \([^)]*(?:\bid\b|created_at|status)[^)]*\)/);
