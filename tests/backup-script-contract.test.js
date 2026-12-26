@@ -16,7 +16,7 @@ test("database backup requires an explicit, validated Supabase project ref", () 
 });
 
 test("backup validates all exports and records included metadata plus exclusions", () => {
-  for (const name of ["roles.sql", "schema.sql", "data.sql"]) {
+  for (const name of ["roles.sql", "schema.sql", "auth_storage.sql", "data.sql"]) {
     assert.ok(backupScript.includes(`"${name}"`));
   }
   assert.match(backupScript, /BACKUP-MANIFEST\.txt/);
