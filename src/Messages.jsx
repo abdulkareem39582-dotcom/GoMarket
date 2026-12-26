@@ -573,7 +573,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const requestedUserId = user.id;
     const { data, error: blockError } = await supabase.from("user_blocks")
       .select("blocker_id,blocked_id")
-      .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+      .or(`blocker_id.eq.${requestedUserId},blocked_id.eq.${requestedUserId}`);
     if (currentUserIdRef.current !== requestedUserId) return;
     if (blockError) {
       setError(t("Could not load your blocked users. Please try again."));
@@ -582,7 +582,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const rows = data || [];
     setBlockedPairs(rows);
     setBlockRelationshipsLoaded(true);
-    const blockedIds = rows.filter(row => row.blocker_id === user.id).map(row => row.blocked_id);
+    const blockedIds = rows.filter(row => row.blocker_id === requestedUserId).map(row => row.blocked_id);
     if (!blockedIds.length) {
       setBlockedUsers([]);
       return;
