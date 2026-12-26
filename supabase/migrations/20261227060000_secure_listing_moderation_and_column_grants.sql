@@ -66,6 +66,33 @@ create trigger listings_guard_moderation_hidden_state
 before insert or update of status, details on public.listings
 for each row execute function public.guard_moderation_hidden_listing_state();
 
+-- Sellers may request a renewal, but cannot choose an arbitrary expiry.
+-- Match the reviewed staging trigger: every authenticated expiry write is
+-- replaced with a database-calculated 30-day expiry.
+create or replace function public.guard_listing_expiry_write()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+begin
+  if auth.uid() is not null
+     and new.expires_at is distinct from old.expires_at then
+    new.expires_at := pg_catalog.now() + interval '30 days';
+  end if;
+  return new;
+end;
+$function$;
+
+alter function public.guard_listing_expiry_write() owner to postgres;
+revoke all on function public.guard_listing_expiry_write()
+  from public, anon;
+
+drop trigger if exists listings_guard_expiry_write on public.listings;
+create trigger listings_guard_expiry_write
+before update of expires_at on public.listings
+for each row execute function public.guard_listing_expiry_write();
+
 -- Remove table-wide and legacy column-level client INSERT/UPDATE grants.
 revoke insert, update on table public.listings
   from public, anon, authenticated;
