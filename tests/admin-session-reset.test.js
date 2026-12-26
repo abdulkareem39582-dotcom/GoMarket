@@ -40,6 +40,7 @@ test("account changes immediately clear the previous account's privileged and pr
     "setFavoriteIds([])",
     "setFavoriteListings([])",
     "setLoadingFavoriteListings(false)",
+    "setSavingListing(false)",
   ]) {
     const resetIndex = listener.indexOf(reset, accountChangeGuard);
     assert.ok(resetIndex > accountChangeGuard && resetIndex < updateUser, `missing identity-change reset: ${reset}`);
@@ -77,6 +78,7 @@ test("listing mutations cannot write stale account results into the next session
   assert.match(publish, /if \(!isCurrentAccount\(\)\) return;/);
   assert.match(publish, /if \(!isCurrentAccount\(\)\) throw Object\.assign\(new Error\("Account changed during listing upload\."\)/);
   assert.ok(publish.indexOf("if (!isCurrentAccount()) return;") < publish.indexOf("setListings("));
+  assert.match(publish, /finally \{\s*if \(isCurrentAccount\(\)\) setSavingListing\(false\);/);
 
   const pause = handler("async function toggleAdPause(item)", "async function renewAd(item)");
   const renew = handler("async function renewAd(item)", "async function setAdStatus(item, status)");
@@ -96,6 +98,10 @@ test("listing mutations cannot write stale account results into the next session
   assert.ok(deletion.lastIndexOf("if (!isCurrentAccount()) return;") > deletion.indexOf("await cleanupUploadedListingPhotos"));
   assert.match(favorite, /\.delete\(\)\.eq\("user_id", requestedUserId\)/);
   assert.match(favorite, /insert\(\{ user_id: requestedUserId,/);
+  assert.match(favorite, /const mutationKey = `\\$\\{requestedUserId\\}:\\$\\{id\\}`/);
+  assert.match(favorite, /has\(mutationKey\)/);
+  assert.match(favorite, /add\(mutationKey\)/);
+  assert.match(favorite, /delete\(mutationKey\)/);
 });
 
 
