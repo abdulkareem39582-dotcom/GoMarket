@@ -318,3 +318,16 @@ Latest workflow evidence for commit `25bbed0dae9ef39c9d1131dc000071529a7046ff`:
 - iOS simulator workflow: queued; no build result or artifact.
 
 These CI/browser checks do not constitute live two-account acceptance, production database validation, or physical-device verification. The staging ACL remediation and Android secret remain P0 blockers. No production resources were modified, no PR was merged, and no production deployment was made.
+
+
+## 18. Fresh production-vs-staging Storage and Edge Function comparison (2026-12-26)
+
+Read-only catalog and function-source inspection reconfirmed a critical production parity gap:
+
+- Bucket configuration matches between production and staging for `listing-photos`, `chat-photos`, `chat-audio`, and `seller-verification`: listing photos are public with a 5 MiB limit and JPG/PNG/WebP MIME allowlist; chat photos and audio and seller-verification documents are private. Chat photos are limited to 5 MiB; chat audio to 10 MiB; verification documents to 5 MiB and JPG/PNG/WebP/PDF.
+- Both environments have participant-scoped SELECT and upload policies for chat audio/photos, with block checks. Both have private owner/admin seller-verification access and reviewer/admin-gated document deletion.
+- **Production listing-photo DELETE remains owner-folder-only** (`storage.foldername(name)[1] = auth.uid()`). It does not call the staging reference guard. Staging instead uses `listing_photo_guard.can_delete_unreferenced_listing_photo(bucket_id, name)`. This is a production data-integrity risk: an owner can delete an object still referenced by another listing. Do not change production policy ad hoc; promote the reviewed guard migration only after dependency and rollback review.
+- Production has only `moderate-user` v2; staging has `moderate-user` v3 plus `cleanup-listing-photos` v3. The staging moderation source includes durable per-target operation IDs/locks, lock release and reconciliation handling, and recovery listing. The production v2 source does not contain these safeguards. Production also lacks the listing-photo cleanup function entirely.
+- The staging cleanup function verifies the caller JWT, constrains paths to the caller's own folder, optionally verifies listing ownership, performs Storage removal with the caller JWT so Storage RLS applies, and reports actual deleted versus retained paths. This is source inspection only; the function has not been deployed to production or runtime-tested in this comparison.
+
+This confirms production is materially behind staging in listing-photo deletion safety, cleanup workflow, and moderation concurrency/recovery. These are release blockers, not cosmetic parity tasks. No bucket configuration, Storage policy, Edge Function, database object, or production data was changed.
