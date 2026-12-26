@@ -253,3 +253,19 @@ Production's current security advisor additionally reports **Leaked Password Pro
 The production security advisor returned three warning categories: the same intentional public follower-count function, the generic authenticated SECURITY DEFINER category (one function), and leaked-password protection. The staging all-severity critical query returned zero issues. These advisor snapshots are point-in-time checks and do not replace end-to-end authorization tests.
 
 No database, Auth, policy, function, Storage, or production configuration was changed during this review.
+
+
+## 13. Recheck of staging authenticated DDL privileges (2026-12-26)
+
+A fresh read-only privilege check reconfirmed effective privileges for `authenticated` on `public.user_blocks` and `public.user_notifications`:
+
+| Table | SELECT | INSERT | UPDATE | DELETE | TRUNCATE | REFERENCES | TRIGGER |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `user_blocks` | yes | yes | yes | yes | **yes** | **yes** | **yes** |
+| `user_notifications` | yes | yes | yes | yes | **yes** | **yes** | **yes** |
+
+The corresponding `anon` role has none of those table-level privileges. The authenticated TRUNCATE privilege is the material concern because TRUNCATE is not constrained by row-level security; the REFERENCES and TRIGGER privileges are also unnecessary browser-role capabilities and should be removed. Preserve the intended row-level SELECT/INSERT/UPDATE/DELETE access while retaining existing RLS policies.
+
+**Recommended staging-only migration (not applied):** revoke `TRUNCATE, REFERENCES, TRIGGER` on these two tables from `PUBLIC`, `anon`, and `authenticated`; then verify `has_table_privilege` returns false for each role/privilege and confirm the expected row-level CRUD still works through existing RLS. Review default privileges separately so future tables do not inherit excess browser-role grants.
+
+The available connected Supabase migration tools can apply DDL but do not provide the required local `supabase migration new` CLI step. Per the Supabase workflow, no hand-invented migration filename was created and no direct DDL was applied. This item remains open until a correctly generated, reviewed migration is available and approved for staging.
