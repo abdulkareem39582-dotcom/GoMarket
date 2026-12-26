@@ -1,7 +1,5 @@
--- Restrict browser writes on both report tables to reporter-submitted fields
--- and route moderation changes through authenticated, audited admin RPCs.
--- This is safe to apply to staging where the RPC already exists and to
--- production where the current AdminDashboard expects this RPC but it is absent.
+-- Reconcile report-table writes, audited moderation RPCs, rate limits and
+-- listing-report reason compatibility across the known staging/production schemas.
 begin;
 
 revoke insert, update, delete
@@ -204,13 +202,6 @@ begin
   end if;
 end;
 $verify$;
-
-commit;
-
--- Recovery: if the RPC requires correction, replace its function body from
--- this migration while retaining the least-privilege table grants. Do not
--- restore broad INSERT/UPDATE/DELETE grants or direct moderation policies.
-
 
 -- Apply the same least-privilege pattern to user reports. Production currently
 -- lacks message_id while staging has it, so grant that optional field only
@@ -426,5 +417,145 @@ begin
 end;
 $verify_user_reports$;
 
--- Recovery: correct either RPC body while retaining the least-privilege
--- grants. Do not restore direct browser writes or admin UPDATE policies.
+
+
+-- The current listing-report UI offers harassment, but production's reason
+-- constraint predates that option. Existing rows already satisfy the old
+-- constraint; this widens the accepted values without changing stored data.
+alter table public.listing_reports
+  drop constraint if exists listing_reports_reason_check;
+alter table public.listing_reports
+  add constraint listing_reports_reason_check
+  check (reason in (
+    'scam',
+    'counterfeit',
+    'prohibited_item',
+    'misleading',
+    'duplicate',
+    'wrong_category',
+    'harassment',
+    'other'
+  ));
+
+-- Production has no report rate-limit table or trigger. Keep the same shared
+-- per-user limit for listing and user reports; cleanup is bounded to 24 hours.
+create table if not exists private.report_rate_limit_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  report_kind text not null check (report_kind in ('listing', 'user')),
+  occurred_at timestamptz not null default pg_catalog.now()
+);
+
+alter table private.report_rate_limit_events enable row level security;
+revoke all on table private.report_rate_limit_events
+  from public, anon, authenticated, service_role;
+
+create index if not exists report_rate_limit_events_user_time_idx
+  on private.report_rate_limit_events (user_id, occurred_at desc);
+
+create or replace function private.enforce_report_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  actor uuid := auth.uid();
+  recent_count integer;
+  report_kind text;
+begin
+  if actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if new.reporter_id is distinct from actor then
+    raise exception 'Report owner must match the signed-in user' using errcode = '42501';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(actor::text || ':report', 0)
+  );
+
+  delete from private.report_rate_limit_events
+  where user_id = actor
+    and occurred_at < pg_catalog.now() - interval '24 hours';
+
+  select count(*) into recent_count
+  from private.report_rate_limit_events
+  where user_id = actor
+    and occurred_at > pg_catalog.now() - interval '1 hour';
+
+  if recent_count >= 10 then
+    raise exception 'You have reached the report limit for this hour. Please try again later.'
+      using errcode = 'P0001';
+  end if;
+
+  report_kind := case
+    when tg_table_name = 'listing_reports' then 'listing'
+    else 'user'
+  end;
+
+  insert into private.report_rate_limit_events (user_id, report_kind)
+  values (actor, report_kind);
+
+  return new;
+end;
+$function$;
+
+alter function private.enforce_report_rate_limit()
+  owner to postgres;
+revoke all on function private.enforce_report_rate_limit()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists enforce_report_rate_limit on public.listing_reports;
+create trigger enforce_report_rate_limit
+before insert on public.listing_reports
+for each row execute function private.enforce_report_rate_limit();
+
+drop trigger if exists enforce_report_rate_limit on public.user_reports;
+create trigger enforce_report_rate_limit
+before insert on public.user_reports
+for each row execute function private.enforce_report_rate_limit();
+
+do $verify_report_hardening$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.listing_reports'::regclass
+      and conname = 'listing_reports_reason_check'
+      and pg_catalog.pg_get_constraintdef(oid) ilike '%harassment%'
+  ) then
+    raise exception 'Listing-report harassment reason is not accepted';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.listing_reports'::regclass
+      and tgname = 'enforce_report_rate_limit'
+      and not tgisinternal
+  ) or not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.user_reports'::regclass
+      and tgname = 'enforce_report_rate_limit'
+      and not tgisinternal
+  ) then
+    raise exception 'Report rate-limit triggers are missing';
+  end if;
+
+  if has_table_privilege('authenticated', 'private.report_rate_limit_events', 'SELECT')
+     or has_table_privilege('authenticated', 'private.report_rate_limit_events', 'INSERT')
+     or has_table_privilege('anon', 'private.report_rate_limit_events', 'SELECT')
+     or has_table_privilege('anon', 'private.report_rate_limit_events', 'INSERT')
+     or has_function_privilege('authenticated', 'private.enforce_report_rate_limit()', 'EXECUTE')
+     or has_function_privilege('anon', 'private.enforce_report_rate_limit()', 'EXECUTE')
+     or has_function_privilege('service_role', 'private.enforce_report_rate_limit()', 'EXECUTE') then
+    raise exception 'Report rate-limit internals are exposed to browser/service roles';
+  end if;
+end;
+$verify_report_hardening$;
+
+commit;
+
+-- Recovery: correct RPC/trigger definitions through a forward migration while
+-- retaining least-privilege grants. Do not restore direct browser writes,
+-- direct admin UPDATE policies, or unrestricted report submission.
