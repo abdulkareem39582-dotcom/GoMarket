@@ -13,9 +13,11 @@ $ErrorActionPreference = "Stop"
 # IMPORTANT:
 # - This exports only the selected Postgres database target.
 # - The documented data-only dump includes Auth records and Storage metadata.
-# - The default schema dump excludes managed auth/storage schemas and their customizations.
-# - Capture custom Auth/Storage policies and triggers separately with the documented
-#   supabase db pull --schema auth,storage workflow; do not assume this archive contains them.
+# - The schema dump does not preserve custom Auth/Storage policies and triggers.
+# - Capture these on an isolated clone with the current CLI db pull --remote=<project-ref>
+#   (pg-delta); inspect CLI version/diff engine first because legacy migra/older CLI
+#   workflows may need schema-specific pulls. Review the generated migration.
+# - Never run a schema pull against production without explicit approval.
 # - Storage object binaries and Auth/project configuration settings need separate recovery.
 # - Auth data can include password hashes, MFA secrets and active refresh tokens: protect the archive accordingly.
 # - This script does NOT upload off-site and does NOT prove restoreability.
