@@ -331,3 +331,16 @@ Read-only catalog and function-source inspection reconfirmed a critical producti
 - The staging cleanup function verifies the caller JWT, constrains paths to the caller's own folder, optionally verifies listing ownership, performs Storage removal with the caller JWT so Storage RLS applies, and reports actual deleted versus retained paths. This is source inspection only; the function has not been deployed to production or runtime-tested in this comparison.
 
 This confirms production is materially behind staging in listing-photo deletion safety, cleanup workflow, and moderation concurrency/recovery. These are release blockers, not cosmetic parity tasks. No bucket configuration, Storage policy, Edge Function, database object, or production data was changed.
+
+
+## 19. Listings least-privilege parity recheck (2026-12-26)
+
+Fresh read-only effective privilege and policy checks clarified the listings ACL difference:
+
+- Production has table-level INSERT and UPDATE for `authenticated`, plus DELETE/SELECT; staging has table-level SELECT/DELETE only. Staging's migration `20261222110000_reconcile_listing_column_write_grants.sql` restores seller INSERT/UPDATE only on an explicit allowlist of seller-editable columns. This is intentional least privilege, not a missing table-level grant. The corresponding migration and static regression test exist in the integration branch.
+- Both environments retain the owner-scoped INSERT and UPDATE RLS policies, but staging removed the broad `Admins can moderate listings` UPDATE policy present in production. Admin changes should use the audited moderation RPC path rather than unrestricted direct table updates.
+- Staging has a five-photo maximum using `COALESCE(cardinality(photo_urls), 0) <= 5`; production still permits up to ten. Staging also has tighter title/description checks and city/category allowlists. These are expected staged validation changes and require data-compatibility review before production rollout.
+- Effective table privilege checks confirm production `anon` has `MAINTAIN` on listings (but not INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER). Staging has no `MAINTAIN` for anon or authenticated. Treat the production MAINTAIN grant as unnecessary exposure to remove in a future owner-reviewed least-privilege migration; it is not equivalent to browser row-write access.
+- The query attempt to inspect column-level privileges included nonexistent guessed columns and was rejected by PostgreSQL; no result from that failed query is used as evidence. Column-level grants must be enumerated from `information_schema.columns` before any further privilege conclusions.
+
+No grants, policies, constraints, records, or production objects were modified.
