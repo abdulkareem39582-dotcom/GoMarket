@@ -79,7 +79,7 @@ try {
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql",
         "data.sql includes Auth database records and Storage bucket/object metadata under the documented CLI workflow",
-        "Custom Auth/Storage policies and triggers are NOT INCLUDED; capture separately with supabase db pull --schema auth,storage and review the generated migration",
+        "Custom Auth/Storage policies and triggers are NOT INCLUDED in this archive; capture on a disposable clone using the current CLI db pull --remote=<project-ref> (pg-delta) and review the generated migration. Legacy migra/older CLI may require schema-specific pulls; inspect CLI version and diff engine first. Do not run pulls against production without explicit approval.",
         "Not included: Storage object binaries; Auth provider/site/SMTP/CAPTCHA settings; project secrets; Edge Function deployments/secrets",
         "Sensitive Auth data may include password hashes, MFA factor secrets and active refresh tokens; restrict archive access",
         "Restore status: NOT RESTORE-TESTED",
