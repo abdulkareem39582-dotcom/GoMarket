@@ -720,27 +720,34 @@ export default function Messages({ language = "EN", user, initialConversationId,
   conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
+    const requestedUserId = user.id;
+    const isCurrentConversation = () => componentMountedRef.current
+      && currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
     const unseen = list.filter(message => message.conversation_id === conversationId
-      && message.sender_id !== user.id && !message.read_at).map(message => message.id);
-    if (!unseen.length) return;
+      && message.sender_id !== requestedUserId && !message.read_at).map(message => message.id);
+    if (!unseen.length || !isCurrentConversation()) return;
 
     // Keep each update bounded and scoped to the conversation, using one
     // timestamp so all receipts in this batch are consistent.
     const readAt = new Date().toISOString();
     for (let index = 0; index < unseen.length; index += 100) {
+      if (!isCurrentConversation()) return;
       const batch = unseen.slice(index, index + 100);
       const { error: readError } = await supabase.from("messages")
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
         .in("id", batch)
-        .neq("sender_id", user.id)
+        .neq("sender_id", requestedUserId)
         .is("read_at", null);
+      if (!isCurrentConversation()) return;
       if (readError) {
         setError(t("Could not update message status. Please try again."));
         return;
       }
     }
 
+    if (!isCurrentConversation()) return;
     const seenIds = new Set(unseen);
     setMessages(current => current.map(message =>
       seenIds.has(message.id) && !message.read_at
