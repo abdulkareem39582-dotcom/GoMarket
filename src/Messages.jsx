@@ -1489,7 +1489,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .from("messages")
         .delete()
         .eq("id",message.id)
-        .eq("sender_id",user.id)
+        .eq("sender_id",requestedUserId)
         .select("id")
         .maybeSingle();
       if(deleteError) throw deleteError;
@@ -1511,6 +1511,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const cleanupResults=await Promise.allSettled(cleanupTasks);
       const cleanupFailure=cleanupResults.find(result=>result.status==="rejected" || result.value?.error);
       const cleanupError=cleanupFailure?.status==="rejected" ? cleanupFailure.reason : cleanupFailure?.value?.error;
+      if (currentUserIdRef.current !== requestedUserId) return;
       if(cleanupFailure){
         console.warn("GoMarket chat attachment cleanup failed after message deletion.",cleanupError);
         setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
