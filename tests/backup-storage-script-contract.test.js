@@ -7,6 +7,12 @@ const backupScript = await readFile(
   "utf8",
 );
 
+test("each Storage backup run uses a unique work directory and archive name", () => {
+  assert.match(backupScript, /\$Stamp = "\$\(Get-Date -Format 'yyyyMMdd-HHmmss'\)-\$\(\[Guid\]::NewGuid\(\)\.ToString\('N'\)\.Substring\(0, 8\)\)"/);
+  assert.match(backupScript, /gomarket-storage-backup-\$Stamp/);
+  assert.match(backupScript, /gomarket-storage-\$Stamp\.7z/);
+});
+
 test("Storage backup requires an explicit validated project ref", () => {
   assert.match(backupScript, /Parameter\(Mandatory = \$true\)/);
   assert.match(backupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)/);
