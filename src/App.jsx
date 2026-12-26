@@ -1797,7 +1797,6 @@ export default function App() {
       }
     }
     if (!isCurrentAccount()) return;
-    if (!isCurrentAccount()) return;
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setNotice(ui("Your ad has been deleted."));
