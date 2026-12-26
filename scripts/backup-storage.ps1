@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 # Never restore these objects over production during a rehearsal.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
-$Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$Stamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 $WorkDir = Join-Path $env:TEMP "gomarket-storage-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-storage-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
