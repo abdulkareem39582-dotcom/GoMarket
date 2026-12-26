@@ -281,3 +281,12 @@ A fresh read-only pg_policies inspection confirmed the intended row-level behavi
 This supports a narrow privilege correction rather than revoking all authenticated table access. Keep SELECT/INSERT/UPDATE/DELETE grants as currently required by the client and let RLS continue to decide which rows can be touched. Remove only TRUNCATE, REFERENCES, and TRIGGER from browser-facing roles, then run role-specific privilege assertions and positive/negative two-account RLS tests. In particular, verify a normal user cannot truncate either table even though they can still perform permitted own-row operations.
 
 No policies or grants were changed by this inspection. The corrective migration remains blocked on the supported migration-generation workflow; staging remains unchanged.
+
+
+## 15. ACL-source and PostgreSQL MAINTAIN privilege discovery (2026-12-26)
+
+A follow-up ACL expansion (aclexplode on each table ACL) showed the excess rights are explicit grants from postgres directly to authenticated, not inherited from PUBLIC. The ACL contains the full table privilege set, including the PostgreSQL MAINTAIN privilege, for both user_blocks and user_notifications. A separate has_table_privilege check confirmed MAINTAIN=true for authenticated and false for anon on both tables.
+
+Update the proposed narrow remediation to revoke MAINTAIN as well as TRUNCATE, REFERENCES, and TRIGGER from PUBLIC, anon, and authenticated. Preserve SELECT, INSERT, UPDATE, and DELETE for authenticated, subject to the existing RLS policies. This closes the maintenance-operation capability as well as the RLS-bypassing truncate capability. The ACL check found no explicit PUBLIC or anon grant; the revoke should still cover them defensively and prevent inherited access.
+
+Regression verification must assert all four excess privileges are false for authenticated and anon on both tables, and confirm the ordinary CRUD privileges and RLS behavior remain intact. Review default privileges and any future table grants separately. No database change was made.
