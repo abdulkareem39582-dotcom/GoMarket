@@ -292,7 +292,7 @@ export default function App() {
       const guestSearches = readSavedSearches(window.localStorage, getSavedSearchStorageKey(null));
       const { data: accountRows, error } = await supabase.from("saved_searches")
         .select("id,name,filters,created_at")
-        .eq("user_id", requestedUserId)
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(10);
       if (!active) return;
@@ -1597,7 +1597,7 @@ export default function App() {
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await supabase.from("listings").select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", requestedUserId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
