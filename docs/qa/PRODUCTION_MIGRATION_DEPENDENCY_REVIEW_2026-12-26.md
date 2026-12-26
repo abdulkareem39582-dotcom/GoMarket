@@ -303,7 +303,7 @@ This is a read-only catalog finding; no default privileges or existing table gra
 
 ## 17. Latest staging ACL/RLS and CI recheck (2026-12-26)
 
-Fresh read-only staging queries reconfirmed that `authenticated` retains `TRUNCATE`, `REFERENCES`, and `TRIGGER` on both `public.user_blocks` and `public.user_notifications`. The current role-table-grants view does not list `MAINTAIN` for these two tables, so the immediate table-specific remediation should be based on effective `has_table_privilege` checks for each role and privilege, not a copied historical grant list. The broader public-schema default ACL finding remains separately documented in section 16.
+Fresh read-only staging queries using `has_table_privilege` reconfirmed that `authenticated` retains all four unwanted privileges—`MAINTAIN`, `TRUNCATE`, `REFERENCES`, and `TRIGGER`—on both `public.user_blocks` and `public.user_notifications`. The earlier `information_schema.role_table_grants` query omitted `MAINTAIN`; the effective privilege function confirms it is granted. `anon` has none of the eight checked table privileges on either table. Preserve authenticated SELECT/INSERT/UPDATE/DELETE while revoking only these four elevated privileges. The broader public-schema default ACL finding remains separately documented in section 16.
 
 The current policies were inspected directly:
 - `user_blocks`: authenticated users can select rows where they are blocker or blocked (admins also see relevant rows), insert only rows with their own `blocker_id`, and update/delete only rows whose `blocker_id` is their own. The UPDATE check preserves ownership of `blocker_id`.
