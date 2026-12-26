@@ -393,3 +393,46 @@ No SQL, grants, policies, or data were modified in either environment.
 ### 21.2 Audit correction
 
 This correction narrows the assurance claim in section 21: catalog pattern matching established the presence of `auth.uid()` and `admin_users` tokens, not the correctness of each function's authorization control flow. Full per-function body review and runtime authorization tests remain mandatory. No database changes were made.
+
+
+## 24. Fresh production-versus-staging security parity — 2026-12-26
+
+**Status: CONFIRMED PRODUCTION RELEASE BLOCKERS. Read-only comparison only; production unchanged.**
+
+Live migration histories: staging has 71 migrations; production has 49. The following staging hardening migrations are present in staging history and absent from production history:
+- 20261213103908 guard_shared_listing_photo_deletion
+- 20261213104128 include_legacy_photo_path_references
+- 20261215172548 message_read_receipt_insert_guard
+- 20261219010906 listing_system_managed_fields
+- 20261219011356 report_rate_limits
+- 20261219012443 gate_admin_chat_evidence_reads_by_audit
+- 20261219025745 prevent_seller_reactivating_moderated_listings
+- 20261226003913 restrict_public_default_ddl_privileges
+
+### P0 privacy and integrity gaps
+
+1. **Admin access to private chat evidence is not audited in production.** Production RLS policies "Admins can investigate reported conversations" and "Admins can review reported chat evidence" allow an admin to SELECT conversations/messages based only on admin membership. Staging requires a recent report-evidence audit row by that same admin before the conversation/message rows are visible.
+
+2. **Moderation-hidden listings can be reactivated by their owner in production.** Production has the owner UPDATE policy and lacks staging's moderation-hidden-state guard trigger. Staging has the listings_guard_moderation_hidden_state trigger and a least-privilege write surface. Production also lacks staging's guarded expiry-write trigger, allowing owner writes to system-managed expiry fields that staging rejects.
+
+3. **Listing-photo deletion is not reference-safe in production.** Production's Storage DELETE policy checks the owner folder but does not invoke the staging reference guard. Staging has listing_photo_guard reference protection and cleanup-listing-photos; production lacks the cleanup Edge Function. An owner can delete an object still referenced by a listing. No Storage object was deleted during this audit.
+
+4. **Message read receipts can be forged at INSERT in production.** Production grants authenticated INSERT on messages.read_at, and its insert RLS check does not require read_at IS NULL. Staging excludes read_at from the browser INSERT allowlist and enforces null on insert.
+
+5. **User reports have an integrity gap in production.** Production grants authenticated table-level INSERT and broad column INSERT, including id, created_at, and status. Its reporter RLS check binds reporter_id to auth.uid() and checks conversation participants, but does not constrain those system fields or validate that an optional message_id was sent by the reported user. Staging narrows INSERT to reporter_id, reported_user_id, conversation_id, reason, and message_id and validates the reported message sender. Production table-level UPDATE/DELETE grants are also broader than necessary; RLS currently limits update to admins and has no browser delete policy, so the confirmed reporter-side risk is the INSERT field scope.
+
+6. **Report abuse protection differs.** Staging has an enforce_report_rate_limit trigger on user_reports; production does not.
+
+7. **Default privileges for future public tables remain broader in production.** Production postgres/public default ACL still grants anon and authenticated REFERENCES, TRIGGER, TRUNCATE, and MAINTAIN on future tables. Staging now revokes these for tables created by postgres while preserving CRUD. The staging supabase_admin default ACL remains outside the connected postgres role's authority and is separately noted in the default-ACL remediation record.
+
+### Additional latent profile risk
+
+Production still has an authenticated own-profile INSERT policy and broad INSERT column grants, including trust flags. The profile trust-field trigger runs on UPDATE, not INSERT. This is a latent path if an authenticated user ever lacks their trigger-created profile; all five current production Auth users had profiles at the last live count, and there is no profile DELETE policy. Treat as a hardening gap, not a demonstrated current-account exploit.
+
+### Edge Function parity
+
+Production moderate-user is v2; staging is v3 with durable operation locks/reconciliation. Production lacks cleanup-listing-photos. Staging source inspection is not production runtime verification.
+
+### Release decision
+
+These are not fixed by a READY Vercel preview. Production migrations, Storage policies/functions, Edge Functions, and Auth settings have not been changed. Applying the staging hardening to production requires a separate explicit approval and a production-specific migration-history/dependency/rollback review. Until then, these remain P0/P1 launch blockers.
