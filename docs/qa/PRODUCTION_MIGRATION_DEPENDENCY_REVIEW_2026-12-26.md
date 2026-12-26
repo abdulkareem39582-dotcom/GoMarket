@@ -344,3 +344,14 @@ Fresh read-only effective privilege and policy checks clarified the listings ACL
 - The query attempt to inspect column-level privileges included nonexistent guessed columns and was rejected by PostgreSQL; no result from that failed query is used as evidence. Column-level grants must be enumerated from `information_schema.columns` before any further privilege conclusions.
 
 No grants, policies, constraints, records, or production objects were modified.
+
+
+## 20. SECURITY DEFINER callable-surface audit (2026-12-26)
+
+Read-only catalog comparison of SECURITY DEFINER routines in `public` and `storage` found one browser-callable SECURITY DEFINER function in both environments:
+
+- `public.get_seller_follower_count(uuid)` is executable by `anon` and `authenticated` in production and staging. Its body returns only `count(*)` from `public.seller_follows`; it does not return follower identities. The function pins `search_path` to the empty path and fully qualifies the table. Its migration explicitly revokes PUBLIC and grants EXECUTE to anon/authenticated. This is an intentional aggregate public-read endpoint, not an identified privilege escalation.
+- All other enumerated SECURITY DEFINER routines in the checked schemas were not executable by anon or authenticated in production; staging's admin RPCs were executable by authenticated only, with internal moderation helpers not browser-callable.
+- This was a privilege-surface and function-definition review, not a complete proof of every RPC's authorization logic. Admin RPC body authorization and negative tests remain required before production rollout.
+
+No function privileges, definitions, policies, or data were changed.
