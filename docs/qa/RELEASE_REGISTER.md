@@ -12,20 +12,26 @@
 | Repository | `abdulkareem39582-dotcom/GoMarket` |
 | Default / production branch | `main` |
 | Integration branch | `integration/a11y-profile-message-security` |
-| Current integration HEAD | `3a68d8f0e3f6a2491f29f1e62be057f8b18ab279` (documentation-only commit after code sync) |
+| Last fully verified integration source HEAD | `58174e61aa7095d1849205d964eddc1ca814e526` (latest register addendum is documentation-only) |
 | Code synchronization commit | `78a648662dfeae99056024e65486b1d24fb06253` |
-| Branch relationship | 665 commits ahead, 0 behind main |
-| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged; 665 commits / 216 changed files |
-| Staging preview | https://go-market-3e6np6ygu-go-market2.vercel.app (READY, current integration HEAD) |
+| Branch relationship | Last observed: 667 commits ahead, 0 behind main; check live PR metadata for current count |
+| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged; last observed 667 commits / 216 changed files |
+| Staging preview | https://go-market-ptnaazd33-go-market2.vercel.app (READY, last fully verified source HEAD; SSO-protected) |
 | Preview backend | Staging Supabase project verified; preview access is SSO-protected |
 | Production deployment | `df3c2dd6a84e8e9d7680d37840b4426113e8835f`, 14 December 2026; older than current main |
 | Main HEAD | `cbef68e91129d1a365ebeae1848e8354abb37a6f`, 26 December 2026 |
-| CI | Run #52008585751 on exact HEAD: 519 tests passed, 0 failed/skipped; production bundle built; 10 Playwright smoke tests passed; `npm audit --audit-level=high` found 0 vulnerabilities |
-| Web build | Run #52008585820 on exact HEAD: passed |
-| Android | Run #52008585743: blocked at staging backend configuration because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty; no APK |
-| iOS | Run #52008585761: queued, no build steps executed. The `xcode-27` runner label is a documented GitHub-hosted runner; queue/capacity remains unresolved. |
+| CI | Run #52009193399 on source HEAD `58174e61`: 519 tests passed, 0 failed/skipped; production bundle built; 10 Playwright smoke tests passed; `npm audit --audit-level=high` found 0 vulnerabilities |
+| Web build | Run #52009193368 on source HEAD `58174e61`: passed |
+| Android | Run #52009193615: blocked at staging backend configuration because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty; no APK |
+| iOS | Run #52009193387: queued, no build steps executed. The `xcode-27` runner label is documented; queue/capacity remains unresolved. |
 | Database changes this cycle | None. Both projects inspected read-only. |
 | Production actions this cycle | None. |
+
+## Main-branch CI repair
+
+- Main contains `tests/accessibility-focus.test.js` but lacks its corresponding dialog-focus implementation; Dependabot PRs #203 and #204 each report 271 passing and 4 failing tests from this mismatch.
+- A focused draft repair is prepared in [PR #205](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/205), branch `fix/main-accessibility-focus-ci-20261227`, commit `82f742eed6a23bc6603dbdcfdd46deaa6173be55`, 7 files changed. Its CI is pending; do not merge until it passes.
+- Main does not currently contain `package-lock.json`; integration does. Dependabot PRs #203/#204 change only `package.json`, not a lockfile. Keep them unmerged until the lockfile and main CI baseline are addressed.
 
 ## Prioritized top 10 unfinished tasks
 
