@@ -7,6 +7,12 @@ const backupScript = await readFile(
   "utf8",
 );
 
+test("each database backup run uses a unique work directory and archive name", () => {
+  assert.match(backupScript, /\$Stamp = "\$\(Get-Date -Format 'yyyyMMdd-HHmmss'\)-\$\(\[Guid\]::NewGuid\(\)\.ToString\('N'\)\.Substring\(0, 8\)\)"/);
+  assert.match(backupScript, /gomarket-backup-\$Stamp/);
+  assert.match(backupScript, /gomarket-db-\$Stamp\.7z/);
+});
+
 test("database backup requires an explicit, validated Supabase project ref", () => {
   assert.match(backupScript, /Parameter\(Mandatory = \$true\)/);
   assert.match(backupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)/);
