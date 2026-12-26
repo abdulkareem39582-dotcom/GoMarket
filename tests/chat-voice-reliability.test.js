@@ -7,7 +7,7 @@ test("a playback download failure cannot delete an already-sent voice recording"
   assert.match(messages, /let messageInserted = false/);
   assert.match(messages, /messageInserted = true/);
   assert.match(messages, /audioUploaded = true/);
-  assert.match(messages, /if \(audioPath && audioUploaded && !messageInserted\) \{[\s\S]*?\.from\("chat-audio"\)\.remove\(\[audioPath\]\)/);
+  assert.match(messages, /if \(audioPath && audioUploaded && !messageInserted\) \{[\s\S]*?cleanupChatAttachmentWithToken\("chat-audio", audioPath, cleanupAccessToken\)/);
   assert.match(messages, /Persisting the message is the send operation/);
 });
 
