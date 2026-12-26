@@ -374,6 +374,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const selectedIdRef = useRef(selectedId);
   const initialConversationHandledRef = useRef(false);
   const previousUserIdRef = useRef(user.id);
+  const currentUserIdRef = useRef(user.id);
+  currentUserIdRef.current = user.id;
   selectedIdRef.current = selectedId;
   const conversationLoadSequenceRef = useRef(0);
   const componentMountedRef = useRef(true);
@@ -395,7 +397,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const audioChunksRef = useRef([]);
 
   async function loadConversations({ silent = false } = {}) {
+    const requestedUserId = requestedUserId;
     const requestId = ++conversationLoadSequenceRef.current;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && requestId === conversationLoadSequenceRef.current;
     if (!silent) setLoading(true);
     setConversationLoadError("");
 
@@ -404,14 +409,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const rows = [];
       for (let offset = 0; ; offset += pageSize) {
         const { data, error: conversationError } = await supabase.from("conversations").select("*")
-          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .or(`buyer_id.eq.${requestedUserId},seller_id.eq.${requestedUserId}`)
           .order("created_at", { ascending: false })
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentRequest()) return;
         if (conversationError) throw conversationError;
         rows.push(...(data || []));
         if (!data || data.length < pageSize) break;
       }
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentRequest()) return;
 
       const ids = rows.map(row => row.id);
       const userIds = [...new Set(rows.flatMap(row => [row.buyer_id, row.seller_id]))];
@@ -423,6 +429,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const batch = listingIds.slice(index, index + 100);
         const { data, error } = await supabase.from("listings")
           .select("id,title,city,price").in("id", batch);
+        if (!isCurrentRequest()) return;
         if (error) throw error;
         (data || []).forEach(row => listingMap.set(row.id, row));
       }
@@ -435,7 +442,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
 
       const { data: ownContact, error: contactError } = await supabase.from("user_contact_details")
-        .select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle();
+        .select("user_id,phone,whatsapp,contact_email").eq("user_id", requestedUserId).maybeSingle();
+      if (!isCurrentRequest()) return;
       if (contactError) throw contactError;
 
       const latest = new Map();
@@ -449,6 +457,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .range(offset, offset + pageSize - 1);
+          if (!isCurrentRequest()) return;
           if (error) throw error;
           (data || []).forEach(message => {
             if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
@@ -460,7 +469,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
           const { data, error } = await supabase.from("messages")
             .select("conversation_id")
             .in("conversation_id", conversationIds)
-            .neq("sender_id", user.id)
+            .neq("sender_id", requestedUserId)
             .is("read_at", null)
             .range(offset, offset + pageSize - 1);
           if (error) throw error;
@@ -469,11 +478,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
           });
           if (!data || data.length < pageSize) break;
         }
-        if (requestId !== conversationLoadSequenceRef.current) return;
+        if (!isCurrentRequest()) return;
       }
 
       const enriched = rows.map(row => {
-        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+        const other = row.buyer_id === requestedUserId ? row.seller_id : row.buyer_id;
         return {
           ...row,
           listing: listingMap.get(row.listing_id),
@@ -486,7 +495,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         };
       }).sort((a, b) => new Date(b.lastMessage?.created_at || b.created_at) - new Date(a.lastMessage?.created_at || a.created_at));
 
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentRequest()) return;
       setConversations(enriched);
       setMyContact(ownContact || { phone: "", whatsapp: "", contact_email: user.email || "" });
       setLoading(false);
@@ -500,7 +509,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       }
     } catch (conversationError) {
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentRequest()) return;
       setConversationLoadError(t("Could not load conversations. Please try again."));
       if (!silent) setConversations([]);
       setLoading(false);
@@ -563,7 +572,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const { data, error: blockError } = await supabase.from("user_blocks")
       .select("blocker_id,blocked_id")
       .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
-    if (user.id !== requestedUserId) return;
+    if (currentUserIdRef.current !== requestedUserId) return;
     if (blockError) {
       setError(t("Could not load your blocked users. Please try again."));
       return;
