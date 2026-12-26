@@ -28,7 +28,7 @@ test("overlapping inbox refreshes cannot overwrite a newer result", async () => 
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /const conversationLoadSequenceRef = useRef\(0\)/);
   assert.match(messages, /const requestId = \+\+conversationLoadSequenceRef\.current/);
-  assert.ok((messages.match(/if \\(!isCurrentRequest\\(\\)\\) return;/g) || []).length >= 5);
+  assert.ok(messages.split("if (!isCurrentRequest()) return;").length - 1 >= 5);
 });
 
 test("signed audio object URLs are released from the conversation being left", async () => {
