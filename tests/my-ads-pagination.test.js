@@ -9,7 +9,7 @@ test("My Ads loads every seller listing in bounded pages", async () => {
   assert.ok(start >= 0 && end > start);
   const source = app.slice(start, end);
   assert.match(source, /const pageSize = 500/);
-  assert.match(source, /from\("listings"\)[\s\S]*?\.eq\("user_id", user\.id\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(source, /from\("listings"\)[\s\S]*?\.eq\("user_id", requestedUserId\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(source, /ownAds\.push\(\.\.\.page\)/);
   assert.match(source, /if \(page\.length < pageSize\) break/);
 });
@@ -30,8 +30,8 @@ test("My Ads queries are scoped to the signed-in seller", async () => {
   const start = app.indexOf("async function openMyAds()");
   const end = app.indexOf("function startEditingAd(item)", start);
   const source = app.slice(start, end);
-  assert.match(source, /\.eq\("user_id", user\.id\)/);
-  assert.match(source, /\.eq\("seller_id", user\.id\)/);
+  assert.match(source, /\.eq\("user_id", requestedUserId\)/);
+  assert.match(source, /\.eq\("seller_id", requestedUserId\)/);
 });
 
 test("My Ads and seller profile pagination use stable timestamp-plus-ID ordering", async () => {

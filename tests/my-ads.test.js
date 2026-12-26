@@ -80,7 +80,7 @@ test("seller pause hides from public active feed and reactivation restores it", 
 
   const reactivateUpdate = getSellerPauseUpdate({ ...paused, details: { ...paused.details, color: "blue" } }, NOW);
   assert.equal(reactivateUpdate.status, "active");
-  assert.equal(reactivateUpdate.expires_at, new Date(NOW + 30 * DAY).toISOString());
+  assert.equal(Object.hasOwn(reactivateUpdate, "expires_at"), false, "the database assigns the new expiry on reactivation");
   assert.equal("_sellerPaused" in reactivateUpdate.details, false);
   assert.equal("_sellerPauseModerationClear" in reactivateUpdate.details, false);
 
@@ -142,7 +142,7 @@ test("photo reorder sets first remaining photo as cover and removed URLs are ded
   assert.deepEqual(getRemovedListingStoragePaths(oldPhotos, reordered, "user-1"), ["user-1/a.jpg"]);
 });
 
-test("shared Storage references prevent deletion; unreferenced files are deleted after reference scan", async () => {
+test("shared Storage references are retained and only server-approved orphan files are deleted", async () => {
   const removedPaths = ["user-1/shared.jpg", "user-1/orphan.jpg"];
   const deleted = [];
   const supabase = {
@@ -162,10 +162,12 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
       };
       return query;
     },
-    storage: {
-      from(bucket) {
-        assert.equal(bucket, "listing-photos");
-        return { async remove(paths) { deleted.push(...paths); return { error: null }; } };
+    functions: {
+      async invoke(name, { body }) {
+        assert.equal(name, "cleanup-listing-photos");
+        assert.equal(body.listing_id, "edited");
+        deleted.push(...body.paths);
+        return { data: { deleted_paths: body.paths }, error: null };
       }
     }
   };
@@ -178,7 +180,7 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
   assert.deepEqual(result.retainedPaths, ["user-1/shared.jpg"]);
 });
 
-test("Storage deletion fails closed when the listing reference query errors", async () => {
+test("photo cleanup does not invoke deletion when the listing reference query errors", async () => {
   let removeCalled = false;
   const supabase = {
     from() {
@@ -189,7 +191,9 @@ test("Storage deletion fails closed when the listing reference query errors", as
       };
       return query;
     },
-    storage: { from() { return { async remove() { removeCalled = true; return { error: null }; } }; } }
+    functions: {
+      async invoke() { removeCalled = true; return { data: { deleted_paths: [] }, error: null }; }
+    }
   };
   const result = await cleanupRemovedListingPhotos({
     supabase, listingId: "edited", updatedDetails: {}, removedPaths: ["user-1/maybe-shared.jpg"]
@@ -221,10 +225,12 @@ test("uploaded-photo cleanup retains files referenced by a committed listing and
       };
       return query;
     },
-    storage: {
-      from(bucket) {
-        assert.equal(bucket, "listing-photos");
-        return { async remove(paths) { removed.push(...paths); return { error: null }; } };
+    functions: {
+      async invoke(name, { body }) {
+        assert.equal(name, "cleanup-listing-photos");
+        assert.equal(body.listing_id, null);
+        removed.push(...body.paths);
+        return { data: { deleted_paths: body.paths }, error: null };
       }
     }
   };
@@ -252,10 +258,8 @@ test("uploaded-photo cleanup fails closed when listing reference scan fails", as
       };
       return query;
     },
-    storage: {
-      from() {
-        return { async remove() { removeCalled = true; return { error: null }; } };
-      }
+    functions: {
+      async invoke() { removeCalled = true; return { data: { deleted_paths: [] }, error: null }; }
     }
   };
 
@@ -289,7 +293,7 @@ test("My Ads row renders localized status, expiry and controls in EN, KA and RU"
       onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
     }));
     assert.match(html, /my-ad-row/);
-    assert.match(html, /\$100\.00/);
+    assert.match(html, /(?:\$100\.00|100,00(?:\u00a0|\s)\$)/);
     assert.ok(html.includes(ui("Active")), language + " status translation");
     assert.ok(html.includes(ui("Pause")), language + " pause control");
     assert.ok(html.includes(ui("Expires in {days} days").replace("{days}", "2")), language + " expiry text");
@@ -311,11 +315,49 @@ test("360px responsive CSS contract keeps My Ads rows and action buttons shrinka
 test("notification center can mark unread notifications and incoming messages as read", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /async function markAllNotificationsRead\(\)/);
-  assert.match(app, /from\("user_notifications"\)\.update\(\{ read_at: readAt \}\)\.eq\("user_id", user\.id\)/);
-  assert.match(app, /from\("messages"\)\.update\(\{ read_at: readAt \}\)[\s\S]*\.neq\("sender_id", user\.id\)/);
+  const start = app.indexOf("async function markAllNotificationsRead()");
+  const end = app.indexOf("async function requestNotificationPermission()", start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const pageSize = 500/);
+  assert.match(handler, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(handler, /for \(let index = 0; index < conversationIds.length; index \+= 100\)/);
+  assert.match(handler, /\.in\("conversation_id", conversationIds\.slice\(index, index \+ 100\)\)/);
+  assert.match(handler, /from\("user_notifications"\)[\s\S]*\.update\(\{ read_at: readAt \}\)/);
+  assert.match(handler, /\.neq\("sender_id", requestedUserId\)\.is\("read_at", null\)/);
   assert.match(app, /ui\("Mark all read"\)/);
   assert.match(app, /disabled=\{isMarkingNotificationsRead\}/);
   assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
+});
+
+test("deleting an ad triggers fail-closed cleanup for its now-unreferenced listing photos", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const deleteHandler = app.slice(app.indexOf("async function deleteAd(item)"), app.indexOf("async function toggleFavorite", app.indexOf("async function deleteAd(item)")));
+  assert.match(deleteHandler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], requestedUserId\)/);
+  assert.match(deleteHandler, /cleanupUploadedListingPhotos\(\{[\s\S]*?uploadedPaths: removedPhotoPaths/);
+  assert.match(deleteHandler, /if \(cleanupResult\.error\)[\s\S]*?console\.warn/);
+  assert.ok(deleteHandler.indexOf("if (error)") < deleteHandler.indexOf("cleanupUploadedListingPhotos"), "photo cleanup only runs after the listing delete succeeds");
+});
+
+test("unread and notification conversation pagination uses deterministic tie-breakers and bounded message batches", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const unreadStart = app.indexOf("async function refreshUnread");
+  const unreadEnd = app.indexOf("refreshUnread();", unreadStart);
+  const unread = app.slice(unreadStart, unreadEnd);
+  assert.match(unread, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(unread, /index \+= 100/);
+  const notificationsStart = app.indexOf("async function loadNotifications");
+  const notificationsEnd = app.indexOf("loadNotifications();", notificationsStart);
+  const notifications = app.slice(notificationsStart, notificationsEnd);
+  assert.match(notifications, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: true \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(notifications, /index \+= 100/);
+});
+
+test("saved listing refresh paginates with a deterministic secondary key", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = app.indexOf("const refreshFavorites = async () =>");
+  const end = app.indexOf("refreshFavorites();", start);
+  const refresh = app.slice(start, end);
+  assert.match(refresh, /\.order\("created_at", \{ ascending: false \}\)\s*\.order\("listing_id", \{ ascending: false \}\)\s*\.range\(offset, offset \+ pageSize - 1\)/);
 });

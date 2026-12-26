@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { formatAccountAge } from "./lib/seller-trust-utils.js";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
@@ -8,6 +10,8 @@ function initials(name) {
 
 export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const isOwn = Boolean(user?.id && user.id === sellerId);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -282,11 +286,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const isWellReviewed = reviews.length >= 3 && averageRating >= 4.5;
   const joinedDate = profile?.created_at ? new Date(profile.created_at) : null;
   const joined = joinedDate ? joinedDate.toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "—";
-  const accountAgeDays = joinedDate ? Math.max(0, Math.floor((Date.now() - joinedDate.getTime()) / 86400000)) : null;
-  const accountAgeLabel = accountAgeDays === null ? "—" : accountAgeDays < 30 ? t("New account") : accountAgeDays < 365 ? t("{count} months").replace("{count}", String(Math.max(1, Math.floor(accountAgeDays / 30)))) : t("{count} years").replace("{count}", String(Math.floor(accountAgeDays / 365)));
+  const accountAgeLabel = formatAccountAge(profile?.created_at, language) || "—";
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
+    <section ref={dialogRef} tabIndex={-1} className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
       <div className="modal-heading">
         <div><span className="eyebrow">{isOwn ? t("YOUR SELLER ACCOUNT") : t("SELLER INFORMATION")}</span><h2 id="seller-profile-title">{isOwn ? t("My profile") : t("Seller profile")}</h2></div>
         <button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button>
@@ -369,11 +372,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
-            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Conversation-linked review")}</span></div>
+            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your eligible conversations…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your eligible conversations. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
-                  <option value="">{t("Select a completed purchase")}</option>
+                  <option value="">{t("Select an eligible conversation")}</option>
                   {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
                 </select>
               </label>
@@ -389,7 +392,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
                 <small>{reviewComment.length}/1000</small>
               </label>
               <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
-            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible conversations with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
             {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>

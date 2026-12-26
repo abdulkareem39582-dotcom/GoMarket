@@ -39,7 +39,7 @@ test("text and photo send errors do not appear in a newly selected conversation"
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("  async function sendMessage(event) {");
   const end = messages.indexOf("\n  async function toggleReaction", start);
-  assert.match(messages.slice(start, end), /if\(selectedIdRef\.current===conversationId\)setError/);
+  assert.match(messages.slice(start, end), /if \(selectedIdRef\.current === conversationId\) \{\s*setError\(cleanupFailed/);
 });
 
 test("sending preserves newer text, photo, and reply changes made while upload is pending", async () => {
@@ -52,7 +52,7 @@ test("sending preserves newer text, photo, and reply changes made while upload i
   assert.match(send, /const replyToSend = replyingTo/);
   assert.match(send, /if \(current\[conversationId\] !== draftToSend\) return current/);
   assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);
-  assert.match(send, /contentType:photoToSend\.type/);
+  assert.match(send, /contentType:\s*photoToSend\.type/);
   assert.match(send, /setReplyingTo\(current => \(current\?\.id \|\| null\) === \(replyToSend\?\.id \|\| null\)/);
 });
 
@@ -65,7 +65,7 @@ test("message uploads and inserts use the composer snapshot captured at send tim
   assert.match(send, /const photoToSend = photo/);
   assert.match(send, /const replyToSend = replyingTo/);
   assert.match(send, /body:draftToSend\.trim\(\)/);
-  assert.match(send, /upload\(path,photoToSend,/);
+  assert.match(send, /upload\(path,\s*photoToSend,/);
   assert.match(send, /reply_to_id:replyToSend\?\.id/);
 });
 

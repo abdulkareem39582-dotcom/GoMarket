@@ -1,6 +1,7 @@
-export function formatListingPrice(value, currency = "GEL") {
+export function formatListingPrice(value, currency = "GEL", language = "EN") {
   const code = currency === "USD" ? "USD" : "GEL";
-  return new Intl.NumberFormat("en-US", {
+  const locale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-GE" : language === "EN" ? "en-US" : language;
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
     currencyDisplay: "narrowSymbol",
@@ -37,7 +38,6 @@ export function getSellerPauseUpdate(item, now = Date.now()) {
     delete details._sellerPauseModerationClear;
     return {
       status: "active",
-      expires_at: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString(),
       details
     };
   }
@@ -121,9 +121,18 @@ export async function cleanupRemovedListingPhotos({ supabase, listingId, updated
   const orphanPaths = candidates.filter((path) => !referencedPaths.has(path));
   if (!orphanPaths.length) return { deletedPaths: [], retainedPaths: candidates };
 
-  const { error } = await supabase.storage.from("listing-photos").remove(orphanPaths);
+  // This browser-side scan is only an optimization. The Edge Function verifies
+  // listing ownership, and Storage RLS performs the authoritative all-listings
+  // reference check (including rows hidden by RLS).
+  const { data, error } = await supabase.functions.invoke("cleanup-listing-photos", {
+    body: { listing_id: listingId, paths: orphanPaths }
+  });
   if (error) return { deletedPaths: [], retainedPaths: candidates, error };
-  return { deletedPaths: orphanPaths, retainedPaths: candidates.filter((path) => referencedPaths.has(path)) };
+  const deletedPaths = Array.isArray(data?.deleted_paths) ? data.deleted_paths : [];
+  return {
+    deletedPaths,
+    retainedPaths: candidates.filter((path) => !deletedPaths.includes(path))
+  };
 }
 
 export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) {
@@ -161,11 +170,16 @@ export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) 
   }
 
   try {
-    const { error } = await supabase.storage.from("listing-photos").remove(orphanPaths);
+    // The server-side Storage policy is authoritative; the client scan above
+    // cannot see every hidden listing and must never authorize deletion by itself.
+    const { data, error } = await supabase.functions.invoke("cleanup-listing-photos", {
+      body: { listing_id: null, paths: orphanPaths }
+    });
     if (error) return { deletedPaths: [], retainedPaths: candidates, error };
+    const deletedPaths = Array.isArray(data?.deleted_paths) ? data.deleted_paths : [];
     return {
-      deletedPaths: orphanPaths,
-      retainedPaths: candidates.filter((path) => referencedPaths.has(path)),
+      deletedPaths,
+      retainedPaths: candidates.filter((path) => !deletedPaths.includes(path)),
       error: null
     };
   } catch (error) {

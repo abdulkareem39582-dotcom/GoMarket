@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
   font-family: 'DM Sans', Arial, sans-serif;
@@ -9,8 +7,8 @@
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
   font-weight: 400;
-  --green: #16734c;
-  --green-dark: #10583b;
+  --green: #0E7C7B;
+  --green-dark: #0B6665;
   --ink: #17231f;
   --muted: #6d7973;
   --line: #e6ebe7;
@@ -1370,8 +1368,8 @@ button, input, select, textarea { font-family: inherit; }
 
 /* GoMarket professional green marketplace refresh — Dec 2026 */
 :root {
-  --green: #16734c;
-  --green-dark: #10583b;
+  --green: #0E7C7B;
+  --green-dark: #0B6665;
   --brand-teal: #16734c;
   --brand-navy: #17231f;
   --brand-orange: #f4b64b;
@@ -3217,16 +3215,16 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
 
 /* GoMarket global identity refresh — official green palette */
 :root {
-  --brand-deep: #087F45;
-  --brand-fresh: #19B96B;
-  --brand-mint: #B8F2C8;
-  --brand-soft: #F4FAF5;
-  --brand-charcoal: #172B21;
-  --green: var(--brand-deep);
-  --green-dark: #06683a;
+  --brand-deep: #0E7C7B;
+  --brand-fresh: #FFAD4D;
+  --brand-mint: #B8EFEB;
+  --brand-soft: #F4FAFA;
+  --brand-charcoal: #0B2540;
+  --green: #16734c;
+  --green-dark: #10583b;
   --ink: var(--brand-charcoal);
-  --muted: #62756a;
-  --line: #e0ece3;
+  --muted: #62717f;
+  --line: #e0e8ed;
   --brand-teal: var(--brand-deep);
   --brand-navy: var(--brand-charcoal);
   --brand-orange: var(--brand-fresh);
@@ -3235,27 +3233,37 @@ label, .auth-panel label, .form-field label { font-size: 13px; font-weight: 600;
   color: var(--brand-charcoal);
 }
 body, .app-shell { background: var(--brand-soft); color: var(--brand-charcoal); }
-.brand { color: var(--brand-charcoal); }
-.brand-accent { color: var(--brand-fresh) !important; }
+.brand { color: var(--brand-navy); }
+.brand-accent { color: var(--brand-teal) !important; }
 .brand-mark {
-  background: linear-gradient(135deg, var(--brand-fresh) 0%, var(--brand-deep) 78%) !important;
-  box-shadow: 0 5px 14px #087f452b, inset 0 1px 0 #ffffff55 !important;
+  background: linear-gradient(135deg, var(--brand-teal) 0%, var(--brand-navy) 100%) !important;
+  box-shadow: 0 5px 14px #0e7c7b2b, inset 0 1px 0 #ffffff55 !important;
 }
 .brand-symbol { color: #fff; }
+.header-post, .hero-post-button {
+  background: var(--brand-fresh) !important;
+  color: var(--brand-charcoal) !important;
+}
+.header-post:hover, .hero-post-button:hover {
+  background: #F39A35 !important;
+}
+.sell-banner {
+  background: linear-gradient(115deg, var(--brand-deep) 0%, var(--brand-charcoal) 100%);
+}
 .primary-button, .search-submit, .topbar-search button {
   background: var(--brand-deep);
 }
 .primary-button:hover, .search-submit:hover, .topbar-search button:hover {
-  background: #06683a;
+  background: #0B6665;
 }
 .hero {
-  background: radial-gradient(ellipse at 83% 12%, #B8F2C866 0%, transparent 36%), linear-gradient(120deg, #F4FAF5 0%, #eaf8ee 52%, #ffffff 100%);
+  background: radial-gradient(ellipse at 83% 12%, #B8EFEB88 0%, transparent 36%), linear-gradient(120deg, #F4FAFA 0%, #EAF6F4 52%, #ffffff 100%);
 }
 .hero-kicker, .kicker-dot { color: var(--brand-deep); }
-.kicker-dot { background: var(--brand-fresh); box-shadow: 0 0 0 4px #19b96b20; }
-.category-tile.active, .filter-reset { border-color: #b8e9c8; background: #eaf8ee; color: var(--brand-deep); }
-.install-app-button { border-color: #b8e9c8; color: var(--brand-deep); }
-.footer { background: #edf7ef; }
+.kicker-dot { background: var(--brand-fresh); box-shadow: 0 0 0 4px #FFAD4D33; }
+.category-tile.active, .filter-reset { border-color: #b8dcd8; background: #eaf6f4; color: var(--brand-deep); }
+.install-app-button { border-color: #b8dcd8; color: var(--brand-deep); }
+.footer { background: #edf5f4; }
 
 
 /* Admin listing moderation */
@@ -5173,3 +5181,56 @@ body { background: #F5F8F9; color: var(--ink); }
 .brand-logo { display:block; width:144px; height:auto; max-width:100%; flex:0 0 auto; }
 @media (max-width:900px) { .brand-logo { width:126px; } }
 @media (max-width:640px) { .brand-logo { width:112px; } }
+
+
+.skip-to-content { position:fixed; top:8px; left:8px; z-index:10000; transform:translateY(-160%); padding:12px 16px; border-radius:8px; background:#fff; color:#0E7C7B; border:2px solid #0E7C7B; font-weight:700; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+.skip-to-content:focus, .skip-to-content:focus-visible { transform:translateY(0); outline:3px solid #FFAD4D; outline-offset:3px; }
+#main-content:focus-visible { outline:2px solid #0E7C7B; outline-offset:4px; }
+:where(a,button,input,select,textarea,[tabindex]):focus-visible { outline:2px solid #0E7C7B; outline-offset:2px; }
+
+
+.screen-loading { min-height:120px; display:grid; place-items:center; padding:24px; }
+.screen-loading::before { content:""; width:26px; height:26px; border:3px solid rgba(14,124,123,.18); border-top-color:#0E7C7B; border-radius:50%; animation:gm-screen-spin .8s linear infinite; }
+.auth-screen-loading { min-height:150px; }
+.chat-screen-loading { min-height:72vh; }
+@keyframes gm-screen-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .screen-loading::before { animation:none; } }
+
+.chat-photo-attachment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.chat-photo-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); background: var(--surface); font-size: 11px; }
+
+.admin-evidence-message.reported {
+  border: 1px solid #d97745;
+  border-left: 4px solid #d97745;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff8f3;
+}
+.admin-evidence-message.reported > strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #8b3d1c;
+  font-size: 11px;
+}
+
+/* Keep both incoming and outgoing message text readable across custom bubble colors. */
+.chat-bubble { color: var(--chat-theirs-text, var(--ink)); }
+.chat-bubble.mine { color: var(--chat-mine-text, var(--ink)); }
+.chat-bubble p,
+.chat-bubble time,
+.chat-read-status { color: inherit; }
+.chat-bubble.mine .chat-message-actions button,
+.chat-bubble.mine .chat-read-status.seen { color: inherit; }
+.chat-bubble.mine p,
+.chat-bubble.mine time { color: var(--chat-mine-text, var(--ink)); }
+.chat-panel[data-chat-theme="dark"] .chat-bubble p,
+.chat-panel[data-chat-theme="dark"] .chat-bubble time { color: #f3f6f8; }
+
+/* Admin management list pagination */
+.admin-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 10px; border-top: 1px solid var(--line); }
+.admin-pagination > span { color: var(--muted); font-size: 12px; text-align: center; }
+.admin-pagination .secondary-button { padding: 9px 13px; font-size: 12px; }
+@media (max-width: 480px) {
+  .admin-pagination { gap: 7px; flex-wrap: wrap; }
+  .admin-pagination .secondary-button { padding: 8px 10px; }
+}

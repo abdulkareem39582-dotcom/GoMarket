@@ -29,13 +29,10 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run automated regression tests
         run: npm test
-
-      - name: Check dependency vulnerabilities
-        run: npm audit --audit-level=high
 
       - name: Build production bundle
         run: npm run build
@@ -44,7 +41,7 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.58.2
 
       - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Start local production preview
         run: |
@@ -60,3 +57,8 @@ jobs:
 
       - name: Run Playwright browser smoke tests
         run: npx playwright test tests/browser/homepage.spec.js --reporter=line
+
+      # Keep the full build and browser smoke checks observable even when
+      # the dependency audit fails. This remains a hard-failing release gate.
+      - name: Check dependency vulnerabilities
+        run: npm audit --audit-level=high

@@ -1,0 +1,75 @@
+name: GoMarket iOS simulator build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'assets/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/mobile-ios.yml'
+      - 'ios/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    # Capacitor 9 requires Xcode 27+. The macos-15 image defaults to Xcode 16.4
+    # and only includes Xcode 26.x, so use GitHub's Xcode-major runner image.
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # This native build also verifies the committed parser/plist security overrides.
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run application tests
+        run: npm test
+
+      # Use the staging backend for simulator builds; never package placeholder or production settings.
+      - name: Validate staging backend configuration
+        env:
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$VITE_SUPABASE_URL" = "https://xrkcbyohxnhbafqgrkfa.supabase.co"
+          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || [ "$VITE_SUPABASE_PUBLISHABLE_KEY" = "sb_publishable_build_placeholder" ]; then
+            echo "::error::Configure the GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions secret before building the iOS simulator app."
+            exit 1
+          fi
+
+      - name: Build web application
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://xrkcbyohxnhbafqgrkfa.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Generate iOS Capacitor project
+        run: npm run cap:ios:add
+
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+
+      - name: Build unsigned iOS Simulator app
+        run: >-
+          xcodebuild
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -sdk iphonesimulator
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build

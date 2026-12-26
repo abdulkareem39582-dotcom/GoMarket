@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("public listing feed uses bounded RPC pages and exact totals", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /rpc\("search_public_listings"/);
+  assert.match(source, /rpc\("search_public_listings_v2"/);
   assert.match(source, /p_offset:\s*offset/);
   assert.match(source, /p_limit:\s*LISTING_PAGE_SIZE/);
   assert.match(source, /const LISTING_PAGE_SIZE = 24/);
@@ -14,18 +14,18 @@ test("public listing feed uses bounded RPC pages and exact totals", async () => 
 
 test("listing search and stable filters are sent to the database before pagination", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  for (const argument of ["p_search:", "p_category:", "p_city:", "p_condition:", "p_currency:", "p_min_price:", "p_max_price:", "p_sort:"]) {
+  for (const argument of ["p_search:", "p_category:", "p_city:", "p_condition:", "p_currency:", "p_min_price:", "p_max_price:", "p_sort:", "p_detail_filters:"]) {
     assert.ok(source.includes(argument), `missing search RPC argument: ${argument}`);
   }
   assert.match(source, /requestId !== listingRequestId\.current/);
   assert.match(source, /setListings\(\(current\) => \{/);
   assert.match(source, /Load more listings/);
-  assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch\]/);
+  assert.match(source, /\[selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, debouncedSearch, detailFilters\]/);
 });
 
 test("keyword input is bounded and debounced before requesting a new database page", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(source, /setTimeout\(\(\) => setDebouncedSearch\(search\.trim\(\)\.slice\(0, 256\)\), 250\)/);
   assert.match(source, /p_search:\s*debouncedSearch \|\| null/);
-  assert.match(source, /const term = debouncedSearch\.trim\(\)/);
+  assert.doesNotMatch(source, /getListingSearchScore/);
 });
