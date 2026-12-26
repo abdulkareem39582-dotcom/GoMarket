@@ -29,9 +29,9 @@ test("read receipts only mark unread messages from the same conversation and ano
   const end = messages.indexOf("\n  useEffect", start);
   const handler = messages.slice(start, end);
   assert.match(handler, /message\.conversation_id === conversationId/);
-  assert.match(handler, /message\.sender_id !== user\.id && !message\.read_at/);
+  assert.match(handler, /message\.sender_id !== requestedUserId && !message\.read_at/);
   assert.match(handler, /\.eq\("conversation_id", conversationId\)/);
-  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
+  assert.match(handler, /\.neq\("sender_id", requestedUserId\)/);
 });
 
 
@@ -41,7 +41,7 @@ test("read receipts only mark unread messages from the same conversation and ano
   const end = messages.indexOf("\n  useEffect", start);
   const handler = messages.slice(start, end);
   assert.match(handler, /message\.conversation_id === conversationId/);
-  assert.match(handler, /message\.sender_id !== user\.id && !message\.read_at/);
+  assert.match(handler, /message\.sender_id !== requestedUserId && !message\.read_at/);
   assert.match(handler, /\.eq\("conversation_id", conversationId\)/);
-  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
+  assert.match(handler, /\.neq\("sender_id", requestedUserId\)/);
 });
