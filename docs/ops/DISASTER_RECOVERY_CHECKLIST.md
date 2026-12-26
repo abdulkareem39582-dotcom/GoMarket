@@ -14,8 +14,8 @@ This document prevents a database dump or object archive from being incorrectly 
 |---|---|---|
 | Postgres roles/schema/application data | `scripts/backup-local.ps1` | Script contract tests only; no real export |
 | Storage object binaries | `scripts/backup-storage.ps1` | Script contract tests only; no real export |
-| Storage bucket/object metadata | Supabase-managed `storage.buckets` and `storage.objects` | Not included by current DB script; separate export/restore method required |
-| Auth users and identities | Supabase Auth service | Not exported or restore-tested |
+| Storage bucket/object metadata | Supabase documented CLI schema/data dump workflow | Included by documented dump workflow; actual restore still unverified |
+| Auth database records (users/identities/factors) | Supabase documented CLI data dump workflow | Included in documented data dump; restore still unverified and highly sensitive |
 | Auth/project configuration | Supabase Dashboard / CLI config | Not captured or reviewed |
 | Edge Function source and versions | `supabase/functions/` plus deployed inventory | Source/version reconciliation incomplete |
 | Edge Function secrets / project secrets | Supabase secrets store | Not exported; must be re-entered securely |
@@ -41,24 +41,23 @@ Staging contained zero objects in all four buckets at the time of this inventory
 
 ## 3. Storage binary and metadata requirements
 
-Supabase stores object binaries separately from the `storage.buckets` and `storage.objects` metadata tables. The current database backup script explicitly excludes the managed Storage schema; the current Storage script copies bucket binaries but does not independently export object metadata.
+Supabase documentation describes the database CLI backup as separate roles, schema, and data dumps. The schema/data dump workflow preserves Storage bucket/object metadata (with exclusions for unsupported vector/analytics tables where applicable); the Storage object binaries remain separate. The current `scripts/backup-local.ps1` follows that documented three-dump shape. The current `scripts/backup-storage.ps1` copies configured bucket binaries only.
 
 Before calling the Storage backup complete:
 
-1. Capture the bucket definitions, visibility, file-size and MIME restrictions, and all bucket policies as part of a reviewed schema/config export.
-2. Export object metadata needed to reconstruct each object record: bucket ID, object name/path, owner/owner ID, timestamps, cache-control, MIME type, user metadata/custom metadata, and any other fields required by the current Storage schema.
-3. Prefer the documented Supabase backup/restore or S3-compatible workflow for preserving file metadata. Verify behavior against the current CLI/Supabase documentation and the exact installed CLI version; do not assume a recursive CLI copy preserves every metadata field.
-4. Ensure the object binary archive maps exactly to metadata rows. Verify object count, byte totals, per-object SHA-256, and missing/extra object paths.
-5. Rehearse restoring database metadata and binaries into a disposable isolated project. Verify object downloads and private/public access behavior under the intended RLS policies.
-6. Do not run a restore against production as a rehearsal.
+1. Confirm the database dump actually contains the expected `storage.buckets` and `storage.objects` schema/data for this project; do not infer inclusion solely from non-empty SQL files.
+2. Capture bucket definitions, visibility, file-size and MIME restrictions, and bucket policies in the schema dump; compare them after restore.
+3. Ensure the object binary archive maps exactly to metadata rows. Verify object count, byte totals, per-object SHA-256, and missing/extra object paths.
+4. Rehearse restoring database metadata and binaries into a disposable isolated project. Verify object downloads and private/public access behavior under intended RLS policies.
+5. Do not run a restore against production as a rehearsal.
 
-Current script `scripts/backup-storage.ps1` is a binary-copy helper only. Its manifest must continue to state that Storage metadata is not included until a separately tested metadata export is integrated.
+The Storage binary helper must continue to state that metadata comes from the database dump and that the combined recovery set is not restore-tested until proven in an isolated project.
 
 ## 4. Auth recovery requirements
 
-Auth is a managed service and is not included in the current database backup script.
+The documented Supabase CLI data dump includes Auth database records and may contain password hashes, MFA factor secrets, and active refresh tokens. These files are highly sensitive and require strict access controls, encryption, and secure deletion after restore. Do not improvise a separate password-hash or MFA export.
 
-Before a release, the owner/operator must prepare a restricted, encrypted recovery package containing:
+The database dump does not replace a configuration inventory. Before a release, the owner/operator must prepare a restricted recovery record containing:
 
 - Auth site URL and allowed redirect URLs.
 - Email confirmation and password recovery settings.
@@ -73,7 +72,7 @@ Never store provider client secrets, SMTP passwords, signing secrets, API keys, 
 
 Do not assume users can be recreated with their original passwords. Password hashes and active sessions are not a portable recovery guarantee. Establish a tested user migration/recovery path that preserves account identity where supported and forces secure password recovery when needed. Do not export or retain password hashes or MFA secrets as an improvised backup.
 
-A config pull/diff may help inventory supported non-secret settings, but masked values are not backed up. Review any generated config locally before committing; never run config push as part of a backup.
+A config pull/diff may help inventory supported non-secret settings, but masked values and external provider credentials are not backed up. Review any generated config locally before committing; never run config push as part of a backup.
 
 ## 5. Edge Function and platform configuration
 
@@ -124,4 +123,4 @@ A restore is not complete until a disposable isolated project passes all of thes
 
 **DISASTER RECOVERY: NOT VERIFIED. PRODUCTION RELEASE: BLOCKED.**
 
-The scripts are not evidence that a real backup exists. No production data has been downloaded or changed as part of this checklist. The next operator run must be explicitly authorized, scheduled, encrypted, independently stored, and followed by a restore rehearsal in an isolated project.
+The scripts are not evidence that a real backup exists. The documented CLI workflow includes Storage metadata and Auth database records, but the actual project dump contents have not been inspected or restored. No production data has been downloaded or changed as part of this checklist. The next operator run must be explicitly authorized, scheduled, encrypted, independently stored, and followed by a restore rehearsal in an isolated project.
