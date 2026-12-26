@@ -17,11 +17,14 @@ function insertColumns(source, table, handlerStart) {
   const handlerIndex = source.indexOf(handlerStart);
   assert.ok(handlerIndex >= 0, `missing handler: ${handlerStart}`);
   const handler = source.slice(handlerIndex);
-  const match = handler.match(new RegExp(
-    String.raw`supabase\\.from\\(["']${table}["']\\)\\.insert\\(\\{([\\s\\S]*?)\\}\\);`,
-  ));
-  assert.ok(match, `missing ${table} insert in ${handlerStart}`);
-  return [...match[1].matchAll(/^\\s*([a-z_]+)\\s*:/gm)].map(item => item[1]).sort();
+  const marker = `supabase.from("${table}").insert({`;
+  const insertIndex = handler.indexOf(marker);
+  assert.ok(insertIndex >= 0, `missing ${table} insert in ${handlerStart}`);
+  const payloadStart = insertIndex + marker.length;
+  const payloadEnd = handler.indexOf("});", payloadStart);
+  assert.ok(payloadEnd > payloadStart, `unterminated ${table} insert in ${handlerStart}`);
+  const payload = handler.slice(payloadStart, payloadEnd);
+  return [...payload.matchAll(/^\s*([a-z_]+)\s*:/gm)].map(item => item[1]).sort();
 }
 
 test("user-report submissions send only reporter-controlled fields", () => {
@@ -43,9 +46,11 @@ test("listing-report submissions do not supply database identity or moderation f
 });
 
 test("message-report schema migration precedes the least-privilege grant migration", () => {
-  assert.match(messageReportMigration, /add column if not exists message_id uuid/i);
-  assert.match(messageReportMigration, /message_id.*references public\\.messages\\(id\\)/is);
-  assert.match(reportAclMigration, /grant insert \\(reporter_id, reported_user_id, conversation_id, reason, message_id\\)/i);
+  assert.ok(messageReportMigration.includes("add column if not exists message_id uuid"));
+  assert.ok(messageReportMigration.includes("references public.messages(id) on delete set null"));
+  assert.ok(reportAclMigration.includes(
+    "grant insert (reporter_id, reported_user_id, conversation_id, reason, message_id)",
+  ));
   assert.ok(
     "20261219151000_add_message_level_user_reports.sql" < "20261226060000_restrict_user_report_write_privileges.sql",
     "the message_id schema dependency must be applied before the ACL migration",
