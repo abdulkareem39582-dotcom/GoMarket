@@ -323,7 +323,7 @@ test("notification center can mark unread notifications and incoming messages as
   assert.match(handler, /for \(let index = 0; index < conversationIds.length; index \+= 100\)/);
   assert.match(handler, /\.in\("conversation_id", conversationIds\.slice\(index, index \+ 100\)\)/);
   assert.match(handler, /from\("user_notifications"\)[\s\S]*\.update\(\{ read_at: readAt \}\)/);
-  assert.match(handler, /\.neq\("sender_id", user\.id\)\.is\("read_at", null\)/);
+  assert.match(handler, /\.neq\("sender_id", requestedUserId\)\.is\("read_at", null\)/);
   assert.match(app, /ui\("Mark all read"\)/);
   assert.match(app, /disabled=\{isMarkingNotificationsRead\}/);
   assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
