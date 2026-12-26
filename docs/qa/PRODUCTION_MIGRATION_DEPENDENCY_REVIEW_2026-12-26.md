@@ -369,3 +369,8 @@ Fresh Supabase security advisors were run against both projects. Relevant findin
 - Staging currently has zero Auth users and zero `admin_users` rows. Therefore, although the admin RPC definitions have static membership guards, authenticated non-admin negative tests and real admin acceptance tests cannot yet run. Provision disposable staging identities/admin through the approved process before enabling those tests.
 
 No database, Auth, policy, function, or project setting was modified during this review.
+
+
+### 21.1 Follow-up: RLS/no-policy table ACL confirmation
+
+A follow-up catalog query checked all five staging advisor findings directly. The four private event tables (`private.chat_attachment_upload_events`, `private.rate_limit_events`, `private.report_rate_limit_events`, `private.seller_verification_upload_events`) and `public.user_moderation_operation_locks` have no table grants to either `anon` or `authenticated`. Their RLS-enabled/no-policy state is therefore intentionally deny-all for browser roles, not a browser-accessible table exposure. Recheck this after any future grant or schema migration.
