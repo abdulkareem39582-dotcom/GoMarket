@@ -3,25 +3,28 @@
 **Last refreshed:** 27 December 2026 (Georgia time)  
 **Release deadline:** NOT PROVIDED. Exact date, time and timezone are required before a reliable countdown or working-day calculation can be made.  
 **Release decision:** **NOT READY**  
-**Single source of truth:** This file. Historical audit documents remain supporting evidence, not competing task lists.
+**Single source of truth:** This file. Historical audit documents are supporting evidence, not competing task lists.
 
-## Current release candidate
+## Current release candidate and verified pipeline
 
 | Field | Verified state |
 |---|---|
 | Repository | `abdulkareem39582-dotcom/GoMarket` |
 | Default / production branch | `main` |
 | Integration branch | `integration/a11y-profile-message-security` |
+| Current integration HEAD | `3a68d8f0e3f6a2491f29f1e62be057f8b18ab279` (documentation-only commit after code sync) |
 | Code synchronization commit | `78a648662dfeae99056024e65486b1d24fb06253` |
-| Branch relationship | 664 commits ahead, 0 behind main |
-| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged |
-| Staging preview | https://go-market-3ljm7iv29-go-market2.vercel.app (READY, exact code sync commit) |
-| Production deployment | `df3c2dd`, 14 December 2026; older than current main |
-| CI | Run #52007966437: 519/519 tests passed; build passed; 10 Playwright smoke tests passed; 0 npm audit vulnerabilities at high threshold |
-| Web build | Run #52007966405: passed |
-| Android | Run #52007966440: blocked by missing `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY`; no APK |
-| iOS | Run #52007966456: queued; no build result |
-| Database changes this cycle | None. Staging and production were inspected read-only. |
+| Branch relationship | 665 commits ahead, 0 behind main |
+| PR | [#200](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/200), open, draft, unmerged; 665 commits / 216 changed files |
+| Staging preview | https://go-market-3e6np6ygu-go-market2.vercel.app (READY, current integration HEAD) |
+| Preview backend | Staging Supabase project verified; preview access is SSO-protected |
+| Production deployment | `df3c2dd6a84e8e9d7680d37840b4426113e8835f`, 14 December 2026; older than current main |
+| Main HEAD | `cbef68e91129d1a365ebeae1848e8354abb37a6f`, 26 December 2026 |
+| CI | Run #52008585751 on exact HEAD: 519 tests passed, 0 failed/skipped; production bundle built; 10 Playwright smoke tests passed; `npm audit --audit-level=high` found 0 vulnerabilities |
+| Web build | Run #52008585820 on exact HEAD: passed |
+| Android | Run #52008585743: blocked at staging backend configuration because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty; no APK |
+| iOS | Run #52008585761: queued, no build steps executed. The `xcode-27` runner label is a documented GitHub-hosted runner; queue/capacity remains unresolved. |
+| Database changes this cycle | None. Both projects inspected read-only. |
 | Production actions this cycle | None. |
 
 ## Prioritized top 10 unfinished tasks
@@ -33,7 +36,7 @@
 - **Root cause:** A backup creation/export action is not exposed by the currently connected Supabase tools; no restore rehearsal evidence is available.
 - **Branch / commit:** N/A.
 - **Environment:** Production read-only; future restore must use a separate non-production target.
-- **Evidence:** Supabase project metadata and tool capability inspection; no verified backup artifact or restore report.
+- **Evidence:** Supabase project metadata and tool-capability inspection; no verified backup artifact or restore report.
 - **Blocker:** Backup availability, retention and object-storage recovery are unverified.
 - **Next action:** Obtain a provider backup or controlled database plus Storage export, then restore into an isolated project.
 - **Exit criteria:** Restored database and Storage inventory pass integrity checks and core application smoke tests.
@@ -43,26 +46,38 @@
 - **Priority / status:** P0 — INVESTIGATED
 - **Task:** Build a production-specific, dependency-ordered migration bundle from actual object differences.
 - **Root cause:** Staging and production migration ledgers are divergent: staging 71 records, production 49, zero shared version IDs. Staging has 25 public / 4 private tables; production has 22 public / 3 private tables.
-- **Branch / commit:** `integration/a11y-profile-message-security` / `78a648662dfeae99056024e65486b1d24fb06253`.
+- **Branch / commit:** `integration/a11y-profile-message-security` / code sync `78a648662dfeae99056024e65486b1d24fb06253`.
 - **Environment:** Both projects inspected read-only.
 - **Evidence:** Staging latest migration `20261226004456`; production latest `20261213102233`; live catalog comparison.
 - **Blocker:** No verified production restore/clone exists; blind replay is unsafe.
 - **Next action:** Create a per-object reconciliation matrix, then rehearse the ordered bundle on a restored clone.
 - **Exit criteria:** Clone matches expected tables, columns, constraints, functions, triggers, grants, RLS, Storage and Realtime state; negative security tests pass.
 
-### GM-003 — Protect listing system-managed fields
+### GM-003 — Remove excessive public-schema default and MAINTAIN privileges
+
+- **Priority / status:** P0 — INVESTIGATED
+- **Task:** Restrict existing and future public-table privileges for `anon` and `authenticated` to the minimum required.
+- **Root cause:** Production default ACLs for both `postgres` and `supabase_admin` still grant broad DML plus TRUNCATE, REFERENCES, TRIGGER and MAINTAIN on newly created public tables. Current production catalog also shows effective MAINTAIN privileges for browser roles on multiple existing tables. Staging's `postgres` defaults are narrower, but `supabase_admin` defaults remain broad and two staging tables retain authenticated MAINTAIN.
+- **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
+- **Environment:** Staging and production inspected read-only.
+- **Evidence:** `pg_default_acl` and `has_table_privilege` snapshots. Latest live check did not reproduce older staging TRUNCATE/REFERENCES/TRIGGER findings on `user_blocks` or `user_notifications`; do not carry those stale findings forward.
+- **Blocker:** Default privileges are owner-specific; global revocation without mapping table/API dependencies risks breaking the application.
+- **Next action:** Design owner-scoped default-ACL changes and table-specific MAINTAIN revokes on a restored clone; preserve required service-role and owner capabilities.
+- **Exit criteria:** Browser roles have no unintended DDL/MAINTAIN privileges on current or future public tables; RLS and legitimate row-level CRUD tests pass.
+
+### GM-004 — Protect listing system-managed fields
 
 - **Priority / status:** P0 — INVESTIGATED
 - **Task:** Prevent browser clients from setting listing identity, owner, status, creation/update timestamps and expiry outside supported workflows.
 - **Root cause:** Production grants authenticated clients broad listing INSERT/UPDATE privileges, including `id`, `user_id`, `status`, `created_at`, `updated_at` and `expires_at`. Owner RLS alone does not protect individual system-managed columns.
 - **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
 - **Environment:** Production catalog read-only; staging inspected.
-- **Evidence:** Production `information_schema.role_table_grants`, `column_privileges` and `pg_policies` snapshots.
+- **Evidence:** Production `role_table_grants`, `column_privileges` and `pg_policies` snapshots.
 - **Blocker:** Production-specific grants and trigger behavior need clone-based negative tests.
 - **Next action:** Rehearse least-privilege column grants and system-managed-field guards on a restored clone.
 - **Exit criteria:** Direct API attempts to forge ownership, status, expiry and timestamps fail; legitimate create/edit/sold/renew flows still work.
 
-### GM-004 — Protect seller trust and verification flags
+### GM-005 — Protect seller trust and verification flags
 
 - **Priority / status:** P0 — INVESTIGATED
 - **Task:** Ensure users cannot self-assert email, phone or identity verification.
@@ -74,7 +89,7 @@
 - **Next action:** Test direct profile insertion with forged flags on a clone; then remove browser INSERT authority while preserving safe signup/profile creation.
 - **Exit criteria:** Users cannot create or modify trust flags through direct API calls; legitimate signup and profile updates pass.
 
-### GM-005 — Harden report writes and audited moderation
+### GM-006 — Harden report writes and audited moderation
 
 - **Priority / status:** P0 — INVESTIGATED
 - **Task:** Restrict report submissions to reporter-controlled fields and force moderation changes through audited RPCs.
@@ -85,18 +100,6 @@
 - **Blocker:** Production dependencies and action constraints require clone rehearsal.
 - **Next action:** Rehearse the migration bundle on a restored clone and verify non-admin denial plus atomic audit writes.
 - **Exit criteria:** Browser roles cannot set moderation fields or update reports; admin state changes are performed only by authorized audited RPCs.
-
-### GM-006 — Protect shared listing photographs
-
-- **Priority / status:** P0 — INVESTIGATED
-- **Task:** Prevent deletion of a photo object still referenced by another active listing.
-- **Root cause:** Production Storage DELETE policy checks only the caller-owned folder. Staging uses `listing_photo_guard.can_delete_unreferenced_listing_photo(bucket_id, name)`.
-- **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
-- **Environment:** Production read-only; staging catalog inspected.
-- **Evidence:** `storage.objects` policy comparison and staging guard function/policy.
-- **Blocker:** Production two-account and concurrent shared-reference tests have not run.
-- **Next action:** Rehearse guard, cleanup function and policy on a clone; test shared references and races.
-- **Exit criteria:** Owner can delete only unreferenced owned objects; cross-owner deletion and shared-reference deletion are denied.
 
 ### GM-007 — Gate administrator access to private chat evidence
 
@@ -110,7 +113,19 @@
 - **Next action:** Rehearse audit-gated access on a clone, including attempts to read unrelated conversations.
 - **Exit criteria:** Admins can access only authorized report evidence with an audit record; unrelated private messages remain inaccessible.
 
-### GM-008 — Complete two-account marketplace and messaging acceptance
+### GM-008 — Protect shared listing photographs
+
+- **Priority / status:** P0 — INVESTIGATED
+- **Task:** Prevent deletion of a photo object still referenced by another active listing.
+- **Root cause:** Production Storage DELETE policy checks only the caller-owned folder. Staging uses `listing_photo_guard.can_delete_unreferenced_listing_photo(bucket_id, name)`.
+- **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
+- **Environment:** Production read-only; staging catalog inspected.
+- **Evidence:** `storage.objects` policy comparison and staging guard function/policy.
+- **Blocker:** Production two-account and concurrent shared-reference tests have not run.
+- **Next action:** Rehearse guard, cleanup function and policy on a clone; test shared references and races.
+- **Exit criteria:** Owner can delete only unreferenced owned objects; cross-owner deletion and shared-reference deletion are denied.
+
+### GM-009 — Complete two-account marketplace and messaging acceptance
 
 - **Priority / status:** P0 — BLOCKED
 - **Task:** Run seller, buyer and admin journeys plus cross-account negative tests.
@@ -122,50 +137,47 @@
 - **Next action:** Configure preview access and create disposable test identities through normal signup; test on two sessions/devices.
 - **Exit criteria:** Buyer/seller/admin journeys pass, including text/photo/voice send and receive, unread/seen, block/report, and cross-account data isolation.
 
-### GM-009 — Restore Android staging build
+### GM-010 — Reconcile production reporting, moderation and Realtime schema
 
-- **Priority / status:** P1 — BLOCKED
-- **Task:** Produce a staging Android debug APK.
-- **Root cause:** GitHub Actions secret `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent. The workflow correctly stops before building rather than using a placeholder.
+- **Priority / status:** P1 — INVESTIGATED
+- **Task:** Bring production schema and Realtime behavior into parity with the customer journeys already implemented in integration.
+- **Root cause:** Production lacks `user_reports.message_id`, does not publish `conversations` through Supabase Realtime, and lacks newer moderation objects present in staging.
 - **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
-- **Environment:** GitHub Actions / staging.
-- **Evidence:** Run #52007966440; 519 tests passed before the configuration gate.
-- **Blocker:** Repository owner must add the staging publishable key as an Actions secret. Do not paste it into chat.
-- **Next action:** Add the named secret in GitHub repository Settings → Secrets and variables → Actions, then rerun the workflow.
-- **Exit criteria:** Android workflow passes and uploads a debug APK artifact.
-
-### GM-010 — Resolve iOS simulator workflow
-
-- **Priority / status:** P1 — BLOCKED
-- **Task:** Obtain a completed unsigned iOS simulator build or explicitly defer iOS from the web-first launch.
-- **Root cause:** Run #52007966456 is queued and has not executed any build steps. The prior run was cancelled before compilation.
-- **Branch / commit:** Integration candidate `78a648662dfeae99056024e65486b1d24fb06253`.
-- **Environment:** GitHub Actions / macOS runner.
-- **Evidence:** Workflow run and job state; no runner/step output.
-- **Blocker:** Runner allocation or queue capacity.
-- **Next action:** Inspect the configured `xcode-27` runner label and availability; rerun or formally defer.
-- **Exit criteria:** Successful unsigned simulator artifact and recorded test output, or documented post-launch deferral.
+- **Environment:** Production and staging read-only.
+- **Evidence:** Live column/table inventory and `pg_publication_tables` comparison.
+- **Blocker:** These objects are part of the broader migration-history divergence and require dependency-aware clone testing.
+- **Next action:** Include these objects in the production reconciliation matrix and test message-level report creation plus inbox realtime on the clone.
+- **Exit criteria:** Message reports persist with the correct message binding; conversation/message Realtime works; moderation tables/RPCs and RLS pass positive and negative tests.
 
 ## Additional release workstreams
 
 | Priority | Workstream | Status | Evidence / next action |
 |---|---|---|---|
 | P1 | Production deployment freshness | INVESTIGATED | Production alias still points to `df3c2dd` from 14 Dec while main is `cbef68e` from 26 Dec. Do not deploy without explicit approval and completed release gate. |
-| P1 | Production message-level reporting | INVESTIGATED | Staging has `user_reports.message_id`; production does not. Include in production reconciliation and test chat-report submission. |
-| P1 | Production Realtime conversations | INVESTIGATED | Production publication includes messages but not conversations; staging includes both. Rehearse on clone. |
+| P1 | Android debug build | BLOCKED | Run #52008585743 stops because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent/empty. Owner must add the staging publishable key in GitHub Actions secrets; do not paste it into chat. |
+| P1 | iOS simulator build | BLOCKED | Run #52008585761 is queued and has not executed steps. `xcode-27` is a valid documented GitHub runner label; investigate runner allocation/capacity rather than changing the label blindly. |
 | P1 | Privacy policy and terms | INVESTIGATED | Drafts exist under `docs/legal/`; obtain appropriate legal review and publish final documents before launch. |
-| P2 | Cloudflare inventory | BLOCKED | No Cloudflare connector is available and the inspected integration tree contains no Wrangler/Cloudflare configuration. Obtain read-only Cloudflare account access. |
+| P2 | Cloudflare inventory | BLOCKED | No Cloudflare connector was found and the inspected integration tree contains no Wrangler/Cloudflare configuration. Obtain read-only Cloudflare account access; more integrations may be available in the Plugin Directory. |
 | P2 | Trademark and Sakpatenti fees | DISCOVERED | Historical preliminary identical-mark search is not legal clearance. Recheck official database, similarity and current fees before filing. |
 | P2 | Physical-device acceptance | BLOCKED | Playwright viewport simulations are not physical Android/iPhone tests. Perform device testing after staging identities are available. |
-| P2 | iOS/Android store applications | PROPOSED | Long-term direction; do not delay the web-first marketplace unless a specific launch requirement makes native apps essential. |
+| P2 | Native app release | PROPOSED | Long-term direction; do not delay the web-first marketplace unless a specific launch requirement makes native apps essential. |
+
+## Security-advisor classification
+
+- `public.get_seller_follower_count(uuid)` is a SECURITY DEFINER function callable by anon/authenticated, but source inspection shows it returns only an aggregate follower count and pins an empty search path. This is an intentional public feature, not a confirmed authorization bypass; do not revoke it blindly.
+- Supabase reports leaked-password protection disabled in production. This is a security improvement to evaluate against plan availability/cost; no upgrade is authorized.
+- Multiple permissive SELECT policies are reported for conversations, listings and messages. Review their OR semantics and performance, but do not remove policies without preserving intended public/participant/admin behavior.
+- Private-schema tables with RLS and no policies are not automatically vulnerabilities when browser roles have no grants and the schema is not exposed.
 
 ## Verified safeguards and limitations
 
 - Both Supabase projects are PostgreSQL 17 in Tokyo.
-- Staging and production environment URLs in Vercel are mapped to the intended Supabase projects; no key values are recorded here.
+- Staging and production Vercel backend URLs are mapped to the intended Supabase projects; no key values are recorded here.
 - Chat audio, chat photos and seller-verification buckets are private in both projects; listing photos are public by design.
 - Production chat attachment policies check conversation participation and blocking; runtime two-account verification remains pending.
-- Production RLS is enabled on all inspected public/private tables, but grants and policy conditions still require remediation.
+- RLS is enabled on all inspected public/private tables, but grants, default ACLs and policy conditions still require remediation.
+- The latest live check did **not** reproduce an older staging TRUNCATE/REFERENCES/TRIGGER concern on `user_blocks` or `user_notifications`; the remaining staging elevated privilege finding is MAINTAIN on `listing_risk_flags` and `support_tickets`.
+- Production default ACLs remain broader than staging's postgres defaults and must be reconciled owner-by-owner on a clone.
 - No production database, Auth, Storage, function, environment variable or deployment was changed.
 - No paid service or subscription was purchased.
 - CI success does not prove customer journeys, production RLS, physical-device behavior or legal readiness.
