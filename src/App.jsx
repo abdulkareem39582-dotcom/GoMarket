@@ -292,7 +292,7 @@ export default function App() {
       const guestSearches = readSavedSearches(window.localStorage, getSavedSearchStorageKey(null));
       const { data: accountRows, error } = await supabase.from("saved_searches")
         .select("id,name,filters,created_at")
-        .eq("user_id", user.id)
+        .eq("user_id", requestedUserId)
         .order("created_at", { ascending: false })
         .limit(10);
       if (!active) return;
