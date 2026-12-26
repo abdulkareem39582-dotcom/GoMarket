@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
       return respond(401, { error: "Please sign in to clean up this attachment." }, origin);
     }
 
-    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const token = authorization.replace(/^Bearer\s+/i, "");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     if (!supabaseUrl || !publicKey) {
