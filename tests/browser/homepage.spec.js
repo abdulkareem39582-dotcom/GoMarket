@@ -186,3 +186,51 @@ test("mobile header controls stay visible and inside the viewport in all support
     }
   }
 });
+
+test("authentication modal fails closed when the CAPTCHA site key is not configured", async ({ page }) => {
+  const authRequests = [];
+  page.on("request", request => {
+    if (request.url().includes("/auth/v1/")) authRequests.push(request.url());
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.getByRole("button", { name: /log in \/ sign up/i }).click();
+
+  const dialog = page.getByRole("dialog", { name: /account/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".gomarket-captcha")).toContainText(/security check is temporarily unavailable/i);
+  await expect(dialog.getByRole("button", { name: /^log in$/i })).toBeDisabled();
+  await expect(page.locator('script[src*="challenges.cloudflare.com/turnstile"]')).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: /^sign up$/i }).click();
+  await expect(dialog.getByRole("heading", { name: /create your gomarket account/i })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^create account$/i })).toBeDisabled();
+
+  await dialog.getByRole("button", { name: /log in/i }).click();
+  await expect(dialog.getByRole("heading", { name: /welcome back/i })).toBeVisible();
+  await dialog.getByRole("button", { name: /forgot password/i }).click();
+  await expect(dialog.getByRole("heading", { name: /reset your password/i })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /send reset email/i })).toBeDisabled();
+
+  expect(authRequests).toEqual([]);
+});
+
+test("authentication password visibility control remains keyboard and screen-reader accessible", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.getByRole("button", { name: /log in \/ sign up/i }).click();
+
+  const dialog = page.getByRole("dialog", { name: /account/i });
+  const password = dialog.locator('input[autocomplete="current-password"]');
+  const toggle = dialog.getByRole("button", { name: "Show password" });
+  await password.fill("TestPassword123!");
+  await toggle.focus();
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(dialog.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Enter");
+  await expect(password).toHaveAttribute("type", "password");
+});
