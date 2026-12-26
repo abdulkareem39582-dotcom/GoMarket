@@ -63,7 +63,7 @@ test("duplicate favorite clicks are ignored while the first mutation is pending"
   const start = app.indexOf("async function toggleFavorite(listing)");
   const end = app.indexOf("async function installGoMarket", start);
   const handler = app.slice(start, end);
-  assert.match(handler, /favoriteMutationsRef\.current\.has\(id\)/);
-  assert.match(handler, /favoriteMutationsRef\.current\.add\(id\)/);
-  assert.match(handler, /finally \{[\s\S]*?favoriteMutationsRef\.current\.delete\(id\)/);
+  assert.match(handler, /favoriteMutationsRef\.current\.has\(mutationKey\)/);
+  assert.match(handler, /favoriteMutationsRef\.current\.add\(mutationKey\)/);
+  assert.match(handler, /finally \{[\s\S]*?favoriteMutationsRef\.current\.delete\(mutationKey\)/);
 });
