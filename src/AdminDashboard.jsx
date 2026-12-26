@@ -469,9 +469,36 @@ export default function AdminDashboard({ language = "EN", user, onClose, onOpenS
   }
 
   async function openVerificationDocument(request) {
-    const { data, error: signedError } = await supabase.storage.from("seller-verification").createSignedUrl(request.document_path, 60);
-    if (signedError || !data?.signedUrl) { setError(t("Could not securely open this document.")); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    const documentWindow = window.open("about:blank", "_blank");
+    if (!documentWindow) {
+      setError(t("Allow pop-ups to securely open this verification document."));
+      return;
+    }
+    documentWindow.opener = null;
+
+    const { data, error: signedError } = await supabase.storage
+      .from("seller-verification")
+      .createSignedUrl(request.document_path, 60);
+    if (signedError || !data?.signedUrl) {
+      documentWindow.close();
+      setError(t("Could not securely open this document."));
+      return;
+    }
+
+    const { error: accessError } = await supabase.rpc(
+      "admin_record_seller_verification_document_access",
+      {
+        p_request_id: request.id,
+        p_expected_document_path: request.document_path,
+      },
+    );
+    if (accessError) {
+      documentWindow.close();
+      setError(t("Document access could not be recorded. The document was not opened."));
+      return;
+    }
+
+    documentWindow.location.href = data.signedUrl;
   }
 
   async function reviewVerificationRequest(request, status) {
