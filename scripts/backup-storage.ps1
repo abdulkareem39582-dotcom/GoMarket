@@ -70,7 +70,7 @@ try {
             "storage", "cp", "ss:///$Bucket", $Destination,
             "--recursive", "--remote=$ProjectRef", "--experimental"
         )
-        $Files = @(Get-ChildItem -Path $Destination -File -Recurse)
+        $Files = @(Get-ChildItem -Path $Destination -File -Recurse -Force)
         $Bytes = ($Files | Measure-Object -Property Length -Sum).Sum
         if ($null -eq $Bytes) { $Bytes = 0 }
         $Manifest.Add("Bucket $Bucket : $($Files.Count) files, $Bytes bytes")
@@ -81,7 +81,7 @@ try {
     # Hash object binaries only; do not mislabel the backup manifest as an object.
     $HashLines = foreach ($Bucket in $Buckets) {
         $BucketRoot = Join-Path $WorkDir $Bucket
-        foreach ($File in Get-ChildItem -Path $BucketRoot -File -Recurse) {
+        foreach ($File in Get-ChildItem -Path $BucketRoot -File -Recurse -Force) {
             $Hash = Get-FileHash -Path $File.FullName -Algorithm SHA256
             $Relative = $File.FullName.Substring($WorkDir.Length).TrimStart('\\', '/')
             "$($Hash.Hash)  $Relative"
