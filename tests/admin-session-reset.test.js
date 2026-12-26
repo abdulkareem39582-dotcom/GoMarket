@@ -98,7 +98,7 @@ test("listing mutations cannot write stale account results into the next session
   assert.ok(deletion.lastIndexOf("if (!isCurrentAccount()) return;") > deletion.indexOf("await cleanupUploadedListingPhotos"));
   assert.match(favorite, /\.delete\(\)\.eq\("user_id", requestedUserId\)/);
   assert.match(favorite, /insert\(\{ user_id: requestedUserId,/);
-  assert.match(favorite, /const mutationKey = `\\$\\{requestedUserId\\}:\\$\\{id\\}`/);
+  assert.ok(favorite.includes("const mutationKey = `${requestedUserId}:${id}`"));
   assert.match(favorite, /has\(mutationKey\)/);
   assert.match(favorite, /add\(mutationKey\)/);
   assert.match(favorite, /delete\(mutationKey\)/);
