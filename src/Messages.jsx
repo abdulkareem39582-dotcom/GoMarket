@@ -397,7 +397,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const audioChunksRef = useRef([]);
 
   async function loadConversations({ silent = false } = {}) {
-    const requestedUserId = requestedUserId;
+    const requestedUserId = user.id;
     const requestId = ++conversationLoadSequenceRef.current;
     const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
       && requestId === conversationLoadSequenceRef.current;
@@ -437,6 +437,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const batch = userIds.slice(index, index + 100);
         const { data, error } = await supabase.from("profiles")
           .select("id,display_name,avatar_url,identity_verified").in("id", batch);
+        if (!isCurrentRequest()) return;
         if (error) throw error;
         (data || []).forEach(row => profileMap.set(row.id, row));
       }
@@ -472,6 +473,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             .neq("sender_id", requestedUserId)
             .is("read_at", null)
             .range(offset, offset + pageSize - 1);
+          if (!isCurrentRequest()) return;
           if (error) throw error;
           (data || []).forEach(message => {
             unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
