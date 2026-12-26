@@ -31,6 +31,6 @@ test("text sending persists the authenticated sender and selected conversation, 
   assert.match(fn, /if \(\(!draftToSend\.trim\(\) && !photoToSend\) \|\| !conversationId \|\| sending \|\| blocked\) return/);
   assert.match(fn, /conversation_id:conversationId,sender_id:user\.id/);
   assert.match(fn, /\.insert\(/);
-  assert.match(fn, /if\(imagePath && !messageInserted\).*\.remove\(\[imagePath\]\)/s);
+  assert.match(fn, /if \(imagePath && !messageInserted\)[\s\S]*?\.remove\(\[imagePath\]\)/);
   assert.match(fn, /current\.some\(m=>m\.id===next\.id\)/);
 });

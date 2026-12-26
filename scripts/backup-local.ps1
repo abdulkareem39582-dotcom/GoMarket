@@ -1,18 +1,28 @@
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^[a-z0-9]{20}$')]
+    [string]$ProjectRef
+)
+
 $ErrorActionPreference = "Stop"
 
-# GoMarket local encrypted database backup.
-# Prerequisites:
-#   1. Supabase CLI installed and authenticated (supabase login)
-#   2. Run once from the GoMarket project folder: supabase link --project-ref rxfqmhcgdzcyqnaezxfp
-#   3. 7-Zip installed and available as 7z.exe
+# GoMarket encrypted logical database backup.
+# Usage (production): .\scripts\backup-local.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp
+# Prerequisites: Supabase CLI authenticated; 7-Zip installed.
 #
-# IMPORTANT: Supabase CLI excludes the managed auth and storage schemas.
-# Auth users and Storage objects are NOT included in this database archive.
+# IMPORTANT:
+# - This exports only the selected Postgres database target.
+# - Supabase's documented CLI workflow exports schema and data, including Storage metadata and Auth database records.
+# - Storage object binaries and Auth/project configuration settings need separate recovery.
+# - Auth data can include password hashes, MFA secrets and active refresh tokens: protect the archive accordingly.
+# - This script does NOT upload off-site and does NOT prove restoreability.
+# - Never restore this archive over production during a rehearsal.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$Stamp.7z"
+$ChecksumFile = "$Archive.sha256"
 
 function Assert-Command($Name) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
@@ -44,21 +54,34 @@ if (-not $SevenZipPath) {
 New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 try {
-    Write-Host "Exporting database roles..."
-    Invoke-Checked "supabase" @("db", "dump", "--remote", "--file", (Join-Path $WorkDir "roles.sql"), "--role-only")
+    Write-Host "Exporting roles from project $ProjectRef..."
+    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "roles.sql"), "--role-only")
 
-    Write-Host "Exporting database schema..."
-    Invoke-Checked "supabase" @("db", "dump", "--remote", "--file", (Join-Path $WorkDir "schema.sql"))
+    Write-Host "Exporting schema from project $ProjectRef..."
+    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "schema.sql"))
 
-    Write-Host "Exporting database records..."
-    Invoke-Checked "supabase" @("db", "dump", "--remote", "--file", (Join-Path $WorkDir "data.sql"), "--use-copy", "--data-only", "-x", "storage.buckets_vectors", "-x", "storage.vector_indexes")
+    Write-Host "Exporting database records from project $ProjectRef..."
+    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "data.sql"), "--use-copy", "--data-only", "-x", "storage.buckets_vectors", "-x", "storage.vector_indexes", "-x", "storage.buckets_analytics")
 
     foreach ($File in @("roles.sql", "schema.sql", "data.sql")) {
         $Path = Join-Path $WorkDir $File
         if (-not (Test-Path $Path) -or (Get-Item $Path).Length -eq 0) {
-            throw "Expected export '$File' is missing or empty. No archive was created."
+            throw "Expected export '$File' is missing or empty. No verified archive will be retained."
         }
     }
+
+    $Manifest = @(
+        "GoMarket database logical backup",
+        "Project ref: $ProjectRef",
+        "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
+        "Exports: roles.sql, schema.sql, data.sql",
+        "Included by documented CLI dump workflow: database schema/data, Storage bucket/object metadata, Auth database records (verify contents before relying on restore)",
+        "Not included: Storage object binaries; Auth provider/site/SMTP/CAPTCHA settings; project secrets; Edge Function deployments/secrets",
+        "Sensitive Auth data may include password hashes, MFA factor secrets and active refresh tokens; restrict archive access",
+        "Restore status: NOT RESTORE-TESTED",
+        "Off-site status: NOT UPLOADED"
+    )
+    $Manifest | Set-Content -Path (Join-Path $WorkDir "BACKUP-MANIFEST.txt") -Encoding UTF8
 
     Write-Host ""
     Write-Host "7-Zip will prompt you for an encryption password."
@@ -69,14 +92,37 @@ try {
         throw "Encrypted archive was not created."
     }
 
+    Write-Host "Testing archive integrity. 7-Zip will prompt for the same password again."
+    Invoke-Checked $SevenZipPath @("t", "-t7z", "-p", $Archive)
+
+    $Hash = Get-FileHash -Path $Archive -Algorithm SHA256
+    "$($Hash.Hash)  $(Split-Path $Archive -Leaf)" | Set-Content -Path $ChecksumFile -Encoding ASCII
+
+    Write-Host ""
+    Write-Host "Encrypted database archive: $Archive"
+    Write-Host "SHA-256 sidecar: $ChecksumFile"
+    Write-Host "Reminder: this is not an off-site backup or a restore test."
+    Write-Host "Storage object binaries and Auth/project configuration require separate recovery."
+    Write-Host "The archive may contain password hashes, MFA secrets and active refresh tokens; restrict access."
+    
     Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
         Sort-Object LastWriteTime -Descending |
         Select-Object -Skip 14 |
-        Remove-Item -Force
-
-    Write-Host ""
-    Write-Host "Encrypted database backup created: $Archive"
-    Write-Host "Reminder: Auth users and Storage files are not included yet."
+        ForEach-Object {
+            Remove-Item $_.FullName -Force
+            if (Test-Path "$($_.FullName).sha256") {
+                Remove-Item "$($_.FullName).sha256" -Force
+            }
+        }
+}
+catch {
+    if (Test-Path $Archive) {
+        Remove-Item $Archive -Force
+    }
+    if (Test-Path $ChecksumFile) {
+        Remove-Item $ChecksumFile -Force
+    }
+    throw
 }
 finally {
     if (Test-Path $WorkDir) {

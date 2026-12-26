@@ -28,7 +28,7 @@ test("overlapping inbox refreshes cannot overwrite a newer result", async () => 
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /const conversationLoadSequenceRef = useRef\(0\)/);
   assert.match(messages, /const requestId = \+\+conversationLoadSequenceRef\.current/);
-  assert.ok((messages.match(/requestId !== conversationLoadSequenceRef.current/g) || []).length >= 2);
+  assert.ok(messages.split("if (!isCurrentRequest()) return;").length - 1 >= 5);
 });
 
 test("signed audio object URLs are released from the conversation being left", async () => {
@@ -37,7 +37,11 @@ test("signed audio object URLs are released from the conversation being left", a
   assert.match(messages, /messagesByConversationRef\.current\.set\(selectedId, messages\)/);
   assert.match(messages, /const previousMessages = messagesByConversationRef\.current\.get\(selectedId\) \|\| \[\]/);
   assert.match(messages, /previousMessages\.forEach\(message => \{[\s\S]*?URL\.revokeObjectURL\(message\.signedAudio\)/);
-  assert.doesNotMatch(messages, /messagesRef\.current\.forEach\(message => \{/);
+  const cleanupStart = messages.indexOf("useEffect(() => () => {", messages.indexOf("const messagesByConversationRef"));
+  const cleanupEnd = messages.indexOf("}, [selectedId]);", cleanupStart);
+  const conversationCleanup = messages.slice(cleanupStart, cleanupEnd);
+  assert.doesNotMatch(conversationCleanup, /messagesRef\.current\.forEach\(message => \{/);
+  assert.match(messages, /messagesRef\.current\.forEach\(message => \{/);
   assert.match(messages, /if \(message\.signedAudio\?\.startsWith\("blob:"\)\) URL\.revokeObjectURL\(message\.signedAudio\);\s*setMessages\(current=>current\.filter\(item=>item\.id!==message\.id\)\)/);
 });
 

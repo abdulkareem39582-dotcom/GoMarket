@@ -23,6 +23,12 @@ npm run cap:ios:open
 
 The prepare scripts generate the platform project, branded icons/splash assets and sync the web build. Keep generated native folders in version control when platform configuration is ready.
 
+## iOS Simulator build
+
+GitHub Actions runs **GoMarket iOS simulator build** on macOS for relevant pull requests and pushes to `main`. It generates the Capacitor iOS project during CI, runs the app tests and web build, syncs the native project, then builds an **unsigned iOS Simulator app** with code signing disabled. The CI job intentionally does not run the custom icon/splash asset generator because this repository does not yet contain its required source PNG files; branding assets can be added as a separate, verified mobile-preparation task.
+
+This validates that the project can be generated and compiled with Xcode. It is not a signed device IPA, does not install on a physical iPhone, and is not an App Store release. Physical-device testing, Apple signing, App Store Connect setup and publication remain separate release steps.
+
 ## Android debug APK
 GitHub Actions runs **GoMarket Android debug build** for relevant pull requests and every push to `main`. Download the `gomarket-android-debug` artifact from the successful workflow run. This is a development APK, not a Play Store release.
 

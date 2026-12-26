@@ -33,6 +33,6 @@ test("inbox data fetching never bulk-reads other participants' private contact d
   const start = source.indexOf("async function loadConversations({ silent = false } = {})");
   const end = source.indexOf("\n  useEffect(() => { loadConversations(); }, [user.id]);", start);
   const fn = source.slice(start, end);
-  assert.match(fn, /\.eq\("user_id", user\.id\)\.maybeSingle\(\)/);
+  assert.match(fn, /\.eq\("user_id", requestedUserId\)\.maybeSingle\(\)/);
   assert.doesNotMatch(fn, /userIds\.length \? supabase\.from\("user_contact_details"\)/);
 });

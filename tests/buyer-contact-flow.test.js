@@ -8,7 +8,7 @@ test("listing quick-contact actions send a contextual starter message into the c
   assert.match(app, /async function startConversation\(listing, starterMessage = ""\)/);
   assert.match(app, /from\("messages"\)\.insert\(/);
   assert.match(app, /conversation_id: conversationId/);
-  assert.match(app, /sender_id: user\.id/);
+  assert.match(app, /sender_id: requestedUserId/);
   assert.match(app, /body: starterMessage/);
   assert.match(app, /Ask if available/);
   assert.match(app, /Discuss the price/);

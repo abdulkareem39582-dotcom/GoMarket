@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const backupScript = await readFile(
+  new URL("../scripts/backup-local.ps1", import.meta.url),
+  "utf8",
+);
+
+test("database backup requires an explicit, validated Supabase project ref", () => {
+  assert.match(backupScript, /Parameter\(Mandatory = \$true\)/);
+  assert.match(backupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)/);
+  assert.match(backupScript, /--remote=\$ProjectRef/);
+  assert.match(backupScript, /"storage\.buckets_vectors", "-x", "storage\.vector_indexes", "-x", "storage\.buckets_analytics"/);
+  assert.doesNotMatch(backupScript, /supabase link --project-ref/);
+});
+
+test("backup validates all exports and records included metadata plus exclusions", () => {
+  for (const name of ["roles.sql", "schema.sql", "data.sql"]) {
+    assert.ok(backupScript.includes(`"${name}"`));
+  }
+  assert.match(backupScript, /BACKUP-MANIFEST\.txt/);
+  assert.match(backupScript, /Storage bucket\/object metadata, Auth database records/);
+  assert.match(backupScript, /Not included: Storage object binaries; Auth provider\/site\/SMTP\/CAPTCHA settings; project secrets/);
+  assert.match(backupScript, /password hashes, MFA factor secrets and active refresh tokens/);
+  assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
+  assert.match(backupScript, /Off-site status: NOT UPLOADED/);
+});
+
+test("backup verifies encrypted archive integrity and writes a SHA-256 sidecar", () => {
+  assert.match(backupScript, /@\("t", "-t7z", "-p", \$Archive\)/);
+  assert.match(backupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
+  assert.match(backupScript, /\.sha256/);
+  assert.match(backupScript, /-mhe=on/);
+});
+
+test("failed archive validation removes an unverified archive and temporary plaintext", () => {
+  assert.match(backupScript, /catch \{/);
+  assert.match(backupScript, /Remove-Item \$Archive -Force/);
+  assert.match(backupScript, /finally \{/);
+  assert.match(backupScript, /Remove-Item \$WorkDir -Recurse -Force/);
+});
+
+test("backup script explicitly warns that it does not create off-site or restore-tested backups", () => {
+  assert.match(backupScript, /does NOT upload off-site/);
+  assert.match(backupScript, /does NOT prove restoreability/);
+  assert.match(backupScript, /Never restore this archive over production/);
+});

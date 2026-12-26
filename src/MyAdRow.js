@@ -1,5 +1,6 @@
 import React from "react";
 import { formatListingPrice, getMyAdStatus, isSellerPaused } from "./lib/my-ads-utils.js";
+import { formatJobSalary } from "./lib/category-marketplace.js";
 
 export default function MyAdRow({
   item, language = "EN", ui = (value) => value, onRenew, onPause,
@@ -12,13 +13,11 @@ export default function MyAdRow({
     ? Math.max(0, Math.ceil((expiryTime - now) / 86400000))
     : null;
   const priceLabel = item.category === "Jobs"
-    ? (item.details?.salaryMin || item.details?.salaryMax
-      ? `${item.details?.salaryMin || "—"}–${item.details?.salaryMax || "—"} ₾ / ${ui(item.details?.salaryPeriod || "Monthly")}`
-      : ui("Salary negotiable"))
-    : formatListingPrice(item.price, item.currency);
+    ? formatJobSalary(item.details, ui, language)
+    : formatListingPrice(item.price, item.currency, language);
   const sellerPaused = isSellerPaused(item);
   const canManageStatus = item.status === "active" || sellerPaused || item.status === "sold";
-  const dateLocale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB";
+  const dateLocale = language === "KA" ? "ka-GE" : language === "RU" ? "ru-GE" : "en-GB";
 
   return React.createElement("article", { className: "my-ad-row", "data-testid": "my-ad-row" },
     React.createElement("div", { className: "my-ad-thumb" },

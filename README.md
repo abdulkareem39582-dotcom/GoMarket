@@ -19,7 +19,7 @@ GoMarket is a multilingual classifieds marketplace for buying and selling across
 - Saved listings and account-synced saved searches
 - In-app notifications for relevant listing activity and matching saved searches
 - Seller Center / My Ads tools, including listing management and performance insights
-- Android app build workflow for development/testing
+- Android debug APK and unsigned iOS Simulator build workflows for development/testing
 
 Some features depend on the corresponding Supabase migrations and project configuration being applied.
 

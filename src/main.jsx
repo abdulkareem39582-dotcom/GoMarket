@@ -5,6 +5,8 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 import "./mobile-app.css";
+import "./redesign.css";
+import "./mobile-filter-drawer.css";
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add("capacitor-native");

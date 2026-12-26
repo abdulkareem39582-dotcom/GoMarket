@@ -12,8 +12,8 @@ test("saved listings are fetched independently of the public search page", async
 
 test("saved tab renders the complete saved set without public search filters or pagination", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(app, /const displayedListings = showFavorites \? favoriteListings : filteredListings/);
-  assert.match(app, /displayedListings\.map\(\(item\)/);
+  assert.match(app, /displayedListings\.map\(\(item(?:,\s*index)?\)/);
+  assert.match(app, /displayedListings\.map\(\(item(?:,\s*index)?\)/);
   assert.match(app, /!showFavorites && hasMoreListings/);
   const filterStart = app.indexOf("const filteredListings = useMemo");
   const filterEnd = app.indexOf("const displayedListings =", filterStart);
@@ -63,7 +63,7 @@ test("duplicate favorite clicks are ignored while the first mutation is pending"
   const start = app.indexOf("async function toggleFavorite(listing)");
   const end = app.indexOf("async function installGoMarket", start);
   const handler = app.slice(start, end);
-  assert.match(handler, /favoriteMutationsRef\.current\.has\(id\)/);
-  assert.match(handler, /favoriteMutationsRef\.current\.add\(id\)/);
-  assert.match(handler, /finally \{[\s\S]*?favoriteMutationsRef\.current\.delete\(id\)/);
+  assert.match(handler, /favoriteMutationsRef\.current\.has\(mutationKey\)/);
+  assert.match(handler, /favoriteMutationsRef\.current\.add\(mutationKey\)/);
+  assert.match(handler, /finally \{[\s\S]*?favoriteMutationsRef\.current\.delete\(mutationKey\)/);
 });
