@@ -97,3 +97,24 @@ test("listing mutations cannot write stale account results into the next session
   assert.match(favorite, /\.delete\(\)\.eq\("user_id", requestedUserId\)/);
   assert.match(favorite, /insert\(\{ user_id: requestedUserId,/);
 });
+
+
+test("conversation startup cannot open or write chat UI after the initiating account changes", () => {
+  const start = app.indexOf("async function startConversation(");
+  const end = app.indexOf("function openListingDetails(", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const requestedUserId = user\.id/);
+  assert.match(handler, /const isCurrentAccount = \(\) => authUserIdRef\.current === requestedUserId/);
+  assert.match(handler, /\.eq\("buyer_id", requestedUserId\)/);
+  assert.match(handler, /buyer_id: requestedUserId/);
+  assert.match(handler, /sender_id: requestedUserId/);
+  assert.equal((handler.match(/if \(!isCurrentAccount\(\)\) return;/g) || []).length, 4);
+  const awaits = [...handler.matchAll(/await supabase/g)].map(match => match.index);
+  assert.equal(awaits.length, 3);
+  for (const index of awaits) {
+    const guard = handler.indexOf("if (!isCurrentAccount()) return;", index);
+    assert.ok(guard > index, "every awaited request is followed by an account guard");
+  }
+  assert.ok(handler.lastIndexOf("if (!isCurrentAccount()) return;") < handler.indexOf("setActiveConversationId(conversationId)"));
+});
