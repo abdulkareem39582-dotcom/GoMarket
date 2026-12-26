@@ -203,9 +203,34 @@ begin
 end;
 $verify$;
 
--- Apply the same least-privilege pattern to user reports. Production currently
--- lacks message_id while staging has it, so grant that optional field only
--- when the column exists. The report moderation RPC uses the shared columns.
+-- Add message-level report linkage on production while remaining idempotent
+-- on staging, which already has this column, FK, indexes and strict RLS policy.
+alter table public.user_reports
+  add column if not exists message_id uuid;
+
+do $user_report_message_fk$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'user_reports_message_id_fkey'
+      and conrelid = 'public.user_reports'::regclass
+  ) then
+    alter table public.user_reports
+      add constraint user_reports_message_id_fkey
+      foreign key (message_id) references public.messages(id) on delete set null;
+  end if;
+end;
+$user_report_message_fk$;
+
+create index if not exists user_reports_message_id_idx
+  on public.user_reports (message_id)
+  where message_id is not null;
+
+create unique index if not exists user_reports_reporter_message_unique
+  on public.user_reports (reporter_id, message_id)
+  where message_id is not null;
+
+-- Reporter-only writes; IDs, status and timestamps remain server-managed.
 revoke insert, update, delete
   on table public.user_reports
   from public, anon, authenticated;
@@ -238,24 +263,42 @@ begin
 end;
 $user_report_grants$;
 
-grant insert (reporter_id, reported_user_id, conversation_id, reason)
+grant insert (reporter_id, reported_user_id, conversation_id, reason, message_id)
+  on table public.user_reports to authenticated;
+grant select (message_id)
   on table public.user_reports to authenticated;
 
-do $optional_message_id$
-begin
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'user_reports'
-      and column_name = 'message_id'
-  ) then
-    execute 'grant insert (message_id) on table public.user_reports to authenticated';
-  end if;
-end;
-$optional_message_id$;
-
-drop policy if exists "Admins can update user reports"
+drop policy if exists "Users can submit reports about chat participants"
   on public.user_reports;
+
+create policy "Users can submit reports about chat participants"
+on public.user_reports
+for insert
+to authenticated
+with check (
+  reporter_id = (select auth.uid())
+  and exists (
+    select 1
+    from public.conversations c
+    where c.id = user_reports.conversation_id
+      and (
+        (c.buyer_id = user_reports.reporter_id and c.seller_id = user_reports.reported_user_id)
+        or (c.seller_id = user_reports.reporter_id and c.buyer_id = user_reports.reported_user_id)
+      )
+  )
+  and (
+    user_reports.message_id is null
+    or exists (
+      select 1
+      from public.messages m
+      where m.id = user_reports.message_id
+        and m.conversation_id = user_reports.conversation_id
+        and m.sender_id = user_reports.reported_user_id
+        and m.sender_id <> (select auth.uid())
+    )
+  )
+);
+
 
 create or replace function public.admin_update_user_report(
   p_report_id uuid,
@@ -336,7 +379,6 @@ grant execute on function public.admin_update_user_report(uuid, text)
 do $verify_user_reports$
 declare
   v_grant record;
-  v_has_message_id boolean;
 begin
   if has_table_privilege('authenticated', 'public.user_reports', 'INSERT')
      or has_table_privilege('authenticated', 'public.user_reports', 'UPDATE')
@@ -346,13 +388,6 @@ begin
      or has_table_privilege('anon', 'public.user_reports', 'DELETE') then
     raise exception 'Unexpected table-level browser write privilege remains on user_reports';
   end if;
-
-  select exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'user_reports'
-      and column_name = 'message_id'
-  ) into v_has_message_id;
 
   for v_grant in
     select grantee, privilege_type, column_name
@@ -364,10 +399,7 @@ begin
       and not (
         grantee = 'authenticated'
         and privilege_type = 'INSERT'
-        and (
-          column_name in ('reporter_id', 'reported_user_id', 'conversation_id', 'reason')
-          or (v_has_message_id and column_name = 'message_id')
-        )
+        and column_name in ('reporter_id', 'reported_user_id', 'conversation_id', 'reason', 'message_id')
       )
   loop
     raise exception 'Unexpected user_reports column grant: % % (%)',
@@ -377,7 +409,9 @@ begin
   if not has_column_privilege('authenticated', 'public.user_reports', 'reporter_id', 'INSERT')
      or not has_column_privilege('authenticated', 'public.user_reports', 'reported_user_id', 'INSERT')
      or not has_column_privilege('authenticated', 'public.user_reports', 'conversation_id', 'INSERT')
-     or not has_column_privilege('authenticated', 'public.user_reports', 'reason', 'INSERT') then
+     or not has_column_privilege('authenticated', 'public.user_reports', 'reason', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.user_reports', 'message_id', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.user_reports', 'message_id', 'SELECT') then
     raise exception 'Required user-report INSERT column grants are missing';
   end if;
 
