@@ -301,3 +301,26 @@ For integration HEAD `eb2b649a9653fd38ab29ab7f03925eae825c91b1`:
 ### Current release interpretation
 
 The integration staging database has materially stronger controls than production, but staging is not production parity and still has no disposable acceptance identities/data. The production audit-log integrity gap and the other parity differences remain P0 blockers. No production schema, data, grants, policies, Auth settings, Storage settings, Edge Function or deployment was changed.
+
+## Revalidation after parity register update — 2026-12-27 01:45 UTC+4
+
+### Latest exact integration SHA
+`98d522c719de284aaff8105d5425287e563511e3`
+
+- CI run #52013058480 completed successfully: **519 tests passed, 0 failed**, Playwright **10 passed**, npm audit **0 vulnerabilities**.
+- Web build #52013058523 completed successfully.
+- Android run #52013058552 failed closed at the required staging-key check. The GitHub Actions secret `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is absent; no Android artifact was produced.
+- iOS run #52013058438 remained queued; no iOS artifact or simulator evidence exists.
+
+### Staging acceptance-data readiness
+Read-only staging queries reconfirmed:
+- Auth users: 0
+- Profiles: 0
+- Listings: 0
+- Conversations: 0
+- Messages: 0
+
+Consequently, no real two-account buyer/seller or admin end-to-end acceptance can honestly be marked complete yet. Do not manufacture a pass from mocked tests. Create disposable test identities only through an explicitly controlled staging test setup, with no production identities or customer data.
+
+### Release gate unchanged
+Production remains untouched. The latest successful CI does not remediate production privilege/policy/function parity. Keep PR #200 draft and unmerged; do not merge PR #205 or deploy production without explicit approval. Android/iOS, backup/restore evidence, production-specific migration rehearsal, and two-account acceptance remain release blockers.
