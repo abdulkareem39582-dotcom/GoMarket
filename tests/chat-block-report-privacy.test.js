@@ -37,7 +37,7 @@ test("contact details remain behind an explicit user action", () => {
 
 test("blocked users remain manageable after a blocked conversation leaves the inbox", () => {
   assert.ok(source.includes('.select("blocker_id,blocked_id")'));
-  assert.ok(source.includes("const blockedIds = rows.filter(row => row.blocker_id === user.id)"));
+  assert.ok(source.includes("const blockedIds = rows.filter(row => row.blocker_id === requestedUserId)"));
   assert.ok(source.includes("People you blocked"));
   assert.ok(source.includes("onClick={()=>unblockUser(person.id)}"));
 });
