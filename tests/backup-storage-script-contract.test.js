@@ -36,6 +36,8 @@ test("Storage backup hashes every object and the encrypted archive", () => {
   assert.match(backupScript, /Get-FileHash -Path \$File\.FullName -Algorithm SHA256/);
   assert.match(backupScript, /OBJECTS-SHA256\.txt/);
   assert.match(backupScript, /Hash object binaries only[\s\S]*foreach \(\$Bucket in \$Buckets\)[\s\S]*Get-ChildItem -Path \$BucketRoot -File -Recurse/);
+  assert.match(backupScript, /Get-ChildItem -Path \$Destination -File -Recurse -Force/);
+  assert.match(backupScript, /Get-ChildItem -Path \$BucketRoot -File -Recurse -Force/);
   assert.match(backupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
   assert.match(backupScript, /-mhe=on/);
   assert.match(backupScript, /@\("t", "-t7z", "-p", \$Archive\)/);
