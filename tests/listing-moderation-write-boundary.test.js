@@ -19,6 +19,14 @@ test("listing moderation-hidden marker cannot be forged, removed, or reactivated
   assert.ok(normalized.includes("before insert or update of status, details on public.listings"));
 });
 
+test("seller expiry changes are replaced with a server-calculated renewal", () => {
+  assert.ok(normalized.includes("create or replace function public.guard_listing_expiry_write()"));
+  assert.ok(normalized.includes("security invoker"));
+  assert.ok(normalized.includes("new.expires_at is distinct from old.expires_at"));
+  assert.ok(normalized.includes("new.expires_at := pg_catalog.now() + interval '30 days'"));
+  assert.ok(normalized.includes("before update of expires_at on public.listings"));
+});
+
 test("moderation guard allows trusted admin and server maintenance paths", () => {
   assert.ok(normalized.includes("if v_actor is null then return new; end if"));
   assert.ok(normalized.includes("if v_is_admin then return new; end if"));
