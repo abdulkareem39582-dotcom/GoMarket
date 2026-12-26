@@ -117,21 +117,24 @@ Only after a staging-only admin is provisioned through the approved process:
 - Sender/receiver voice playback on separate devices: **manual acceptance pending**.
 - Production database and Storage backup/restore: **blocked**; no verified backups have been created.
 - Production schema parity and migration reconciliation: **release blocker**.
-- Dependency audit: **release blocker until the reported vulnerabilities are remediated**.
+- Dependency audit: historical wording superseded by the exact-head verification below; report the result from the latest run rather than carrying forward an older blocker.
 
 **Decision:** Do not promote or merge the integration branch to production on the strength of homepage smoke tests or source-contract tests alone. Continue with staging two-account acceptance and the separate backup/schema/dependency release gates.
 
 
-## Fresh exact-head verification — 2026-12-26
+## Fresh exact-head verification — 2026-12-26 (updated)
 
-The earlier historical status above is superseded for automated checks by this exact-head result:
+The following status is tied to the candidate integration commit `7c1a94adcd6139b8721011124ceae55c288323e3`; do not attribute it to later commits unless rerun:
 
-- Candidate commit: `ee74e28dd9b13fcb5bb8aad3af9350d5f0aff068`.
-- Node regression suite: **499 passed, 0 failed**.
+- GitHub CI workflow: **passed**.
+- Node regression suite: **515 passed, 0 failed**.
 - Playwright homepage smoke: **10 passed**.
-- Production web build: passed.
-- `npm audit --audit-level=high`: passed; npm reported **0 vulnerabilities** in this run.
-- Android debug build: stopped at the intentional staging-configuration gate because the GitHub Actions secret `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is not configured. The 499 Node tests had passed before this gate; no APK artifact was produced.
-- iOS Simulator build: queued at the time of this verification; no build result or artifact is claimed.
+- Web build: **passed**.
+- Dependency audit: **0 vulnerabilities** reported.
+- Android debug workflow: **failed at the intentional staging-configuration gate** because `GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY` is empty/unconfigured. The Node tests passed before the gate; no APK artifact was produced.
+- iOS Simulator workflow: **queued** at the latest recheck; no build result or artifact is claimed. The job has not started, so its queue cause is not established.
+- PR #200 remains open and draft; no merge or production deployment was performed.
 
-This does not change the automation gaps above: authenticated two-account marketplace E2E, deployed RLS behavior, chat/voice acceptance and physical-device tests remain unimplemented or unexecuted. A passing homepage smoke suite does not certify those flows.
+These automated results do not close the automation gaps above. Authenticated two-account marketplace E2E, deployed RLS behavior, chat/voice acceptance and physical-device tests remain unimplemented or unexecuted. The migration/schema reconciliation and verified backup/restore gates also remain open.
+
+**Release decision:** Do not promote or merge the integration branch to production on the strength of these automated checks alone. Production remains read-only pending explicit authorization and completion of the release gates.
