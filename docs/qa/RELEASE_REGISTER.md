@@ -221,3 +221,34 @@ The configured `xcode-27` label is a documented GitHub-hosted macOS runner label
 - Open PRs at last inspection: #200 (broad integration draft), #203 and #204 (Dependabot updates; based on stale main and failing the missing accessibility implementation), and #205 (focused main CI/dependency/Android workflow repair).
 - Vercel previously reported the free 100-deployments-per-day limit was exceeded on 15 December. Current previews are READY, but minimize unnecessary commits and preview deployments; no paid upgrade is authorized.
 - The main-branch preview build on PR #205 still emits a 936.30 kB minified JS chunk and Vite's >500 kB warning. The integration candidate build is code-split at approximately 356.91 kB for its main JS chunk. Track the main-branch bundle warning as P2; do not hide it by raising the warning threshold.
+
+## Deadline operating window — 27 December 2026 (Georgia time, UTC+4)
+
+- Owner-provided deadline: **12 hours from 01:41:11**, therefore **27 December 2026 at 13:41:11 (UTC+4)**.
+- Remaining time at registration: 12 hours. Recalculate from the live clock at each work cycle; do not present this initial value as a continuously updated countdown.
+- Release posture: time-boxed stabilization, not a waiver of P0 security or data-integrity gates.
+- No production migration, production ACL/policy/grant change, production deployment, paid upgrade or irreversible operation is authorized by this deadline.
+
+### Deadline critical path
+
+1. **Recoverability and production safety:** establish a verified backup/restore path or document that it cannot be achieved in the window. No production schema work without a restorable clone and explicit approval.
+2. **P0 authorization and data isolation:** prepare and test production-specific ACL/RLS/grant remediation on an isolated clone or staging equivalent; specifically address system-managed listing fields, profile verification flags, report writes, admin evidence access and photo shared-reference deletion.
+3. **Staging acceptance:** seed/use separate buyer, seller and admin identities; execute core listing, search, favourite, My Ads, messaging, attachment and moderation negative tests. Do not mark unexecuted tests passed.
+4. **Configuration and CI:** resolve the missing staging Android publishable-key secret through owner-side GitHub settings; rerun exact-SHA workflows. Android is not a web launch blocker unless native Android is included in the deadline scope.
+5. **Release candidate:** run exact-SHA CI, production build, dependency audit, deployment configuration review, smoke tests and rollback rehearsal. Keep PRs draft until the broad diff has been reviewed.
+
+### Time allocation (maximum 12-hour window)
+
+- 0–1 hour: revalidate exact branches, deployment SHAs, CI and open blockers; freeze nonessential changes.
+- 1–4 hours: P0 security and recoverability evidence; prepare safe, reversible fixes and clone/staging tests.
+- 4–8 hours: two-account buyer/seller/admin acceptance and targeted fixes.
+- 8–10 hours: regression, exact-SHA CI, dependency audit and deployment/rollback review.
+- 10–12 hours: release gate, residual-risk report and owner approval decision.
+
+### Defer from this deadline
+
+Cosmetic redesign, advanced themes/animations, additional seller features, broad SEO polish, native app release unless explicitly required, trademark filing and nonessential expansion work.
+
+### Exit rule
+
+If backup/restore, production-specific security remediation, or required two-account acceptance cannot be evidenced by 13:41:11 UTC+4, the decision remains **NOT READY**. A deadline does not convert unknowns into accepted risks.
