@@ -200,7 +200,7 @@ test("admin audit action constraint includes every action emitted by moderation 
 
 
 const paymentReviewFix = await readFile(
-  new URL("../supabase/migrations/20261226033000_fix_service_payment_review_row_detection.sql", import.meta.url),
+  new URL("../supabase/migrations/20261226004456_fix_service_payment_review_row_detection.sql", import.meta.url),
   "utf8",
 );
 
