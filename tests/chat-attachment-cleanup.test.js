@@ -28,3 +28,22 @@ test("attachment cleanup failures do not report a failed message deletion", asyn
   assert.match(deletion, /Message deleted, but an attachment could not be removed/);
   assert.match(deletion, /GoMarket chat attachment cleanup failed after message deletion/);
 });
+
+test("message deletion cannot update a newly signed-in account after an awaited delete", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function deleteMessage(message)");
+  const end = messages.indexOf("\n  async function saveContact", start);
+  assert.ok(start >= 0 && end > start);
+  const deletion = messages.slice(start, end);
+  assert.match(deletion, /const requestedUserId = user\.id/);
+  assert.match(deletion, /message\.sender_id!==requestedUserId/);
+  const deleteAwait = deletion.indexOf(".maybeSingle()");
+  const accountGuard = deletion.indexOf("if (currentUserIdRef.current !== requestedUserId) return;");
+  const firstInboxWrite = deletion.indexOf("setMessages(current=>current.filter");
+  const attachmentCleanup = deletion.indexOf('.from("chat-photos").remove');
+  assert.ok(deleteAwait >= 0 && accountGuard > deleteAwait);
+  assert.ok(firstInboxWrite > accountGuard);
+  assert.ok(attachmentCleanup > accountGuard);
+  assert.match(deletion, /if \(currentUserIdRef\.current === requestedUserId\) \{\s*setError/);
+  assert.match(deletion, /if \(currentUserIdRef\.current === requestedUserId\) setDeletingMessageId\(null\)/);
+});
