@@ -304,6 +304,77 @@ with checks as (
   select 'anon_select_user_contact_details', has_table_privilege(
     'anon','public.user_contact_details','SELECT'
   )::text
+  union all
+  select 'authenticated_insert_listing_reports_system_fields', (
+    has_column_privilege('authenticated','public.listing_reports','id','INSERT')
+    or has_column_privilege('authenticated','public.listing_reports','created_at','INSERT')
+    or has_column_privilege('authenticated','public.listing_reports','status','INSERT')
+  )::text
+  union all
+  select 'authenticated_update_listing_reports_status', has_column_privilege(
+    'authenticated','public.listing_reports','status','UPDATE'
+  )::text
+  union all
+  select 'authenticated_insert_listing_reports_reporter_fields', (
+    has_column_privilege('authenticated','public.listing_reports','listing_id','INSERT')
+    and has_column_privilege('authenticated','public.listing_reports','reporter_id','INSERT')
+    and has_column_privilege('authenticated','public.listing_reports','reason','INSERT')
+    and has_column_privilege('authenticated','public.listing_reports','details','INSERT')
+  )::text
+  union all
+  select 'authenticated_insert_user_reports_system_fields', (
+    has_column_privilege('authenticated','public.user_reports','id','INSERT')
+    or has_column_privilege('authenticated','public.user_reports','created_at','INSERT')
+    or has_column_privilege('authenticated','public.user_reports','status','INSERT')
+  )::text
+  union all
+  select 'authenticated_update_user_reports_status', has_column_privilege(
+    'authenticated','public.user_reports','status','UPDATE'
+  )::text
+  union all
+  select 'authenticated_insert_user_reports_reporter_fields', (
+    has_column_privilege('authenticated','public.user_reports','reporter_id','INSERT')
+    and has_column_privilege('authenticated','public.user_reports','reported_user_id','INSERT')
+    and has_column_privilege('authenticated','public.user_reports','conversation_id','INSERT')
+    and has_column_privilege('authenticated','public.user_reports','reason','INSERT')
+  )::text
+  union all
+  select 'authenticated_insert_user_reports_message_id', case
+    when exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='user_reports' and column_name='message_id'
+    )
+    then has_column_privilege('authenticated','public.user_reports','message_id','INSERT')::text
+    else 'not_applicable'
+  end
+  union all
+  select 'admin_update_listing_report_rpc_exists', (
+    to_regprocedure('public.admin_update_listing_report(uuid,text)') is not null
+  )::text
+  union all
+  select 'authenticated_execute_admin_update_listing_report', case
+    when to_regprocedure('public.admin_update_listing_report(uuid,text)') is null then 'false'
+    else has_function_privilege('authenticated','public.admin_update_listing_report(uuid,text)','EXECUTE')::text
+  end
+  union all
+  select 'anon_execute_admin_update_listing_report', case
+    when to_regprocedure('public.admin_update_listing_report(uuid,text)') is null then 'false'
+    else has_function_privilege('anon','public.admin_update_listing_report(uuid,text)','EXECUTE')::text
+  end
+  union all
+  select 'admin_update_user_report_rpc_exists', (
+    to_regprocedure('public.admin_update_user_report(uuid,text)') is not null
+  )::text
+  union all
+  select 'authenticated_execute_admin_update_user_report', case
+    when to_regprocedure('public.admin_update_user_report(uuid,text)') is null then 'false'
+    else has_function_privilege('authenticated','public.admin_update_user_report(uuid,text)','EXECUTE')::text
+  end
+  union all
+  select 'anon_execute_admin_update_user_report', case
+    when to_regprocedure('public.admin_update_user_report(uuid,text)') is null then 'false'
+    else has_function_privilege('anon','public.admin_update_user_report(uuid,text)','EXECUTE')::text
+  end
 )
 select check_name, observed_value
 from checks
