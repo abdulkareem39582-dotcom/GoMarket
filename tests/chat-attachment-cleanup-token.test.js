@@ -37,3 +37,15 @@ test("chat cleanup Edge Function uses only the caller-scoped client for Storage 
   assert.match(cleanup, /ALLOWED_BUCKETS = new Set\(\["chat-photos", "chat-audio"\]\)/);
   assert.match(cleanup, /UUID_RE\.test\(segments\[1\]\)/);
 });
+
+test("message deletion captures the sender token and cleans attachments through the scoped Edge Function", () => {
+  const start = messages.indexOf("async function deleteMessage(message)");
+  const end = messages.indexOf("async function saveContact", start);
+  assert.ok(start >= 0 && end > start);
+  const deletion = messages.slice(start, end);
+  assert.ok(deletion.indexOf("captureChatCleanupAccessToken()") < deletion.indexOf('.from("messages")'));
+  assert.match(deletion, /cleanupChatAttachmentWithToken\("chat-photos", message\.image_url, cleanupAccessToken\)/);
+  assert.match(deletion, /cleanupChatAttachmentWithToken\("chat-audio", message\.audio_url, cleanupAccessToken\)/);
+  assert.doesNotMatch(deletion, /supabase\.storage\.from\("chat-(?:photos|audio)"\)\.remove/);
+  assert.match(deletion, /if \(currentUserIdRef\.current === requestedUserId\)/);
+});
