@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 # - Never restore this archive over production during a rehearsal.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
-$Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$Stamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
