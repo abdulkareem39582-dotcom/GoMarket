@@ -1305,8 +1305,11 @@ export default function App() {
       return;
     }
 
-    if (!listing.user_id || listing.user_id === user.id) {
-      setNotice(listing.user_id === user?.id ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
+
+    if (!listing.user_id || listing.user_id === requestedUserId) {
+      setNotice(listing.user_id === requestedUserId ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
       window.setTimeout(() => setNotice(""), 3500);
       return;
     }
@@ -1315,9 +1318,10 @@ export default function App() {
       .from("conversations")
       .select("id")
       .eq("listing_id", listing.id)
-      .eq("buyer_id", user.id)
+      .eq("buyer_id", requestedUserId)
       .maybeSingle();
 
+    if (!isCurrentAccount()) return;
     if (lookupError) {
       setNotice(ui("Could not start this conversation. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
@@ -1330,12 +1334,13 @@ export default function App() {
         .from("conversations")
         .insert({
           listing_id: listing.id,
-          buyer_id: user.id,
+          buyer_id: requestedUserId,
           seller_id: listing.user_id
         })
         .select("id")
         .single();
 
+      if (!isCurrentAccount()) return;
       if (createError) {
         setNotice(ui("Could not start this conversation. Please try again."));
         window.setTimeout(() => setNotice(""), 5000);
@@ -1347,15 +1352,17 @@ export default function App() {
     if (starterMessage) {
       const { error: messageError } = await supabase.from("messages").insert({
         conversation_id: conversationId,
-        sender_id: user.id,
+        sender_id: requestedUserId,
         body: starterMessage
       });
+      if (!isCurrentAccount()) return;
       if (messageError) {
         setNotice(ui("Chat opened, but your starter message could not be sent. Please try again."));
         window.setTimeout(() => setNotice(""), 5000);
       }
     }
 
+    if (!isCurrentAccount()) return;
     closeListingDetails();
     setActiveConversationId(conversationId);
     setShowMessages(true);
