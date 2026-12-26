@@ -1324,7 +1324,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       let next = { ...data };
       try { next.signedAudio = await loadChatAudio(audioPath); }
       catch (audioError) { next.audioLoadError = audioError.message || t("Could not load voice recording."); }
-      if (selectedIdRef.current === conversationId) {
+      if (currentUserIdRef.current === user.id && selectedIdRef.current === conversationId) {
         setMessages(current => {
           const existing = current.find(message => message.id === data.id);
           if (existing?.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(existing.signedAudio);
@@ -1464,12 +1464,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
           next.imageLoadError = t("Could not load shared photo.");
         }
       }
-      if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
+      if (currentUserIdRef.current === user.id && selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
       setDraftsByConversation(current=>{
-        if (current[conversationId] !== draftToSend) return current;
+        if (currentUserIdRef.current !== user.id || current[conversationId] !== draftToSend) return current;
         const next={...current};delete next[conversationId];return next;
       });
-      if (selectedIdRef.current === conversationId) {
+      if (currentUserIdRef.current === user.id && selectedIdRef.current === conversationId) {
         if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
         stopTypingIndicator();
