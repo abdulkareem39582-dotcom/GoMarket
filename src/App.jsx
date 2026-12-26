@@ -523,6 +523,7 @@ export default function App() {
         setFavoriteListings([]);
         setLoadingFavoriteListings(false);
         setSavingListing(false);
+        setIsMarkingNotificationsRead(false);
       }
       authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
@@ -755,6 +756,8 @@ export default function App() {
 
   async function markAllNotificationsRead() {
     if (!user?.id || isMarkingNotificationsRead || notifications.length === 0) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     setIsMarkingNotificationsRead(true);
     const readAt = new Date().toISOString();
     try {
@@ -762,10 +765,11 @@ export default function App() {
       const pageSize = 500;
       for (let offset = 0; ; offset += pageSize) {
         const { data, error } = await supabase.from("conversations").select("id")
-          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .or(`buyer_id.eq.${requestedUserId},seller_id.eq.${requestedUserId}`)
           .order("id", { ascending: true })
           .range(offset, offset + pageSize - 1);
         if (error) throw error;
+        if (!isCurrentAccount()) return;
         conversationIds.push(...(data || []).map(row => row.id));
         if (!data || data.length < pageSize) break;
       }
@@ -773,21 +777,23 @@ export default function App() {
       for (let index = 0; index < conversationIds.length; index += 100) {
         const { error } = await supabase.from("messages").update({ read_at: readAt })
           .in("conversation_id", conversationIds.slice(index, index + 100))
-          .neq("sender_id", user.id).is("read_at", null);
+          .neq("sender_id", requestedUserId).is("read_at", null);
         if (error) throw error;
+        if (!isCurrentAccount()) return;
       }
 
       const { error: notificationError } = await supabase.from("user_notifications")
-        .update({ read_at: readAt }).eq("user_id", user.id).is("read_at", null);
+        .update({ read_at: readAt }).eq("user_id", requestedUserId).is("read_at", null);
       if (notificationError) throw notificationError;
+      if (!isCurrentAccount()) return;
 
       setNotifications([]);
       setUnreadMessages(0);
     } catch (error) {
       console.error("Unable to mark notifications as read:", error);
-      setNotice(ui("We couldn't mark notifications as read. Please try again."));
+      if (isCurrentAccount()) setNotice(ui("We couldn't mark notifications as read. Please try again."));
     } finally {
-      setIsMarkingNotificationsRead(false);
+      if (isCurrentAccount()) setIsMarkingNotificationsRead(false);
     }
   }
 
@@ -1072,14 +1078,17 @@ export default function App() {
   }
 
   async function saveCurrentSearch() {
+    const requestedUserId = user?.id ?? null;
+    const storageKey = getSavedSearchStorageKey(requestedUserId);
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const filters = getCurrentSearchFilters();
     if (!hasSearchCriteria(filters)) return;
     const next = addSavedSearch(savedSearches, filters);
-    if (!writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next)) {
+    if (!writeSavedSearches(window.localStorage, storageKey, next)) {
       setNotice(ui("Could not save this search on this device."));
       return;
     }
-    if (!user?.id) {
+    if (!requestedUserId) {
       setSavedSearches(next);
       setSelectedSavedSearchId(next[0]?.id || "");
       setNotice(ui("Search saved on this device."));
@@ -1087,10 +1096,11 @@ export default function App() {
     }
 
     const { data, error } = await supabase.from("saved_searches").upsert({
-      user_id: user.id,
+      user_id: requestedUserId,
       name: next[0].name,
       filters: next[0].filters
     }, { onConflict: "user_id,filters" }).select("id,name,filters,created_at").single();
+    if (!isCurrentAccount()) return;
     if (error) {
       console.warn("Could not save search to account:", error.message);
       setSavedSearches(next);
@@ -1100,7 +1110,7 @@ export default function App() {
     }
     const savedRow = { id: data.id, name: data.name, createdAt: data.created_at || "", filters: data.filters || filters };
     const synced = mergeSavedSearches([savedRow], next.slice(1));
-    writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user.id), synced);
+    writeSavedSearches(window.localStorage, storageKey, synced);
     setSavedSearches(synced);
     setSelectedSavedSearchId(savedRow.id);
     setNotice(ui("Search saved to your account."));
@@ -1127,16 +1137,22 @@ export default function App() {
 
   async function deleteSelectedSavedSearch() {
     if (!selectedSavedSearchId) return;
-    if (user?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(selectedSavedSearchId)) {
+    const requestedUserId = user?.id ?? null;
+    const storageKey = getSavedSearchStorageKey(requestedUserId);
+    const requestedSearchId = selectedSavedSearchId;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
+    if (requestedUserId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89abAB][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedSearchId)) {
       const { error } = await supabase.from("saved_searches").delete()
-        .eq("id", selectedSavedSearchId).eq("user_id", user.id);
+        .eq("id", requestedSearchId).eq("user_id", requestedUserId);
+      if (!isCurrentAccount()) return;
       if (error) {
         setNotice(ui("Could not delete this saved search. Please try again."));
         return;
       }
     }
-    const next = removeSavedSearch(savedSearches, selectedSavedSearchId);
-    if (!writeSavedSearches(window.localStorage, getSavedSearchStorageKey(user?.id), next)) {
+    if (!isCurrentAccount()) return;
+    const next = removeSavedSearch(savedSearches, requestedSearchId);
+    if (!writeSavedSearches(window.localStorage, storageKey, next)) {
       setNotice(ui("Could not update saved searches on this device."));
       return;
     }
