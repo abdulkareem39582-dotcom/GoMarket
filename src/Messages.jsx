@@ -1520,6 +1520,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setDeletingMessageId(message.id);
     setError("");
     try {
+      // Preserve the sender's original RLS identity so a session switch during
+      // the row deletion cannot strand the now-unreferenced attachment.
+      const cleanupAccessToken = (message.image_url || message.audio_url)
+        ? await captureChatCleanupAccessToken()
+        : null;
+      if (currentUserIdRef.current !== requestedUserId) return;
+
       // Delete the message row first. Removing the object first could leave a
       // visible message pointing to a missing attachment if the row delete fails.
       const {data:deletedMessage,error:deleteError}=await supabase
@@ -1532,26 +1539,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if(deleteError) throw deleteError;
       if(!deletedMessage) throw new Error("Message was not deleted.");
 
-      // A successful old-account request may finish after the user switches
-      // accounts. Never write its private result into the newly active inbox or
-      // issue attachment cleanup with the new account's Storage session.
-      if (currentUserIdRef.current !== requestedUserId) return;
+      // Never write an old account's private result into the newly active inbox.
+      if (currentUserIdRef.current === requestedUserId) {
+        if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
+        setMessages(current=>current.filter(item=>item.id!==message.id));
+        loadConversations();
+      }
 
-      if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio);
-      setMessages(current=>current.filter(item=>item.id!==message.id));
-      loadConversations();
-
-      // Storage cleanup is best-effort after the message is safely deleted.
+      // Best-effort cleanup uses the original sender JWT even after account
+      // switching. Storage RLS still authorizes each individual object delete.
       const cleanupTasks=[];
-      if(message.image_url) cleanupTasks.push(supabase.storage.from("chat-photos").remove([message.image_url]));
-      if(message.audio_url) cleanupTasks.push(supabase.storage.from("chat-audio").remove([message.audio_url]));
+      if(message.image_url) cleanupTasks.push(cleanupChatAttachmentWithToken("chat-photos", message.image_url, cleanupAccessToken));
+      if(message.audio_url) cleanupTasks.push(cleanupChatAttachmentWithToken("chat-audio", message.audio_url, cleanupAccessToken));
       const cleanupResults=await Promise.allSettled(cleanupTasks);
-      const cleanupFailure=cleanupResults.find(result=>result.status==="rejected" || result.value?.error);
-      const cleanupError=cleanupFailure?.status==="rejected" ? cleanupFailure.reason : cleanupFailure?.value?.error;
-      if (currentUserIdRef.current !== requestedUserId) return;
+      const cleanupFailure=cleanupResults.find(result=>result.status==="rejected");
+      const cleanupError=cleanupFailure?.status==="rejected" ? cleanupFailure.reason : null;
       if(cleanupFailure){
         console.warn("GoMarket chat attachment cleanup failed after message deletion.",cleanupError);
-        setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
+        if (currentUserIdRef.current === requestedUserId) {
+          setError(t("Message deleted, but an attachment could not be removed. Please contact support."));
+        }
       }
     } catch(deleteError) {
       if (currentUserIdRef.current === requestedUserId) {
