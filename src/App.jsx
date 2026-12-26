@@ -1591,6 +1591,8 @@ export default function App() {
       setShowAuth(true);
       return;
     }
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const pageSize = 500;
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
@@ -1599,6 +1601,7 @@ export default function App() {
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
+      if (!isCurrentAccount()) return;
       if (error) {
         setNotice(ui("Could not load your ads."));
         return;
@@ -1617,6 +1620,7 @@ export default function App() {
           .from("listing_views").select("listing_id")
           .in("listing_id", listingIds)
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentAccount()) return;
         if (viewsError) {
           console.warn("Could not load listing view counts:", viewsError.message);
           break;
@@ -1631,16 +1635,19 @@ export default function App() {
       viewCount: viewCounts.get(item.id) || 0,
       emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
     }));
+    if (!isCurrentAccount()) return;
     setMyAds(adsWithViews);
 
     const { data: sellerChats, error: chatsError } = await supabase
-      .from("conversations").select("id").eq("seller_id", user.id);
+      .from("conversations").select("id").eq("seller_id", requestedUserId);
+    if (!isCurrentAccount()) return;
     let receivedMessages = 0;
     const chatIds = (sellerChats || []).map((chat) => chat.id);
     if (!chatsError && chatIds.length) {
       const { count, error: messageCountError } = await supabase
         .from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", chatIds).neq("sender_id", user.id);
+        .in("conversation_id", chatIds).neq("sender_id", requestedUserId);
+      if (!isCurrentAccount()) return;
       if (!messageCountError) receivedMessages = count || 0;
     }
     setSellerStats({
@@ -1650,7 +1657,8 @@ export default function App() {
       messages: receivedMessages,
       views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
-    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: user.id });
+    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: requestedUserId });
+    if (!isCurrentAccount()) return;
     setSellerFollowers(followerError ? 0 : Number(followerTotal || 0));
     setShowMyAds(true);
   }
