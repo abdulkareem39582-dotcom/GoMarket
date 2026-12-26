@@ -82,3 +82,26 @@ test("user-report moderation is an admin-only audited SECURITY DEFINER RPC", () 
   assert.ok(normalized.includes("grant execute on function public.admin_update_user_report(uuid, text) to authenticated"));
   assert.match(dashboard, /rpc\("admin_update_user_report"/);
 });
+
+
+test("listing report reasons match the current UI, including harassment", () => {
+  assert.ok(normalized.includes("drop constraint if exists listing_reports_reason_check"));
+  assert.ok(normalized.includes("add constraint listing_reports_reason_check"));
+  assert.ok(normalized.includes("'harassment'"));
+  assert.ok(normalized.includes("listing-report harassment reason is not accepted"));
+});
+
+test("listing and user reports share a private server-side rate limit", () => {
+  assert.ok(normalized.includes("create table if not exists private.report_rate_limit_events"));
+  assert.ok(normalized.includes("alter table private.report_rate_limit_events enable row level security"));
+  assert.ok(normalized.includes("revoke all on table private.report_rate_limit_events"));
+  assert.match(normalized, /function private\.enforce_report_rate_limit\(\)[\s\S]*?security definer/);
+  assert.ok(normalized.includes("set search_path = ''"));
+  assert.ok(normalized.includes("new.reporter_id is distinct from actor"));
+  assert.ok(normalized.includes("pg_catalog.pg_advisory_xact_lock"));
+  assert.ok(normalized.includes("recent_count >= 10"));
+  assert.ok(normalized.includes("before insert on public.listing_reports"));
+  assert.ok(normalized.includes("before insert on public.user_reports"));
+  assert.ok(normalized.includes("revoke all on function private.enforce_report_rate_limit()"));
+  assert.ok(normalized.includes("report rate-limit triggers are missing"));
+});
