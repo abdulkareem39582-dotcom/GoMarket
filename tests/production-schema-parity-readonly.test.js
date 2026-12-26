@@ -65,7 +65,20 @@ test("parity checks cover the critical production release gates", () => {
     "authenticated_insert_messages",
     "authenticated_update_messages",
     "authenticated_delete_messages",
-    "anon_select_user_contact_details"
+    "anon_select_user_contact_details",
+    "authenticated_insert_listing_reports_system_fields",
+    "authenticated_update_listing_reports_status",
+    "authenticated_insert_listing_reports_reporter_fields",
+    "authenticated_insert_user_reports_system_fields",
+    "authenticated_update_user_reports_status",
+    "authenticated_insert_user_reports_reporter_fields",
+    "authenticated_insert_user_reports_message_id",
+    "admin_update_listing_report_rpc_exists",
+    "authenticated_execute_admin_update_listing_report",
+    "anon_execute_admin_update_listing_report",
+    "admin_update_user_report_rpc_exists",
+    "authenticated_execute_admin_update_user_report",
+    "anon_execute_admin_update_user_report"
   ]) {
     assert.ok(sql.includes(check), "missing parity check: " + check);
   }
