@@ -590,7 +590,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const { data: profiles, error: profileError } = await supabase.from("profiles")
       .select("id,display_name,avatar_url")
       .in("id", blockedIds);
-    if (user.id !== requestedUserId) return;
+    if (currentUserIdRef.current !== requestedUserId) return;
     if (profileError) {
       setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
       return;
