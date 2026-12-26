@@ -1787,6 +1787,8 @@ export default function App() {
     const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
     const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", requestedUserId);
+    // Do not start Storage cleanup with a different account's active session.
+    if (!isCurrentAccount()) return;
     if (error) {
       if (isCurrentAccount()) setNotice(ui("Could not delete this ad."));
       return;
