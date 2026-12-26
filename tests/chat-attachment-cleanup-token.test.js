@@ -30,7 +30,7 @@ test("photo and voice send flows capture the original session before upload and 
 });
 
 test("chat cleanup Edge Function uses only the caller-scoped client for Storage deletion", () => {
-  assert.match(cleanup, /userClient\.auth\.getUser\(\)/);
+  assert.match(cleanup, /userClient\.auth\.getUser\(token\)/);
   assert.match(cleanup, /userClient\.storage[\s\S]*?\.from\(bucket\)[\s\S]*?\.remove\(\[path\]\)/);
   assert.doesNotMatch(cleanup, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|service_role/i);
   assert.match(cleanup, /segments\[0\] !== authData\.user\.id/);
