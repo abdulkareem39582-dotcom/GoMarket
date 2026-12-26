@@ -22,7 +22,6 @@ $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
-$ArchiveCreated = $false
 
 function Assert-Command($Name) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
@@ -85,7 +84,6 @@ try {
     Write-Host "7-Zip will prompt you for an encryption password."
     Write-Host "Keep this password separately; without it, the backup cannot be opened."
     Invoke-Checked $SevenZipPath @("a", "-t7z", "-mhe=on", "-p", $Archive, (Join-Path $WorkDir "*"))
-    $ArchiveCreated = $true
 
     if (-not (Test-Path $Archive) -or (Get-Item $Archive).Length -eq 0) {
         throw "Encrypted archive was not created."
