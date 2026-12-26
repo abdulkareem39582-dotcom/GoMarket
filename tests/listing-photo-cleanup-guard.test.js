@@ -76,6 +76,6 @@ test("deleting a listing invokes guarded orphan cleanup only after the database 
   const errorGuardIndex = handler.indexOf('if (error)');
   const cleanupIndex = handler.indexOf("cleanupUploadedListingPhotos");
   assert.ok(deleteIndex >= 0 && errorGuardIndex > deleteIndex && cleanupIndex > errorGuardIndex);
-  assert.match(handler, /getRemovedListingStoragePaths\\(item\\.photo_urls \\|\\| \\[\\], \\[\\], requestedUserId\\)/);
+  assert.match(handler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], requestedUserId\)/);
   assert.match(handler, /uploadedPaths: removedPhotoPaths/);
 });
