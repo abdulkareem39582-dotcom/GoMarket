@@ -61,6 +61,7 @@ Deno.serve(async (req: Request) => {
       return respond(401, { error: "Please sign in to clean up this attachment." }, origin);
     }
 
+    const token = authorization.replace(/^Bearer\\s+/i, "");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     if (!supabaseUrl || !publicKey) {
@@ -74,7 +75,7 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { data: authData, error: authError } = await userClient.auth.getUser();
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) {
       return respond(401, { error: "The uploading session is no longer valid." }, origin);
     }
