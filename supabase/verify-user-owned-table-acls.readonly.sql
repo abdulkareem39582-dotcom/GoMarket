@@ -1,0 +1,28 @@
+-- Read-only ACL regression probe for the staging privilege-hardening change.
+-- Run before and after the corrective migration. No data or schema is modified.
+with targets(table_name) as (
+  values ('user_blocks'::text), ('user_notifications'::text)
+),
+roles(role_name) as (
+  values ('anon'::text), ('authenticated'::text), ('service_role'::text)
+),
+privileges(privilege_name) as (
+  values
+    ('SELECT'::text), ('INSERT'::text), ('UPDATE'::text), ('DELETE'::text),
+    ('TRUNCATE'::text), ('REFERENCES'::text), ('TRIGGER'::text), ('MAINTAIN'::text)
+)
+select
+  t.table_name,
+  r.role_name,
+  p.privilege_name,
+  has_table_privilege(r.role_name, format('public.%I', t.table_name), p.privilege_name) as granted,
+  case
+    when r.role_name in ('anon', 'authenticated')
+      and p.privilege_name in ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
+    then not has_table_privilege(r.role_name, format('public.%I', t.table_name), p.privilege_name)
+    else null
+  end as browser_hardening_check
+from targets t
+cross join roles r
+cross join privileges p
+order by t.table_name, r.role_name, p.privilege_name;
