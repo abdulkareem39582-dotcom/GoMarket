@@ -1504,18 +1504,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function toggleReaction(message, reaction) {
-    if (!message?.id || !selectedId || blocked) return;
-    const current = (reactions[message.id] || []).find(row => row.user_id === user.id && row.reaction === reaction);
+    const requestedUserId = user.id;
+    const conversationId = selectedId;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    if (!message?.id || !conversationId || message.conversation_id !== conversationId || blocked || !isCurrentRequest()) return;
+    const current = (reactions[message.id] || []).find(row => row.user_id === requestedUserId && row.reaction === reaction);
     if (current) {
-      const { error: removeError } = await supabase.from("message_reactions").delete().eq("id", current.id).eq("user_id", user.id);
+      const { error: removeError } = await supabase.from("message_reactions").delete().eq("id", current.id).eq("user_id", requestedUserId);
+      if (!isCurrentRequest()) return;
       if (removeError) { setError(t("Could not update reaction. Please try again.")); return; }
     } else {
-      const { error: addError } = await supabase.from("message_reactions").insert({ message_id: message.id, user_id: user.id, reaction });
+      const { error: addError } = await supabase.from("message_reactions").insert({ message_id: message.id, user_id: requestedUserId, reaction });
+      if (!isCurrentRequest()) return;
       if (addError && addError.code !== "23505") { setError(t("Could not update reaction. Please try again.")); return; }
     }
-    const ids = messages.map(item => item.id);
+    const ids = messagesRef.current.filter(item => item.conversation_id === conversationId).map(item => item.id);
     if (ids.length) {
-      const { data } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id", ids);
+      const { data, error: refreshError } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id", ids);
+      if (!isCurrentRequest()) return;
+      if (refreshError) { setError(t("Could not update reaction. Please try again.")); return; }
       const grouped = {};
       (data || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
       setReactions(grouped);
