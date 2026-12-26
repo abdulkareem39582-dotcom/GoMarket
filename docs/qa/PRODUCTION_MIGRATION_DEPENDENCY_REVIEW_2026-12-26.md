@@ -355,3 +355,17 @@ Read-only catalog comparison of SECURITY DEFINER routines in `public` and `stora
 - This was a privilege-surface and function-definition review, not a complete proof of every RPC's authorization logic. Admin RPC body authorization and negative tests remain required before production rollout.
 
 No function privileges, definitions, policies, or data were changed.
+
+
+## 21. Supabase security-advisor and admin-RPC review (2026-12-26)
+
+Fresh Supabase security advisors were run against both projects. Relevant findings and source checks:
+
+- Staging's 11 authenticated-callable SECURITY DEFINER routines consist of ten admin RPCs plus `get_seller_follower_count(uuid)`. Catalog checks confirmed every admin RPC is owned by `postgres`, pins `search_path` to the empty path, is not executable by `anon`, and contains an `auth.uid()` plus `admin_users` membership guard. The admin RPC source bodies were inspected individually; each raises insufficient privilege when the caller is not an administrator. This explains the advisor warning for authenticated execution: the role is intentionally allowed to call the RPC endpoint, while authorization is enforced inside the function.
+- `get_seller_follower_count(uuid)` is intentionally callable by anon/authenticated and returns only an aggregate count. It uses an empty search path and fully qualified table reference. The advisor warning is expected for this public aggregate endpoint, but its SECURITY DEFINER design remains a conscious exception to revisit if the product can use a SECURITY INVOKER view/function instead.
+- The five staging RLS-enabled/no-policy findings are private rate-limit/upload-event tables plus `public.user_moderation_operation_locks`. No-policy RLS is intentional for internal tables only if browser roles have no table privileges; this condition must be rechecked as part of final ACL audit. The same pattern exists for three private event tables in production.
+- Production advisor reports leaked-password protection disabled (Supabase Pro feature), while staging did not report it in this advisor response. This remains a production auth-hardening gap; do not infer staging Auth settings from this difference alone.
+- Performance advisor warnings include multiple permissive SELECT policies on conversations, listings, messages, seller-verification requests, and promotions. Production additionally reports multiple permissive listing UPDATE policies, consistent with the known broad admin listing UPDATE policy. Treat these as policy-review items; permissive policies combine with OR semantics, so verify every branch's row predicate before altering them.
+- Staging currently has zero Auth users and zero `admin_users` rows. Therefore, although the admin RPC definitions have static membership guards, authenticated non-admin negative tests and real admin acceptance tests cannot yet run. Provision disposable staging identities/admin through the approved process before enabling those tests.
+
+No database, Auth, policy, function, or project setting was modified during this review.
