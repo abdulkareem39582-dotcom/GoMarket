@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 
 # GoMarket encrypted logical database backup.
 # Usage (production): .\scripts\backup-local.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp
-# Prerequisites: Supabase CLI authenticated; 7-Zip installed.
+# Prerequisites: Supabase CLI authenticated; Docker Engine running; 7-Zip installed.
 #
 # IMPORTANT:
 # - This exports only the selected Postgres database target.
@@ -42,6 +42,10 @@ function Invoke-Checked($Exe, [string[]]$Arguments) {
 }
 
 Assert-Command "supabase"
+# `supabase db dump` runs pg_dump in a Docker container; fail before creating
+# backup folders or starting a remote export if the Docker engine is unavailable.
+Assert-Command "docker"
+Invoke-Checked "docker" @("info", "--format", "{{.ServerVersion}}")
 $SevenZip = Get-Command "7z.exe" -ErrorAction SilentlyContinue
 if ($SevenZip) {
     $SevenZipPath = $SevenZip.Source
