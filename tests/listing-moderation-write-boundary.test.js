@@ -22,6 +22,7 @@ test("listing moderation-hidden marker cannot be forged, removed, or reactivated
 test("moderation guard allows trusted admin and server maintenance paths", () => {
   assert.ok(normalized.includes("if v_actor is null then return new; end if"));
   assert.ok(normalized.includes("if v_is_admin then return new; end if"));
+  assert.ok(!normalized.includes("from public, anon, authenticated, service_role"));
 });
 
 test("listing writes remove all legacy table and column grants before least-privilege grants", () => {
