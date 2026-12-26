@@ -31,7 +31,7 @@ test("Storage backup hashes every object and the encrypted archive", () => {
   assert.match(backupScript, /OBJECTS-SHA256\.txt/);
   assert.match(backupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
   assert.match(backupScript, /-mhe=on/);
-  assert.match(backupScript, /@("t", "-t7z", "-p", \$Archive\)/);
+  assert.match(backupScript, /@\("t", "-t7z", "-p", \$Archive\)/);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
