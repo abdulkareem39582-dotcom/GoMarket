@@ -95,7 +95,11 @@ test("listing mutations cannot write stale account results into the next session
   assert.match(status, /\.eq\("user_id", requestedUserId\)/);
   assert.match(deletion, /\.eq\("user_id", requestedUserId\)/);
   assert.match(deletion, /await cleanupUploadedListingPhotos/);
-  assert.ok(deletion.lastIndexOf("if (!isCurrentAccount()) return;") > deletion.indexOf("await cleanupUploadedListingPhotos"));
+  const deleteAwait = deletion.indexOf('await supabase.from("listings").delete()');
+  const cleanupAwait = deletion.indexOf("await cleanupUploadedListingPhotos");
+  assert.ok(deletion.indexOf("if (!isCurrentAccount()) return;", deleteAwait) > deleteAwait);
+  assert.ok(deletion.indexOf("if (!isCurrentAccount()) return;", deleteAwait) < cleanupAwait);
+  assert.ok(deletion.lastIndexOf("if (!isCurrentAccount()) return;") > cleanupAwait);
   assert.match(favorite, /\.delete\(\)\.eq\("user_id", requestedUserId\)/);
   assert.match(favorite, /insert\(\{ user_id: requestedUserId,/);
   assert.ok(favorite.includes("const mutationKey = `${requestedUserId}:${id}`"));
