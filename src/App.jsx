@@ -1180,17 +1180,20 @@ export default function App() {
       return;
     }
     if (savingListing) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
 
     // Warn about likely duplicate active ads from this seller before uploading photos.
     try {
       const { data: existingAds, error: duplicateLookupError } = await supabase
         .from("listings")
         .select("id,title,price,category,city,status")
-        .eq("user_id", user.id)
+        .eq("user_id", requestedUserId)
         .eq("category", form.category)
         .eq("status", "active")
         .limit(100);
       if (duplicateLookupError) throw duplicateLookupError;
+      if (!isCurrentAccount()) return;
       const newTitle = normalizeSearchText(form.title);
       const newWords = new Set(newTitle.split(" ").filter((word) => word.length > 2));
       const possibleDuplicate = (existingAds || []).find((item) => {
@@ -1208,6 +1211,7 @@ export default function App() {
         return;
       }
     } catch (duplicateError) {
+      if (!isCurrentAccount()) return;
       console.warn("Duplicate listing check could not be completed:", duplicateError.message);
       setNotice(ui("We could not check for duplicate ads. You can still continue."));
       window.setTimeout(() => setNotice(""), 3500);
@@ -1222,13 +1226,14 @@ export default function App() {
       for (let index = 0; index < selectedPhotos.length; index += 1) {
         const file = selectedPhotos[index];
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
+        const path = `${requestedUserId}/${Date.now()}-${index}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("listing-photos")
           .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
 
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
+        if (!isCurrentAccount()) throw Object.assign(new Error("Account changed during listing upload."), { staleAccount: true });
 
         const { data: publicData } = supabase.storage.from("listing-photos").getPublicUrl(path);
         photoUrls.push(publicData.publicUrl);
@@ -1236,15 +1241,16 @@ export default function App() {
 
       const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
-        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
-        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id });
+        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", requestedUserId)
+        : supabase.from("listings").insert({ ...listingPayload, user_id: requestedUserId });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
+      if (!isCurrentAccount()) throw Object.assign(new Error("Account changed after listing save."), { staleAccount: true });
 
       // Clean up removed objects only after the listing update has succeeded.
       if (editingListing) {
-        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, user.id);
+        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, requestedUserId);
         if (removedPaths.length) {
           const cleanupResult = await cleanupRemovedListingPhotos({
             supabase, listingId: editingListing.id, updatedDetails: data.details, removedPaths
@@ -1253,6 +1259,7 @@ export default function App() {
         }
       }
 
+      if (!isCurrentAccount()) return;
       const newListing = {
         ...data,
         emoji: categoryList.find((item) => item.name === data.category)?.icon || "📦"
@@ -1279,10 +1286,12 @@ export default function App() {
       if (cleanupResult.error) {
         console.warn("GoMarket could not safely clean up photos after a failed listing save:", cleanupResult.error);
       }
-      setNotice(ui(cleanupResult.error
-        ? "Your ad could not be saved. Some uploaded photos may remain temporarily; please contact support if this continues."
-        : "Could not save your ad. Please try again."));
-      window.setTimeout(() => setNotice(""), 5000);
+      if (!error?.staleAccount && isCurrentAccount()) {
+        setNotice(ui(cleanupResult.error
+          ? "Your ad could not be saved. Some uploaded photos may remain temporarily; please contact support if this continues."
+          : "Could not save your ad. Please try again."));
+        window.setTimeout(() => setNotice(""), 5000);
+      }
     } finally {
       setSavingListing(false);
     }
@@ -1692,11 +1701,15 @@ export default function App() {
   }
 
   async function toggleAdPause(item) {
+    if (!user) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const update = getSellerPauseUpdate(item);
     if (!update) return;
     const isPaused = isSellerPaused(item);
     const { data, error } = await supabase.from("listings").update(update)
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", requestedUserId).select().single();
+    if (!isCurrentAccount()) return;
     if (error) {
       setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
@@ -1710,8 +1723,12 @@ export default function App() {
   }
 
   async function renewAd(item) {
+    if (!user) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     if (!window.confirm(ui("Renew this ad for another 30 days?"))) return;
     const { data, error } = await supabase.rpc("renew_listing", { p_listing_id: item.id });
+    if (!isCurrentAccount()) return;
     if (error) { setNotice(ui("Could not renew this ad.")); return; }
     const renewed = { ...data, emoji: categoryList.find(category => category.name === data.category)?.icon || "📦" };
     setMyAds(current => current.map(ad => String(ad.id) === String(item.id) ? renewed : ad));
@@ -1721,6 +1738,9 @@ export default function App() {
   }
 
   async function setAdStatus(item, status) {
+    if (!user) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const label = status === "sold" ? "mark this ad as sold" : "relist this ad";
     if (!window.confirm(`${ui("Are you sure you want to")} ${ui(label)}?`)) return;
 
@@ -1728,10 +1748,11 @@ export default function App() {
       .from("listings")
       .update({ status })
       .eq("id", item.id)
-      .eq("user_id", user.id)
+      .eq("user_id", requestedUserId)
       .select()
       .single();
 
+    if (!isCurrentAccount()) return;
     if (error) {
       setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
@@ -1754,8 +1775,12 @@ export default function App() {
   }
 
   async function deleteAd(item) {
+    if (!user) return;
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
-    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
+    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", requestedUserId);
+    if (!isCurrentAccount()) return;
     if (error) {
       setNotice(ui("Could not delete this ad."));
       return;
@@ -1763,7 +1788,7 @@ export default function App() {
     // The listing is gone now, so run the orphan scan without a listing ID.
     // Storage RLS still performs the authoritative reference check across all
     // listings before deleting any of these objects.
-    const removedPhotoPaths = getRemovedListingStoragePaths(item.photo_urls || [], [], user.id);
+    const removedPhotoPaths = getRemovedListingStoragePaths(item.photo_urls || [], [], requestedUserId);
     if (removedPhotoPaths.length) {
       const cleanupResult = await cleanupUploadedListingPhotos({
         supabase,
@@ -1773,6 +1798,7 @@ export default function App() {
         console.warn("Listing deleted, but photo cleanup was skipped or incomplete:", cleanupResult.error);
       }
     }
+    if (!isCurrentAccount()) return;
     setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
     setNotice(ui("Your ad has been deleted."));
@@ -1781,19 +1807,23 @@ export default function App() {
 
   async function toggleFavorite(listing) {
     if (!user) { setShowAuth(true); return; }
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const id = String(listing.id);
     if (favoriteMutationsRef.current.has(id)) return;
     favoriteMutationsRef.current.add(id);
     try {
       const isSaved = favoriteIds.includes(id);
       if (isSaved) {
-      const { error } = await supabase.from("favorites").delete().eq("user_id", user.id).eq("listing_id", listing.id);
+      const { error } = await supabase.from("favorites").delete().eq("user_id", requestedUserId).eq("listing_id", listing.id);
+      if (!isCurrentAccount()) return;
       if (error) { setNotice(error.message || ui("Could not remove saved ad.")); return; }
       setFavoriteIds((current) => current.filter((value) => value !== id));
       setFavoriteListings((current) => current.filter((item) => String(item.id) !== id));
       setNotice(ui("Removed from saved ads."));
     } else {
-      const { error } = await supabase.from("favorites").insert({ user_id: user.id, listing_id: listing.id });
+      const { error } = await supabase.from("favorites").insert({ user_id: requestedUserId, listing_id: listing.id });
+      if (!isCurrentAccount()) return;
       if (error) { setNotice(error.message || ui("Could not save this ad.")); return; }
       setFavoriteIds((current) => [...current, id]);
       if (listing.status === "active" && (!listing.expires_at || new Date(listing.expires_at).getTime() > Date.now())) {
