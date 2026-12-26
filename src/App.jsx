@@ -501,7 +501,27 @@ export default function App() {
         setShowAdmin(false);
         setShowMessages(false);
         setShowSupport(false);
+        setShowMyAds(false);
+        setShowNotifications(false);
+        setShowFavorites(false);
+        setShowForm(false);
+        setShowPhotoViewer(false);
+        setSellerProfileId(null);
         setActiveConversationId(null);
+
+        // Clear private data immediately; effects will load only the new account's data.
+        setNotifications([]);
+        setMyAds([]);
+        setServicePaymentOrders([]);
+        setServicePaymentsAvailable(null);
+        setSellerStats({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
+        setSellerFollowers(0);
+        setFeaturedListingIds([]);
+        setEditingListing(null);
+        setSelectedListing(null);
+        setFavoriteIds([]);
+        setFavoriteListings([]);
+        setLoadingFavoriteListings(false);
       }
       authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
