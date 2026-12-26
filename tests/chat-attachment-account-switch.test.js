@@ -36,3 +36,20 @@ test("voice sends re-check account and conversation after upload before insertin
   assert.ok(upload >= 0 && postUploadGuard > upload && insert > postUploadGuard);
   assert.match(handler, /crypto\?\.randomUUID\?\.\(\)/);
 });
+
+
+test("photo send completion cannot update inbox or drafts after an account switch", () => {
+  const start = messages.indexOf("async function sendMessage(event)");
+  const end = messages.indexOf("async function toggleReaction", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /currentUserIdRef\.current === user\.id && selectedIdRef\.current === conversationId\) setMessages/);
+  assert.match(handler, /currentUserIdRef\.current !== user\.id \|\| current\[conversationId\] !== draftToSend/);
+  assert.match(handler, /currentUserIdRef\.current === user\.id && selectedIdRef\.current === conversationId\) \{/);
+});
+
+test("voice send completion cannot update inbox after an account switch", () => {
+  const start = messages.indexOf("async function sendVoiceMessage()");
+  const end = messages.indexOf("function discardVoiceMessage()", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /currentUserIdRef\.current === user\.id && selectedIdRef\.current === conversationId\) \{/);
+});
