@@ -19,4 +19,28 @@ test("account changes immediately clear the previous account's privileged and pr
   assert.ok(setAdminFalse > accountChangeGuard && setAdminFalse < updateUser);
   assert.ok(hideAdmin > accountChangeGuard && hideAdmin < updateUser);
   assert.ok(hideMessages > accountChangeGuard && hideMessages < updateUser);
+
+  for (const reset of [
+    "setShowMyAds(false)",
+    "setShowNotifications(false)",
+    "setShowFavorites(false)",
+    "setShowForm(false)",
+    "setShowPhotoViewer(false)",
+    "setSellerProfileId(null)",
+    "setNotifications([])",
+    "setMyAds([])",
+    "setServicePaymentOrders([])",
+    "setServicePaymentsAvailable(null)",
+    "setSellerStats({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 })",
+    "setSellerFollowers(0)",
+    "setFeaturedListingIds([])",
+    "setEditingListing(null)",
+    "setSelectedListing(null)",
+    "setFavoriteIds([])",
+    "setFavoriteListings([])",
+    "setLoadingFavoriteListings(false)",
+  ]) {
+    const resetIndex = listener.indexOf(reset, accountChangeGuard);
+    assert.ok(resetIndex > accountChangeGuard && resetIndex < updateUser, `missing identity-change reset: ${reset}`);
+  }
 });
