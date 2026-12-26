@@ -937,6 +937,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
   async function loadOlderMessages() {
     if (!selectedId || olderMessagesLoading || !hasOlderMessages || !messages.length) return;
     const conversationId = selectedId;
+    const requestedUserId = user.id;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
     const oldest = messages[0];
     const container = chatMessagesRef.current;
     const scrollSnapshot = container ? { scrollHeight: container.scrollHeight, scrollTop: container.scrollTop } : null;
@@ -968,7 +971,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         return next;
       }));
       hydratedForCleanup = hydrated;
-      if (selectedIdRef.current !== conversationId) {
+      if (!isCurrentRequest()) {
         hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
         hydratedForCleanup = [];
         return;
@@ -982,7 +985,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         (reactionRows || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
         setReactions(current => ({ ...current, ...grouped }));
       }
-      if (selectedIdRef.current !== conversationId) {
+      if (!isCurrentRequest()) {
         hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
         hydratedForCleanup = [];
         return;
@@ -997,9 +1000,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
       hydratedForCleanup = [];
     } catch (historyError) {
       hydratedForCleanup.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
-      if (selectedIdRef.current === conversationId) setOlderMessagesError(t("Could not load older messages. Please try again."));
+      if (isCurrentRequest()) setOlderMessagesError(t("Could not load older messages. Please try again."));
     } finally {
-      if (selectedIdRef.current === conversationId) setOlderMessagesLoading(false);
+      if (isCurrentRequest()) setOlderMessagesLoading(false);
     }
   }
 
