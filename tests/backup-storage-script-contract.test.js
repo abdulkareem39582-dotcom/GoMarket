@@ -22,7 +22,7 @@ test("Storage backup covers every configured GoMarket bucket", () => {
   ]) {
     assert.ok(backupScript.includes(`"${bucket}"`));
   }
-  assert.match(backupScript, /"storage", "cp", "ss:\/\/\/$Bucket"/);
+  assert.ok(backupScript.includes('"storage", "cp", "ss:///$Bucket", $Destination'));
   assert.match(backupScript, /"--recursive", "--remote=\$ProjectRef", "--experimental"/);
 });
 
