@@ -50,8 +50,8 @@ test("saved-search mutations discard stale results after the signed-in account c
   for (const name of ["saveCurrentSearch", "deleteSelectedSavedSearch"]) {
     const start = app.indexOf(`async function ${name}()`);
     const candidates = [
-      app.indexOf("\\n  async function ", start + 10),
-      app.indexOf("\\n  function ", start + 10),
+      app.indexOf("\n  async function ", start + 10),
+      app.indexOf("\n  function ", start + 10),
     ].filter(index => index >= 0);
     const end = Math.min(...candidates);
     assert.ok(start >= 0 && Number.isFinite(end) && end > start, name + " should exist");
