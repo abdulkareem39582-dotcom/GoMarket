@@ -522,6 +522,7 @@ export default function App() {
         setFavoriteIds([]);
         setFavoriteListings([]);
         setLoadingFavoriteListings(false);
+        setSavingListing(false);
       }
       authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
@@ -1292,7 +1293,7 @@ export default function App() {
         window.setTimeout(() => setNotice(""), 5000);
       }
     } finally {
-      setSavingListing(false);
+      if (isCurrentAccount()) setSavingListing(false);
     }
   }
 
@@ -1815,8 +1816,9 @@ export default function App() {
     const requestedUserId = user.id;
     const isCurrentAccount = () => authUserIdRef.current === requestedUserId;
     const id = String(listing.id);
-    if (favoriteMutationsRef.current.has(id)) return;
-    favoriteMutationsRef.current.add(id);
+    const mutationKey = `${requestedUserId}:${id}`;
+    if (favoriteMutationsRef.current.has(mutationKey)) return;
+    favoriteMutationsRef.current.add(mutationKey);
     try {
       const isSaved = favoriteIds.includes(id);
       if (isSaved) {
@@ -1838,7 +1840,7 @@ export default function App() {
       }
       window.setTimeout(() => setNotice(""), 2500);
     } finally {
-      favoriteMutationsRef.current.delete(id);
+      favoriteMutationsRef.current.delete(mutationKey);
     }
   }
 
