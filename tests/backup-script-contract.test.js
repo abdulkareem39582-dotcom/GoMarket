@@ -22,7 +22,9 @@ test("backup validates all exports and records included metadata plus exclusions
   assert.match(backupScript, /BACKUP-MANIFEST\.txt/);
   assert.match(backupScript, /data\.sql includes Auth database records and Storage bucket\/object metadata/);
   assert.match(backupScript, /Custom Auth\/Storage policies and triggers are NOT INCLUDED/);
-  assert.match(backupScript, /supabase db pull --schema auth,storage/);
+  assert.match(backupScript, /current CLI db pull --remote=<project-ref> \(pg-delta\)/);
+  assert.match(backupScript, /Legacy migra\/older CLI may require schema-specific pulls/);
+  assert.match(backupScript, /Do not run pulls against production without explicit approval/);
   assert.doesNotMatch(backupScript, /--file.*auth_storage\.sql/);
   assert.match(backupScript, /Not included: Storage object binaries; Auth provider\/site\/SMTP\/CAPTCHA settings; project secrets/);
   assert.match(backupScript, /password hashes, MFA factor secrets and active refresh tokens/);
