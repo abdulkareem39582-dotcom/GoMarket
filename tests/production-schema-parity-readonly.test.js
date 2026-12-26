@@ -80,7 +80,11 @@ test("parity checks cover the critical production release gates", () => {
     "authenticated_execute_admin_update_user_report",
     "anon_execute_admin_update_user_report",
     "report_rate_limit_listing_trigger",
-    "report_rate_limit_user_trigger"
+    "report_rate_limit_user_trigger",
+    "chat_audio_delete_reference_guard",
+    "chat_photos_delete_reference_guard",
+    "chat_audio_select_reference_guard",
+    "chat_photos_select_reference_guard"
   ]) {
     assert.ok(sql.includes(check), "missing parity check: " + check);
   }
