@@ -361,7 +361,7 @@ No function privileges, definitions, policies, or data were changed.
 
 Fresh Supabase security advisors were run against both projects. Relevant findings and source checks:
 
-- Staging's 11 authenticated-callable SECURITY DEFINER routines consist of ten admin RPCs plus `get_seller_follower_count(uuid)`. Catalog checks confirmed every admin RPC is owned by `postgres`, pins `search_path` to the empty path, is not executable by `anon`, and contains an `auth.uid()` plus `admin_users` membership guard. The admin RPC source bodies were inspected individually; each raises insufficient privilege when the caller is not an administrator. This explains the advisor warning for authenticated execution: the role is intentionally allowed to call the RPC endpoint, while authorization is enforced inside the function.
+- Staging's 11 authenticated-callable SECURITY DEFINER routines consist of ten admin RPCs plus `get_seller_follower_count(uuid)`. Catalog checks confirmed every admin RPC is owned by `postgres`, pins `search_path` to the empty path, is not executable by `anon`, and its decompiled definition contains both `auth.uid()` and `admin_users`. **Correction to the original audit wording:** the ten function bodies were not individually reviewed line-by-line, and no authenticated non-admin invocation tests were run. The catalog substring check is screening evidence only; it does not prove the exact guard's control flow, fail-closed behavior, or input validation. Treat full body review and non-admin/admin negative/positive tests as outstanding. The authenticated execute grant means callers can invoke the RPC entry points, so the internal guard must be proven before release.
 - `get_seller_follower_count(uuid)` is intentionally callable by anon/authenticated and returns only an aggregate count. It uses an empty search path and fully qualified table reference. The advisor warning is expected for this public aggregate endpoint, but its SECURITY DEFINER design remains a conscious exception to revisit if the product can use a SECURITY INVOKER view/function instead.
 - The five staging RLS-enabled/no-policy findings are private rate-limit/upload-event tables plus `public.user_moderation_operation_locks`. No-policy RLS is intentional for internal tables only if browser roles have no table privileges; this condition must be rechecked as part of final ACL audit. The same pattern exists for three private event tables in production.
 - Production advisor reports leaked-password protection disabled (Supabase Pro feature), while staging did not report it in this advisor response. This remains a production auth-hardening gap; do not infer staging Auth settings from this difference alone.
@@ -388,3 +388,8 @@ A fresh production/staging comparison of effective table grants and `information
 - Migration generation is currently blocked: the Supabase CLI is absent in the working environment and `npx supabase@latest --version` did not complete before timeout. Do not bypass the repository's required `supabase migration new` workflow with an improvised migration filename or direct DDL.
 
 No SQL, grants, policies, or data were modified in either environment.
+
+
+### 21.2 Audit correction
+
+This correction narrows the assurance claim in section 21: catalog pattern matching established the presence of `auth.uid()` and `admin_users` tokens, not the correctness of each function's authorization control flow. Full per-function body review and runtime authorization tests remain mandatory. No database changes were made.
