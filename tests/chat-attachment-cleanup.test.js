@@ -44,6 +44,8 @@ test("message deletion cannot update a newly signed-in account after an awaited 
   assert.ok(deleteAwait >= 0 && accountGuard > deleteAwait);
   assert.ok(firstInboxWrite > accountGuard);
   assert.ok(attachmentCleanup > accountGuard);
+  assert.match(deletion, /\.eq\("sender_id",requestedUserId\)/);
+  assert.match(deletion, /if \(currentUserIdRef\.current !== requestedUserId\) return;/g);
   assert.match(deletion, /if \(currentUserIdRef\.current === requestedUserId\) \{\s*setError/);
   assert.match(deletion, /if \(currentUserIdRef\.current === requestedUserId\) setDeletingMessageId\(null\)/);
 });
