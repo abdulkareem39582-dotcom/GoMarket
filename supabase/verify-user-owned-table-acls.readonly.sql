@@ -40,3 +40,18 @@ where table_schema = 'public'
   and grantee in ('anon', 'authenticated')
   and privilege_type = 'REFERENCES'
 order by table_name, grantee, column_name;
+
+-- Future public tables created by postgres must not inherit browser DDL privileges.
+-- This query must return zero rows after the default-privilege hardening migration.
+select
+  d.defaclrole::regrole::text as creator_role,
+  case a.grantee when 0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end as grantee,
+  a.privilege_type
+from pg_default_acl d
+cross join lateral aclexplode(d.defaclacl) a
+where d.defaclnamespace = 'public'::regnamespace
+  and d.defaclobjtype = 'r'
+  and d.defaclrole = 'postgres'::regrole
+  and a.grantee in ('anon'::regrole, 'authenticated'::regrole)
+  and a.privilege_type in ('REFERENCES', 'TRIGGER', 'TRUNCATE', 'MAINTAIN')
+order by grantee, a.privilege_type;
