@@ -269,3 +269,15 @@ The corresponding `anon` role has none of those table-level privileges. The auth
 **Recommended staging-only migration (not applied):** revoke `TRUNCATE, REFERENCES, TRIGGER` on these two tables from `PUBLIC`, `anon`, and `authenticated`; then verify `has_table_privilege` returns false for each role/privilege and confirm the expected row-level CRUD still works through existing RLS. Review default privileges separately so future tables do not inherit excess browser-role grants.
 
 The available connected Supabase migration tools can apply DDL but do not provide the required local `supabase migration new` CLI step. Per the Supabase workflow, no hand-invented migration filename was created and no direct DDL was applied. This item remains open until a correctly generated, reviewed migration is available and approved for staging.
+
+
+## 14. RLS policy preservation preflight for the DDL-grant fix (2026-12-26)
+
+A fresh read-only pg_policies inspection confirmed the intended row-level behavior that the privilege correction must preserve:
+
+- user_blocks: authenticated SELECT is limited to rows where the caller is blocker or blocked (plus admin visibility); INSERT requires blocker_id = auth.uid(); UPDATE requires the same ownership predicate in both USING and WITH CHECK; DELETE is limited to rows where the caller is blocker.
+- user_notifications: authenticated SELECT and UPDATE are limited to rows where user_id = auth.uid(); INSERT is restricted to admin membership. No browser DELETE policy was found.
+
+This supports a narrow privilege correction rather than revoking all authenticated table access. Keep SELECT/INSERT/UPDATE/DELETE grants as currently required by the client and let RLS continue to decide which rows can be touched. Remove only TRUNCATE, REFERENCES, and TRIGGER from browser-facing roles, then run role-specific privilege assertions and positive/negative two-account RLS tests. In particular, verify a normal user cannot truncate either table even though they can still perform permitted own-row operations.
+
+No policies or grants were changed by this inspection. The corrective migration remains blocked on the supported migration-generation workflow; staging remains unchanged.
