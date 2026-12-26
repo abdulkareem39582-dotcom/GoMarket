@@ -19,7 +19,7 @@ test("listing report clients can insert only reporter payload and cannot update 
 });
 
 test("listing report moderation is admin-only, validates transitions, and locks the report row", () => {
-  assert.ok(normalized.includes("v_admin_id := auth.uid()"));
+  assert.ok(normalized.includes("v_admin_id uuid := auth.uid()"));
   assert.ok(normalized.includes("public.admin_users"));
   assert.ok(normalized.includes("p_status not in ('reviewing', 'resolved', 'dismissed')"));
   assert.ok(normalized.includes("for update"));
