@@ -374,3 +374,17 @@ No database, Auth, policy, function, or project setting was modified during this
 ### 21.1 Follow-up: RLS/no-policy table ACL confirmation
 
 A follow-up catalog query checked all five staging advisor findings directly. The four private event tables (`private.chat_attachment_upload_events`, `private.rate_limit_events`, `private.report_rate_limit_events`, `private.seller_verification_upload_events`) and `public.user_moderation_operation_locks` have no table grants to either `anon` or `authenticated`. Their RLS-enabled/no-policy state is therefore intentionally deny-all for browser roles, not a browser-accessible table exposure. Recheck this after any future grant or schema migration.
+
+
+## 22. User-block and notification ACL comparison (2026-12-26)
+
+A fresh production/staging comparison of effective table grants and `information_schema.role_table_grants` confirms:
+
+- Production `authenticated` has SELECT/INSERT/UPDATE/DELETE on `public.user_blocks` and `public.user_notifications`, but no REFERENCES, TRIGGER, TRUNCATE, or MAINTAIN table grants.
+- Staging `authenticated` has those normal CRUD grants **plus** REFERENCES, TRIGGER, TRUNCATE, and effective MAINTAIN on both tables. Staging `anon` has no table grants.
+- Existing migrations `20261219025949_restrict_user_blocks_anon_grants.sql` and `20261219030052_restrict_user_notifications_anon_grants.sql` revoke only anonymous privileges. They do not remove the excessive authenticated grants. The current read-only probe checks the four excessive privileges but is an observation query, not a post-migration assertion test.
+- RLS policies remain ownership-scoped, but TRUNCATE is not row-filtered by RLS. This is a staging P0 hardening defect. Do not test it by executing TRUNCATE. The production comparison does not show the same four grants.
+- Corrective intent for a generated staging migration: revoke REFERENCES, TRIGGER, TRUNCATE, MAINTAIN from authenticated on both tables; preserve required SELECT/INSERT/UPDATE/DELETE behavior and verify column grants and policies remain unchanged. Re-run effective privilege checks and all existing owner/non-owner tests after applying.
+- Migration generation is currently blocked: the Supabase CLI is absent in the working environment and `npx supabase@latest --version` did not complete before timeout. Do not bypass the repository's required `supabase migration new` workflow with an improvised migration filename or direct DDL.
+
+No SQL, grants, policies, or data were modified in either environment.
