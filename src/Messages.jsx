@@ -1032,11 +1032,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   useEffect(() => {
     if (!selectedId || !otherParticipantId) { setIsOnline(false); setIsTyping(false); return; }
-    const channel = supabase.channel("gomarket-presence-" + selectedId, {
-      config: { presence: { key: user.id } }
+    const requestedUserId = user.id;
+    const conversationId = selectedId;
+    let alive = true;
+    const isActive = () => alive && currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    const channel = supabase.channel("gomarket-presence-" + conversationId, {
+      config: { presence: { key: requestedUserId } }
     });
     typingChannelRef.current = channel;
     const updatePresence = () => {
+      if (!isActive()) return;
       const entries = Object.values(channel.presenceState()).flat();
       setIsOnline(entries.some(entry => entry.user_id === otherParticipantId));
     };
@@ -1045,26 +1051,28 @@ export default function Messages({ language = "EN", user, initialConversationId,
       .on("presence", { event: "join" }, updatePresence)
       .on("presence", { event: "leave" }, updatePresence)
       .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (payload?.user_id === otherParticipantId) {
-          setIsTyping(Boolean(payload.typing));
-          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
-          if (payload.typing) typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 2600);
-        }
+        if (!isActive() || payload?.user_id !== otherParticipantId) return;
+        setIsTyping(Boolean(payload.typing));
+        if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+        if (payload.typing) typingTimerRef.current = window.setTimeout(() => {
+          if (isActive()) setIsTyping(false);
+        }, 2600);
       })
       .subscribe(async status => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({ user_id: user.id, online_at: new Date().toISOString() });
-          updatePresence();
-        }
+        if (!isActive() || status !== "SUBSCRIBED") return;
+        await channel.track({ user_id: requestedUserId, online_at: new Date().toISOString() });
+        if (!isActive()) return;
+        updatePresence();
       });
     return () => {
+      alive = false;
       if (typingChannelRef.current === channel) typingChannelRef.current = null;
       if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
       if (typingBroadcastTimerRef.current) window.clearTimeout(typingBroadcastTimerRef.current);
       const wasTyping = isBroadcastingTypingRef.current;
       isBroadcastingTypingRef.current = false;
       if (wasTyping) {
-        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: user.id, typing: false } })
+        void channel.send({ type: "broadcast", event: "typing", payload: { user_id: requestedUserId, typing: false } })
           .finally(() => { void supabase.removeChannel(channel); });
       } else {
         void supabase.removeChannel(channel);
