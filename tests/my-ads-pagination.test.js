@@ -9,7 +9,7 @@ test("My Ads loads every seller listing in bounded pages", async () => {
   assert.ok(start >= 0 && end > start);
   const source = app.slice(start, end);
   assert.match(source, /const pageSize = 500/);
-  assert.match(source, /from\("listings"\)[\s\S]*?\.eq\("user_id", user\.id\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(source, /from\("listings"\)[\s\S]*?\.eq\("user_id", requestedUserId\)[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(source, /ownAds\.push\(\.\.\.page\)/);
   assert.match(source, /if \(page\.length < pageSize\) break/);
 });
