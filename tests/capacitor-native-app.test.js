@@ -33,6 +33,9 @@ test("Android workflow creates a fail-closed staging APK", async () => {
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /push:\s*\n\s+branches:\s*\[main\]/);
   assert.match(workflow, /actions\/setup-java@v6/);
+  assert.match(workflow, /permissions:\s*\n\s+contents:\s+read/);
+  assert.match(workflow, /persist-credentials:\s+false/);
+  assert.match(workflow, /github\.event\.pull_request\.head\.sha \|\| github\.sha/);
   assert.match(workflow, /Validate staging backend configuration/);
   assert.match(workflow, /GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(workflow, /sb_publishable_build_placeholder/);
