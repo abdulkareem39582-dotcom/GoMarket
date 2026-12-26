@@ -59,7 +59,7 @@ $function$;
 
 alter function public.guard_moderation_hidden_listing_state() owner to postgres;
 revoke all on function public.guard_moderation_hidden_listing_state()
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated;
 
 drop trigger if exists listings_guard_moderation_hidden_state on public.listings;
 create trigger listings_guard_moderation_hidden_state
