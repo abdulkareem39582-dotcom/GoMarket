@@ -21,6 +21,8 @@
 - [x] Identify the audit failure root cause: old main dependency tree pulled vulnerable `domutils` and `css-what` through `@capacitor/assets`.
 - [x] Select the exact integration dependency baseline: Capacitor 9.2.0, `node-html-parser` override 9.0.22, `plist` override 5.2.2, and the matching lockfile. Integration CI has 519 passing tests, 10 Playwright passes and 0 high-severity audit vulnerabilities on this baseline.
 - [x] Update the native package test to assert all four Capacitor platform packages remain aligned at 9.2.0; retain the Android workflow checks without forcing an unrelated setup-java action upgrade.
+- [x] Replace the main Android workflow's example Supabase URL and placeholder publishable key with the integration workflow's fail-closed staging configuration check; no APK is built without the staging key.
+- [x] Add regression assertions that reject the placeholder backend configuration and require the staging key.
 - [ ] Run GitHub Actions on the updated PR head and verify the full suite, production build, Playwright smoke tests and npm audit.
 - [ ] Keep the PR draft; do not merge without owner approval.
 

@@ -28,10 +28,16 @@ test("mobile docs include platform preparation and secret safety", async () => {
   assert.match(docs, /Never put a Supabase service-role key/);
 });
 
-test("Android workflow creates and uploads a debug APK", async () => {
+test("Android workflow creates a fail-closed staging APK", async () => {
   const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /push:\s*\n\s+branches:\s*\[main\]/);
+  assert.match(workflow, /actions\/setup-java@v6/);
+  assert.match(workflow, /Validate staging backend configuration/);
+  assert.match(workflow, /GOMARKET_STAGING_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(workflow, /sb_publishable_build_placeholder/);
+  assert.match(workflow, /npm ci/);
+  assert.doesNotMatch(workflow, /https:\/\/example\.supabase\.co/);
   assert.match(workflow, /cap:android:add/);
   assert.match(workflow, /assembleDebug/);
   assert.match(workflow, /gomarket-android-debug/);
