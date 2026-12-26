@@ -61,7 +61,7 @@ try {
     Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "schema.sql"))
 
     Write-Host "Exporting database records from project $ProjectRef..."
-    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "data.sql"), "--use-copy", "--data-only", "-x", "storage.buckets_vectors", "-x", "storage.vector_indexes")
+    Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "data.sql"), "--use-copy", "--data-only", "-x", "storage.buckets_vectors", "-x", "storage.vector_indexes", "-x", "storage.buckets_analytics")
 
     foreach ($File in @("roles.sql", "schema.sql", "data.sql")) {
         $Path = Join-Path $WorkDir $File
