@@ -433,6 +433,50 @@ with checks as (
         or coalesce(qual,'') ilike '%attachment%'
       )
   )::text
+  union all
+  select 'chat_audio_delete_reference_guard', exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects' and cmd='DELETE'
+      and coalesce(qual,'') ilike '%chat-audio%'
+      and (
+        coalesce(qual,'') ilike '%messages%'
+        or coalesce(qual,'') ilike '%message_id%'
+        or coalesce(qual,'') ilike '%attachment%'
+      )
+  )::text
+  union all
+  select 'chat_photos_delete_reference_guard', exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects' and cmd='DELETE'
+      and coalesce(qual,'') ilike '%chat-photos%'
+      and (
+        coalesce(qual,'') ilike '%messages%'
+        or coalesce(qual,'') ilike '%message_id%'
+        or coalesce(qual,'') ilike '%attachment%'
+      )
+  )::text
+  union all
+  select 'chat_audio_select_reference_guard', exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects' and cmd='SELECT'
+      and coalesce(qual,'') ilike '%chat-audio%'
+      and (
+        coalesce(qual,'') ilike '%messages%'
+        or coalesce(qual,'') ilike '%message_id%'
+        or coalesce(qual,'') ilike '%attachment%'
+      )
+  )::text
+  union all
+  select 'chat_photos_select_reference_guard', exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects' and cmd='SELECT'
+      and coalesce(qual,'') ilike '%chat-photos%'
+      and (
+        coalesce(qual,'') ilike '%messages%'
+        or coalesce(qual,'') ilike '%message_id%'
+        or coalesce(qual,'') ilike '%attachment%'
+      )
+  )::text
 )
 select check_name, observed_value
 from checks
