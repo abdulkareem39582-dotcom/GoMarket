@@ -13,6 +13,10 @@ const listingGrantReconciliation = await readMigration("20261222110000_reconcile
 const suspendedActivation = await readMigration("20261216101000_block_suspended_listing_activation.sql");
 const moderatedListingGuard = await readMigration("20261219025745_prevent_seller_reactivating_moderated_listings.sql");
 const defaultAcl = await readMigration("20261226003913_restrict_public_default_ddl_privileges.sql");
+const reportRateLimits = await readMigration("20261219011356_report_rate_limits.sql");
+const reportMessageReference = await readMigration("20261219151000_add_message_level_user_reports.sql");
+const reportPrivilegeReconciliation = await readMigration("20261226070000_restrict_listing_report_write_privileges.sql");
+const auditActionConstraint = await readMigration("20261225233828_sync_admin_audit_action_constraint.sql");
 
 test("browser clients cannot create profiles or write verification flags", () => {
   assert.match(profile, /drop policy if exists "Users can insert their own profile"/i);
@@ -59,4 +63,19 @@ test("public default ACL hardening preserves browser CRUD but removes DDL privil
       assert.ok(defaultAcl.includes(`has_table_privilege('${role}', v_probe, '${privilege}')`));
     }
   }
+});
+
+
+test("report migration sequence preserves production compatibility and audited moderation", () => {
+  assert.match(reportRateLimits, /create trigger enforce_report_rate_limit[\\s\\S]*?on public\\.listing_reports/i);
+  assert.match(reportRateLimits, /create trigger enforce_report_rate_limit[\\s\\S]*?on public\\.user_reports/i);
+  assert.match(reportRateLimits, /actor uuid := auth\\.uid\\(\\)/i);
+  assert.match(reportMessageReference, /add column if not exists message_id uuid/i);
+  assert.match(reportPrivilegeReconciliation, /if exists \\([\\s\\S]*?column_name = 'message_id'[\\s\\S]*?grant insert \\(message_id\\)/i);
+  assert.match(reportPrivilegeReconciliation, /drop policy if exists "Admins can update listing reports"/i);
+  assert.match(reportPrivilegeReconciliation, /drop policy if exists "Admins can update user reports"/i);
+  assert.match(reportPrivilegeReconciliation, /create or replace function public\\.admin_update_listing_report/i);
+  assert.match(reportPrivilegeReconciliation, /create or replace function public\\.admin_update_user_report/i);
+  assert.match(reportPrivilegeReconciliation, /raise exception 'A direct listing_reports UPDATE policy remains'/i);
+  assert.match(auditActionConstraint, /'listing_report_resolved'[\\s\\S]*?'listing_report_dismissed'[\\s\\S]*?'listing_report_marked_reviewing'/i);
 });
