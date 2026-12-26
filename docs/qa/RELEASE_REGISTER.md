@@ -185,3 +185,24 @@
 ## Release gate
 
 **Current decision: NOT READY.** P0 security, recoverability and two-account acceptance evidence is incomplete. PR #200 remains draft and unmerged. Production deployment requires a separate explicit owner authorization.
+
+## Follow-up infrastructure checks — 27 December 2026
+
+### Supabase Edge Functions
+
+- Staging has active `cleanup-listing-photos` version 4; production has no function with that name. Staging cleanup validates the caller JWT and listing ownership, then uses the caller JWT for Storage deletion so the Storage RLS/reference guard remains authoritative. Do not deploy it to production until the production-specific Storage guard and origin configuration are rehearsed.
+- Staging `moderate-user` is version 3; production is version 2. The staging version includes durable operation locks, reconciliation, snapshots and stronger audit/recovery handling. Production still runs the older implementation. Both functions require JWT verification and check the caller against `admin_users`; this static review does not replace two-account/admin runtime testing.
+- No Edge Function was deployed or changed.
+
+### Auth configuration visibility
+
+The currently connected Supabase tools do not expose hosted Auth configuration. Current values for email confirmation, OAuth providers, CAPTCHA/Turnstile enforcement, phone provider, session limits and Auth rate limits therefore remain unverified in this cycle. Inspect these settings through read-only project dashboard access before release; historical settings are not proof of current configuration.
+
+### GitHub macOS runner classification
+
+The configured `xcode-27` label is a documented GitHub-hosted macOS runner label, not an invalid label. See [GitHub-hosted runners reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). The current iOS job is queued without a runner or executed steps; treat this as runner allocation/capacity until new evidence identifies another cause. Do not change the runner label blindly.
+
+### Cloudflare and preview access
+
+- No Cloudflare connector was found in the available Plugin Directory search, and the inspected repository tree contains no Wrangler/Cloudflare configuration. Cloudflare account-level routes, DNS, Workers, Pages and rules remain unverified until read-only account access is connected.
+- The current Vercel preview is marked READY but protected by SSO. The public website could not be independently rendered through the available web reader. This is not evidence of an application error; physical/browser acceptance still requires an authorized preview session.
