@@ -759,20 +759,27 @@ export default function Messages({ language = "EN", user, initialConversationId,
     // Keep each update bounded and scoped to the conversation, using one
     // timestamp so all receipts in this batch are consistent.
     const readAt = new Date().toISOString();
-    for (let index = 0; index < unseen.length; index += 100) {
-      if (!isCurrentConversation()) return;
-      const batch = unseen.slice(index, index + 100);
-      const { error: readError } = await supabase.from("messages")
-        .update({ read_at: readAt })
-        .eq("conversation_id", conversationId)
-        .in("id", batch)
-        .neq("sender_id", requestedUserId)
-        .is("read_at", null);
-      if (!isCurrentConversation()) return;
-      if (readError) {
-        setError(t("Could not update message status. Please try again."));
-        return;
+    try {
+      for (let index = 0; index < unseen.length; index += 100) {
+        if (!isCurrentConversation()) return;
+        const batch = unseen.slice(index, index + 100);
+        const { error: readError } = await supabase.from("messages")
+          .update({ read_at: readAt })
+          .eq("conversation_id", conversationId)
+          .in("id", batch)
+          .neq("sender_id", requestedUserId)
+          .is("read_at", null);
+        if (!isCurrentConversation()) return;
+        if (readError) {
+          setError(t("Could not update message status. Please try again."));
+          return;
+        }
       }
+    } catch {
+      if (isCurrentConversation()) {
+        setError(t("Could not update message status. Please try again."));
+      }
+      return;
     }
 
     if (!isCurrentConversation()) return;
