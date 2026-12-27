@@ -56,3 +56,19 @@ test("saved chat attachments are not deleted after playback or signing errors", 
   assert.match(photo, /messageInserted = true/);
   assert.match(photo, /imagePath && !messageInserted/);
 });
+
+
+test("chat photo send treats signing as best-effort after message insert and contains cleanup failures", async () => {
+  const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function sendMessage(event)");
+  const end = source.indexOf("async function toggleReaction", start);
+  const handler = source.slice(start, end);
+  const inserted = handler.indexOf("messageInserted = true");
+  const signing = handler.indexOf("createSignedUrl(imagePath, 3600)");
+  const catchStart = handler.indexOf("} catch (e) {");
+  const cleanup = handler.indexOf('supabase.storage.from("chat-photos").remove([imagePath])');
+  assert.ok(inserted >= 0 && signing > inserted, "photo signing follows successful message insertion");
+  assert.match(handler.slice(signing - 180, signing + 420), /try \{[\s\S]*createSignedUrl[\s\S]*catch \{[\s\S]*signedImage: ""/);
+  assert.ok(cleanup > catchStart, "cleanup only occurs in the send failure handler");
+  assert.match(handler.slice(catchStart), /try \{[\s\S]*remove\(\[imagePath\]\)[\s\S]*catch \{[\s\S]*console\.warn/);
+});
