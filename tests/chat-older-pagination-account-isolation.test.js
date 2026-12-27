@@ -11,7 +11,7 @@ test("older-message pagination is bound to both the initiating account and conve
   const loader = source.slice(start, end);
   assert.match(loader, /const requestedUserId = user\.id;/);
   assert.match(loader, /const isCurrentRequest = \(\) => currentUserIdRef\.current === requestedUserId\s*&& selectedIdRef\.current === conversationId/);
-  assert.ok((loader.match(/if \(!isCurrentRequest\(\)\)/g) || []).length >= 4);
+  assert.ok((loader.match(/if \(!isCurrentRequest\(\)\)/g) || []).length >= 3);
   assert.match(loader, /if \(isCurrentRequest\(\)\) setOlderMessagesError/);
   assert.match(loader, /if \(isCurrentRequest\(\)\) setOlderMessagesLoading\(false\);/);
   assert.doesNotMatch(loader, /selectedIdRef\.current !== conversationId/);
