@@ -49,7 +49,7 @@ test("failed photo downloads can be retried only for the still-selected conversa
   assert.ok(retry.includes("const conversationId = selectedIdRef.current"));
   assert.ok(retry.includes("message.imageLoading"));
   assert.ok(retry.includes("createSignedUrl(message.image_url, 3600)"));
-  assert.ok(retry.includes("if (selectedIdRef.current !== conversationId) return"));
+  assert.ok(retry.includes("const isCurrentRequest = () => currentUserIdRef.current === requestedUserId"));\n  assert.ok(retry.includes("if (!isCurrentRequest()) return"));
   assert.ok(retry.includes("signedImage: signed.signedUrl"));
   assert.ok(retry.includes('imageLoadError: t("Could not load shared photo.")'));
 });
