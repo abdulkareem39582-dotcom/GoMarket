@@ -2,6 +2,14 @@ import { useEffect } from "react";
 
 export const DIALOG_FOCUSABLE_SELECTOR = 'a[href], area[href], button, input, select, textarea, details > summary, iframe, audio[controls], video[controls], object[usemap], embed, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
+export function isFocusableDialogElement(element) {
+  return element.tabIndex >= 0
+    && !element.matches(":disabled")
+    && !element.closest('[hidden], [aria-hidden="true"], [inert]')
+    && element.getClientRects().length > 0
+    && window.getComputedStyle(element).visibility !== "hidden";
+}
+
 export function restoreDialogFocus(previousActiveElement) {
   const canRestoreFocus = previousActiveElement?.isConnected
     && previousActiveElement !== document.body
@@ -23,7 +31,7 @@ export function useDialogFocus(dialogRef, enabled = true) {
 
     const previousActiveElement = document.activeElement;
     const getFocusable = () => [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
-      .filter(element => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest('[hidden], [aria-hidden="true"], [inert]') && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== "hidden");
+      .filter(isFocusableDialogElement);
     const focusFirst = () => {
       const first = getFocusable()[0];
       (first || dialog).focus();
