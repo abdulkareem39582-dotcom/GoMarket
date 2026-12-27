@@ -1273,40 +1273,65 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function blockUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
-    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
-    const { error: blockError } = await supabase.from("user_blocks")
-      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
-    if (blockError) {
-      setError(t("Could not block this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
-        ? current
-        : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
-      setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
-        ? current
-        : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
-      setOtherContact(null);
-      setShowContactDetails(false);
-      setShowContactEditor(false);
-      setError(t("User blocked. Messaging is disabled for this conversation."));
+    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe || blockUserInFlightRef.current) return;
+    const blockerId = user.id;
+    const conversationId = selected.id;
+    const blockedId = selected.otherUserId;
+    const blockedName = selected.otherName;
+    const blockedAvatar = selected.otherAvatar || "";
+    blockUserInFlightRef.current = true;
+    try {
+      if (!window.confirm(`${t("Block")} ${blockedName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      const { error: blockError } = await supabase.from("user_blocks")
+        .upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      if (blockError) {
+        setError(t("Could not block this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.some(row => row.blocker_id === blockerId && row.blocked_id === blockedId)
+          ? current
+          : [...current, { blocker_id: blockerId, blocked_id: blockedId }]);
+        setBlockedUsers(current => current.some(person => person.id === blockedId)
+          ? current
+          : [...current, { id: blockedId, name: blockedName, avatar: blockedAvatar }]);
+        setOtherContact(null);
+        setShowContactDetails(false);
+        setShowContactEditor(false);
+        setError(t("User blocked. Messaging is disabled for this conversation."));
+      }
+    } catch {
+      if (user?.id === blockerId && selectedIdRef.current === conversationId) {
+        setError(t("Could not block this user. Please try again."));
+      }
+    } finally {
+      blockUserInFlightRef.current = false;
     }
   }
 
   async function unblockUser(targetUserId = selected?.otherUserId){
-    if (!targetUserId || !blockedPairs.some(row => row.blocker_id === user.id && row.blocked_id === targetUserId)) return;
-    const { error: unblockError } = await supabase.from("user_blocks").delete()
-      .eq("blocker_id", user.id)
-      .eq("blocked_id", targetUserId);
-    if (unblockError) {
-      setError(t("Could not unblock this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.filter(row =>
-        !(row.blocker_id === user.id && row.blocked_id === targetUserId)
-      ));
-      setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
-      setError(t("User unblocked. You can message each other again unless they have blocked you."));
-      void loadConversations();
+    const blockerId = user.id;
+    if (!targetUserId || unblockUserInFlightRef.current || !blockedPairs.some(row => row.blocker_id === blockerId && row.blocked_id === targetUserId)) return;
+    unblockUserInFlightRef.current = true;
+    try {
+      const { error: unblockError } = await supabase.from("user_blocks").delete()
+        .eq("blocker_id", blockerId)
+        .eq("blocked_id", targetUserId);
+      if (user?.id !== blockerId) return;
+      if (unblockError) {
+        setError(t("Could not unblock this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.filter(row =>
+          !(row.blocker_id === blockerId && row.blocked_id === targetUserId)
+        ));
+        setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
+        setError(t("User unblocked. You can message each other again unless they have blocked you."));
+        void loadConversations();
+      }
+    } catch {
+      if (user?.id === blockerId) setError(t("Could not unblock this user. Please try again."));
+    } finally {
+      unblockUserInFlightRef.current = false;
     }
   }
 
