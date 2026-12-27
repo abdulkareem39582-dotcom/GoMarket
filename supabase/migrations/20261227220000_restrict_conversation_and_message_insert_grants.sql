@@ -21,17 +21,12 @@ begin
       and table_name in ('conversations', 'messages')
       and grantee in ('PUBLIC', 'anon', 'authenticated')
       and (
-        (table_name = 'conversations' and privilege_type = 'UPDATE')
-        or (
-          table_name = 'conversations'
-          and privilege_type = 'INSERT'
-          and column_name in ('id', 'created_at')
-        )
-        or (
-          table_name = 'messages'
-          and privilege_type = 'INSERT'
-          and column_name in ('id', 'created_at', 'read_at')
-        )
+        -- Revoke every legacy column-level conversation UPDATE and INSERT
+        -- grant before adding back only the approved participant columns.
+        (table_name = 'conversations' and privilege_type in ('UPDATE', 'INSERT'))
+        -- Likewise, remove every message INSERT column grant before restoring
+        -- the exact sender-controlled fields below.
+        or (table_name = 'messages' and privilege_type = 'INSERT')
       )
   loop
     if v_grant.grantee = 'PUBLIC' then
