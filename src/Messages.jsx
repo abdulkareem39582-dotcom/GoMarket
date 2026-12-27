@@ -1162,66 +1162,38 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const senderId = user.id;
     const lockKey = `${senderId}:${conversationId}`;
     if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked || sendMessageInFlightRef.current.has(lockKey)) return;
-
-    // Lock synchronously: React state updates alone do not stop two rapid submit events.
     sendMessageInFlightRef.current.add(lockKey);
     const draftRisk = detectChatSafetyRisk(draftToSend);
-    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) {
-      sendMessageInFlightRef.current.delete(lockKey);
-      return;
-    }
-    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) {
-      sendMessageInFlightRef.current.delete(lockKey);
-      return;
-    }
-
-    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
-    setError("");
-    let imagePath = null;
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) { sendMessageInFlightRef.current.delete(lockKey); return; }
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
+    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
+    let imagePath=null;
     let messageInserted = false;
     try {
-      if (photoToSend) {
-        if (!["image/jpeg", "image/png", "image/webp"].includes(photoToSend.type) || photoToSend.size > 5 * 1024 * 1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path = `${senderId}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-        const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
-        if (uploadError) throw uploadError;
-        imagePath = path;
+      if(photoToSend){
+        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+        const path=`${senderId}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
+        if(uploadError) throw uploadError;
+        imagePath=path;
       }
-      const { data, error: sendError } = await supabase.from("messages").insert({
-        conversation_id: conversationId,
-        sender_id: senderId,
-        body: draftToSend.trim() || "📷 Photo",
-        image_url: imagePath,
-        reply_to_id: replyToSend?.id || null
-      }).select().single();
-      if (sendError) throw sendError;
+      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:senderId,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
+      if(sendError) throw sendError;
       messageInserted = true;
-      let next = data;
-      if (imagePath) {
-        const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
-        next = { ...data, signedImage: signed?.signedUrl || "" };
-      }
+      let next=data;
+      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
+      if (user?.id === senderId && selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
+      if (user?.id === senderId) setDraftsByConversation(current=>{
+        if (current[conversationId] !== draftToSend) return current;
+        const next={...current};delete next[conversationId];return next;
+      });
       if (user?.id === senderId && selectedIdRef.current === conversationId) {
-        setMessages(current => current.some(message => message.id === next.id) ? current : [...current, next]);
+        if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
-      if (user?.id === senderId) {
-        setDraftsByConversation(current => {
-          if (current[conversationId] !== draftToSend) return current;
-          const updated = { ...current };
-          delete updated[conversationId];
-          return updated;
-        });
-        if (selectedIdRef.current === conversationId && photoToSend) setPhoto(current => current === photoToSend ? null : current);
-        loadConversations();
-      }
-    } catch (error) {
-      if (imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);
-      if (user?.id === senderId && selectedIdRef.current === conversationId) setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
-    } finally {
-      sendMessageInFlightRef.current.delete(lockKey);
-      if (user?.id === senderId) setSendingConversationIds(current => current.filter(id => id !== conversationId));
-    }
+      if (user?.id === senderId) loadConversations();
+    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(user?.id===senderId && selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
+    finally{sendMessageInFlightRef.current.delete(lockKey);if(user?.id===senderId)setSendingConversationIds(current => current.filter(id => id !== conversationId));}
   }
 
   async function toggleReaction(message, reaction) {
@@ -1399,6 +1371,44 @@ export default function Messages({ language = "EN", user, initialConversationId,
       unblockUserInFlightRef.current = false;
     }
   }
+  useEffect(() => {
+    if (!previewImage) return undefined;
+    const lightbox = imageLightboxRef.current;
+    if (!lightbox) return undefined;
+    const previousActiveElement = document.activeElement;
+    const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
+      .filter(isFocusableDialogElement);
+    const focusFirst = () => (getFocusable()[0] || lightbox).focus();
+    focusFirst();
+    const handleKeyDown = event => {
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        lightbox.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === lightbox || document.activeElement === first || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const handleFocusIn = event => {
+      if (!lightbox.contains(event.target)) focusFirst();
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("focusin", handleFocusIn, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("focusin", handleFocusIn, true);
+      restoreDialogFocus(previousActiveElement);
+    };
+  }, [previewImage]);
 
   // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
   // State is read from a ref so opening a picker does not reset keyboard focus.
