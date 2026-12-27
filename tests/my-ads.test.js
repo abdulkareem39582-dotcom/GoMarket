@@ -319,3 +319,20 @@ test("notification center can mark unread notifications and incoming messages as
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
 });
+
+test("seller status transitions use the status observed when the action began", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  for (const [name, nextName] of [
+    ["async function toggleAdPause(item)", "async function renewAd(item)"],
+    ["async function renewAd(item)", "async function setAdStatus(item, status)"],
+    ["async function setAdStatus(item, status)", "async function deleteAd(item)"]
+  ]) {
+    const start = app.indexOf(name);
+    const end = app.indexOf(nextName, start + name.length);
+    assert.ok(start >= 0 && end > start, name);
+    const handler = app.slice(start, end);
+    assert.match(handler, /\.eq\("id", item\.id\)/);
+    assert.match(handler, /\.eq\("user_id", user\.id\)/);
+    assert.match(handler, /\.eq\("status", item\.status\)/);
+  }
+});
