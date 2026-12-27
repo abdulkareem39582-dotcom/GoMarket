@@ -113,4 +113,7 @@ test("chat photo lightbox traps focus and restores it when dismissed", async () 
   assert.ok(messages.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
   assert.ok(messages.includes("previousActiveElement?.isConnected) previousActiveElement.focus()"));
   assert.ok(messages.includes("if (state.previewImage) return"));
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.ok(translations.includes('"Shared photo preview":"გაზიარებული ფოტოს წინასწარი ნახვა"'));
+  assert.ok(translations.includes('"Shared photo preview":"Предпросмотр общего фото"'));
 });
