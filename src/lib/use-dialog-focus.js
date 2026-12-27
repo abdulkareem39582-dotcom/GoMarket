@@ -36,9 +36,15 @@ export function useDialogFocus(dialogRef, enabled = true) {
       }
     };
 
+    const handleFocusIn = event => {
+      if (!dialog.contains(event.target)) focusFirst();
+    };
+
     document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("focusin", handleFocusIn, true);
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("focusin", handleFocusIn, true);
       if (previousActiveElement?.isConnected) previousActiveElement.focus();
     };
   }, [dialogRef, enabled]);
