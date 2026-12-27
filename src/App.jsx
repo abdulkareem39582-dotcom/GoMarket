@@ -1549,7 +1549,7 @@ export default function App() {
     if (!update) return;
     const isPaused = isSellerPaused(item);
     const { data, error } = await supabase.from("listings").update(update)
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) {
       setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
@@ -1567,7 +1567,7 @@ export default function App() {
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await supabase.from("listings")
       .update({ status: "active", expires_at: expiresAt })
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) { setNotice(ui("Could not renew this ad.")); return; }
     const renewed = { ...data, emoji: categoryList.find(category => category.name === data.category)?.icon || "📦" };
     setMyAds(current => current.map(ad => String(ad.id) === String(item.id) ? renewed : ad));
@@ -1585,6 +1585,7 @@ export default function App() {
       .update({ status, ...(status === "active" ? { expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() } : {}) })
       .eq("id", item.id)
       .eq("user_id", user.id)
+      .eq("status", item.status)
       .select()
       .single();
 
