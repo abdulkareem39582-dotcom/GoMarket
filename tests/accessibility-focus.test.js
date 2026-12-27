@@ -134,3 +134,15 @@ test("Messages dialog and photo lightbox share the complete dialog focus selecto
     assert.ok(hook.includes(selector), `shared focus selector is missing ${selector}`);
   }
 });
+
+
+test("dialog focus restoration skips disconnected, hidden, disabled, or non-visible prior targets", async () => {
+  const source = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  assert.ok(source.includes("previousActiveElement?.isConnected"));
+  assert.ok(source.includes("previousActiveElement !== document.body"));
+  assert.ok(source.includes('previousActiveElement.matches?.(":disabled")'));
+  assert.ok(source.includes("previousActiveElement.closest?.('[hidden], [aria-hidden=\"true\"], [inert]')"));
+  assert.ok(source.includes("previousActiveElement.getClientRects?.().length > 0"));
+  assert.ok(source.includes("window.getComputedStyle(previousActiveElement).visibility === \"visible\""));
+  assert.ok(source.includes("previousActiveElement.focus({ preventScroll: true })"));
+});
