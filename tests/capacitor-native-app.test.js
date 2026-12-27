@@ -32,7 +32,7 @@ test("Android workflow creates a fail-closed staging APK", async () => {
   const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /push:\s*\n\s+branches:\s*\[main\]/);
-  assert.match(workflow, /actions\/setup-java@v6/);
+  assert.ok(workflow.includes("actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6"));
   assert.match(workflow, /permissions:\s*\n\s+contents:\s+read/);
   assert.match(workflow, /persist-credentials:\s+false/);
   assert.match(workflow, /github\.event\.pull_request\.head\.sha \|\| github\.sha/);
