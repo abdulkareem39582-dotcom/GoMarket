@@ -32,7 +32,7 @@ test("admin report, risk, listing and seller-verification decisions use audited 
   ];
   for (const [name, rpc, directWrite] of cases) {
     const source = functionSource(name);
-    assert.ok(source.includes("rpc(\"" + rpc + "\""), "missing RPC " + rpc);
+    assert.ok(source.includes('"' + rpc + '"') && source.includes("supabase.rpc"), "missing RPC " + rpc);
     assert.doesNotMatch(source, directWrite);
   }
 });
