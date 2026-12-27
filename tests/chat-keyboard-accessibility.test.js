@@ -117,3 +117,8 @@ test("chat photo lightbox traps focus and restores it when dismissed", async () 
   assert.ok(translations.includes('"Shared photo preview":"გაზიარებული ფოტოს წინასწარი ნახვა"'));
   assert.ok(translations.includes('"Shared photo preview":"Предпросмотр общего фото"'));
 });
+
+test("chat focus traps skip controls inside hidden or inert subtrees", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.equal(messages.split("[inert]").length - 1, 3);
+});
