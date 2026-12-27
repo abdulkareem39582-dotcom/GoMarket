@@ -38,7 +38,10 @@ as $function$
         when n.query_text is null then 0
         when pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(l.title, ''), '[^[:alnum:]]+', ' ', 'g'))) = n.normalized_query then 1000
         when pg_catalog.strpos(pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(l.title, ''), '[^[:alnum:]]+', ' ', 'g'))), n.normalized_query) = 1 then 500
-        when pg_catalog.strpos(pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(l.title, ''), '[^[:alnum:]]+', ' ', 'g'))), n.normalized_query) > 0 then 250
+        when not exists (
+          select 1 from search_terms title_term
+          where pg_catalog.strpos(pg_catalog.lower(coalesce(l.title, '')), title_term.token) = 0
+        ) then 250
         else 0
       end as search_rank
     from public.listings l
@@ -90,7 +93,7 @@ as $function$
     order by
       case when p_sort = 'price-low' and p_currency is not null and p_currency <> 'All' then f.price end asc nulls last,
       case when p_sort = 'price-high' and p_currency is not null and p_currency <> 'All' then f.price end desc nulls last,
-      case when p_search is not null and p_sort not in ('price-low', 'price-high') then f.search_rank end desc nulls last,
+      case when p_search is not null and (p_currency is null or p_currency = 'All' or p_sort not in ('price-low', 'price-high')) then f.search_rank end desc nulls last,
       f.created_at desc,
       f.id desc
     offset least(greatest(coalesce(p_offset, 0), 0), 100000)
