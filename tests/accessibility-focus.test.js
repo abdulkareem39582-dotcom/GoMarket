@@ -147,3 +147,13 @@ test("dialog focus restoration skips disconnected, hidden, disabled, or non-visi
   assert.ok(source.includes("previousActiveElement.focus({ preventScroll: true })"));
   assert.ok(source.includes("export function restoreDialogFocus(previousActiveElement)"));
 });
+
+
+test("shared dialog focus eligibility is used by the hook and chat overlays", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(hook.includes("export function isFocusableDialogElement(element)"));
+  assert.ok(hook.includes(".filter(isFocusableDialogElement)"));
+  assert.equal(messages.split(".filter(isFocusableDialogElement)").length - 1, 2);
+  assert.ok(messages.includes("isFocusableDialogElement, restoreDialogFocus"));
+});
