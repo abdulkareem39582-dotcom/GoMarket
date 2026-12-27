@@ -27,7 +27,7 @@ test("sending a message cannot overwrite another conversation's active UI", asyn
   const end = messages.indexOf("\n  async function toggleReaction", start);
   const send = messages.slice(start, end);
   assert.match(send, /const conversationId = selectedId/);
-  assert.match(send, /conversation_id:conversationId/);
+  assert.match(send, /conversation_id:\s*conversationId/);
   assert.match(send, /if \(user\?\.id === senderId && selectedIdRef\.current === conversationId\) setMessages/);
   assert.match(send, /if \(user\?\.id === senderId && selectedIdRef\.current === conversationId\) \{/);
   assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);
