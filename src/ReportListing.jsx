@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { translate as tr } from "./i18n";
 
 const reasons = [
@@ -14,6 +15,8 @@ const reasons = [
 
 export default function ReportListing({ language = "EN", listing, user, onClose, onSubmitted }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const [reason, setReason] = useState("scam");
   const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
   const [details, setDetails] = useState("");
@@ -48,7 +51,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   }
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-listing-title">
+    <section ref={dialogRef} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-labelledby="report-listing-title">
       <div className="modal-heading"><div><span className="eyebrow">{t("HELP KEEP GOMARKET SAFE")}</span><h2 id="report-listing-title">{t("Report this listing")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
       <p className="reporting-listing-title">{listing.title}</p>
       <form onSubmit={submit}>
