@@ -29,7 +29,7 @@ test("both report tables enforce the same trigger before insert", () => {
   for (const table of ["listing_reports", "user_reports"]) {
     assert.match(
       migration,
-      new RegExp("before insert on public\\\\." + table)
+      new RegExp("before insert on public[.]" + table)
     );
   }
   assert.equal((migration.match(/execute function private\.enforce_report_rate_limit\(\)/g) || []).length, 2);
