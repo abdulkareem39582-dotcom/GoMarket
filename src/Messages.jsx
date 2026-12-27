@@ -326,6 +326,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [blockedPairs, setBlockedPairs] = useState([]);
   const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState([]);
+  const reportUserInFlightRef = useRef(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -1253,23 +1254,39 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function reportUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
-    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if (reason === null) return;
-    const cleanReason = reason.trim();
-    if (cleanReason.length < 3 || cleanReason.length > 1000) {
-      setError(t("Please enter a report reason between 3 and 1000 characters."));
-      return;
+    if (!selected?.otherUserId || selected.otherUserId === user.id || reportUserInFlightRef.current) return;
+    const reporterId = user.id;
+    const conversationId = selected.id;
+    const reportedUserId = selected.otherUserId;
+    reportUserInFlightRef.current = true;
+    try {
+      const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
+      if (reason === null) return;
+      const cleanReason = reason.trim();
+      if (cleanReason.length < 3 || cleanReason.length > 1000) {
+        if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+          setError(t("Please enter a report reason between 3 and 1000 characters."));
+        }
+        return;
+      }
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      const { error: reportError } = await supabase.from("user_reports").insert({
+        reporter_id: reporterId,
+        reported_user_id: reportedUserId,
+        conversation_id: conversationId,
+        reason: cleanReason
+      });
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      setError(reportError
+        ? t("Could not submit your report. Please try again.")
+        : t("Report submitted. Thank you for helping keep GoMarket safe."));
+    } catch {
+      if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+        setError(t("Could not submit your report. Please try again."));
+      }
+    } finally {
+      reportUserInFlightRef.current = false;
     }
-    const { error: reportError } = await supabase.from("user_reports").insert({
-      reporter_id: user.id,
-      reported_user_id: selected.otherUserId,
-      conversation_id: selected.id,
-      reason: cleanReason
-    });
-    setError(reportError
-      ? t("Could not submit your report. Please try again.")
-      : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
