@@ -319,3 +319,13 @@ test("notification center can mark unread notifications and incoming messages as
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
 });
+
+test("expired active listings do not offer a meaningless Pause action", () => {
+  const html = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expired-pause", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(html, /Expired/);
+  assert.equal(html.includes(">Pause<"), false);
+  assert.match(html, /Renew 30 days/);
+});
