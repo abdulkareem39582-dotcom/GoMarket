@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
@@ -34,37 +34,62 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [followLoading, setFollowLoading] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followError, setFollowError] = useState("");
+  const followMutationInFlightRef = useRef(false);
+  const followLoadRequestRef = useRef(0);
 
 
   async function loadFollowState() {
+    const requestId = ++followLoadRequestRef.current;
+    const requestedSellerId = sellerId;
+    const requestedUserId = user?.id || null;
     setFollowError("");
-    const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
-      user?.id && !isOwn
-        ? supabase.from("seller_follows").select("id").eq("follower_id", user.id).eq("seller_id", sellerId).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-      supabase.rpc("get_seller_follower_count", { p_seller_id: sellerId })
-    ]);
-    if (followError || countError) {
-      setFollowError(t("Could not load follow information. Please try again."));
-      return;
+    try {
+      const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
+        requestedUserId && !isOwn
+          ? supabase.from("seller_follows").select("id").eq("follower_id", requestedUserId).eq("seller_id", requestedSellerId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        supabase.rpc("get_seller_follower_count", { p_seller_id: requestedSellerId })
+      ]);
+      if (requestId !== followLoadRequestRef.current) return;
+      if (followError || countError) {
+        setFollowError(t("Could not load follow information. Please try again."));
+        return;
+      }
+      setIsFollowing(Boolean(followRow));
+      setFollowerCount(Number(count || 0));
+    } catch {
+      if (requestId === followLoadRequestRef.current) {
+        setFollowError(t("Could not load follow information. Please try again."));
+      }
     }
-    setIsFollowing(Boolean(followRow));
-    setFollowerCount(Number(count || 0));
   }
 
   async function toggleFollowSeller() {
-    if (!user?.id || isOwn || followLoading) return;
+    if (!user?.id || isOwn || followMutationInFlightRef.current) return;
+    followMutationInFlightRef.current = true;
+    const requestedUserId = user.id;
+    const requestedSellerId = sellerId;
+    const shouldFollow = !isFollowing;
     setFollowLoading(true);
     setFollowError("");
-    const result = isFollowing
-      ? await supabase.from("seller_follows").delete().eq("follower_id", user.id).eq("seller_id", sellerId)
-      : await supabase.from("seller_follows").insert({ follower_id: user.id, seller_id: sellerId });
-    if (result.error && result.error.code !== "23505") {
-      setFollowError(t("Could not update your followed sellers. Please try again."));
-    } else {
+    try {
+      const result = shouldFollow
+        ? await supabase.from("seller_follows").insert({ follower_id: requestedUserId, seller_id: requestedSellerId })
+        : await supabase.from("seller_follows").delete().eq("follower_id", requestedUserId).eq("seller_id", requestedSellerId);
+      if (user?.id !== requestedUserId || sellerId !== requestedSellerId) return;
+      if (result.error && !(shouldFollow && result.error.code === "23505")) {
+        setFollowError(t("Could not update your followed sellers. Please try again."));
+        return;
+      }
       await loadFollowState();
+    } catch {
+      if (user?.id === requestedUserId && sellerId === requestedSellerId) {
+        setFollowError(t("Could not update your followed sellers. Please try again."));
+      }
+    } finally {
+      followMutationInFlightRef.current = false;
+      setFollowLoading(false);
     }
-    setFollowLoading(false);
   }
 
   async function loadVerificationRequest() {
