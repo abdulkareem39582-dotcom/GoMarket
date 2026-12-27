@@ -125,8 +125,26 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setError("");
     const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", user.id).maybeSingle();
     if (grantError || !grant) {
+      // Fail closed: never leave previously loaded admin data visible after
+      // the grant check fails or administrator access has been revoked.
+      setReports([]);
+      setListingReports([]);
+      setListings([]);
+      setSupportTickets([]);
+      setBlocks([]);
+      setProfiles([]);
+      setVerificationRequests([]);
+      setRiskFlags([]);
+      setAdminIds([]);
+      setModeration([]);
+      setEvidenceByReport({});
+      setLogs([]);
+      setTransactions([]);
+      setServicePaymentOrders([]);
+      setAnalytics({ totalUsers: 0, totalListings: 0, activeListings: 0, newUsers: 0, newListings: 0, activeUsers7d: 0, activeUsers30d: 0, activityTrackingReady: false, daily: [] });
       setError(grantError?.message || t("This account does not have administrator access."));
-      if (!quiet) setLoading(false);
+      setLoading(false);
+      onClose?.();
       return;
     }
     const since = new Date();
