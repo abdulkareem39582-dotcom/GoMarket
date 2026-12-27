@@ -6,7 +6,7 @@ test("user reports use the shared allowed reason list and validate before insert
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /import \{ USER_REPORT_REASONS, validateReportPayload \} from "\.\/lib\/seller-trust-utils\.js"/);
   assert.match(messages, /USER_REPORT_REASONS\.map\(\(value, index\)/);
-  assert.match(messages, /validateReportPayload\(\{ targetId: selected\.otherUserId, reporterId: user\.id, reason \}, USER_REPORT_REASONS\)/);
+  assert.match(messages, /validateReportPayload\(\{ targetId: targetUserId, reporterId: requestedUserId, reason \}, USER_REPORT_REASONS\)/);
   assert.match(messages, /reason: validation\.value\.reason/);
 });
 
