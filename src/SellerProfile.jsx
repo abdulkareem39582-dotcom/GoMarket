@@ -236,6 +236,12 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setMessage("");
     let avatarUrl = form.avatar_url.trim() || null;
     try {
+      if (avatarFile && (
+        !["image/jpeg", "image/png", "image/webp"].includes(avatarFile.type) ||
+        avatarFile.size <= 0 || avatarFile.size > 5 * 1024 * 1024
+      )) {
+        throw new Error("Invalid profile image");
+      }
       if (avatarFile) {
         const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
         const path = `${user.id}/profile-avatar-${Date.now()}.${extension}`;
