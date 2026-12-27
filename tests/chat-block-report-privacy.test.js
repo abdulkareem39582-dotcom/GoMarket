@@ -44,7 +44,9 @@ test("blocked users remain manageable after a blocked conversation leaves the in
 
 test("contact privacy fetches only the selected unblocked participant", () => {
   assert.ok(source.includes("const blocked = blockedByMe || blockedByOther;"));
-  assert.ok(source.includes("if (!blockRelationshipsLoaded || !otherParticipantId || otherParticipantId === user.id || blocked)"));
+  assert.ok(source.includes("if (!blockRelationshipsLoaded || !requestedParticipantId || requestedParticipantId === requestedUserId || blocked)"));
+  assert.ok(source.includes("currentUserIdRef.current === requestedUserId"));
+  assert.ok(source.includes("otherParticipantId === requestedParticipantId"));
   assert.ok(source.includes("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);"));
   assert.ok(source.includes("setShowContactDetails(false);"));
   assert.ok(source.includes("setShowContactEditor(false);"));
@@ -79,7 +81,7 @@ test("blocked-users manager has an accessible header toggle", () => {
 test("private contact lookup waits until block relationships have loaded", () => {
   const stateIndex = source.indexOf("const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false)");
   const loaderIndex = source.indexOf("setBlockRelationshipsLoaded(true)");
-  const contactEffectIndex = source.indexOf("if (!blockRelationshipsLoaded || !otherParticipantId");
+  const contactEffectIndex = source.indexOf("if (!blockRelationshipsLoaded || !requestedParticipantId");
   assert.ok(stateIndex >= 0);
   assert.ok(loaderIndex > stateIndex);
   assert.ok(contactEffectIndex > loaderIndex);
