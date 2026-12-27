@@ -27,7 +27,7 @@ test("message inserts exclude system id, creation time and client-supplied read 
 });
 
 test("existing message read receipts, message deletion and RLS policies are preserved", () => {
-  assert.match(normalized, /participants can/i);
+  assert.doesNotMatch(normalized, /revoke update on table public\.messages/);
   assert.match(normalized, /begin;/);
   assert.match(normalized, /commit;/);
   assert.doesNotMatch(normalized, /drop policy|create policy|delete on table public\.messages|revoke delete on table public\.messages/);
