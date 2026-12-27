@@ -1252,8 +1252,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function retryChatPhoto(message) {
-    if (!message?.image_url || !selectedIdRef.current || message.imageLoading) return;
+    const requestedUserId = user.id;
     const conversationId = selectedIdRef.current;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    if (!message?.image_url || !conversationId || message.imageLoading || !isCurrentRequest()) return;
     setMessages(current => current.map(item => item.id === message.id
       ? { ...item, imageLoading: true, imageLoadError: "" }
       : item));
@@ -1264,12 +1267,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (imageError || !signed?.signedUrl) {
         throw imageError || new Error(t("Could not load shared photo."));
       }
-      if (selectedIdRef.current !== conversationId) return;
+      if (!isCurrentRequest()) return;
       setMessages(current => current.map(item => item.id === message.id
         ? { ...item, signedImage: signed.signedUrl, imageLoading: false, imageLoadError: "" }
         : item));
     } catch (imageError) {
-      if (selectedIdRef.current !== conversationId) return;
+      if (!isCurrentRequest()) return;
       setMessages(current => current.map(item => item.id === message.id
         ? { ...item, imageLoading: false, imageLoadError: t("Could not load shared photo.") }
         : item));
@@ -1277,13 +1280,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function retryChatAudio(message) {
-    if (!message?.audio_url || !selectedIdRef.current) return;
+    const requestedUserId = user.id;
     const conversationId = selectedIdRef.current;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    if (!message?.audio_url || !conversationId || !isCurrentRequest()) return;
     setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: true, audioLoadError: "" } : item));
     let signedAudio = "";
     try {
       signedAudio = await loadChatAudio(message.audio_url);
-      if (selectedIdRef.current !== conversationId) {
+      if (!isCurrentRequest()) {
         URL.revokeObjectURL(signedAudio);
         return;
       }
@@ -1300,7 +1306,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       });
     } catch (audioError) {
       if (signedAudio.startsWith("blob:")) URL.revokeObjectURL(signedAudio);
-      if (selectedIdRef.current !== conversationId) return;
+      if (!isCurrentRequest()) return;
       setMessages(current => current.map(item => item.id === message.id ? { ...item, audioLoading: false, audioLoadError: audioError.message || t("Could not load voice recording.") } : item));
     }
   }
