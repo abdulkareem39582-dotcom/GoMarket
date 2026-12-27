@@ -109,22 +109,40 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     if (!isOwn || !verificationFile || verificationSubmitting) return;
     const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
     if (!allowed.includes(verificationFile.type) || verificationFile.size > 5 * 1024 * 1024) { setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB.")); return; }
-    setVerificationSubmitting(true); setMessage("");
+    setVerificationSubmitting(true);
+    setMessage("");
     const extension = verificationFile.type === "application/pdf" ? "pdf" : verificationFile.type === "image/png" ? "png" : verificationFile.type === "image/webp" ? "webp" : "jpg";
     const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
-    if (uploadError) {
-      const message = String(uploadError.message || "");
-      setMessage(message.includes("You have reached the identity document upload limit")
-        ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
-        : t("Could not upload your document. Please try again."));
+    try {
+      const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
+      if (uploadError) {
+        const uploadMessage = String(uploadError.message || "");
+        setMessage(uploadMessage.includes("You have reached the identity document upload limit")
+          ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
+          : t("Could not upload your document. Please try again."));
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
+      if (insertError) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from("seller-verification").remove([path]);
+          if (cleanupError) console.warn("GoMarket could not clean up an unsubmitted verification document.");
+        } catch {
+          console.warn("GoMarket could not clean up an unsubmitted verification document.");
+        }
+        setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again."));
+        return;
+      }
+
+      setVerificationFile(null);
+      setMessage(t("Your identity verification request was submitted securely for review."));
+      await loadVerificationRequest();
+    } catch {
+      setMessage(t("Could not submit your verification request. Please try again."));
+    } finally {
       setVerificationSubmitting(false);
-      return;
     }
-    const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
-    if (insertError) { await supabase.storage.from("seller-verification").remove([path]); setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again.")); }
-    else { setVerificationFile(null); setMessage(t("Your identity verification request was submitted securely for review.")); await loadVerificationRequest(); }
-    setVerificationSubmitting(false);
   }
 
   async function loadProfile() {
@@ -285,6 +303,13 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setMessage("");
     let avatarUrl = form.avatar_url.trim() || null;
     try {
+
+      if (avatarFile && (
+        !["image/jpeg", "image/png", "image/webp"].includes(avatarFile.type) ||
+        avatarFile.size <= 0 || avatarFile.size > 5 * 1024 * 1024
+      )) {
+        throw new Error("Invalid profile image");
+      }
       if (avatarFile) {
         const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
         const path = `${user.id}/profile-avatar-${Date.now()}.${extension}`;
