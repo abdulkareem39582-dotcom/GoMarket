@@ -45,7 +45,14 @@ export function useDialogFocus(dialogRef, enabled = true) {
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
-      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      const canRestoreFocus = previousActiveElement?.isConnected
+        && previousActiveElement !== document.body
+        && previousActiveElement !== document.documentElement
+        && !previousActiveElement.matches?.(":disabled")
+        && !previousActiveElement.closest?.('[hidden], [aria-hidden="true"], [inert]')
+        && previousActiveElement.getClientRects?.().length > 0
+        && window.getComputedStyle(previousActiveElement).visibility === "visible";
+      if (canRestoreFocus) previousActiveElement.focus({ preventScroll: true });
     };
   }, [dialogRef, enabled]);
 }
