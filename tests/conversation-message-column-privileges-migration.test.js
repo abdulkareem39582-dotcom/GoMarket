@@ -16,13 +16,14 @@ test("conversations allow only participant reads and buyer-created conversation 
 
 test("conversation identity, timestamps and direct updates are not browser-writable", () => {
   assert.match(normalized, /table_name = 'conversations' and privilege_type = 'update'/);
-  assert.match(normalized, /column_name in \('id', 'created_at'\)/);
+  assert.match(normalized, /table_name = 'conversations' and privilege_type in \('update', 'insert'\)/);
+  assert.match(normalized, /table_name = 'messages' and privilege_type = 'insert'/);
   assert.match(normalized, /information_schema\.column_privileges/);
 });
 
 test("message inserts exclude system id, creation time and client-supplied read receipts", () => {
   assert.match(normalized, /revoke insert on table public\.messages from public, anon, authenticated/);
-  assert.match(normalized, /column_name in \('id', 'created_at', 'read_at'\)/);
+  assert.match(normalized, /or \(table_name = 'messages' and privilege_type = 'insert'\)/);
   assert.match(normalized, /grant insert \(conversation_id, sender_id, body, image_url, audio_url, reply_to_id\) on table public\.messages to authenticated/);
 });
 
