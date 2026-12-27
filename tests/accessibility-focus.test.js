@@ -20,6 +20,9 @@ test("modal focus hook traps Tab and restores focus when dialogs close", async (
   assert.ok(hook.includes('event.key !== "Tab"'));
   assert.ok(hook.includes('document.addEventListener("keydown", handleKeyDown, true)'));
   assert.ok(hook.includes('document.removeEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(hook.includes('document.addEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(hook.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(hook.includes("if (!dialog.contains(event.target)) focusFirst()"));
   assert.ok(hook.includes("event.shiftKey"));
   assert.ok(hook.includes("last.focus()"));
   assert.ok(hook.includes("first.focus()"));
