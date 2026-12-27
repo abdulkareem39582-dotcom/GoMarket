@@ -64,3 +64,16 @@ test("privileged photo-reference helpers use fixed search paths and postgres own
     assert.ok(migration.slice(alterStart, alterEnd).includes("owner to postgres"));
   }
 });
+
+
+test("listing photo path helper sorts paths for deterministic advisory-lock acquisition", () => {
+  assert.match(
+    migration,
+    /array_agg\(distinct paths\.path order by paths\.path\)/
+  );
+  const listingGuardStart = migration.indexOf("create or replace function listing_photo_guard.guard_listing_photo_reference_changes");
+  const listingGuardEnd = migration.indexOf("$function$;", listingGuardStart);
+  const listingGuard = migration.slice(listingGuardStart, listingGuardEnd);
+  assert.match(listingGuard, /foreach v_path in array v_new_paths loop/);
+  assert.match(listingGuard, /pg_advisory_xact_lock/);
+});
