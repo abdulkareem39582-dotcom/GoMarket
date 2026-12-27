@@ -9,5 +9,6 @@ test("late block-list responses from the previous account are ignored", async ()
   assert.ok(start >= 0 && end > start, "block relationship loader exists");
   const loader = source.slice(start, end);
   assert.match(loader, /const requestedUserId = user\.id/);
-  assert.equal((loader.match(/if \(!isCurrentAccount\(\)\) return;/g) || []).length, 2);\n  assert.match(loader, /const isCurrentAccount = \(\) => currentUserIdRef\.current === requestedUserId/);
+  assert.equal((loader.match(/if \(!isCurrentAccount\(\)\) return;/g) || []).length, 2);
+  assert.match(loader, /const isCurrentAccount = \(\) => currentUserIdRef\.current === requestedUserId/);
 });
