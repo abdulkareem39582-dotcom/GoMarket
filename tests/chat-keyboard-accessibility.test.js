@@ -101,3 +101,15 @@ test("hidden inbox controls are translated in Georgian and Russian", async () =>
   assert.match(translations, /RU: \{[^}]*"Hide conversation":"Скрыть переписку"/);
   assert.match(translations, /RU: \{[^}]*"Hidden":"Скрытые"/);
 });
+
+
+test("chat photo lightbox traps focus and restores it when dismissed", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(messages.includes("const imageLightboxRef = useRef(null)"));
+  assert.ok(messages.includes('ref={imageLightboxRef} tabIndex={-1} className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={t("Shared photo preview")}'));
+  assert.ok(messages.includes('document.addEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(messages.includes('document.removeEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(messages.includes('document.addEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(messages.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(messages.includes("previousActiveElement?.isConnected) previousActiveElement.focus()"));
+});
