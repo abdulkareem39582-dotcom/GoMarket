@@ -36,6 +36,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [verificationFile, setVerificationFile] = useState(null);
   const [verificationType, setVerificationType] = useState("passport");
   const [verificationSubmitting, setVerificationSubmitting] = useState(false);
+  const verificationSubmitInFlightRef = useRef(false);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
@@ -106,41 +107,85 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function submitVerificationRequest(event) {
     event.preventDefault();
-    if (!isOwn || !verificationFile || verificationSubmitting) return;
+    if (!isOwn || !verificationFile || verificationSubmitInFlightRef.current) return;
     const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowed.includes(verificationFile.type) || verificationFile.size > 5 * 1024 * 1024) { setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB.")); return; }
+    if (!allowed.includes(verificationFile.type) || verificationFile.size <= 0 || verificationFile.size > 5 * 1024 * 1024) {
+      setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB."));
+      return;
+    }
+
+    verificationSubmitInFlightRef.current = true;
+    const ownerId = user.id;
+    const requestedSellerId = sellerId;
+    const requestedFile = verificationFile;
+    const requestedType = verificationType;
+    const isCurrentContext = () =>
+      currentReviewContextRef.current.reviewerId === ownerId &&
+      currentReviewContextRef.current.sellerId === requestedSellerId &&
+      requestedSellerId === ownerId;
     setVerificationSubmitting(true);
     setMessage("");
-    const extension = verificationFile.type === "application/pdf" ? "pdf" : verificationFile.type === "image/png" ? "png" : verificationFile.type === "image/webp" ? "webp" : "jpg";
-    const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+    const extension = requestedFile.type === "application/pdf" ? "pdf" : requestedFile.type === "image/png" ? "png" : requestedFile.type === "image/webp" ? "webp" : "jpg";
+    const path = `${ownerId}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    let uploaded = false;
+    let submitted = false;
+    let cleanupAttempted = false;
+    const cleanupUnsubmittedUpload = async () => {
+      if (!uploaded || submitted || cleanupAttempted) return;
+      cleanupAttempted = true;
+      try {
+        const { error: cleanupError } = await supabase.storage.from("seller-verification").remove([path]);
+        if (cleanupError) console.warn("GoMarket could not clean up an unsubmitted verification document.");
+      } catch {
+        console.warn("GoMarket could not clean up an unsubmitted verification document.");
+      }
+    };
+
     try {
-      const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
+      const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, requestedFile, {
+        cacheControl: "0", upsert: false, contentType: requestedFile.type
+      });
       if (uploadError) {
-        const uploadMessage = String(uploadError.message || "");
-        setMessage(uploadMessage.includes("You have reached the identity document upload limit")
-          ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
-          : t("Could not upload your document. Please try again."));
-        return;
-      }
-
-      const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
-      if (insertError) {
-        try {
-          const { error: cleanupError } = await supabase.storage.from("seller-verification").remove([path]);
-          if (cleanupError) console.warn("GoMarket could not clean up an unsubmitted verification document.");
-        } catch {
-          console.warn("GoMarket could not clean up an unsubmitted verification document.");
+        if (isCurrentContext()) {
+          const uploadMessage = String(uploadError.message || "");
+          setMessage(uploadMessage.includes("You have reached the identity document upload limit")
+            ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
+            : t("Could not upload your document. Please try again."));
         }
-        setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again."));
+        return;
+      }
+      uploaded = true;
+
+      if (!isCurrentContext()) {
+        await cleanupUnsubmittedUpload();
         return;
       }
 
-      setVerificationFile(null);
-      setMessage(t("Your identity verification request was submitted securely for review."));
-      await loadVerificationRequest();
+      const { error: insertError } = await supabase.from("seller_verification_requests").insert({
+        user_id: ownerId, document_path: path, document_type: requestedType
+      });
+      if (insertError) {
+        await cleanupUnsubmittedUpload();
+        if (isCurrentContext()) {
+          setMessage(insertError.code === "23505"
+            ? t("You already have a verification request waiting for review.")
+            : t("Could not submit your verification request. Please try again."));
+        }
+        return;
+      }
+
+      submitted = true;
+      if (isCurrentContext()) {
+        setVerificationFile(null);
+        setMessage(t("Your identity verification request was submitted securely for review."));
+        await loadVerificationRequest();
+      }
     } catch {
-      setMessage(t("Could not submit your verification request. Please try again."));
+      await cleanupUnsubmittedUpload();
+      if (isCurrentContext()) setMessage(t("Could not submit your verification request. Please try again."));
     } finally {
+      verificationSubmitInFlightRef.current = false;
       setVerificationSubmitting(false);
     }
   }
