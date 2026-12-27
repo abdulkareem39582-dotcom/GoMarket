@@ -879,3 +879,10 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+Object.assign(words.KA, {
+  "No matching listings on this page. Load more to continue searching.":"ამ გვერდზე შესაბამისი განცხადებები არ არის. ძიების გასაგრძელებლად ჩატვირთეთ მეტი."
+});
+Object.assign(words.RU, {
+  "No matching listings on this page. Load more to continue searching.":"На этой странице нет подходящих объявлений. Загрузите ещё, чтобы продолжить поиск."
+});
