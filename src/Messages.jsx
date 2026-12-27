@@ -995,6 +995,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (messageIds.length) {
         const { data: reactionRows, error: reactionError } = await supabase.from("message_reactions")
           .select("id,message_id,user_id,reaction").in("message_id", messageIds);
+        if (!isCurrentRequest()) {
+          hydrated.forEach(message => { if (message.signedAudio?.startsWith("blob:")) URL.revokeObjectURL(message.signedAudio); });
+          hydratedForCleanup = [];
+          return;
+        }
         if (reactionError) throw reactionError;
         const grouped = {};
         (reactionRows || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
