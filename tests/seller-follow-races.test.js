@@ -24,3 +24,7 @@ test("stale seller-follow loads cannot overwrite a newer profile context", () =>
   assert.match(handler, /const requestId = \+\+followLoadRequestRef\.current/);
   assert.match(handler, /if \(requestId !== followLoadRequestRef\.current\) return/);
 });
+
+test("seller-follow loads are invalidated when the profile context changes or unmounts", () => {
+  assert.match(source, /useEffect\(\(\) => \{\s*loadFollowState\(\);\s*return \(\) => \{ followLoadRequestRef\.current \+= 1; \};\s*\}, \[sellerId, user\?\.id\]\)/);
+});
