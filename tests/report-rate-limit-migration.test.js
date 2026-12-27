@@ -9,6 +9,7 @@ const migration = await readFile(
 
 test("report rate limit is private, RLS-enabled and inaccessible to API roles", () => {
   assert.match(migration, /create table if not exists private\.report_rate_limit_events/);
+  assert.match(migration, /id bigint generated always as identity primary key/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /revoke all on table private\.report_rate_limit_events from public, anon, authenticated, service_role/);
   assert.match(migration, /references auth\.users\(id\) on delete cascade/);
