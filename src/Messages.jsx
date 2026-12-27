@@ -1358,9 +1358,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
         first.focus();
       }
     };
+    const handleDialogFocusIn = event => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(event.target)) dialog.focus();
+    };
     document.addEventListener("keydown", handleDialogKeyDown);
+    document.addEventListener("focusin", handleDialogFocusIn, true);
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
+      document.removeEventListener("focusin", handleDialogFocusIn, true);
       if (previousActiveElement?.isConnected) previousActiveElement.focus();
     };
   }, []);
