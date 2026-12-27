@@ -2,6 +2,19 @@ import { useEffect } from "react";
 
 export const DIALOG_FOCUSABLE_SELECTOR = 'a[href], area[href], button, input, select, textarea, details > summary, iframe, audio[controls], video[controls], object[usemap], embed, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
+export function restoreDialogFocus(previousActiveElement) {
+  const canRestoreFocus = previousActiveElement?.isConnected
+    && previousActiveElement !== document.body
+    && previousActiveElement !== document.documentElement
+    && !previousActiveElement.matches?.(":disabled")
+    && !previousActiveElement.closest?.('[hidden], [aria-hidden="true"], [inert]')
+    && previousActiveElement.getClientRects?.().length > 0
+    && window.getComputedStyle(previousActiveElement).visibility === "visible";
+  if (!canRestoreFocus) return false;
+  previousActiveElement.focus({ preventScroll: true });
+  return true;
+}
+
 export function useDialogFocus(dialogRef, enabled = true) {
   useEffect(() => {
     if (!enabled) return undefined;
@@ -45,14 +58,7 @@ export function useDialogFocus(dialogRef, enabled = true) {
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
-      const canRestoreFocus = previousActiveElement?.isConnected
-        && previousActiveElement !== document.body
-        && previousActiveElement !== document.documentElement
-        && !previousActiveElement.matches?.(":disabled")
-        && !previousActiveElement.closest?.('[hidden], [aria-hidden="true"], [inert]')
-        && previousActiveElement.getClientRects?.().length > 0
-        && window.getComputedStyle(previousActiveElement).visibility === "visible";
-      if (canRestoreFocus) previousActiveElement.focus({ preventScroll: true });
+      restoreDialogFocus(previousActiveElement);
     };
   }, [dialogRef, enabled]);
 }
