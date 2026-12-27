@@ -19,7 +19,11 @@ test("system-managed report identity, timestamps and moderation status cannot be
   assert.match(normalized, /information_schema\.column_privileges/);
   assert.match(normalized, /privilege_type = 'insert'/);
   assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports/);
-  assert.doesNotMatch(normalized, /grant insert \([^)]*(id|created_at|status)/);
+  const grants = [...normalized.matchAll(/grant insert \\(([^)]*)\\) on table public\\.user_reports/g)];
+  for (const [, columns] of grants) {
+    const names = columns.split(",").map(name => name.trim());
+    assert.equal(names.some(name => ["id", "created_at", "status"].includes(name)), false);
+  }
 });
 
 test("optional message-level report permission is preserved only where the column exists", () => {
@@ -34,7 +38,7 @@ test("the current chat report client submits only the allowed user report fields
   assert.ok(end > start);
   const payload = messages.slice(start, end);
   for (const field of ["reporter_id", "reported_user_id", "conversation_id", "reason"]) {
-    assert.match(payload, new RegExp(field + "\\\\s*:"));
+    assert.ok(payload.includes(field + ":"), "missing report field " + field);
   }
   assert.doesNotMatch(payload, /created_at|status|message_id/);
 });
