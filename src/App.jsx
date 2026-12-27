@@ -193,6 +193,7 @@ export default function App() {
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [totalListingCount, setTotalListingCount] = useState(0);
   const listingRequestId = useRef(0);
+  const loadMoreRequestRef = useRef(null);
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState(initialUrlFilters.search);
@@ -833,6 +834,7 @@ export default function App() {
 
   useEffect(() => {
     const requestId = ++listingRequestId.current;
+    loadMoreRequestRef.current = null;
     setListings([]);
     setHasMoreListings(false);
     setLoadingMoreListings(false);
@@ -845,7 +847,13 @@ export default function App() {
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
     const requestId = listingRequestId.current;
-    await requestListingPage(listings.length, true, requestId);
+    if (loadMoreRequestRef.current === requestId) return;
+    loadMoreRequestRef.current = requestId;
+    try {
+      await requestListingPage(listings.length, true, requestId);
+    } finally {
+      if (loadMoreRequestRef.current === requestId) loadMoreRequestRef.current = null;
+    }
   }
 
   useEffect(() => {
