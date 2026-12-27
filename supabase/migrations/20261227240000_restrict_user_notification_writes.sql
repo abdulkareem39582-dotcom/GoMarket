@@ -1,12 +1,12 @@
--- Notifications are created by trusted database functions; browsers only read
--- their own rows and mark them read.
+-- Notifications are created by trusted database functions or explicit admin actions.
+-- Browsers may read their own rows and mark them read; only admins may create them.
 begin;
 
 revoke all on table public.user_notifications from public, anon, authenticated;
 grant select on table public.user_notifications to authenticated;
 
--- Remove legacy column-level INSERT grants and all UPDATE grants except read_at
--- for authenticated users. Table-level REVOKE does not remove column grants.
+-- Table-level REVOKE does not remove column-level grants. Preserve only the
+-- notification fields used by the admin dashboard and read_at for participants.
 do $block$
 declare
   v_grant record;
@@ -18,7 +18,13 @@ begin
       and table_name = 'user_notifications'
       and grantee in ('PUBLIC', 'anon', 'authenticated')
       and (
-        privilege_type = 'INSERT'
+        (
+          privilege_type = 'INSERT'
+          and (
+            grantee in ('PUBLIC', 'anon')
+            or column_name not in ('user_id', 'type', 'title', 'body', 'listing_id', 'dedupe_key')
+          )
+        )
         or (
           privilege_type = 'UPDATE'
           and not (grantee = 'authenticated' and column_name = 'read_at')
@@ -40,6 +46,8 @@ begin
 end;
 $block$;
 
+grant insert (user_id, type, title, body, listing_id, dedupe_key)
+  on table public.user_notifications to authenticated;
 grant update (read_at) on table public.user_notifications to authenticated;
 
 commit;
