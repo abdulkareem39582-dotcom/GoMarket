@@ -1506,7 +1506,7 @@ export default function App() {
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await supabase.from("listings").select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", ownerId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
