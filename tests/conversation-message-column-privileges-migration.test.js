@@ -14,8 +14,7 @@ test("conversations allow only participant reads and buyer-created conversation 
   assert.match(normalized, /grant insert \(buyer_id, listing_id, seller_id\) on table public\.conversations to authenticated/);
 });
 
-test("conversation identity, timestamps and direct updates are not browser-writable", () => {
-  assert.match(normalized, /table_name = 'conversations' and privilege_type = 'update'/);
+test("conversation identity, timestamps and all legacy column-level writes are revoked", () => {
   assert.match(normalized, /table_name = 'conversations' and privilege_type in \('update', 'insert'\)/);
   assert.match(normalized, /table_name = 'messages' and privilege_type = 'insert'/);
   assert.match(normalized, /information_schema\.column_privileges/);
