@@ -1415,21 +1415,30 @@ export default function Messages({ language = "EN", user, initialConversationId,
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
+    const requestedUserId = user.id;
+    const requestedParticipantId = otherParticipantId;
+    const isCurrentRequest = () => active
+      && currentUserIdRef.current === requestedUserId
+      && otherParticipantId === requestedParticipantId;
     setOtherContact(null);
     setShowContactDetails(false);
     setShowContactEditor(false);
-    if (!blockRelationshipsLoaded || !otherParticipantId || otherParticipantId === user.id || blocked) {
+    if (!blockRelationshipsLoaded || !requestedParticipantId || requestedParticipantId === requestedUserId || blocked) {
       return () => { active = false; };
     }
     async function loadOtherContact() {
-      const { data, error: contactError } = await supabase
-        .from("user_contact_details")
-        .select("user_id,phone,whatsapp,contact_email")
-        .eq("user_id", otherParticipantId)
-        .maybeSingle();
-      if (!active) return;
-      if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
+      try {
+        const { data, error: contactError } = await supabase
+          .from("user_contact_details")
+          .select("user_id,phone,whatsapp,contact_email")
+          .eq("user_id", requestedParticipantId)
+          .maybeSingle();
+        if (!isCurrentRequest()) return;
+        if (contactError) setError(t("Could not load contact details. Please try again."));
+        setOtherContact(data && data.user_id === requestedParticipantId && data.user_id !== requestedUserId ? data : null);
+      } catch {
+        if (isCurrentRequest()) setError(t("Could not load contact details. Please try again."));
+      }
     }
     loadOtherContact();
     return () => { active = false; };
