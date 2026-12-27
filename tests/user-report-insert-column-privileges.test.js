@@ -19,7 +19,7 @@ test("system-managed report identity, timestamps and moderation status cannot be
   assert.match(normalized, /information_schema\.column_privileges/);
   assert.match(normalized, /privilege_type = 'insert'/);
   assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports/);
-  const grants = [...normalized.matchAll(/grant insert \\(([^)]*)\\) on table public\\.user_reports/g)];
+  const grants = [...normalized.matchAll(/grant insert \(([^)]*)\) on table public\.user_reports/g)];
   for (const [, columns] of grants) {
     const names = columns.split(",").map(name => name.trim());
     assert.equal(names.some(name => ["id", "created_at", "status"].includes(name)), false);
