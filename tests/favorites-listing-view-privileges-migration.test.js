@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261227210000_restrict_favorites_and_listing_view_grants.sql", import.meta.url),
+  "utf8",
+);
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
+
+test("favorites retain only authenticated select, insert and delete table privileges", () => {
+  assert.match(normalized, /revoke all on table public\.favorites from public, anon, authenticated/);
+  assert.match(normalized, /grant select, insert, delete on table public\.favorites to authenticated/);
+  assert.match(normalized, /table_name = 'favorites' and privilege_type = 'update'/);
+});
+
+test("listing views remain insertable by visitors and readable only by authenticated sellers", () => {
+  assert.match(normalized, /revoke all on table public\.listing_views from public, anon, authenticated/);
+  assert.match(normalized, /grant insert on table public\.listing_views to anon, authenticated/);
+  assert.match(normalized, /grant select on table public\.listing_views to authenticated/);
+  assert.match(normalized, /privilege_type = 'select' and grantee in \('public', 'anon'\)/);
+  assert.match(normalized, /table_name = 'listing_views'/);
+});
+
+test("legacy column-level UPDATE and anonymous SELECT grants are explicitly revoked", () => {
+  assert.match(normalized, /information_schema\.column_privileges/);
+  assert.match(normalized, /privilege_type = 'update'/);
+  assert.match(normalized, /revoke %s \(%i\) on table public\.%i from public/);
+  assert.match(normalized, /revoke %s \(%i\) on table public\.%i from %i/);
+});
+
+test("migration preserves RLS policies and application data", () => {
+  assert.match(normalized, /begin;/);
+  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /drop policy|create policy|alter table public\.(favorites|listing_views)/);
+  assert.doesNotMatch(normalized, /insert into public\.(favorites|listing_views)|update public\.(favorites|listing_views)|delete from public\.(favorites|listing_views)/);
+});
