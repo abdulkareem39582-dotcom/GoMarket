@@ -1377,6 +1377,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         else state.onClose?.();
         return;
       }
+      if (state.previewImage) return;
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
