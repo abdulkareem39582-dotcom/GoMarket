@@ -36,3 +36,12 @@ test("the migration is transactional and does not change existing listing rows",
   assert.doesNotMatch(migration, /update\s+public\.listings/i);
   assert.doesNotMatch(migration, /delete\s+from\s+public\.listings/i);
 });
+
+
+test("the Jobs form collects the same company and authorization fields enforced by SQL", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /name="companyName"[^>]*required/);
+  assert.match(app, /categoryDetails\.employerConfirmed === "yes"/);
+  assert.match(app, /required checked=\{categoryDetails\.employerConfirmed === "yes"\}/);
+  assert.match(app, /employerConfirmed: event\.target\.checked \? "yes" : ""/);
+});
