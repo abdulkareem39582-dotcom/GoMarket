@@ -28,8 +28,8 @@ test("sending a message cannot overwrite another conversation's active UI", asyn
   const send = messages.slice(start, end);
   assert.match(send, /const conversationId = selectedId/);
   assert.match(send, /conversation_id:conversationId/);
-  assert.match(send, /if \(selectedIdRef\.current === conversationId\) setMessages/);
-  assert.match(send, /if \(selectedIdRef\.current === conversationId\) \{/);
+  assert.match(send, /if \(user\?\.id === senderId && selectedIdRef\.current === conversationId\) setMessages/);
+  assert.match(send, /if \(user\?\.id === senderId && selectedIdRef\.current === conversationId\) \{/);
   assert.match(send, /setPhoto\(current => current === photoToSend \? null : current\)/);
   assert.match(send, /setReplyingTo\(current =>/);
   assert.match(send, /delete next\[conversationId\]/);
@@ -39,7 +39,7 @@ test("text and photo send errors do not appear in a newly selected conversation"
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("  async function sendMessage(event) {");
   const end = messages.indexOf("\n  async function toggleReaction", start);
-  assert.match(messages.slice(start, end), /if\(selectedIdRef\.current===conversationId\)setError/);
+  assert.match(messages.slice(start, end), /if\(user\?\.id===senderId && selectedIdRef\.current===conversationId\)setError/);
 });
 
 test("sending preserves newer text, photo, and reply changes made while upload is pending", async () => {
