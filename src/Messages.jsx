@@ -1194,10 +1194,12 @@ export default function Messages({ language = "EN", user, initialConversationId,
       recorder.onerror = event => {
         recordingCancelledRef.current = true;
         stream.getTracks().forEach(track => track.stop());
-        recordingStreamRef.current = null;
-        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-        mediaRecorderRef.current = null;
+        if (recordingStreamRef.current === stream) recordingStreamRef.current = null;
+        if (mediaRecorderRef.current === recorder) {
+          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+          mediaRecorderRef.current = null;
+        }
         if (isCurrentRecording()) {
           setRecording(false);
           setError(event.error?.message || t("Microphone recording failed. Check microphone permissions."));
@@ -1206,9 +1208,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
       recorder.onstop = () => {
         stream.getTracks().forEach(track => track.stop());
         if (recordingStreamRef.current === stream) recordingStreamRef.current = null;
-        if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        if (mediaRecorderRef.current === recorder) {
+          if (recordingTimerRef.current) window.clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+          mediaRecorderRef.current = null;
+        }
         if (!isCurrentRecording()) {
           if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
           audioChunksRef.current = [];
