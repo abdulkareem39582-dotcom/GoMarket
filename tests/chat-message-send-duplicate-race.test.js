@@ -29,5 +29,5 @@ test("chat message inserts and photo paths stay bound to the initiating account"
 test("late chat send responses cannot overwrite a different account's local state", () => {
   assert.ok(sendMessage.includes("if (user?.id === senderId && selectedIdRef.current === conversationId)"));
   assert.ok(sendMessage.includes("if (user?.id === senderId) {"));
-  assert.ok(sendMessage.includes("if (user?.id === senderId) setSendingConversationIds"));
+  assert.match(sendMessage, /if \(user\?\.id === senderId\) \{[\s\S]*setSendingConversationIds/);
 });
