@@ -9,6 +9,11 @@ function initials(name) {
 export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
   const t = (value) => tr(language, value);
   const isOwn = Boolean(user?.id && user.id === sellerId);
+  const followRequestId = useRef(0);
+  const verificationRequestId = useRef(0);
+  const reviewsRequestId = useRef(0);
+  const soldCountRequestId = useRef(0);
+  const eligibleChatsRequestId = useRef(0);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,19 +42,25 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
 
   async function loadFollowState() {
+    const requestId = ++followRequestId.current;
     setFollowError("");
-    const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
-      user?.id && !isOwn
-        ? supabase.from("seller_follows").select("id").eq("follower_id", user.id).eq("seller_id", sellerId).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-      supabase.rpc("get_seller_follower_count", { p_seller_id: sellerId })
-    ]);
-    if (followError || countError) {
-      setFollowError(t("Could not load follow information. Please try again."));
-      return;
+    try {
+      const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
+        user?.id && !isOwn
+          ? supabase.from("seller_follows").select("id").eq("follower_id", user.id).eq("seller_id", sellerId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        supabase.rpc("get_seller_follower_count", { p_seller_id: sellerId })
+      ]);
+      if (requestId !== followRequestId.current) return;
+      if (followError || countError) {
+        setFollowError(t("Could not load follow information. Please try again."));
+        return;
+      }
+      setIsFollowing(Boolean(followRow));
+      setFollowerCount(Number(count || 0));
+    } catch {
+      if (requestId === followRequestId.current) setFollowError(t("Could not load follow information. Please try again."));
     }
-    setIsFollowing(Boolean(followRow));
-    setFollowerCount(Number(count || 0));
   }
 
   async function toggleFollowSeller() {
@@ -68,9 +79,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadVerificationRequest() {
-    if (!isOwn) return;
-    const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
-    setVerificationRequest(data || null);
+    const requestId = ++verificationRequestId.current;
+    if (!isOwn) { setVerificationRequest(null); return; }
+    try {
+      const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      if (requestId === verificationRequestId.current) setVerificationRequest(data || null);
+    } catch {
+      if (requestId === verificationRequestId.current) setVerificationRequest(null);
+    }
   }
 
   async function submitVerificationRequest(event) {
@@ -143,51 +159,81 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadSoldListingsCount() {
-    const { count, error } = await supabase.from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", sellerId)
-      .eq("status", "sold");
-    setSoldListingsCount(error ? 0 : (count || 0));
+    const requestId = ++soldCountRequestId.current;
+    try {
+      const { count, error } = await supabase.from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", sellerId)
+        .eq("status", "sold");
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(error ? 0 : (count || 0));
+    } catch {
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(0);
+    }
   }
 
   async function loadReviews() {
-    const rows = [];
-    const pageSize = 500;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("seller_reviews")
-        .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
-        .eq("seller_id", sellerId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { setReviews([]); return; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
-    }
+    const requestId = ++reviewsRequestId.current;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("seller_reviews")
+          .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
+          .eq("seller_id", sellerId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== reviewsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
 
-    const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
-    const reviewerMap = {};
-    for (let offset = 0; offset < reviewerIds.length; offset += 100) {
-      const batch = reviewerIds.slice(offset, offset + 100);
-      const { data: people, error } = await supabase.from("profiles")
-        .select("id,display_name,avatar_url").in("id", batch);
-      if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
+      const reviewerMap = {};
+      for (let offset = 0; offset < reviewerIds.length; offset += 100) {
+        const batch = reviewerIds.slice(offset, offset + 100);
+        const { data: people, error } = await supabase.from("profiles")
+          .select("id,display_name,avatar_url").in("id", batch);
+        if (requestId !== reviewsRequestId.current) return;
+        if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      }
+      if (requestId === reviewsRequestId.current) setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
+    } catch {
+      if (requestId === reviewsRequestId.current) setReviews([]);
     }
-    setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
   }
 
   async function loadEligibleChats() {
+    const requestId = ++eligibleChatsRequestId.current;
     setReviewEligibilityLoading(true);
-    if (!user?.id || isOwn) { setEligibleChats([]); setReviewEligibilityLoading(false); return; }
-    const { data, error } = await supabase.from("conversations")
-      .select("id,listing_id,listings!inner(id,title,status)")
-      .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
-    if (error) { setEligibleChats([]); setReviewLoadError(true); setReviewEligibilityLoading(false); return; }
-    setReviewLoadError(false);
-    const reviewed = new Set(reviews.map(review => review.conversation_id));
-    setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
-    setReviewEligibilityLoading(false);
+    if (!user?.id || isOwn) {
+      setEligibleChats([]);
+      setReviewEligibilityLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("conversations")
+        .select("id,listing_id,listings!inner(id,title,status)")
+        .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
+      if (requestId !== eligibleChatsRequestId.current) return;
+      if (error) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+        return;
+      }
+      setReviewLoadError(false);
+      const reviewed = new Set(reviews.map(review => review.conversation_id));
+      setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
+    } catch {
+      if (requestId === eligibleChatsRequestId.current) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+      }
+    } finally {
+      if (requestId === eligibleChatsRequestId.current) setReviewEligibilityLoading(false);
+    }
   }
 
   async function submitReview(event) {
