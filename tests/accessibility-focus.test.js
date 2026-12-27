@@ -53,3 +53,9 @@ test("Escape closes the topmost app dialog while Messages manages its own overla
   assert.ok(messages.includes('if (event.key === "Escape")'));
   assert.ok(messages.includes("document.addEventListener(\"keydown\", handleDialogKeyDown)"));
 });
+
+test("dialog focus skips controls inside hidden or inert subtrees", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  assert.ok(hook.includes("element.closest"));
+  assert.ok(hook.includes("[inert]"));
+});
