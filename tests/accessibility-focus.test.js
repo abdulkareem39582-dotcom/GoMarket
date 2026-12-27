@@ -84,3 +84,11 @@ test("photo viewer swipe ignores multi-touch and cancelled gestures", async () =
   assert.ok(app.includes("onTouchCancel={() => { photoTouchStartX.current = null; }}"));
   assert.ok(app.includes("if (startX === null || endX === null) return;"));
 });
+
+
+test("dialog focus traps include editable content controls", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(hook.includes('[contenteditable]:not([contenteditable="false"])'));
+  assert.ok(messages.includes('[contenteditable]:not([contenteditable="false"])'));
+});
