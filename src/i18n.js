@@ -45,7 +45,7 @@ Object.assign(words.RU, {
   "Poor":"Плохо","Fair":"Удовлетворительно","Good":"Хорошо","Very good":"Очень хорошо","Excellent":"Отлично",
   "{count} stars":"{count} звёзд",
   "Publish review":"Опубликовать отзыв",
-  "You've reviewed all eligible completed purchases with this seller.":"Вы уже оставили отзывы обо всех подходящих завершённых покупках у этого продавца.",
+  "You've reviewed all eligible sold listings with this seller.":"Вы уже оставили отзывы обо всех подходящих проданных объявлениях этого продавца.",
   "You have already reviewed this completed conversation.":"Вы уже оставили отзыв об этой завершённой переписке.",
   "Review permission was denied. Please refresh and try again.":"Нет разрешения на публикацию отзыва. Обновите страницу и попробуйте снова.",
   "Your review could not be saved. Please check your connection and try again.":"Не удалось сохранить отзыв. Проверьте подключение и попробуйте снова.",
@@ -156,7 +156,7 @@ Object.assign(words.KA, {
   "Total listing views":"განცხადებების ნახვების ჯამი",
   "views":"ნახვები",
   "Open seller profile":"გამყიდველის პროფილის გახსნა",
-  "We couldn't check your completed purchases. Please refresh and try again.":"შეძენილი ნივთების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"შესაბამისი გაყიდული განცხადებების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
   "WE'RE HERE TO HELP":"ჩვენ მზად ვართ დასახმარებლად",
   "You haven't sent a support request yet.":"მხარდაჭერის მოთხოვნა ჯერ არ გამოგიგზავნიათ."
 });
