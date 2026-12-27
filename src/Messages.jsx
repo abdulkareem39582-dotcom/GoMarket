@@ -1076,6 +1076,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     try {
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (preview.conversionError) throw new Error(preview.conversionError);
+      if (!(preview.blob instanceof Blob) || !preview.blob.size) throw new Error(t("The voice recording is empty. Please record again."));
+      if (preview.blob.size > 10 * 1024 * 1024) throw new Error(t("Voice recordings must be 10 MB or smaller. Please record a shorter message."));
       const extension = "wav";
       audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
