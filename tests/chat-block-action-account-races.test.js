@@ -29,7 +29,7 @@ test("chat unblock action prevents duplicate operations and ignores changed acco
   const start = source.indexOf("async function unblockUser");
   const end = source.indexOf("\n  // Keep keyboard focus", start);
   const handler = source.slice(start, end);
-  assert.match(handler, /unblockUserInFlightRef\.current\) return/);
+  assert.match(handler, /unblockUserInFlightRef\.current \|\|/);
   assert.match(handler, /if \(user\?\.id !== blockerId\) return/);
   assert.match(handler, /finally \{[\s\S]*?unblockUserInFlightRef.current = false/);
 });
