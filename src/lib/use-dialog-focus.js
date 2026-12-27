@@ -10,7 +10,7 @@ export function useDialogFocus(dialogRef, enabled = true) {
 
     const previousActiveElement = document.activeElement;
     const getFocusable = () => [...dialog.querySelectorAll(FOCUSABLE_SELECTOR)]
-      .filter(element => !element.matches(":disabled") && !element.closest('[hidden], [aria-hidden="true"], [inert]') && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== "hidden");
+      .filter(element => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest('[hidden], [aria-hidden="true"], [inert]') && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== "hidden");
     const focusFirst = () => {
       const first = getFocusable()[0];
       (first || dialog).focus();
