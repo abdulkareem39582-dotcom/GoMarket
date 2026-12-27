@@ -56,3 +56,17 @@ test("saved chat attachments are not deleted after playback or signing errors", 
   assert.match(photo, /messageInserted = true/);
   assert.match(photo, /imagePath && !messageInserted/);
 });
+
+
+test("voice messages are checked against the private audio bucket size limit before upload", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const i18n = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  const start = messages.indexOf("async function sendVoiceMessage()");
+  const end = messages.indexOf("function discardVoiceMessage()", start);
+  const voice = messages.slice(start, end);
+  assert.match(voice, /preview\.blob instanceof Blob/);
+  assert.match(voice, /preview\.blob\.size > 10 \* 1024 \* 1024/);
+  assert.ok(voice.indexOf("preview.blob.size > 10 * 1024 * 1024") < voice.indexOf('.from("chat-audio").upload'));
+  assert.match(i18n, /ხმოვანი ჩანაწერის ზომა არ უნდა აღემატებოდეს 10 მბ-ს/);
+  assert.match(i18n, /Размер голосовой записи не должен превышать 10 МБ/);
+});
