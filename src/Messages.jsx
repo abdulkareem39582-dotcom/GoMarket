@@ -1177,16 +1177,18 @@ export default function Messages({ language = "EN", user, initialConversationId,
         if(uploadError) throw uploadError;
         imagePath=path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:senderId,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
+      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id: conversationId, sender_id: senderId,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
       let next=data;
       if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
       if (user?.id === senderId && selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-      if (user?.id === senderId) setDraftsByConversation(current=>{
+      if (user?.id === senderId) {
+        setDraftsByConversation(current=>{
         if (current[conversationId] !== draftToSend) return current;
         const next={...current};delete next[conversationId];return next;
-      });
+        });
+      }
       if (user?.id === senderId && selectedIdRef.current === conversationId) {
         if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
