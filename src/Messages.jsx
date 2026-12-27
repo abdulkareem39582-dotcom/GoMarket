@@ -1164,8 +1164,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked || sendMessageInFlightRef.current.has(lockKey)) return;
     sendMessageInFlightRef.current.add(lockKey);
     const draftRisk = detectChatSafetyRisk(draftToSend);
-    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) { sendMessageInFlightRef.current.delete(lockKey); return; }
-    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller."))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
     setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
     let imagePath=null;
     let messageInserted = false;
