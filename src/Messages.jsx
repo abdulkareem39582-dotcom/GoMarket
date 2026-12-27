@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { DIALOG_FOCUSABLE_SELECTOR } from "./lib/use-dialog-focus";
 
 function isVisibleFocusable(element) {
   return element.tabIndex >= 0
@@ -1324,7 +1325,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const lightbox = imageLightboxRef.current;
     if (!lightbox) return undefined;
     const previousActiveElement = document.activeElement;
-    const getFocusable = () => [...lightbox.querySelectorAll('button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])')]
+    const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
       .filter(isVisibleFocusable);
     const focusFirst = () => (getFocusable()[0] || lightbox).focus();
     focusFirst();
@@ -1389,9 +1390,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const focusable = [...dialog.querySelectorAll(
-        'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])'
-      )].filter(isVisibleFocusable);
+      const focusable = [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)].filter(isVisibleFocusable);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
