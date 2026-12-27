@@ -21,7 +21,7 @@ test("unblocking deletes only the current user's block relationship", () => {
 test("reports reject self-reporting and enforce the database reason length", () => {
   assert.ok(source.includes("selected.otherUserId === user.id"));
   assert.ok(source.includes("cleanReason.length < 3 || cleanReason.length > 1000"));
-  assert.ok(source.includes("reported_user_id: selected.otherUserId"));
+  assert.ok(source.includes("reported_user_id: reportedUserId"));
 });
 
 test("blocked conversations cannot send text or voice messages", () => {
