@@ -6,7 +6,7 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227190000_schedule_report_rate_limit_cleanup.sql", import.meta.url),
   "utf8",
 );
-const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("report rate-limit event retention uses the existing named staging cron job", () => {
   assert.match(normalized, /cron\.schedule\(/);
