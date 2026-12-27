@@ -16,7 +16,7 @@ test("public search ranks title relevance globally before applying page limits",
 });
 
 test("search ranking metadata is not exposed in listing JSON", () => {
-  assert.ok(migration.includes("to_jsonb(f) - 'search_rank' as listing"));
+  assert.ok(migration.includes("(pg_catalog.to_jsonb(f) - 'search_rank') as listing"));
 });
 
 test("explicit price sorts retain priority when a currency is selected", () => {
