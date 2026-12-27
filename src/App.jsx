@@ -1627,17 +1627,6 @@ export default function App() {
         setNotice(ui("Could not delete this ad."));
         return;
       }
-      // The listing is already deleted; photo cleanup is best-effort and fails closed
-      // when any remaining listing reference cannot be checked.
-      const removedPhotoPaths = getRemovedListingStoragePaths(item.photo_urls || [], [], ownerId);
-      try {
-        const cleanup = await cleanupRemovedListingPhotos({
-          supabase, listingId: item.id, updatedDetails: null, removedPaths: removedPhotoPaths
-        });
-        if (cleanup.error) console.warn("Listing deleted, but unreferenced photo cleanup was skipped:", cleanup.error);
-      } catch (cleanupError) {
-        console.warn("Listing deleted, but photo cleanup failed:", cleanupError);
-      }
       if (currentUserIdRef.current !== ownerId) return;
       setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
       setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
