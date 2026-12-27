@@ -24,7 +24,7 @@ test("chat UI only reports another participant's message and includes the exact 
   assert.match(source, /async function reportMessage\(message\)/);
   assert.match(source, /message\.sender_id === requestedUserId/);
   assert.match(source, /message_id: message\.id/);
-  assert.match(source, /catch \{\s*setError\(t\("Could not submit your report/);
+  assert.match(source, /catch \{\s*if \(isCurrentRequest\(\)\) setError\(t\("Could not submit your report/);
   assert.match(source, /onClick=\{\(\)=>reportMessage\(m\)\}/);
 });
 
