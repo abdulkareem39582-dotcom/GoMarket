@@ -58,7 +58,9 @@ test("privileged photo-reference helpers use fixed search paths and postgres own
     const definition = migration.slice(start, end);
     assert.match(definition, /security definer/i);
     assert.match(definition, /set search_path = ''/);
-    assert.match(migration, new RegExp("alter function listing_photo_guard\\." + name + "\\\\("));
-    assert.match(migration, new RegExp("alter function listing_photo_guard\\." + name + "[\\\\s\\\\S]*?owner to postgres"));
+    const alterStart = migration.indexOf("alter function listing_photo_guard." + name);
+    const alterEnd = migration.indexOf(";", alterStart);
+    assert.ok(alterStart >= 0 && alterEnd > alterStart);
+    assert.ok(migration.slice(alterStart, alterEnd).includes("owner to postgres"));
   }
 });
