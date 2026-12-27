@@ -321,6 +321,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
+  const saveContactInFlightRef = useRef(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
@@ -1247,9 +1248,20 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function saveContact(event){
     event.preventDefault();
-    const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
-    const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
+    if (!user?.id || saveContactInFlightRef.current) return;
+    const accountId = user.id;
+    const payload={user_id:accountId,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
+    saveContactInFlightRef.current = true;
+    try {
+      const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
+      if (user?.id !== accountId) return;
+      if(saveError)setError(t("Could not save your contact details. Please try again."));
+      else{setShowContactEditor(false);}
+    } catch {
+      if (user?.id === accountId) setError(t("Could not save your contact details. Please try again."));
+    } finally {
+      saveContactInFlightRef.current = false;
+    }
   }
 
   async function reportUser(){
