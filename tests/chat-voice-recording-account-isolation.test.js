@@ -17,6 +17,9 @@ test("voice recording permission and callbacks are isolated to the initiating ac
   assert.match(handler, /if \(!isCurrentRecording\(\)\) \{[\s\S]*?stream\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/);
   assert.match(handler, /recorder\.ondataavailable = event => \{\s*if \(isCurrentRecording\(\)/);
   assert.match(handler, /recorder\.onerror = event => \{[\s\S]*?if \(isCurrentRecording\(\)\) \{[\s\S]*?setError/);
+  assert.match(handler, /if \(recordingStreamRef\.current === stream\) recordingStreamRef\.current = null/);
+  assert.match(handler, /if \(mediaRecorderRef\.current === recorder\) \{[\s\S]*?recordingTimerRef\.current = null/);
+  assert.match(handler, /if \(mediaRecorderRef\.current === recorder\) mediaRecorderRef\.current = null/);
   assert.match(handler, /recorder\.onstop = \(\) => \{[\s\S]*?if \(!isCurrentRecording\(\)\)/);
   assert.match(handler, /if \(!isCurrentRecording\(\)\) \{ URL\.revokeObjectURL\(previewUrl\); return; \}/);
   assert.match(handler, /catch \(e\) \{[\s\S]*?if \(isCurrentRecording\(\)\) \{[\s\S]*?setError/);
