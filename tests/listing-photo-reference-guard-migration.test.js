@@ -44,3 +44,21 @@ test("the migration uses a forward-only id and does not mutate listing or Storag
   assert.doesNotMatch(migration, /delete\s+from\s+(public\.listings|storage\.objects)/i);
   assert.doesNotMatch(migration, /truncate\s+/i);
 });
+
+
+test("privileged photo-reference helpers use fixed search paths and postgres ownership", () => {
+  for (const name of [
+    "guard_listing_photo_reference_changes",
+    "can_delete_unreferenced_listing_photo",
+    "guard_profile_avatar_reference_change"
+  ]) {
+    const start = migration.indexOf("create or replace function listing_photo_guard." + name);
+    const end = migration.indexOf("$function$;", start);
+    assert.ok(start >= 0 && end > start, name + " definition");
+    const definition = migration.slice(start, end);
+    assert.match(definition, /security definer/i);
+    assert.match(definition, /set search_path = ''/);
+    assert.match(migration, new RegExp("alter function listing_photo_guard\\." + name + "\\\\("));
+    assert.match(migration, new RegExp("alter function listing_photo_guard\\." + name + "[\\\\s\\\\S]*?owner to postgres"));
+  }
+});
