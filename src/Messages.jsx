@@ -1596,8 +1596,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function saveContact(event){
     event.preventDefault();
-    const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
+    const requestedUserId = user.id;
+    if (currentUserIdRef.current !== requestedUserId) return;
+    const payload={user_id:requestedUserId,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
     const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
+    if (currentUserIdRef.current !== requestedUserId) return;
     if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
   }
 
