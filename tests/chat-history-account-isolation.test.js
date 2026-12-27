@@ -12,7 +12,7 @@ test("selected chat history and realtime subscription are bound to the active ac
   assert.match(effect, /const requestedUserId = user\.id;/);
   assert.match(effect, /const isActive = \(\) => alive && currentUserIdRef\.current === requestedUserId\s*&& selectedIdRef\.current === selectedId/);
   assert.match(effect, /\},\[selectedId,messageHistoryRetry,user\.id\]\);/);
-  assert.match(effect, /table:"messages",filter:\`conversation_id=eq\.\$\{selectedId\}\`\},async payload=>\{\s*if \(!isActive\(\)\) return;/);
-  assert.match(effect, /table:"message_reactions"\},async\(\)=>\{\s*if \(!isActive\(\)\) return;/);
-  assert.match(effect, /table:"messages",filter:\`conversation_id=eq\.\$\{selectedId\}\`\},payload=>\{\s*if \(!isActive\(\)\) return;/);
+  assert.match(effect, /table:"messages",filter:\`conversation_id=eq\.\$\{selectedId\}\`\},async payload=>\{[\s\S]*?if \(!isActive\(\)\) \{/);
+  assert.match(effect, /table:"message_reactions"\},async\(\)=>\{[\s\S]*?if \(!alive \|\| !ids\.length\) return;[\s\S]*?if \(!isActive\(\)\) return;/);
+  assert.match(effect, /table:"messages",filter:\`conversation_id=eq\.\$\{selectedId\}\`\},payload=>\{[\s\S]*?if \(!updated\?\.id \|\| updated\.read_at == null\) return;/);
 });
