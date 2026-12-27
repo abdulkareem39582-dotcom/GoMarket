@@ -1317,7 +1317,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (!lightbox) return undefined;
     const previousActiveElement = document.activeElement;
     const getFocusable = () => [...lightbox.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-      .filter(element => element.getClientRects().length > 0);
+      .filter(element => !element.closest('[aria-hidden="true"], [inert]') && element.getClientRects().length > 0);
     const focusFirst = () => (getFocusable()[0] || lightbox).focus();
     focusFirst();
     const handleKeyDown = event => {
@@ -1383,7 +1383,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (!dialog) return;
       const focusable = [...dialog.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter(element => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      )].filter(element => !element.closest('[aria-hidden="true"], [inert]') && element.getClientRects().length > 0);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
