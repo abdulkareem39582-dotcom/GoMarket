@@ -1605,30 +1605,41 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function reportUser() {
-    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
+    const requestedUserId = user.id;
+    const conversationId = selected?.id;
+    const targetUserId = selected?.otherUserId;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    if (!conversationId || !targetUserId || targetUserId === requestedUserId
+      || !isCurrentRequest() || blocked) return;
     const choices = USER_REPORT_REASONS.map((value, index) => (index + 1) + ". " + value).join("\n");
     const answer = window.prompt(t("Choose a report reason by number:") + "\n" + choices);
-    if (!answer?.trim()) return;
+    if (!answer?.trim() || !isCurrentRequest()) return;
     const index = Number(answer.trim()) - 1;
     const reason = Number.isInteger(index) ? USER_REPORT_REASONS[index] : null;
-    const validation = validateReportPayload({ targetId: selected.otherUserId, reporterId: user.id, reason }, USER_REPORT_REASONS);
+    const validation = validateReportPayload({ targetId: targetUserId, reporterId: requestedUserId, reason }, USER_REPORT_REASONS);
     if (!validation.valid) { setError(t("Please choose a valid report reason.")); return; }
     const { error: reportError } = await supabase.from("user_reports").insert({
-      reporter_id: user.id,
-      reported_user_id: selected.otherUserId,
-      conversation_id: selected.id,
+      reporter_id: requestedUserId,
+      reported_user_id: targetUserId,
+      conversation_id: conversationId,
       reason: validation.value.reason
     });
+    if (!isCurrentRequest()) return;
     setError(reportError
       ? t("Could not submit your report. Please try again.")
       : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function reportMessage(message) {
-    if (!message?.id || !selected?.id || blocked || message.sender_id === user.id
-      || message.conversation_id !== selected.id || reportingMessageId) return;
+    const requestedUserId = user.id;
+    const conversationId = selected?.id;
+    const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
+      && selectedIdRef.current === conversationId;
+    if (!message?.id || !conversationId || blocked || message.sender_id === requestedUserId
+      || message.conversation_id !== conversationId || reportingMessageId || !isCurrentRequest()) return;
     const reason = window.prompt(t("Tell us why you are reporting this message:"));
-    if (reason === null) return;
+    if (reason === null || !isCurrentRequest()) return;
     const cleanReason = reason.trim();
     if (cleanReason.length < 3 || cleanReason.length > 1000) {
       setError(t("Please enter a report reason between 3 and 1000 characters."));
@@ -1637,21 +1648,22 @@ export default function Messages({ language = "EN", user, initialConversationId,
     setReportingMessageId(message.id);
     try {
       const { error: reportError } = await supabase.from("user_reports").insert({
-        reporter_id: user.id,
+        reporter_id: requestedUserId,
         reported_user_id: message.sender_id,
-        conversation_id: selected.id,
+        conversation_id: conversationId,
         message_id: message.id,
         reason: cleanReason
       });
+      if (!isCurrentRequest()) return;
       setError(reportError
         ? reportError.code === "23505"
           ? t("You already reported this message.")
           : t("Could not submit your report. Please try again.")
         : t("Message report submitted. Thank you for helping keep GoMarket safe."));
     } catch {
-      setError(t("Could not submit your report. Please try again."));
+      if (isCurrentRequest()) setError(t("Could not submit your report. Please try again."));
     } finally {
-      setReportingMessageId(null);
+      if (isCurrentRequest()) setReportingMessageId(null);
     }
   }
 
