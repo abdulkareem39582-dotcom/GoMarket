@@ -246,7 +246,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setReviewSaving(false);
   }
 
-  useEffect(() => { loadFollowState(); }, [sellerId, user?.id]);
+  useEffect(() => {
+    loadFollowState();
+    return () => { followLoadRequestRef.current += 1; };
+  }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
   useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
