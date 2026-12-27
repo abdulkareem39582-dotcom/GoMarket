@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+// These browser checks use CI placeholder credentials and exercise client-side UI only.
+
 test("homepage renders without the application error screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
