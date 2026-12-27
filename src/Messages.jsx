@@ -591,36 +591,41 @@ export default function Messages({ language = "EN", user, initialConversationId,
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
     const requestedUserId = user.id;
-    const { data, error: blockError } = await supabase.from("user_blocks")
-      .select("blocker_id,blocked_id")
-      .or(`blocker_id.eq.${requestedUserId},blocked_id.eq.${requestedUserId}`);
-    if (currentUserIdRef.current !== requestedUserId) return;
-    if (blockError) {
-      setError(t("Could not load your blocked users. Please try again."));
-      return;
+    const isCurrentAccount = () => currentUserIdRef.current === requestedUserId;
+    try {
+      const { data, error: blockError } = await supabase.from("user_blocks")
+        .select("blocker_id,blocked_id")
+        .or(`blocker_id.eq.${requestedUserId},blocked_id.eq.${requestedUserId}`);
+      if (!isCurrentAccount()) return;
+      if (blockError) {
+        setError(t("Could not load your blocked users. Please try again."));
+        return;
+      }
+      const rows = data || [];
+      setBlockedPairs(rows);
+      setBlockRelationshipsLoaded(true);
+      const blockedIds = rows.filter(row => row.blocker_id === requestedUserId).map(row => row.blocked_id);
+      if (!blockedIds.length) {
+        setBlockedUsers([]);
+        return;
+      }
+      const { data: profiles, error: profileError } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url")
+        .in("id", blockedIds);
+      if (!isCurrentAccount()) return;
+      if (profileError) {
+        setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
+        return;
+      }
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      setBlockedUsers(blockedIds.map(id => ({
+        id,
+        name: profileMap.get(id)?.display_name || t("GoMarket user"),
+        avatar: profileMap.get(id)?.avatar_url || ""
+      })));
+    } catch {
+      if (isCurrentAccount()) setError(t("Could not load your blocked users. Please try again."));
     }
-    const rows = data || [];
-    setBlockedPairs(rows);
-    setBlockRelationshipsLoaded(true);
-    const blockedIds = rows.filter(row => row.blocker_id === requestedUserId).map(row => row.blocked_id);
-    if (!blockedIds.length) {
-      setBlockedUsers([]);
-      return;
-    }
-    const { data: profiles, error: profileError } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url")
-      .in("id", blockedIds);
-    if (currentUserIdRef.current !== requestedUserId) return;
-    if (profileError) {
-      setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
-      return;
-    }
-    const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
-    setBlockedUsers(blockedIds.map(id => ({
-      id,
-      name: profileMap.get(id)?.display_name || t("GoMarket user"),
-      avatar: profileMap.get(id)?.avatar_url || ""
-    })));
   }
 
   useEffect(() => { loadBlockRelationships(); }, [user.id]);
