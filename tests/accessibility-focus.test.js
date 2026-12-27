@@ -28,9 +28,10 @@ test("modal focus hook traps Tab and restores focus when dialogs close", async (
 
 test("main and secondary dialogs have focus management and accessible names", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  for (const name of ["authDialogRef", "myAdsDialogRef", "formDialogRef", "listingDialogRef", "photoViewerDialogRef"]) {
+  for (const name of ["authDialogRef", "myAdsDialogRef", "formDialogRef", "listingDialogRef", "photoViewerDialogRef", "helpDialogRef"]) {
     assert.ok(app.includes(name));
   }
+  assert.ok(app.includes('ref={helpDialogRef} tabIndex={-1} className="modal help-center-modal" role="dialog" aria-modal="true"'));
   assert.ok(app.includes('aria-labelledby="detail-modal-title"'));
   for (const path of ["SellerProfile.jsx", "AdminDashboard.jsx", "SupportCenter.jsx", "ReportListing.jsx"]) {
     const source = await readFile(new URL("../src/" + path, import.meta.url), "utf8");
