@@ -499,6 +499,21 @@ export default function App() {
         setShowMessages(false);
         setShowSupport(false);
         setActiveConversationId(null);
+        // Clear account-scoped data and drafts before the next account renders.
+        setShowMyAds(false);
+        setMyAds([]);
+        setServicePaymentOrders([]);
+        setServicePaymentsLoading(false);
+        setServicePaymentsAvailable(null);
+        setSellerStats({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
+        setSellerFollowers(0);
+        setFeaturedListingIds([]);
+        setNotifications([]);
+        setUnreadMessages(0);
+        setShowNotifications(false);
+        setShowFavorites(false);
+        setEditingListing(null);
+        setShowForm(false);
       }
       authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);

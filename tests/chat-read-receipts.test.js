@@ -21,3 +21,13 @@ test("failed read receipt updates do not clear the inbox unread count", async ()
   assert.match(handler, /if \(readError\) \{[\s\S]*?return;[\s\S]*?\}/);
   assert.match(handler, /setConversations\(current => current\.map\(conversation =>/);
 });
+
+
+test("read receipt updates cannot mark the current user's own messages as read", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function markConversationSeen");
+  const end = messages.indexOf("\n  useEffect", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
+  assert.ok(handler.indexOf('.neq("sender_id", user.id)') < handler.indexOf('.is("read_at", null)'));
+});
