@@ -50,7 +50,7 @@ test("contact privacy fetches only the selected unblocked participant", () => {
   assert.ok(source.includes("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);"));
   assert.ok(source.includes("setShowContactDetails(false);"));
   assert.ok(source.includes("setShowContactEditor(false);"));
-  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
+  assert.ok(source.includes("data.user_id === requestedParticipantId && data.user_id !== requestedUserId"));
 });
 
 test("inbox loading never bulk-fetches other users' private contact records", () => {
