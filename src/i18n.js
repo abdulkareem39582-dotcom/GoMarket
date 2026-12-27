@@ -21,15 +21,15 @@ Object.assign(words.RU, {"All":"Все","Tbilisi":"Тбилиси","Kutaisi":"К
 
 Object.assign(words.KA, {
   "Your feedback helps other buyers shop with confidence.":"თქვენი შეფასება სხვა მყიდველებს თავდაჯერებულად არჩევაში დაეხმარება.",
-  "Verified purchase":"დადასტურებული შენაძენი",
-  "We couldn't check your completed purchases. Please refresh and try again.":"დასრულებული შენაძენების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
-  "Select a completed purchase":"აირჩიეთ დასრულებული შენაძენი",
+  "Sold-listing review":"შეფასება გაყიდულ განცხადებაზე",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"შესაბამისი გაყიდული განცხადებების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Select a sold listing":"აირჩიეთ გაყიდული განცხადება",
   "How was your experience?":"როგორი იყო თქვენი გამოცდილება?",
   "Choose a rating from 1 to 5 stars":"აირჩიეთ შეფასება 1-დან 5 ვარსკვლავამდე",
   "Poor":"ცუდი","Fair":"საშუალო","Good":"კარგი","Very good":"ძალიან კარგი","Excellent":"შესანიშნავი",
   "{count} stars":"{count} ვარსკვლავი",
   "Publish review":"შეფასების გამოქვეყნება",
-  "You've reviewed all eligible completed purchases with this seller.":"ამ გამყიდველთან ყველა შესაბამის დასრულებულ შენაძენს უკვე შეაფასეთ.",
+  "You've reviewed all eligible sold listings with this seller.":"ამ გამყიდველის ყველა შესაბამის გაყიდულ განცხადებაზე უკვე დატოვეთ შეფასება.",
   "You have already reviewed this completed conversation.":"ამ დასრულებულ მიმოწერაზე შეფასება უკვე დატოვებული გაქვთ.",
   "Review permission was denied. Please refresh and try again.":"შეფასების გამოქვეყნების უფლება არ გაქვთ. განაახლეთ გვერდი და სცადეთ ხელახლა.",
   "Your review could not be saved. Please check your connection and try again.":"შეფასების შენახვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.",
@@ -37,9 +37,9 @@ Object.assign(words.KA, {
 });
 Object.assign(words.RU, {
   "Your feedback helps other buyers shop with confidence.":"Ваш отзыв поможет другим покупателям увереннее выбирать товары.",
-  "Verified purchase":"Подтверждённая покупка",
-  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
-  "Select a completed purchase":"Выберите завершённую покупку",
+  "Sold-listing review":"Отзыв о проданном объявлении",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"Не удалось проверить подходящие проданные объявления. Обновите страницу и попробуйте снова.",
+  "Select a sold listing":"Выберите проданное объявление",
   "How was your experience?":"Как вам понравилась покупка?",
   "Choose a rating from 1 to 5 stars":"Выберите оценку от 1 до 5 звёзд",
   "Poor":"Плохо","Fair":"Удовлетворительно","Good":"Хорошо","Very good":"Очень хорошо","Excellent":"Отлично",
@@ -168,7 +168,7 @@ Object.assign(words.RU, {
   "Total listing views":"Всего просмотров объявлений",
   "views":"просмотров",
   "Open seller profile":"Открыть профиль продавца",
-  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"Не удалось проверить подходящие проданные объявления. Обновите страницу и попробуйте снова.",
   "WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ",
   "You haven't sent a support request yet.":"Вы ещё не отправляли запрос в поддержку."
 });
