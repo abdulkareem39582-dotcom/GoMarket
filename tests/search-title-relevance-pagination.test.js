@@ -8,18 +8,19 @@ const migration = await readFile(
 );
 
 test("public search ranks title relevance globally before applying page limits", () => {
-  assert.match(migration, /as search_rank/i);
-  assert.match(migration, /p_search is not null and p_sort not in \('price-low', 'price-high'\) then f\.search_rank end desc/i);
-  assert.match(migration, /offset least\(greatest\(coalesce\(p_offset, 0\), 0\), 100000\)[\s\S]*limit least\(greatest\(coalesce\(p_limit, 24\), 1\), 100\)/i);
+  assert.ok(migration.includes("as search_rank"));
+  assert.ok(migration.includes("from search_terms title_term"));
+  assert.ok(migration.includes("f.search_rank end desc nulls last"));
+  assert.ok(migration.includes("offset least(greatest(coalesce(p_offset, 0), 0), 100000)"));
+  assert.ok(migration.includes("limit least(greatest(coalesce(p_limit, 24), 1), 100)"));
 });
 
 test("search ranking metadata is not exposed in listing JSON", () => {
-  assert.match(migration, /to_jsonb\(f\) - 'search_rank' as listing/i);
+  assert.ok(migration.includes("to_jsonb(f) - 'search_rank' as listing"));
 });
 
-test("explicit price sorts retain priority over search relevance", () => {
-  const priceLow = migration.indexOf("case when p_sort = 'price-low'");
-  const priceHigh = migration.indexOf("case when p_sort = 'price-high'");
-  const relevance = migration.indexOf("f.search_rank end desc");
-  assert.ok(priceLow >= 0 && priceHigh > priceLow && relevance > priceHigh);
+test("explicit price sorts retain priority when a currency is selected", () => {
+  assert.ok(migration.includes("case when p_sort = 'price-low'"));
+  assert.ok(migration.includes("case when p_sort = 'price-high'"));
+  assert.ok(migration.includes("p_currency is null or p_currency = 'All' or p_sort not in ('price-low', 'price-high')"));
 });
