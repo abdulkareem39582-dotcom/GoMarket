@@ -9,6 +9,9 @@ test("chat dialog traps keyboard focus and restores focus when closed", async ()
   assert.match(messages, /dialogRef\.current\?\.focus\(\)/);
   assert.match(messages, /document\.addEventListener\("keydown", handleDialogKeyDown\)/);
   assert.match(messages, /document\.removeEventListener\("keydown", handleDialogKeyDown\)/);
+  assert.match(messages, /document\.addEventListener\("focusin", handleDialogFocusIn, true\)/);
+  assert.match(messages, /document\.removeEventListener\("focusin", handleDialogFocusIn, true\)/);
+  assert.match(messages, /if \(dialog && !dialog\.contains\(event\.target\)\) dialog\.focus\(\)/);
   assert.match(messages, /previousActiveElement\?\.isConnected\) previousActiveElement\.focus\(\)/);
   assert.match(messages, /const focusable = \[\.\.\.dialog\.querySelectorAll/);
   assert.match(messages, /event\.shiftKey && \(document\.activeElement === first/);
