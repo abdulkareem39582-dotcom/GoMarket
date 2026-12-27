@@ -36,7 +36,8 @@ test("voice retry cannot attach a recording to a different conversation", async 
   const end = source.indexOf("\n  async function sendVoiceMessage", start);
   const fn = source.slice(start, end);
   assert.match(fn, /const conversationId = selectedIdRef\.current/);
-  assert.match(fn, /if \(selectedIdRef\.current !== conversationId\)/);
+  assert.match(fn, /const isCurrentRequest = \(\) => currentUserIdRef\.current === requestedUserId\s*&& selectedIdRef\.current === conversationId/);
+  assert.match(fn, /if \(!isCurrentRequest\(\)\)/);
   assert.match(fn, /URL\.revokeObjectURL\(signedAudio\)/);
 });
 
