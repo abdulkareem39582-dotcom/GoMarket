@@ -18,6 +18,8 @@ test("main navigation has a skip link, main landmark, named search regions and v
 test("modal focus hook traps Tab and restores focus when dialogs close", async () => {
   const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
   assert.ok(hook.includes('event.key !== "Tab"'));
+  assert.ok(hook.includes('document.addEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(hook.includes('document.removeEventListener("keydown", handleKeyDown, true)'));
   assert.ok(hook.includes("event.shiftKey"));
   assert.ok(hook.includes("last.focus()"));
   assert.ok(hook.includes("first.focus()"));
