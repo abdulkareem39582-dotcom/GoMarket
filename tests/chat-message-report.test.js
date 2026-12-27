@@ -22,7 +22,7 @@ test("message report RLS requires the reported message to belong to the conversa
 test("chat UI only reports another participant's message and includes the exact message ID", async () => {
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(source, /async function reportMessage\(message\)/);
-  assert.match(source, /message\.sender_id === user\.id/);
+  assert.match(source, /message\.sender_id === requestedUserId/);
   assert.match(source, /message_id: message\.id/);
   assert.match(source, /catch \{\s*setError\(t\("Could not submit your report/);
   assert.match(source, /onClick=\{\(\)=>reportMessage\(m\)\}/);
