@@ -194,6 +194,7 @@ export default function App() {
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [totalListingCount, setTotalListingCount] = useState(0);
   const listingRequestId = useRef(0);
+  const loadMoreRequestRef = useRef(null);
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState(initialUrlFilters.search);
@@ -239,6 +240,7 @@ export default function App() {
   const [reportingListing, setReportingListing] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const authUserIdRef = useRef(null);
+  const myAdsLoadRequestRef = useRef(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -247,6 +249,9 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoriteListings, setFavoriteListings] = useState([]);
   const favoriteMutationsRef = useRef(new Set());
+  const listingDeleteInFlightRef = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
   const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
@@ -485,6 +490,7 @@ export default function App() {
     // source avoids a getSession() race overwriting a newer auth event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUserId = session?.user?.id ?? null;
+      if (authUserIdRef.current !== nextUserId) myAdsLoadRequestRef.current += 1;
       if (authUserIdRef.current !== null && authUserIdRef.current !== nextUserId) {
         // Never keep the previous account's privileged dashboard visible while
         // the next account's admin allowlist check is still in flight.
@@ -849,6 +855,7 @@ export default function App() {
 
   useEffect(() => {
     const requestId = ++listingRequestId.current;
+    loadMoreRequestRef.current = null;
     setListings([]);
     setHasMoreListings(false);
     setLoadingMoreListings(false);
@@ -861,7 +868,13 @@ export default function App() {
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
     const requestId = listingRequestId.current;
-    await requestListingPage(listings.length, true, requestId);
+    if (loadMoreRequestRef.current === requestId) return;
+    loadMoreRequestRef.current = requestId;
+    try {
+      await requestListingPage(listings.length, true, requestId);
+    } finally {
+      if (loadMoreRequestRef.current === requestId) loadMoreRequestRef.current = null;
+    }
   }
 
   useEffect(() => {
@@ -1482,18 +1495,22 @@ export default function App() {
   }
 
   async function openMyAds() {
-    if (!user) {
+    if (!user?.id) {
       setShowAuth(true);
       return;
     }
+    const ownerId = user.id;
+    const requestId = ++myAdsLoadRequestRef.current;
+    const isCurrentRequest = () => requestId === myAdsLoadRequestRef.current && authUserIdRef.current === ownerId;
     const pageSize = 500;
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await supabase.from("listings").select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", ownerId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
+      if (!isCurrentRequest()) return;
       if (error) {
         setNotice(ui("Could not load your ads."));
         return;
@@ -1512,6 +1529,7 @@ export default function App() {
           .from("listing_views").select("listing_id")
           .in("listing_id", listingIds)
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentRequest()) return;
         if (viewsError) {
           console.warn("Could not load listing view counts:", viewsError.message);
           break;
@@ -1526,18 +1544,22 @@ export default function App() {
       viewCount: viewCounts.get(item.id) || 0,
       emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
     }));
+    if (!isCurrentRequest()) return;
     setMyAds(adsWithViews);
 
     const { data: sellerChats, error: chatsError } = await supabase
-      .from("conversations").select("id").eq("seller_id", user.id);
+      .from("conversations").select("id").eq("seller_id", ownerId);
+    if (!isCurrentRequest()) return;
     let receivedMessages = 0;
     const chatIds = (sellerChats || []).map((chat) => chat.id);
     if (!chatsError && chatIds.length) {
       const { count, error: messageCountError } = await supabase
         .from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", chatIds).neq("sender_id", user.id);
+        .in("conversation_id", chatIds).neq("sender_id", ownerId);
+      if (!isCurrentRequest()) return;
       if (!messageCountError) receivedMessages = count || 0;
     }
+    if (!isCurrentRequest()) return;
     setSellerStats({
       active: ownAds.filter((item) => item.status === "active").length,
       sold: ownAds.filter((item) => item.status === "sold").length,
@@ -1545,7 +1567,8 @@ export default function App() {
       messages: receivedMessages,
       views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
-    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: user.id });
+    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: ownerId });
+    if (!isCurrentRequest()) return;
     setSellerFollowers(followerError ? 0 : Number(followerTotal || 0));
     setShowMyAds(true);
   }
@@ -1583,7 +1606,7 @@ export default function App() {
     if (!update) return;
     const isPaused = isSellerPaused(item);
     const { data, error } = await supabase.from("listings").update(update)
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) {
       setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
@@ -1601,7 +1624,7 @@ export default function App() {
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await supabase.from("listings")
       .update({ status: "active", expires_at: expiresAt })
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) { setNotice(ui("Could not renew this ad.")); return; }
     const renewed = { ...data, emoji: categoryList.find(category => category.name === data.category)?.icon || "📦" };
     setMyAds(current => current.map(ad => String(ad.id) === String(item.id) ? renewed : ad));
@@ -1619,6 +1642,7 @@ export default function App() {
       .update({ status, ...(status === "active" ? { expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() } : {}) })
       .eq("id", item.id)
       .eq("user_id", user.id)
+      .eq("status", item.status)
       .select()
       .single();
 
@@ -1644,16 +1668,30 @@ export default function App() {
   }
 
   async function deleteAd(item) {
-    if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
-    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
-    if (error) {
-      setNotice(ui("Could not delete this ad."));
-      return;
+    if (!user?.id) return;
+    const listingId = String(item.id);
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
+    if (!window.confirm(ui("Delete") + " \"" + item.title + "\"? " + ui("This cannot be undone."))) return;
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
+    listingDeleteInFlightRef.current.add(listingId);
+    const ownerId = user.id;
+    try {
+      const { error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("user_id", ownerId);
+      if (error) {
+        if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
+        return;
+      }
+      if (currentUserIdRef.current !== ownerId) return;
+      setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setNotice(ui("Your ad has been deleted."));
+      window.setTimeout(() => setNotice(""), 3500);
+    } catch {
+      if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
+    } finally {
+      listingDeleteInFlightRef.current.delete(listingId);
     }
-    setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setNotice(ui("Your ad has been deleted."));
-    window.setTimeout(() => setNotice(""), 3500);
   }
 
   async function toggleFavorite(listing) {
