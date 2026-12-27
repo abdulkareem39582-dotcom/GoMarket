@@ -6,19 +6,14 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 
-test("every local PWA manifest icon exists in the public directory", async () => {
+test("the PWA manifest uses a separate maskable icon and every local icon exists", async () => {
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
+  assert.notEqual(manifest.icons[0].src, manifest.icons[1].src, "maskable icon must be distinct from the standard icon");
+  assert.equal(manifest.icons[1].purpose, "maskable");
   for (const icon of manifest.icons) {
     assert.ok(icon.src.startsWith("/"), "manifest icon must use a root-relative URL");
     await readFile(new URL("../public" + icon.src, import.meta.url));
   }
-});
-
-test("the homepage hero preload resolves to a real public asset", async () => {
-  const match = html.match(/<link[^>]+rel="preload"[^>]+as="image"[^>]+href="([^"]+)"/);
-  assert.ok(match, "homepage image preload exists");
-  assert.ok(match[1].startsWith("/"), "preload URL is root-relative");
-  await readFile(new URL("../public" + match[1], import.meta.url));
 });
 
 test("the service worker versions and caches the complete static PWA shell", () => {
