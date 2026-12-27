@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 
@@ -18,7 +17,7 @@ test("the PWA manifest uses a separate maskable icon and every local icon exists
 
 test("the service worker versions and caches the complete static PWA shell", () => {
   assert.match(serviceWorker, /gomarket-shell-v2/);
-  for (const asset of ["/offline.html", "/gomarket-icon.svg", "/gomarket-logo.svg", "/gomarket-logo-dark.svg", "/marketplace-hero.svg"]) {
+  for (const asset of ["/offline.html", "/gomarket-icon.svg", "/gomarket-logo.svg", "/gomarket-logo-dark.svg", "/gomarket-icon-maskable.svg"]) {
     assert.ok(serviceWorker.includes(asset), "missing cached PWA asset: " + asset);
   }
   assert.match(serviceWorker, /Never cache Supabase requests, user content, messages, authentication, or uploads/);
