@@ -9,7 +9,7 @@ export default function MyAdRow({
   const expiryTime = item.expires_at ? new Date(item.expires_at).getTime() : null;
   const hasValidExpiry = Number.isFinite(expiryTime);
   const daysRemaining = statusLabel === "Active" && hasValidExpiry && expiryTime > now
-    ? Math.ceil((expiryTime - now) / 86400000)
+    ? Math.floor((expiryTime - now) / 86400000)
     : null;
   const priceLabel = item.category === "Jobs"
     ? (item.details?.salaryMin || item.details?.salaryMax
