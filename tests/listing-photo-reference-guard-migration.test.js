@@ -19,7 +19,7 @@ test("profile avatar references prevent deletion and avatar writes are ownership
   assert.match(migration, /profile\.avatar_url/);
   assert.match(migration, /guard_profile_avatar_reference_change/);
   assert.match(migration, /A profile avatar must be stored in the profile owner folder/);
-  assert.match(migration, /A profile avatar object is no longer available/);
+  assert.match(migration, /The profile avatar object is no longer available/);
   assert.match(migration, /before insert or update of avatar_url/);
 });
 
