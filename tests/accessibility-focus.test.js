@@ -116,3 +116,9 @@ test("dialog focus traps exclude controls removed from sequential keyboard navig
   assert.ok(hook.includes("element.tabIndex >= 0"));
   assert.ok(messages.includes("element.tabIndex >= 0"));
 });
+
+
+test("Shift+Tab from the Messages dialog container wraps to its last focusable control", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(messages.includes("document.activeElement === dialog || document.activeElement === first"));
+});
