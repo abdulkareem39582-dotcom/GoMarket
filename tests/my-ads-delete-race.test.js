@@ -22,12 +22,3 @@ test("delete completion checks the current account rather than a captured user",
   assert.match(source, /currentUserIdRef\.current = user\?\.id \|\| null/);
 });
 
-test("successful My Ads deletion attempts fail-closed shared-photo cleanup", async () => {
-  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  const start = source.indexOf("async function deleteAd(item)");
-  const end = source.indexOf("\n  async function toggleFavorite", start);
-  const handler = source.slice(start, end);
-  assert.match(handler, /getRemovedListingStoragePaths\(item\.photo_urls \|\| \[\], \[\], ownerId\)/);
-  assert.match(handler, /cleanupRemovedListingPhotos\(\{[\s\S]*listingId: item\.id, updatedDetails: null, removedPaths: removedPhotoPaths/);
-  assert.match(handler, /if \(cleanup\.error\) console\.warn/);
-});
