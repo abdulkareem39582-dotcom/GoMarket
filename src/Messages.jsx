@@ -2,15 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
-import { DIALOG_FOCUSABLE_SELECTOR, restoreDialogFocus } from "./lib/use-dialog-focus";
-
-function isVisibleFocusable(element) {
-  return element.tabIndex >= 0
-    && !element.matches(":disabled")
-    && !element.closest('[hidden], [aria-hidden="true"], [inert]')
-    && element.getClientRects().length > 0
-    && window.getComputedStyle(element).visibility !== "hidden";
-}
+import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus";
 
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
@@ -1326,7 +1318,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (!lightbox) return undefined;
     const previousActiveElement = document.activeElement;
     const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
-      .filter(isVisibleFocusable);
+      .filter(isFocusableDialogElement);
     const focusFirst = () => (getFocusable()[0] || lightbox).focus();
     focusFirst();
     const handleKeyDown = event => {
@@ -1390,7 +1382,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const focusable = [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)].filter(isVisibleFocusable);
+      const focusable = [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)].filter(isFocusableDialogElement);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
