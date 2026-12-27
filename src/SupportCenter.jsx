@@ -24,13 +24,20 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       return;
     }
     setLoading(true);
-    const { data, error: loadError } = await supabase.from("support_tickets")
-      .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
-      .eq("user_id", requestedUserId).order("created_at", { ascending: false }).limit(20);
-    if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
-    setError(loadError ? t("Could not load your support requests. Please try again.") : "");
-    setTickets(data || []);
-    setLoading(false);
+    try {
+      const { data, error: loadError } = await supabase.from("support_tickets")
+        .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
+        .eq("user_id", requestedUserId).order("created_at", { ascending: false }).limit(20);
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
+      setError(loadError ? t("Could not load your support requests. Please try again.") : "");
+      setTickets(data || []);
+    } catch {
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
+      setError(t("Could not load your support requests. Please try again."));
+      setTickets([]);
+    } finally {
+      if (requestId === ticketLoadRequest.current && requestedUserId === user?.id) setLoading(false);
+    }
   }
 
   useEffect(() => {
