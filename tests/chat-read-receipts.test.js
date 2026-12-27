@@ -26,8 +26,8 @@ test("failed read receipt updates do not clear the inbox unread count", async ()
 test("read receipt updates cannot mark the current user's own messages as read", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   const start = messages.indexOf("async function markConversationSeen");
-  const end = messages.indexOf("\\n  useEffect", start);
+  const end = messages.indexOf("\n  useEffect", start);
   const handler = messages.slice(start, end);
-  assert.match(handler, /\\.neq\\("sender_id", user\\.id\\)/);
+  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
   assert.ok(handler.indexOf('.neq("sender_id", user.id)') < handler.indexOf('.is("read_at", null)'));
 });
