@@ -31,7 +31,7 @@ test("text sending persists the authenticated sender and selected conversation, 
   assert.match(fn, /const senderId = user\.id/);
   assert.match(fn, /sendMessageInFlightRef\.current\.has\(lockKey\)/);
   assert.match(fn, /sendMessageInFlightRef\.current\.add\(lockKey\)/);
-  assert.match(fn, /conversation_id:conversationId,sender_id:senderId/);
+  assert.match(fn, /conversation_id:\s*conversationId,\s*sender_id:\s*senderId/);
   assert.match(fn, /\.insert\(/);
   assert.match(fn, /if\(imagePath && !messageInserted\).*\.remove\(\[imagePath\]\)/s);
   assert.match(fn, /current\.some\(m=>m\.id===next\.id\)/);
