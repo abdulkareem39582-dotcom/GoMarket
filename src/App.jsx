@@ -1300,8 +1300,10 @@ export default function App() {
   useEffect(() => {
     const handleDialogKeys = (event) => {
       if (event.key !== "Escape") {
-        if (showPhotoViewer && event.key === "ArrowRight") changeListingPhoto(1);
-        if (showPhotoViewer && event.key === "ArrowLeft") changeListingPhoto(-1);
+        if (showPhotoViewer && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+          event.preventDefault();
+          changeListingPhoto(event.key === "ArrowRight" ? 1 : -1);
+        }
         return;
       }
       if (showMessages) return; // Messages manages its own topmost overlays and focus trap.
