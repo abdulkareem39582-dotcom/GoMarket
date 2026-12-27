@@ -1,0 +1,57 @@
+-- Keep conversation identity and message creation metadata under database control.
+-- Retain only the browser operations used by the current chat client.
+begin;
+
+revoke all on table public.conversations from public, anon, authenticated;
+grant select on table public.conversations to authenticated;
+grant insert (buyer_id, listing_id, seller_id)
+  on table public.conversations to authenticated;
+
+revoke insert on table public.messages from public, anon, authenticated;
+
+-- Table-level REVOKE does not remove legacy column-level grants.
+do $block$
+declare
+  v_grant record;
+begin
+  for v_grant in
+    select distinct table_name, grantee, privilege_type, column_name
+    from information_schema.column_privileges
+    where table_schema = 'public'
+      and table_name in ('conversations', 'messages')
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+      and (
+        (table_name = 'conversations' and privilege_type = 'UPDATE')
+        or (
+          table_name = 'conversations'
+          and privilege_type = 'INSERT'
+          and column_name in ('id', 'created_at')
+        )
+        or (
+          table_name = 'messages'
+          and privilege_type = 'INSERT'
+          and column_name in ('id', 'created_at', 'read_at')
+        )
+      )
+  loop
+    if v_grant.grantee = 'PUBLIC' then
+      execute pg_catalog.format(
+        'revoke %s (%I) on table public.%I from PUBLIC',
+        v_grant.privilege_type, v_grant.column_name, v_grant.table_name
+      );
+    else
+      execute pg_catalog.format(
+        'revoke %s (%I) on table public.%I from %I',
+        v_grant.privilege_type, v_grant.column_name, v_grant.table_name, v_grant.grantee
+      );
+    end if;
+  end loop;
+end;
+$block$;
+
+-- Chat participants can still send normal messages and update read_at through
+-- the existing narrow column grant; RLS continues to enforce sender/participant checks.
+grant insert (conversation_id, sender_id, body, image_url, audio_url, reply_to_id)
+  on table public.messages to authenticated;
+
+commit;
