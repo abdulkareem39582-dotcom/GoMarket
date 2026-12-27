@@ -36,9 +36,9 @@ export function useDialogFocus(dialogRef, enabled = true) {
       }
     };
 
-    dialog.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      dialog.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
       if (previousActiveElement?.isConnected) previousActiveElement.focus();
     };
   }, [dialogRef, enabled]);
