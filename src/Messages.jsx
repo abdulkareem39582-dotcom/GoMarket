@@ -1132,10 +1132,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function enableNotifications() {
-    if (!("Notification" in window)) { setError(t("This browser does not support desktop notifications.")); return; }
-    const permission = await Notification.requestPermission();
-    setNotificationsEnabled(permission === "granted");
-    if (permission !== "granted") setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
+    const requestedUserId = user.id;
+    const isCurrentAccount = () => componentMountedRef.current
+      && currentUserIdRef.current === requestedUserId;
+    if (!isCurrentAccount()) return;
+    if (!("Notification" in window)) {
+      setError(t("This browser does not support desktop notifications."));
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      if (!isCurrentAccount()) return;
+      setNotificationsEnabled(permission === "granted");
+      if (permission !== "granted") {
+        setError(t("Notifications are blocked by your browser. You can enable them in site settings."));
+      }
+    } catch {
+      if (isCurrentAccount()) {
+        setError(t("Could not enable notifications. Please check your browser settings."));
+      }
+    }
   }
 
   async function startVoiceRecording() {
