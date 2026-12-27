@@ -217,6 +217,7 @@ export default function App() {
   const [featuredListingIds, setFeaturedListingIds] = useState([]);
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
+  const listingSubmitInFlight = useRef(false);
   const [selectedListing, setSelectedListing] = useState(null);
   const lastSyncedRouteRef = useRef("");
   const routeSyncRequestRef = useRef(0);
@@ -1056,7 +1057,11 @@ export default function App() {
       setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
       return;
     }
-    if (savingListing) return;
+    if (savingListing || listingSubmitInFlight.current) return;
+    // Lock synchronously before the duplicate-check request; React state alone
+    // cannot prevent two rapid submissions in the same render frame.
+    listingSubmitInFlight.current = true;
+    setSavingListing(true);
 
     // Warn about likely duplicate active ads from this seller before uploading photos.
     try {
@@ -1082,6 +1087,8 @@ export default function App() {
         return similarity >= 0.8 && (samePrice || normalizeCityName(item.city) === normalizeCityName(form.city));
       });
       if (possibleDuplicate && !window.confirm(ui("You may already have a similar active ad:") + " “" + possibleDuplicate.title + "”. " + ui("Do you still want to publish this ad?"))) {
+        listingSubmitInFlight.current = false;
+        setSavingListing(false);
         return;
       }
     } catch (duplicateError) {
@@ -1089,8 +1096,6 @@ export default function App() {
       setNotice(ui("We could not check for duplicate ads. You can still continue."));
       window.setTimeout(() => setNotice(""), 3500);
     }
-
-    setSavingListing(true);
 
     const photoUrls = [];
     const uploadedPaths = [];
@@ -1161,6 +1166,7 @@ export default function App() {
         : "Could not save your ad. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
     } finally {
+      listingSubmitInFlight.current = false;
       setSavingListing(false);
     }
   }
