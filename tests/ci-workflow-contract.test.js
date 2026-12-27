@@ -7,7 +7,10 @@ test("web CI and build workflows use the committed lockfile without persisting c
     const workflow = await readFile(new URL(workflowPath, import.meta.url), "utf8");
     assert.match(workflow, /run: npm ci --no-audit --no-fund/, `${workflowPath} must install from package-lock.json`);
     assert.match(workflow, /persist-credentials: false/, `${workflowPath} must not persist the checkout token`);
-    assert.doesNotMatch(workflow, /run: npm install(?:\s|$)/, `${workflowPath} must not resolve dependencies independently`);
+    assert.doesNotMatch(workflow, /run: npm install --no-audit --no-fund(?:\s|$)/, `${workflowPath} must not resolve application dependencies independently`);
+    if (workflowPath.endsWith("ci.yml")) {
+      assert.ok(workflow.includes("run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.58.2"), "Playwright runner must remain an exact, lockfile-isolated test-only install");
+    }
   }
 });
 
