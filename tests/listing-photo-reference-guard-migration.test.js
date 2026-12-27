@@ -77,3 +77,11 @@ test("listing photo path helper sorts paths for deterministic advisory-lock acqu
   assert.match(listingGuard, /foreach v_path in array v_new_paths loop/);
   assert.match(listingGuard, /pg_advisory_xact_lock/);
 });
+
+
+test("new listing photo references must belong to the listing owner folder", () => {
+  assert.match(migration, /storage\.foldername\(v_path\)\)\[1\], ''\) <> new\.user_id::text/);
+  assert.match(migration, /array_length\(storage\.foldername\(v_path\), 1\), 0\) <> 1/);
+  assert.match(migration, /Listing photos must be stored in the listing owner folder/);
+  assert.match(migration, /if not \(v_path = any\(v_old_paths\)\) then/);
+});
