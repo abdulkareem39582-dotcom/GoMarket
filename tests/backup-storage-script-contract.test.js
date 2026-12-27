@@ -10,6 +10,7 @@ const backupScript = await readFile(
   throw error;
 });
 
+// Keep this focused PR independent of the operational backup-script release.
 if (!backupScript) {
   test("Storage backup script contract checks wait until the script is included", {
     skip: "The Storage backup script is not part of this branch yet.",
