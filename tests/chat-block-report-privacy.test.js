@@ -12,10 +12,10 @@ test("chat blocking distinguishes my block from the other user's block", () => {
 });
 
 test("unblocking deletes only the current user's block relationship", () => {
-  assert.ok(source.includes('.eq("blocker_id", user.id)'));
+  assert.ok(source.includes('.eq("blocker_id", blockerId)'));
   assert.ok(source.includes('.eq("blocked_id", targetUserId)'));
   assert.ok(source.includes("current => current.filter(row =>"));
-  assert.ok(source.includes("row.blocker_id === user.id && row.blocked_id === targetUserId"));
+  assert.ok(source.includes("row.blocker_id === blockerId && row.blocked_id === targetUserId"));
 });
 
 test("reports reject self-reporting and enforce the database reason length", () => {
