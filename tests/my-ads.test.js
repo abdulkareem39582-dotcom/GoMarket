@@ -319,3 +319,47 @@ test("notification center can mark unread notifications and incoming messages as
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
 });
+
+
+test("expired listings never show an incorrect Expires today countdown", () => {
+  const expiredHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "past-expiry", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(expiredHtml, /Expired/);
+  assert.equal(expiredHtml.includes("Expires today"), false);
+  assert.equal(expiredHtml.includes("Expires in"), false);
+
+  const todayHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expires-today", title: "Today camera", status: "active", expires_at: new Date(NOW + 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(todayHtml, /Expires today/);
+});
+
+test("seller status transitions use the status observed when the action began", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  for (const [name, nextName] of [
+    ["async function toggleAdPause(item)", "async function renewAd(item)"],
+    ["async function renewAd(item)", "async function setAdStatus(item, status)"],
+    ["async function setAdStatus(item, status)", "async function deleteAd(item)"]
+  ]) {
+    const start = app.indexOf(name);
+    const end = app.indexOf(nextName, start + name.length);
+    assert.ok(start >= 0 && end > start, name);
+    const handler = app.slice(start, end);
+    assert.match(handler, /\.eq\("id", item\.id\)/);
+    assert.match(handler, /\.eq\("user_id", user\.id\)/);
+    assert.match(handler, /\.eq\("status", item\.status\)/);
+  }
+});
+
+test("expired active listings do not offer a meaningless Pause action", () => {
+  const html = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expired-pause", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(html, /Expired/);
+  assert.equal(html.includes(">Pause<"), false);
+  assert.match(html, /Renew 30 days/);
+});
