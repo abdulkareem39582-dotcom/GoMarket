@@ -94,3 +94,31 @@ test("service-payment audit RPC checks dynamic lookup row count explicitly", () 
   assert.match(migration, /get diagnostics v_rows = row_count/);
   assert.match(migration, /if v_rows = 0 then/);
 });
+
+
+test("every exposed admin RPC derives and verifies the administrator identity", () => {
+  const names = [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+    "admin_record_user_warning",
+    "admin_record_service_payment_review_note",
+  ];
+  for (const name of names) {
+    const start = migration.indexOf("create or replace function public." + name + "(");
+    const end = migration.indexOf("$function$;", start);
+    assert.ok(start >= 0 && end > start, "missing function body " + name);
+    const definition = migration.slice(start, end);
+    assert.match(definition, /security definer/i);
+    assert.match(definition, /set search_path = ''/i);
+    assert.match(definition, /auth\.uid\(\)/);
+    assert.match(definition, /public\.admin_users/);
+    assert.ok(migration.includes("revoke all on function public." + name + "("), "missing revoke " + name);
+    assert.ok(migration.includes("grant execute on function public." + name + "("), "missing grant " + name);
+  }
+});
