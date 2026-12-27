@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
@@ -12,38 +12,70 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const submitInFlight = useRef(false);
+  const ticketLoadRequest = useRef(0);
 
   async function loadTickets() {
-    if (!user?.id) return;
+    const requestedUserId = user?.id;
+    const requestId = ++ticketLoadRequest.current;
+    if (!requestedUserId) {
+      setTickets([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error: loadError } = await supabase.from("support_tickets")
       .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
-      .eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
-    if (loadError) setError(t("Could not load your support requests. Please try again."));
+      .eq("user_id", requestedUserId).order("created_at", { ascending: false }).limit(20);
+    if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
+    setError(loadError ? t("Could not load your support requests. Please try again.") : "");
     setTickets(data || []);
     setLoading(false);
   }
 
-  useEffect(() => { loadTickets(); }, [user?.id]);
+  useEffect(() => {
+    setTickets([]);
+    setLoading(Boolean(user?.id));
+    setSending(false);
+    setError("");
+    setSuccess("");
+    setSubject("");
+    setMessage("");
+    void loadTickets();
+    return () => { ticketLoadRequest.current += 1; };
+  }, [user?.id]);
 
   async function submitTicket(event) {
     event.preventDefault();
+    if (!user?.id || submitInFlight.current) return;
+    const submittedBy = user.id;
+    submitInFlight.current = true;
     setSending(true);
     setError("");
     setSuccess("");
-    const { error: submitError } = await supabase.from("support_tickets").insert({
-      user_id: user.id,
-      email: user.email || "",
-      subject: subject.trim(),
-      category,
-      message: message.trim()
-    });
-    setSending(false);
-    if (submitError) { setError(t("Could not send your support request. Please try again.")); return; }
-    setSubject("");
-    setMessage("");
-    setSuccess(t("Your request has been sent. Our customer care team will review it."));
-    await loadTickets();
+    try {
+      const { error: submitError } = await supabase.from("support_tickets").insert({
+        user_id: submittedBy,
+        email: user.email || "",
+        subject: subject.trim(),
+        category,
+        message: message.trim()
+      });
+      if (user?.id !== submittedBy) return;
+      if (submitError) {
+        setError(t("Could not send your support request. Please try again."));
+        return;
+      }
+      setSubject("");
+      setMessage("");
+      setSuccess(t("Your request has been sent. Our customer care team will review it."));
+      await loadTickets();
+    } catch {
+      if (user?.id === submittedBy) setError(t("Could not send your support request. Please try again."));
+    } finally {
+      submitInFlight.current = false;
+      setSending(false);
+    }
   }
 
   const statusLabel = status => status === "in_progress" ? t("In progress") : status === "resolved" ? t("Resolved") : t("Open");
