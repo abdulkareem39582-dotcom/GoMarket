@@ -1624,7 +1624,7 @@ export default function App() {
       const { error } = await supabase.from("listings").delete()
         .eq("id", item.id).eq("user_id", ownerId);
       if (error) {
-        setNotice(ui("Could not delete this ad."));
+        if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
         return;
       }
       if (currentUserIdRef.current !== ownerId) return;
