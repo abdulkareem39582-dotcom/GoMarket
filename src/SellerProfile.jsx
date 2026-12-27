@@ -27,6 +27,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSaving, setReviewSaving] = useState(false);
+  const reviewSubmitInFlightRef = useRef(false);
+  const currentReviewContextRef = useRef({ sellerId, reviewerId: user?.id || null });
+  currentReviewContextRef.current = { sellerId, reviewerId: user?.id || null };
   const [reviewLoadError, setReviewLoadError] = useState(false);
   const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
   const [verificationRequest, setVerificationRequest] = useState(null);
@@ -195,33 +198,48 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function submitReview(event) {
     event.preventDefault();
-    if (!user?.id || !reviewConversation || reviewSaving) return;
+    if (!user?.id || !reviewConversation || reviewSubmitInFlightRef.current) return;
     const chat = eligibleChats.find(item => item.id === reviewConversation);
     if (!chat) return;
+    const submitContext = { sellerId, reviewerId: user.id };
+    reviewSubmitInFlightRef.current = true;
     setReviewSaving(true);
     setMessage("");
-    const { data, error } = await supabase.from("seller_reviews").insert({
-      seller_id: sellerId, reviewer_id: user.id, listing_id: chat.listing_id,
-      conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
-    }).select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at").single();
-    if (error) {
-      if (error.code === "23505") {
-        setMessage(t("You have already reviewed this completed conversation."));
-        setEligibleChats(current => current.filter(item => item.id !== chat.id));
-      } else if (error.code === "42501") {
-        setMessage(t("Review permission was denied. Please refresh and try again."));
-      } else {
-        setMessage(t("Your review could not be saved. Please check your connection and try again."));
+    try {
+      const { error } = await supabase.from("seller_reviews").insert({
+        seller_id: submitContext.sellerId, reviewer_id: submitContext.reviewerId, listing_id: chat.listing_id,
+        conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
+      });
+      const contextIsCurrent = currentReviewContextRef.current.sellerId === submitContext.sellerId
+        && currentReviewContextRef.current.reviewerId === submitContext.reviewerId;
+      if (!contextIsCurrent) return;
+      if (error) {
+        if (error.code === "23505") {
+          setMessage(t("You have already reviewed this completed conversation."));
+          setEligibleChats(current => current.filter(item => item.id !== chat.id));
+        } else if (error.code === "42501") {
+          setMessage(t("Review permission was denied. Please refresh and try again."));
+        } else {
+          setMessage(t("Your review could not be saved. Please check your connection and try again."));
+        }
+        return;
       }
-    } else {
       setMessage(t("Your review has been published. Thank you!"));
       setEligibleChats(current => current.filter(item => item.id !== chat.id));
       setReviewConversation("");
       setReviewRating(5);
       setReviewComment("");
       await loadReviews();
+    } catch (error) {
+      if (currentReviewContextRef.current.sellerId === submitContext.sellerId
+        && currentReviewContextRef.current.reviewerId === submitContext.reviewerId) {
+        console.warn("Could not submit seller review:", error);
+        setMessage(t("Your review could not be saved. Please check your connection and try again."));
+      }
+    } finally {
+      reviewSubmitInFlightRef.current = false;
+      setReviewSaving(false);
     }
-    setReviewSaving(false);
   }
 
   useEffect(() => { loadFollowState(); }, [sellerId, user?.id]);
@@ -372,11 +390,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
-            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Sold-listing review")}</span></div>
+            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking eligible sold listings…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check eligible sold listings. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
-                  <option value="">{t("Select a completed purchase")}</option>
+                  <option value="">{t("Select a sold listing")}</option>
                   {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
                 </select>
               </label>
@@ -392,7 +410,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
                 <small>{reviewComment.length}/1000</small>
               </label>
               <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
-            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible sold listings with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
             {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>
