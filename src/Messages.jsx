@@ -1200,8 +1200,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
       if (user?.id === senderId) loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(user?.id===senderId && selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{sendMessageInFlightRef.current.delete(lockKey);if(user?.id===senderId)setSendingConversationIds(current => current.filter(id => id !== conversationId));}
+    } catch (error) {
+      if (imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);
+      if (user?.id === senderId && selectedIdRef.current === conversationId) {
+        setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
+      }
+    } finally {
+      sendMessageInFlightRef.current.delete(lockKey);
+      if (user?.id === senderId) {
+        setSendingConversationIds(current => current.filter(id => id !== conversationId));
+      }
+    }
   }
 
   async function toggleReaction(message, reaction) {
