@@ -12,4 +12,5 @@ test("seller review UI describes the actual sold-listing eligibility, not a veri
   assert.match(profile, /You can review this seller after chatting about a listing that is marked as sold\./);
   assert.match(translations, /"Sold-listing review":"შეფასება გაყიდულ განცხადებაზე"/);
   assert.match(translations, /"Sold-listing review":"Отзыв о проданном объявлении"/);
+  assert.doesNotMatch(translations, /Verified purchase|completed purchases|Select a completed purchase/);
 });
