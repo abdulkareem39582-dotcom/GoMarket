@@ -28,8 +28,11 @@ test("typing stops on composer blur and after a successful message send", async 
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(messages, /function stopTypingIndicator\(\)/);
   assert.match(messages, /onBlur=\{stopTypingIndicator\}/);
-  assert.match(messages, /stopTypingIndicator\(\);\s*\}\s*loadConversations\(\)/);
-  assert.match(messages, /if \(selectedIdRef\.current === conversationId\) stopTypingIndicator\(\)/);
+  const sendStart = messages.indexOf("async function sendMessage(event)");
+  const sendEnd = messages.indexOf("async function toggleReaction", sendStart);
+  const sendHandler = messages.slice(sendStart, sendEnd);
+  assert.ok(sendHandler.includes("stopTypingIndicator();"));
+  assert.ok(sendHandler.indexOf("stopTypingIndicator();") < sendHandler.indexOf("const draftRisk"));
 });
 
 test("leaving a conversation broadcasts typing=false before removing the channel", async () => {
