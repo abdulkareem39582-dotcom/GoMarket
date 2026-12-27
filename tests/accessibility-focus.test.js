@@ -90,7 +90,8 @@ test("dialog focus traps include editable content controls", async () => {
   const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.ok(hook.includes('[contenteditable]:not([contenteditable="false"])'));
-  assert.ok(messages.includes('[contenteditable]:not([contenteditable="false"])'));
+  assert.ok(messages.includes("DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement"));
+  assert.ok(messages.includes(".filter(isFocusableDialogElement)"));
 });
 
 
@@ -114,7 +115,8 @@ test("dialog focus traps exclude controls removed from sequential keyboard navig
   const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.ok(hook.includes("element.tabIndex >= 0"));
-  assert.ok(messages.includes("element.tabIndex >= 0"));
+  assert.ok(messages.includes(".filter(isFocusableDialogElement)"));
+  assert.ok(messages.includes("isFocusableDialogElement"));
 });
 
 
@@ -129,7 +131,7 @@ test("Messages dialog and photo lightbox share the complete dialog focus selecto
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.ok(hook.includes("export const DIALOG_FOCUSABLE_SELECTOR"));
   assert.equal(messages.split("querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)").length - 1, 2);
-  assert.ok(messages.includes('import { DIALOG_FOCUSABLE_SELECTOR } from "./lib/use-dialog-focus"'));
+  assert.ok(messages.includes('import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus"'));
   for (const selector of ["a[href]", "input", "textarea", "select", "area[href]", "details > summary", "iframe", "audio[controls]", "video[controls]"]) {
     assert.ok(hook.includes(selector), `shared focus selector is missing ${selector}`);
   }
