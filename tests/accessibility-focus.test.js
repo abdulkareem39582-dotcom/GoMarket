@@ -122,3 +122,15 @@ test("Shift+Tab from the Messages dialog container wraps to its last focusable c
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.ok(messages.includes("document.activeElement === dialog || document.activeElement === first"));
 });
+
+
+test("Messages dialog and photo lightbox share the complete dialog focus selector", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(hook.includes("export const DIALOG_FOCUSABLE_SELECTOR"));
+  assert.equal(messages.split("querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)").length - 1, 2);
+  assert.ok(messages.includes('import { DIALOG_FOCUSABLE_SELECTOR } from "./lib/use-dialog-focus"'));
+  for (const selector of ["a[href]", "input", "textarea", "select", "area[href]", "details > summary", "iframe", "audio[controls]", "video[controls]"]) {
+    assert.ok(hook.includes(selector), `shared focus selector is missing ${selector}`);
+  }
+});
