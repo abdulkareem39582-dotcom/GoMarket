@@ -52,8 +52,8 @@ Object.assign(words.RU, {
   "Your review has been published. Thank you!":"Ваш отзыв опубликован. Спасибо!"
 });
 
-Object.assign(words.KA, {"Checking your completed purchases…":"ვამოწმებთ თქვენს დასრულებულ შენაძენებს…"});
-Object.assign(words.RU, {"Checking your completed purchases…":"Проверяем ваши завершённые покупки…"});
+Object.assign(words.KA, {"Checking eligible sold listings…":"ვამოწმებთ შესაბამის გაყიდულ განცხადებებს…"});
+Object.assign(words.RU, {"Checking eligible sold listings…":"Проверяем подходящие проданные объявления…"});
 
 export function translate(language, value) {
   const locale = words[language] || words.EN;
