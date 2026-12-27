@@ -8,8 +8,8 @@ export default function MyAdRow({
   const statusLabel = getMyAdStatus(item, now);
   const expiryTime = item.expires_at ? new Date(item.expires_at).getTime() : null;
   const hasValidExpiry = Number.isFinite(expiryTime);
-  const daysRemaining = item.status === "active" && hasValidExpiry
-    ? Math.max(0, Math.ceil((expiryTime - now) / 86400000))
+  const daysRemaining = statusLabel === "Active" && hasValidExpiry && expiryTime > now
+    ? Math.ceil((expiryTime - now) / 86400000)
     : null;
   const priceLabel = item.category === "Jobs"
     ? (item.details?.salaryMin || item.details?.salaryMax
@@ -44,7 +44,7 @@ export default function MyAdRow({
       statusLabel === "Expired" || statusLabel === "Active"
         ? React.createElement("button", { className: "secondary-button", onClick: () => onRenew(item) }, ui("Renew 30 days"))
         : null,
-      item.status === "active"
+      statusLabel === "Active"
         ? React.createElement("button", { className: "secondary-button", onClick: () => onPause(item) }, ui("Pause"))
         : null,
       sellerPaused
