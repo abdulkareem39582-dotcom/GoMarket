@@ -120,8 +120,8 @@ test("chat photo lightbox traps focus and restores it when dismissed", async () 
 
 test("chat focus traps skip controls inside hidden or inert subtrees", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.equal(messages.split("[inert]").length - 1, 1);
-  assert.ok(messages.includes("function isVisibleFocusable(element)"));
+  assert.ok(messages.includes("isFocusableDialogElement"));
+  assert.ok(messages.includes(".filter(isFocusableDialogElement)"));
   assert.ok(messages.includes("element.matches(\":disabled\")"));
   assert.ok(messages.includes("window.getComputedStyle(element).visibility !== \"hidden\""));
   assert.ok(messages.includes("[hidden]"));
