@@ -71,7 +71,7 @@ test("language selector switches marketplace search copy across all supported la
   await page.locator(".welcome-guest-button").click();
 
   const language = page.locator("#language");
-  const search = page.locator(".hero-search input");
+  const search = page.locator(".search-panel input");
   await language.selectOption("KA");
   await expect(search).toHaveAttribute("placeholder", /მოძებნე პროდუქტები/);
   await language.selectOption("RU");
@@ -85,7 +85,7 @@ test("marketplace search and core filters accept user input without layout failu
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator(".welcome-guest-button").click();
 
-  const search = page.locator(".hero-search input");
+  const search = page.locator(".search-panel input");
   await search.fill("iPhone");
   await expect(search).toHaveValue("iPhone");
 
