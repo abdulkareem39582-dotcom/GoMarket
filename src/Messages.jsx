@@ -295,6 +295,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const pendingHistoryScrollRef = useRef(null);
   const messageHistoryPageSize = 50;
   const [sendingConversationIds, setSendingConversationIds] = useState([]);
+  const sendMessageInFlightRef = useRef(new Set());
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
@@ -1152,38 +1153,69 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const draftToSend = draft;
     const photoToSend = photo;
     const replyToSend = replyingTo;
-    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    const senderId = user.id;
+    const lockKey = `${senderId}:${conversationId}`;
+    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked || sendMessageInFlightRef.current.has(lockKey)) return;
+
+    // Lock synchronously: React state updates alone do not stop two rapid submit events.
+    sendMessageInFlightRef.current.add(lockKey);
     const draftRisk = detectChatSafetyRisk(draftToSend);
-    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
-    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
-    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
-    let imagePath=null;
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+
+    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
+    setError("");
+    let imagePath = null;
     let messageInserted = false;
     try {
-      if(photoToSend){
-        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
-        if(uploadError) throw uploadError;
-        imagePath=path;
+      if (photoToSend) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(photoToSend.type) || photoToSend.size > 5 * 1024 * 1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+        const path = `${senderId}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
+        if (uploadError) throw uploadError;
+        imagePath = path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
-      if(sendError) throw sendError;
+      const { data, error: sendError } = await supabase.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: senderId,
+        body: draftToSend.trim() || "📷 Photo",
+        image_url: imagePath,
+        reply_to_id: replyToSend?.id || null
+      }).select().single();
+      if (sendError) throw sendError;
       messageInserted = true;
-      let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-      setDraftsByConversation(current=>{
-        if (current[conversationId] !== draftToSend) return current;
-        const next={...current};delete next[conversationId];return next;
-      });
-      if (selectedIdRef.current === conversationId) {
-        if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
+      let next = data;
+      if (imagePath) {
+        const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
+        next = { ...data, signedImage: signed?.signedUrl || "" };
+      }
+      if (user?.id === senderId && selectedIdRef.current === conversationId) {
+        setMessages(current => current.some(message => message.id === next.id) ? current : [...current, next]);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
-      loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
+      if (user?.id === senderId) {
+        setDraftsByConversation(current => {
+          if (current[conversationId] !== draftToSend) return current;
+          const updated = { ...current };
+          delete updated[conversationId];
+          return updated;
+        });
+        if (selectedIdRef.current === conversationId && photoToSend) setPhoto(current => current === photoToSend ? null : current);
+        loadConversations();
+      }
+    } catch (error) {
+      if (imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);
+      if (user?.id === senderId && selectedIdRef.current === conversationId) setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
+    } finally {
+      sendMessageInFlightRef.current.delete(lockKey);
+      if (user?.id === senderId) setSendingConversationIds(current => current.filter(id => id !== conversationId));
+    }
   }
 
   async function toggleReaction(message, reaction) {
