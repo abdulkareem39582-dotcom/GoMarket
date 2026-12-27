@@ -1170,7 +1170,7 @@ export default function App() {
       const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
         ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
-        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
