@@ -12,7 +12,7 @@ test("chat dialog traps keyboard focus and restores focus when closed", async ()
   assert.match(messages, /document\.addEventListener\("focusin", handleDialogFocusIn, true\)/);
   assert.match(messages, /document\.removeEventListener\("focusin", handleDialogFocusIn, true\)/);
   assert.match(messages, /if \(dialog && !dialog\.contains\(event\.target\)\) dialog\.focus\(\)/);
-  assert.match(messages, /previousActiveElement\?\.isConnected\) previousActiveElement\.focus\(\)/);
+  assert.match(messages, /restoreDialogFocus\(previousActiveElement\)/);
   assert.match(messages, /const focusable = \[\.\.\.dialog\.querySelectorAll/);
   assert.match(messages, /event\.shiftKey && \(document\.activeElement === first/);
   assert.match(messages, /!event\.shiftKey && \(document\.activeElement === last/);
@@ -111,7 +111,7 @@ test("chat photo lightbox traps focus and restores it when dismissed", async () 
   assert.ok(messages.includes('document.removeEventListener("keydown", handleKeyDown, true)'));
   assert.ok(messages.includes('document.addEventListener("focusin", handleFocusIn, true)'));
   assert.ok(messages.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
-  assert.ok(messages.includes("previousActiveElement?.isConnected) previousActiveElement.focus()"));
+  assert.ok(messages.includes("restoreDialogFocus(previousActiveElement)"));
   assert.ok(messages.includes("if (state.previewImage) return"));
   const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
   assert.ok(translations.includes('"Shared photo preview":"გაზიარებული ფოტოს წინასწარი ნახვა"'));
@@ -125,4 +125,11 @@ test("chat focus traps skip controls inside hidden or inert subtrees", async () 
   assert.ok(messages.includes("element.matches(\":disabled\")"));
   assert.ok(messages.includes("window.getComputedStyle(element).visibility !== \"hidden\""));
   assert.ok(messages.includes("[hidden]"));
+});
+
+
+test("chat dialog and photo lightbox use shared safe focus restoration", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(messages.includes('import { DIALOG_FOCUSABLE_SELECTOR, restoreDialogFocus } from "./lib/use-dialog-focus"'));
+  assert.equal(messages.split("restoreDialogFocus(previousActiveElement)").length - 1, 2);
 });
