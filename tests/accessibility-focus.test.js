@@ -58,4 +58,7 @@ test("dialog focus skips controls inside hidden or inert subtrees", async () => 
   const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
   assert.ok(hook.includes("element.closest"));
   assert.ok(hook.includes("[inert]"));
+  assert.ok(hook.includes(":disabled"));
+  assert.ok(hook.includes("window.getComputedStyle(element).visibility !== \"hidden\""));
+  assert.ok(hook.includes("[hidden]"));
 });
