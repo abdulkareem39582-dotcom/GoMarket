@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 
@@ -9,6 +9,8 @@ function initials(name) {
 export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
   const t = (value) => tr(language, value);
   const isOwn = Boolean(user?.id && user.id === sellerId);
+  const profileRequestId = useRef(0);
+  const sellerListingsRequestId = useRef(0);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -97,49 +99,66 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadProfile() {
+    const requestId = ++profileRequestId.current;
     setLoading(true);
-    const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
-      .eq("id", sellerId).maybeSingle();
-    if (error) setMessage(t("Could not load this seller profile. Please try again."));
-    setProfile(data || null);
-    if (data) setForm({
-      display_name: data.display_name || "",
-      avatar_url: data.avatar_url || "",
-      bio: data.bio || "",
-      location: data.location || ""
-    });
-    setLoading(false);
+    try {
+      const { data, error } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+        .eq("id", sellerId).maybeSingle();
+      if (requestId !== profileRequestId.current) return;
+      if (error) setMessage(t("Could not load this seller profile. Please try again."));
+      setProfile(data || null);
+      if (data) setForm({
+        display_name: data.display_name || "",
+        avatar_url: data.avatar_url || "",
+        bio: data.bio || "",
+        location: data.location || ""
+      });
+    } catch {
+      if (requestId === profileRequestId.current) {
+        setProfile(null);
+        setMessage(t("Could not load this seller profile. Please try again."));
+      }
+    } finally {
+      if (requestId === profileRequestId.current) setLoading(false);
+    }
   }
 
 
   async function loadSellerListings() {
+    const requestId = ++sellerListingsRequestId.current;
     setListingsLoading(true);
-    const rows = [];
-    const pageSize = 500;
-    let failed = false;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("listings")
-        .select("*")
-        .eq("user_id", sellerId)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { failed = true; break; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("listings")
+          .select("*")
+          .eq("user_id", sellerId)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== sellerListingsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      if (requestId !== sellerListingsRequestId.current) return;
+      const now = Date.now();
+      const visibleRows = rows.filter(item =>
+        !item.expires_at || new Date(item.expires_at).getTime() > now
+      );
+      setSellerListings(visibleRows.map(item => ({
+        ...item,
+        emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
+      })));
+    } catch {
+      if (requestId === sellerListingsRequestId.current) setSellerListings([]);
+    } finally {
+      if (requestId === sellerListingsRequestId.current) setListingsLoading(false);
     }
-    const now = Date.now();
-    const visibleRows = failed ? [] : rows.filter(item =>
-      !item.expires_at || new Date(item.expires_at).getTime() > now
-    );
-    setSellerListings(visibleRows.map(item => ({
-      ...item,
-      emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
-    })));
-    setListingsLoading(false);
   }
 
   async function loadSoldListingsCount() {
