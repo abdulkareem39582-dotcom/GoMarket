@@ -13,5 +13,11 @@ test("My Ads deletion locks a listing synchronously and releases the lock", asyn
   assert.match(handler, /listingDeleteInFlightRef\.current\.add\(listingId\)/);
   assert.match(handler, /\.eq\("id", item\.id\)\.eq\("user_id", ownerId\)/);
   assert.match(handler, /finally \{[\s\S]*listingDeleteInFlightRef\.current\.delete\(listingId\)/);
-  assert.match(handler, /if \(user\?\.id !== ownerId\) return/);
+  assert.match(handler, /if \(currentUserIdRef\.current !== ownerId\) return/);
+});
+
+test("delete completion checks the current account rather than a captured user", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(source, /const currentUserIdRef = useRef\(user\?\.id \|\| null\)/);
+  assert.match(source, /currentUserIdRef\.current = user\?\.id \|\| null/);
 });
