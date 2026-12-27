@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const FOCUSABLE_SELECTOR = 'a[href], button, input, textarea, select, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE_SELECTOR = 'a[href], area[href], button, input, select, textarea, details > summary, iframe, audio[controls], video[controls], object[usemap], embed, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
 
 export function useDialogFocus(dialogRef, enabled = true) {
   useEffect(() => {
