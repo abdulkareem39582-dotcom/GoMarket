@@ -34,3 +34,21 @@ test("seller profile loads all reviews and batches reviewer profile lookups", as
   assert.match(block, /reviewerIds\.slice\(offset, offset \+ 100\)/);
   assert.match(block, /\.in\("id", batch\)/);
 });
+
+
+test("seller profile and listing loaders ignore stale responses after seller navigation", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  assert.match(source, /profileRequestId = useRef\(0\)/);
+  assert.match(source, /sellerListingsRequestId = useRef\(0\)/);
+  const profileStart = source.indexOf("async function loadProfile()");
+  const listingStart = source.indexOf("async function loadSellerListings()");
+  const soldStart = source.indexOf("async function loadSoldListingsCount()");
+  const profile = source.slice(profileStart, listingStart);
+  const listings = source.slice(listingStart, soldStart);
+  assert.match(profile, /const requestId = \+\+profileRequestId\.current/);
+  assert.match(profile, /requestId !== profileRequestId\.current/);
+  assert.match(profile, /requestId === profileRequestId\.current\) setLoading\(false\)/);
+  assert.match(listings, /const requestId = \+\+sellerListingsRequestId\.current/);
+  assert.match(listings, /requestId !== sellerListingsRequestId\.current/);
+  assert.match(listings, /requestId === sellerListingsRequestId\.current\) setListingsLoading\(false\)/);
+});
