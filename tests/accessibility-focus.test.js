@@ -108,3 +108,11 @@ test("shared dialog focus trap includes native interactive elements", async () =
     assert.ok(hook.includes(selector), `missing focusable selector: ${selector}`);
   }
 });
+
+
+test("dialog focus traps exclude controls removed from sequential keyboard navigation", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(hook.includes("element.tabIndex >= 0"));
+  assert.ok(messages.includes("element.tabIndex >= 0"));
+});
