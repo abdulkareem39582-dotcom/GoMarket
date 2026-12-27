@@ -3,6 +3,13 @@ import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
 
+function isVisibleFocusable(element) {
+  return !element.matches(":disabled")
+    && !element.closest('[hidden], [aria-hidden="true"], [inert]')
+    && element.getClientRects().length > 0
+    && window.getComputedStyle(element).visibility !== "hidden";
+}
+
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
   if (message.includes("You have reached the chat attachment upload limit")) {
@@ -1316,8 +1323,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const lightbox = imageLightboxRef.current;
     if (!lightbox) return undefined;
     const previousActiveElement = document.activeElement;
-    const getFocusable = () => [...lightbox.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-      .filter(element => !element.closest('[aria-hidden="true"], [inert]') && element.getClientRects().length > 0);
+    const getFocusable = () => [...lightbox.querySelectorAll('button, [tabindex]:not([tabindex="-1"])')]
+      .filter(isVisibleFocusable);
     const focusFirst = () => (getFocusable()[0] || lightbox).focus();
     focusFirst();
     const handleKeyDown = event => {
@@ -1382,8 +1389,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const dialog = dialogRef.current;
       if (!dialog) return;
       const focusable = [...dialog.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter(element => !element.closest('[aria-hidden="true"], [inert]') && element.getClientRects().length > 0);
+        'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])'
+      )].filter(isVisibleFocusable);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
