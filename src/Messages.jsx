@@ -296,6 +296,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const pendingHistoryScrollRef = useRef(null);
   const messageHistoryPageSize = 50;
   const [sendingConversationIds, setSendingConversationIds] = useState([]);
+  const sendMessageInFlightRef = useRef(new Set());
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
@@ -322,11 +323,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
+  const saveContactInFlightRef = useRef(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
   const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState([]);
+  const reportUserInFlightRef = useRef(false);
+  const blockUserInFlightRef = useRef(false);
+  const unblockUserInFlightRef = useRef(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -1154,38 +1159,69 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const draftToSend = draft;
     const photoToSend = photo;
     const replyToSend = replyingTo;
-    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    const senderId = user.id;
+    const lockKey = `${senderId}:${conversationId}`;
+    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked || sendMessageInFlightRef.current.has(lockKey)) return;
+
+    // Lock synchronously: React state updates alone do not stop two rapid submit events.
+    sendMessageInFlightRef.current.add(lockKey);
     const draftRisk = detectChatSafetyRisk(draftToSend);
-    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
-    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
-    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
-    let imagePath=null;
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+
+    setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);
+    setError("");
+    let imagePath = null;
     let messageInserted = false;
     try {
-      if(photoToSend){
-        if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-        const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
-        if(uploadError) throw uploadError;
-        imagePath=path;
+      if (photoToSend) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(photoToSend.type) || photoToSend.size > 5 * 1024 * 1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
+        const path = `${senderId}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { error: uploadError } = await supabase.storage.from("chat-photos").upload(path, photoToSend, { contentType: photoToSend.type, upsert: false });
+        if (uploadError) throw uploadError;
+        imagePath = path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
-      if(sendError) throw sendError;
+      const { data, error: sendError } = await supabase.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: senderId,
+        body: draftToSend.trim() || "📷 Photo",
+        image_url: imagePath,
+        reply_to_id: replyToSend?.id || null
+      }).select().single();
+      if (sendError) throw sendError;
       messageInserted = true;
-      let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-      setDraftsByConversation(current=>{
-        if (current[conversationId] !== draftToSend) return current;
-        const next={...current};delete next[conversationId];return next;
-      });
-      if (selectedIdRef.current === conversationId) {
-        if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
+      let next = data;
+      if (imagePath) {
+        const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
+        next = { ...data, signedImage: signed?.signedUrl || "" };
+      }
+      if (user?.id === senderId && selectedIdRef.current === conversationId) {
+        setMessages(current => current.some(message => message.id === next.id) ? current : [...current, next]);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
-      loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
+      if (user?.id === senderId) {
+        setDraftsByConversation(current => {
+          if (current[conversationId] !== draftToSend) return current;
+          const updated = { ...current };
+          delete updated[conversationId];
+          return updated;
+        });
+        if (selectedIdRef.current === conversationId && photoToSend) setPhoto(current => current === photoToSend ? null : current);
+        loadConversations();
+      }
+    } catch (error) {
+      if (imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);
+      if (user?.id === senderId && selectedIdRef.current === conversationId) setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
+    } finally {
+      sendMessageInFlightRef.current.delete(lockKey);
+      if (user?.id === senderId) setSendingConversationIds(current => current.filter(id => id !== conversationId));
+    }
   }
 
   async function toggleReaction(message, reaction) {
@@ -1249,107 +1285,120 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function saveContact(event){
     event.preventDefault();
-    const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
-    const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
+    if (!user?.id || saveContactInFlightRef.current) return;
+    const accountId = user.id;
+    const payload={user_id:accountId,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
+    saveContactInFlightRef.current = true;
+    try {
+      const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
+      if (user?.id !== accountId) return;
+      if(saveError)setError(t("Could not save your contact details. Please try again."));
+      else{setShowContactEditor(false);}
+    } catch {
+      if (user?.id === accountId) setError(t("Could not save your contact details. Please try again."));
+    } finally {
+      saveContactInFlightRef.current = false;
+    }
   }
 
   async function reportUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
-    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if (reason === null) return;
-    const cleanReason = reason.trim();
-    if (cleanReason.length < 3 || cleanReason.length > 1000) {
-      setError(t("Please enter a report reason between 3 and 1000 characters."));
-      return;
+    if (!selected?.otherUserId || selected.otherUserId === user.id || reportUserInFlightRef.current) return;
+    const reporterId = user.id;
+    const conversationId = selected.id;
+    const reportedUserId = selected.otherUserId;
+    reportUserInFlightRef.current = true;
+    try {
+      const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
+      if (reason === null) return;
+      const cleanReason = reason.trim();
+      if (cleanReason.length < 3 || cleanReason.length > 1000) {
+        if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+          setError(t("Please enter a report reason between 3 and 1000 characters."));
+        }
+        return;
+      }
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      const { error: reportError } = await supabase.from("user_reports").insert({
+        reporter_id: reporterId,
+        reported_user_id: reportedUserId,
+        conversation_id: conversationId,
+        reason: cleanReason
+      });
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      setError(reportError
+        ? t("Could not submit your report. Please try again.")
+        : t("Report submitted. Thank you for helping keep GoMarket safe."));
+    } catch {
+      if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+        setError(t("Could not submit your report. Please try again."));
+      }
+    } finally {
+      reportUserInFlightRef.current = false;
     }
-    const { error: reportError } = await supabase.from("user_reports").insert({
-      reporter_id: user.id,
-      reported_user_id: selected.otherUserId,
-      conversation_id: selected.id,
-      reason: cleanReason
-    });
-    setError(reportError
-      ? t("Could not submit your report. Please try again.")
-      : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
-    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
-    const { error: blockError } = await supabase.from("user_blocks")
-      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
-    if (blockError) {
-      setError(t("Could not block this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
-        ? current
-        : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
-      setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
-        ? current
-        : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
-      setOtherContact(null);
-      setShowContactDetails(false);
-      setShowContactEditor(false);
-      setError(t("User blocked. Messaging is disabled for this conversation."));
+    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe || blockUserInFlightRef.current) return;
+    const blockerId = user.id;
+    const conversationId = selected.id;
+    const blockedId = selected.otherUserId;
+    const blockedName = selected.otherName;
+    const blockedAvatar = selected.otherAvatar || "";
+    blockUserInFlightRef.current = true;
+    try {
+      if (!window.confirm(`${t("Block")} ${blockedName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      const { error: blockError } = await supabase.from("user_blocks")
+        .upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      if (blockError) {
+        setError(t("Could not block this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.some(row => row.blocker_id === blockerId && row.blocked_id === blockedId)
+          ? current
+          : [...current, { blocker_id: blockerId, blocked_id: blockedId }]);
+        setBlockedUsers(current => current.some(person => person.id === blockedId)
+          ? current
+          : [...current, { id: blockedId, name: blockedName, avatar: blockedAvatar }]);
+        setOtherContact(null);
+        setShowContactDetails(false);
+        setShowContactEditor(false);
+        setError(t("User blocked. Messaging is disabled for this conversation."));
+      }
+    } catch {
+      if (user?.id === blockerId && selectedIdRef.current === conversationId) {
+        setError(t("Could not block this user. Please try again."));
+      }
+    } finally {
+      blockUserInFlightRef.current = false;
     }
   }
 
   async function unblockUser(targetUserId = selected?.otherUserId){
-    if (!targetUserId || !blockedPairs.some(row => row.blocker_id === user.id && row.blocked_id === targetUserId)) return;
-    const { error: unblockError } = await supabase.from("user_blocks").delete()
-      .eq("blocker_id", user.id)
-      .eq("blocked_id", targetUserId);
-    if (unblockError) {
-      setError(t("Could not unblock this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.filter(row =>
-        !(row.blocker_id === user.id && row.blocked_id === targetUserId)
-      ));
-      setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
-      setError(t("User unblocked. You can message each other again unless they have blocked you."));
-      void loadConversations();
+    const blockerId = user.id;
+    if (!targetUserId || unblockUserInFlightRef.current || !blockedPairs.some(row => row.blocker_id === blockerId && row.blocked_id === targetUserId)) return;
+    unblockUserInFlightRef.current = true;
+    try {
+      const { error: unblockError } = await supabase.from("user_blocks").delete()
+        .eq("blocker_id", blockerId)
+        .eq("blocked_id", targetUserId);
+      if (user?.id !== blockerId) return;
+      if (unblockError) {
+        setError(t("Could not unblock this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.filter(row =>
+          !(row.blocker_id === blockerId && row.blocked_id === targetUserId)
+        ));
+        setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
+        setError(t("User unblocked. You can message each other again unless they have blocked you."));
+        void loadConversations();
+      }
+    } catch {
+      if (user?.id === blockerId) setError(t("Could not unblock this user. Please try again."));
+    } finally {
+      unblockUserInFlightRef.current = false;
     }
   }
-
-  useEffect(() => {
-    if (!previewImage) return undefined;
-    const lightbox = imageLightboxRef.current;
-    if (!lightbox) return undefined;
-    const previousActiveElement = document.activeElement;
-    const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
-      .filter(isFocusableDialogElement);
-    const focusFirst = () => (getFocusable()[0] || lightbox).focus();
-    focusFirst();
-    const handleKeyDown = event => {
-      if (event.key !== "Tab") return;
-      const focusable = getFocusable();
-      if (!focusable.length) {
-        event.preventDefault();
-        lightbox.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === lightbox || document.activeElement === first || !lightbox.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !lightbox.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    const handleFocusIn = event => {
-      if (!lightbox.contains(event.target)) focusFirst();
-    };
-    document.addEventListener("keydown", handleKeyDown, true);
-    document.addEventListener("focusin", handleFocusIn, true);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown, true);
-      document.removeEventListener("focusin", handleFocusIn, true);
-      restoreDialogFocus(previousActiveElement);
-    };
-  }, [previewImage]);
 
   // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
   // State is read from a ref so opening a picker does not reset keyboard focus.
