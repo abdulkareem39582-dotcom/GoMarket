@@ -37,7 +37,7 @@ test("admin notification creation uses only the allowed fields", () => {
   assert.ok(inserts.length >= 2, "expected moderation and verification notification flows");
   for (const [, payload] of inserts) {
     for (const field of ["user_id", "type", "title", "body"]) {
-      assert.match(payload, new RegExp("\\b" + field + "\\s*:"));
+      assert.ok(payload.includes(field + ":"), "missing notification field " + field);
     }
     assert.doesNotMatch(payload, /\b(id|created_at|read_at|dedupe_key)\s*:/);
   }
