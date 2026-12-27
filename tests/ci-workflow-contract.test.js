@@ -21,3 +21,17 @@ test("web CI and build workflows pin their GitHub Actions to reviewed commit SHA
     for (const pin of expectedPins) assert.ok(workflow.includes(pin), `${workflowPath} is missing reviewed action pin ${pin}`);
   }
 });
+
+test("Android workflow pins third-party actions to verified commits", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
+  const expectedPins = [
+    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880",
+    "android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd",
+    "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+  ];
+  for (const pin of expectedPins) assert.ok(workflow.includes(pin), `Android workflow is missing verified action pin ${pin}`);
+  assert.match(workflow, /persist-credentials: false/);
+});
