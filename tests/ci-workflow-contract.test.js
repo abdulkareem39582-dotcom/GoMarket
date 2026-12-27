@@ -35,3 +35,9 @@ test("Android workflow pins third-party actions to verified commits", async () =
   for (const pin of expectedPins) assert.ok(workflow.includes(pin), `Android workflow is missing verified action pin ${pin}`);
   assert.match(workflow, /persist-credentials: false/);
 });
+
+
+test("Android debug workflow has a bounded job timeout", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
+  assert.match(workflow, /android-debug:\s*\n\s+runs-on: ubuntu-latest\s*\n\s+timeout-minutes: 35/);
+});
