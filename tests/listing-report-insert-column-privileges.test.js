@@ -7,19 +7,19 @@ const migration = await readFile(
   "utf8",
 );
 const reportForm = await readFile(new URL("../src/ReportListing.jsx", import.meta.url), "utf8");
-const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("listing report creation is limited to reporter-supplied fields", () => {
-  assert.match(normalized, /revoke insert on table public\\.listing_reports from public, anon, authenticated/);
-  assert.match(normalized, /grant insert \\(reporter_id, listing_id, reason, details\\) on table public\\.listing_reports to authenticated/);
+  assert.match(normalized, /revoke insert on table public\.listing_reports from public, anon, authenticated/);
+  assert.match(normalized, /grant insert \(reporter_id, listing_id, reason, details\) on table public\.listing_reports to authenticated/);
 });
 
 test("all legacy column-level INSERT grants are revoked before the allowlist is restored", () => {
-  assert.match(normalized, /information_schema\\.column_privileges/);
+  assert.match(normalized, /information_schema\.column_privileges/);
   assert.match(normalized, /table_name = 'listing_reports'/);
   assert.match(normalized, /privilege_type = 'insert'/);
-  assert.match(normalized, /grantee in \\('public', 'anon', 'authenticated'\\)/);
-  assert.match(normalized, /revoke insert \\( %i \\)/);
+  assert.match(normalized, /grantee in \('public', 'anon', 'authenticated'\)/);
+  assert.match(normalized, /revoke insert \(%i\) on table public\.listing_reports/);
 });
 
 test("the report form submits only the approved fields", () => {
@@ -31,11 +31,11 @@ test("the report form submits only the approved fields", () => {
   for (const field of ["listing_id", "reporter_id", "reason", "details"]) {
     assert.ok(payload.includes(field + ":"), "missing report field " + field);
   }
-  assert.doesNotMatch(payload, /\\b(id|created_at|status)\\s*:/);
+  assert.doesNotMatch(payload, /\b(id|created_at|status)\s*:/);
 });
 
 test("migration is transactional and does not alter report rows or policies", () => {
   assert.match(normalized, /begin;/);
   assert.match(normalized, /commit;/);
-  assert.doesNotMatch(normalized, /insert into public\\.listing_reports|update public\\.listing_reports|delete from public\\.listing_reports|drop policy|create policy/);
+  assert.doesNotMatch(normalized, /insert into public\.listing_reports|update public\.listing_reports|delete from public\.listing_reports|drop policy|create policy/);
 });
