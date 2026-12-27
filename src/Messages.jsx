@@ -1552,24 +1552,28 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
       && selectedIdRef.current === conversationId;
     if (!message?.id || !conversationId || message.conversation_id !== conversationId || blocked || !isCurrentRequest()) return;
-    const current = (reactions[message.id] || []).find(row => row.user_id === requestedUserId && row.reaction === reaction);
-    if (current) {
-      const { error: removeError } = await supabase.from("message_reactions").delete().eq("id", current.id).eq("user_id", requestedUserId);
-      if (!isCurrentRequest()) return;
-      if (removeError) { setError(t("Could not update reaction. Please try again.")); return; }
-    } else {
-      const { error: addError } = await supabase.from("message_reactions").insert({ message_id: message.id, user_id: requestedUserId, reaction });
-      if (!isCurrentRequest()) return;
-      if (addError && addError.code !== "23505") { setError(t("Could not update reaction. Please try again.")); return; }
-    }
-    const ids = messagesRef.current.filter(item => item.conversation_id === conversationId).map(item => item.id);
-    if (ids.length) {
-      const { data, error: refreshError } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id", ids);
-      if (!isCurrentRequest()) return;
-      if (refreshError) { setError(t("Could not update reaction. Please try again.")); return; }
-      const grouped = {};
-      (data || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
-      setReactions(grouped);
+    try {
+      const current = (reactions[message.id] || []).find(row => row.user_id === requestedUserId && row.reaction === reaction);
+      if (current) {
+        const { error: removeError } = await supabase.from("message_reactions").delete().eq("id", current.id).eq("user_id", requestedUserId);
+        if (!isCurrentRequest()) return;
+        if (removeError) { setError(t("Could not update reaction. Please try again.")); return; }
+      } else {
+        const { error: addError } = await supabase.from("message_reactions").insert({ message_id: message.id, user_id: requestedUserId, reaction });
+        if (!isCurrentRequest()) return;
+        if (addError && addError.code !== "23505") { setError(t("Could not update reaction. Please try again.")); return; }
+      }
+      const ids = messagesRef.current.filter(item => item.conversation_id === conversationId).map(item => item.id);
+      if (ids.length) {
+        const { data, error: refreshError } = await supabase.from("message_reactions").select("id,message_id,user_id,reaction").in("message_id", ids);
+        if (!isCurrentRequest()) return;
+        if (refreshError) { setError(t("Could not update reaction. Please try again.")); return; }
+        const grouped = {};
+        (data || []).forEach(row => { (grouped[row.message_id] ||= []).push(row); });
+        setReactions(grouped);
+      }
+    } catch {
+      if (isCurrentRequest()) setError(t("Could not update reaction. Please try again."));
     }
   }
 
@@ -1634,9 +1638,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const requestedUserId = user.id;
     if (currentUserIdRef.current !== requestedUserId) return;
     const payload={user_id:requestedUserId,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
-    const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if (currentUserIdRef.current !== requestedUserId) return;
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
+    try {
+      const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
+      if (currentUserIdRef.current !== requestedUserId) return;
+      if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
+    } catch {
+      if (currentUserIdRef.current === requestedUserId) {
+        setError(t("Could not save your contact details. Please try again."));
+      }
+    }
   }
 
   async function reportUser() {
