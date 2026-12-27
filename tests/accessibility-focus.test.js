@@ -92,3 +92,11 @@ test("dialog focus traps include editable content controls", async () => {
   assert.ok(hook.includes('[contenteditable]:not([contenteditable="false"])'));
   assert.ok(messages.includes('[contenteditable]:not([contenteditable="false"])'));
 });
+
+
+test("shift-tab from a dialog container wraps to its last focusable control", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(hook.includes("document.activeElement === dialog || document.activeElement === first"));
+  assert.ok(messages.includes("document.activeElement === lightbox || document.activeElement === first"));
+});
