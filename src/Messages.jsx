@@ -1702,22 +1702,26 @@ export default function Messages({ language = "EN", user, initialConversationId,
     if (!conversationId || !targetUserId || targetUserId === requestedUserId
       || blockedByMe || !isCurrentRequest()) return;
     if (!window.confirm(`${t("Block")} ${targetName}? ${t("You will no longer be able to exchange messages in this conversation.")}`) || !isCurrentRequest()) return;
-    const { error: blockError } = await supabase.from("user_blocks")
-      .upsert({ blocker_id: requestedUserId, blocked_id: targetUserId }, { onConflict: "blocker_id,blocked_id" });
-    if (!isCurrentRequest()) return;
-    if (blockError) {
-      setError(t("Could not block this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.some(row => row.blocker_id === requestedUserId && row.blocked_id === targetUserId)
-        ? current
-        : [...current, { blocker_id: requestedUserId, blocked_id: targetUserId }]);
-      setBlockedUsers(current => current.some(person => person.id === targetUserId)
-        ? current
-        : [...current, { id: targetUserId, name: targetName, avatar: targetAvatar }]);
-      setOtherContact(null);
-      setShowContactDetails(false);
-      setShowContactEditor(false);
-      setError(t("User blocked. Messaging is disabled for this conversation."));
+    try {
+      const { error: blockError } = await supabase.from("user_blocks")
+        .upsert({ blocker_id: requestedUserId, blocked_id: targetUserId }, { onConflict: "blocker_id,blocked_id" });
+      if (!isCurrentRequest()) return;
+      if (blockError) {
+        setError(t("Could not block this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.some(row => row.blocker_id === requestedUserId && row.blocked_id === targetUserId)
+          ? current
+          : [...current, { blocker_id: requestedUserId, blocked_id: targetUserId }]);
+        setBlockedUsers(current => current.some(person => person.id === targetUserId)
+          ? current
+          : [...current, { id: targetUserId, name: targetName, avatar: targetAvatar }]);
+        setOtherContact(null);
+        setShowContactDetails(false);
+        setShowContactEditor(false);
+        setError(t("User blocked. Messaging is disabled for this conversation."));
+      }
+    } catch {
+      if (isCurrentRequest()) setError(t("Could not block this user. Please try again."));
     }
   }
 
@@ -1726,19 +1730,23 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const isCurrentAccount = () => currentUserIdRef.current === requestedUserId;
     if (!targetUserId || !isCurrentAccount()
       || !blockedPairs.some(row => row.blocker_id === requestedUserId && row.blocked_id === targetUserId)) return;
-    const { error: unblockError } = await supabase.from("user_blocks").delete()
-      .eq("blocker_id", requestedUserId)
-      .eq("blocked_id", targetUserId);
-    if (!isCurrentAccount()) return;
-    if (unblockError) {
-      setError(t("Could not unblock this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.filter(row =>
-        !(row.blocker_id === requestedUserId && row.blocked_id === targetUserId)
-      ));
-      setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
-      setError(t("User unblocked. You can message each other again unless they have blocked you."));
-      void loadConversations();
+    try {
+      const { error: unblockError } = await supabase.from("user_blocks").delete()
+        .eq("blocker_id", requestedUserId)
+        .eq("blocked_id", targetUserId);
+      if (!isCurrentAccount()) return;
+      if (unblockError) {
+        setError(t("Could not unblock this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.filter(row =>
+          !(row.blocker_id === requestedUserId && row.blocked_id === targetUserId)
+        ));
+        setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
+        setError(t("User unblocked. You can message each other again unless they have blocked you."));
+        void loadConversations();
+      }
+    } catch {
+      if (isCurrentAccount()) setError(t("Could not unblock this user. Please try again."));
     }
   }
 
