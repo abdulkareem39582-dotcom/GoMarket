@@ -60,16 +60,23 @@ begin
       pg_catalog.hashtextextended('listing-photos:' || v_path, 0)
     );
 
-    -- Preserve legacy references, but never attach a new path whose object is absent.
-    if not (v_path = any(v_old_paths))
-       and not exists (
-         select 1
-         from storage.objects as object_row
-         where object_row.bucket_id = 'listing-photos'
-           and object_row.name = v_path
-       ) then
-      raise exception 'A listing photo is no longer available. Please upload it again.'
-        using errcode = '23503';
+    -- Preserve legacy references, but validate every newly attached path.
+    if not (v_path = any(v_old_paths)) then
+      if coalesce((storage.foldername(v_path))[1], '') <> new.user_id::text
+         or coalesce(pg_catalog.array_length(storage.foldername(v_path), 1), 0) <> 1 then
+        raise exception 'Listing photos must be stored in the listing owner folder'
+          using errcode = '42501';
+      end if;
+
+      if not exists (
+        select 1
+        from storage.objects as object_row
+        where object_row.bucket_id = 'listing-photos'
+          and object_row.name = v_path
+      ) then
+        raise exception 'A listing photo is no longer available. Please upload it again.'
+          using errcode = '23503';
+      end if;
     end if;
   end loop;
 
