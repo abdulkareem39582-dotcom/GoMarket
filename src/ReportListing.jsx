@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { translate as tr } from "./i18n";
 
 const reasons = [
@@ -21,26 +21,33 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
+  const submitInFlight = useRef(false);
   const [message, setMessage] = useState("");
 
   async function submit(event) {
     event.preventDefault();
-    if (!user?.id || !listing?.id || listing.user_id === user.id || loading) return;
+    if (!user?.id || !listing?.id || listing.user_id === user.id || submitInFlight.current) return;
+    submitInFlight.current = true;
     setLoading(true);
     setMessage("");
-    const { error } = await supabase.from("listing_reports").insert({
-      listing_id: listing.id,
-      reporter_id: user.id,
-      reason,
-      details: details.trim()
-    });
-    if (error) {
-      setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
+    try {
+      const { error } = await supabase.from("listing_reports").insert({
+        listing_id: listing.id,
+        reporter_id: user.id,
+        reason,
+        details: details.trim()
+      });
+      if (error) {
+        setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
+        return;
+      }
+      onSubmitted?.();
+    } catch {
+      setMessage(t("Could not submit your report. Please try again."));
+    } finally {
+      submitInFlight.current = false;
       setLoading(false);
-      return;
     }
-    setLoading(false);
-    onSubmitted?.();
   }
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>

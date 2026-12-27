@@ -28,9 +28,11 @@ test("text sending persists the authenticated sender and selected conversation, 
   const start = source.indexOf("async function sendMessage(event)");
   const end = source.indexOf("\n  async function toggleReaction", start);
   const fn = source.slice(start, end);
-  assert.match(fn, /if \(\(!draftToSend\.trim\(\) && !photoToSend\) \|\| !conversationId \|\| sending \|\| blocked\) return/);
-  assert.match(fn, /conversation_id:conversationId,sender_id:user\.id/);
+  assert.match(fn, /const senderId = user\.id/);
+  assert.match(fn, /sendMessageInFlightRef\.current\.has\(lockKey\)/);
+  assert.match(fn, /sendMessageInFlightRef\.current\.add\(lockKey\)/);
+  assert.match(fn, /conversation_id:\s*conversationId,\s*sender_id:\s*senderId/);
   assert.match(fn, /\.insert\(/);
-  assert.match(fn, /if\(imagePath && !messageInserted\).*\.remove\(\[imagePath\]\)/s);
+  assert.match(fn, /if \(imagePath && !messageInserted\)[\s\S]*?\.remove\(\[imagePath\]\)/);
   assert.match(fn, /current\.some\(m=>m\.id===next\.id\)/);
 });
