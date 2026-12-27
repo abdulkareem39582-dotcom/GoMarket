@@ -112,4 +112,5 @@ test("chat photo lightbox traps focus and restores it when dismissed", async () 
   assert.ok(messages.includes('document.addEventListener("focusin", handleFocusIn, true)'));
   assert.ok(messages.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
   assert.ok(messages.includes("previousActiveElement?.isConnected) previousActiveElement.focus()"));
+  assert.ok(messages.includes("if (state.previewImage) return"));
 });
