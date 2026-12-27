@@ -20,3 +20,18 @@ test("account changes immediately clear the previous account's privileged and pr
   assert.ok(hideAdmin > accountChangeGuard && hideAdmin < updateUser);
   assert.ok(hideMessages > accountChangeGuard && hideMessages < updateUser);
 });
+
+
+test("admin dashboard clears previously loaded privileged data and closes when grant check fails", async () => {
+  const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+  const start = dashboard.indexOf("async function loadDashboard");
+  const guardStart = dashboard.indexOf("if (grantError || !grant)", start);
+  const guardEnd = dashboard.indexOf("\n    const since", guardStart);
+  const guard = dashboard.slice(guardStart, guardEnd);
+  for (const reset of [
+    "setReports([])", "setListingReports([])", "setListings([])",
+    "setSupportTickets([])", "setProfiles([])", "setAdminIds([])",
+    "setModeration([])", "setLogs([])", "setTransactions([])",
+    "setServicePaymentOrders([])", "setLoading(false)", "onClose?.()"
+  ]) assert.ok(guard.includes(reset), `missing fail-closed action: ${reset}`);
+});
