@@ -1382,12 +1382,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
           console.warn("GoMarket could not remove an unsent voice upload.", cleanupError);
         }
       }
-      if (selectedIdRef.current === conversationId) {
+      if (currentUserIdRef.current === user.id && selectedIdRef.current === conversationId) {
         setError(cleanupFailed
           ? t("The voice upload failed and its temporary audio could not be removed. Please contact support.")
           : getChatUploadError(e, t, e.message || t("Could not send voice message.")));
       }
-    } finally { setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId)); }
+    } finally {
+      if (currentUserIdRef.current === user.id) {
+        setVoiceBusyConversationIds(current => current.filter(id => id !== conversationId));
+      }
+    }
   }
 
   function discardVoiceMessage() {
@@ -1511,7 +1515,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
         stopTypingIndicator();
       }
-      loadConversations();
+      if (currentUserIdRef.current === user.id) loadConversations();
     } catch (e) {
       let cleanupFailed = false;
       if (imagePath && !messageInserted) {
@@ -1522,13 +1526,17 @@ export default function Messages({ language = "EN", user, initialConversationId,
           console.warn("GoMarket could not remove an unsent chat photo.", cleanupError);
         }
       }
-      if (selectedIdRef.current === conversationId) {
+      if (currentUserIdRef.current === user.id && selectedIdRef.current === conversationId) {
         setError(cleanupFailed
           ? t("The photo upload failed and its temporary file could not be removed. Please contact support.")
           : getChatUploadError(e, t, t("Could not send message. Please try again.")));
       }
     }
-    finally { setSendingConversationIds(current => current.filter(id => id !== conversationId)); }
+    finally {
+      if (currentUserIdRef.current === user.id) {
+        setSendingConversationIds(current => current.filter(id => id !== conversationId));
+      }
+    }
   }
 
   async function toggleReaction(message, reaction) {
