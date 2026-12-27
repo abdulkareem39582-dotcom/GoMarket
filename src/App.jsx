@@ -1080,6 +1080,14 @@ export default function App() {
     const categoryError = validateCategoryDetails(form.category, categoryDetails);
     if (categoryError) { setNotice(ui(categoryError)); return; }
 
+    const invalidPhoto = selectedPhotos.some(file =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size <= 0 || file.size > 5 * 1024 * 1024
+    );
+    if (invalidPhoto) {
+      setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
+      return;
+    }
     const keptPhotoUrls = editingListing ? remainingEditPhotos : [];
     if (selectedPhotos.length + keptPhotoUrls.length > 5) {
       setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
