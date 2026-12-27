@@ -1052,6 +1052,14 @@ export default function App() {
     if (categoryError) { setNotice(ui(categoryError)); return; }
 
     const keptPhotoUrls = editingListing ? remainingEditPhotos : [];
+    const invalidPhoto = selectedPhotos.some(file =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size <= 0 || file.size > 5 * 1024 * 1024
+    );
+    if (invalidPhoto) {
+      setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
+      return;
+    }
     if (selectedPhotos.length + keptPhotoUrls.length > 5) {
       setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
       return;
