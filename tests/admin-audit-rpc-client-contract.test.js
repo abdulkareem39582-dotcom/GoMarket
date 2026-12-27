@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const dashboard = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+const migration = await readFile(
+  new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+  "utf8",
+);
+
+function functionSource(name) {
+  const start = dashboard.indexOf("async function " + name + "(");
+  assert.ok(start >= 0, "missing " + name);
+  const next = dashboard.indexOf("\n  async function ", start + 10);
+  const constNext = dashboard.indexOf("\n  const listingReasonLabel", start + 10);
+  const ends = [next, constNext].filter(index => index >= 0);
+  return dashboard.slice(start, ends.length ? Math.min(...ends) : dashboard.length);
+}
+
+test("admin audit records are never written directly by the browser client", () => {
+  assert.doesNotMatch(dashboard, /\.from\(["']admin_audit_logs["']\)\.insert/);
+});
+
+test("admin report, risk, listing and seller-verification decisions use audited RPCs", () => {
+  const cases = [
+    ["updateReport", "admin_update_user_report", /\.from\(["']user_reports["']\)\.update/],
+    ["updateListingReport", "admin_update_listing_report", /\.from\(["']listing_reports["']\)\.update/],
+    ["reviewRiskFlag", "admin_review_listing_risk_flag", /\.from\(["']listing_risk_flags["']\)\.update/],
+    ["moderateListing", "admin_moderate_listing", /\.from\(["']listings["']\)\.update/],
+    ["reviewVerificationRequest", "admin_review_seller_verification", /\.from\(["']seller_verification_requests["']\)\.update/],
+    ["updateSupportTicket", "admin_update_support_ticket", /\.from\(["']support_tickets["']\)\.update/],
+  ];
+  for (const [name, rpc, directWrite] of cases) {
+    const source = functionSource(name);
+    assert.match(source, new RegExp('rpc\\(["\\']' + rpc + '["\\']'));
+    assert.doesNotMatch(source, directWrite);
+  }
+});
+
+test("evidence access is audited before conversation or message content is read", () => {
+  const source = functionSource("viewReportEvidence");
+  const audit = source.indexOf('rpc("admin_record_report_evidence_view"');
+  const conversation = source.indexOf('.from("conversations")');
+  const messages = source.indexOf('.from("messages")');
+  assert.ok(audit >= 0 && conversation > audit && messages > audit);
+  assert.doesNotMatch(source, /\.from\(["']admin_audit_logs["']\)\.insert/);
+});
+
+test("warning and payment review notes use server-derived admin identity RPCs", () => {
+  assert.match(functionSource("recordWarning"), /rpc\("admin_record_user_warning"/);
+  assert.match(functionSource("recordServicePaymentReviewNote"), /rpc\("admin_record_service_payment_review_note"/);
+});
+
+test("verification document reference is cleared through the audited RPC after storage deletion", () => {
+  const source = functionSource("reviewVerificationRequest");
+  const remove = source.indexOf('.storage.from("seller-verification").remove');
+  const clear = source.indexOf('rpc("admin_clear_seller_verification_document"');
+  assert.ok(remove >= 0 && clear > remove);
+});
+
+test("migration creates the audited RPC surface and removes direct audit mutations", () => {
+  for (const name of [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+    "admin_record_user_warning",
+    "admin_record_service_payment_review_note",
+  ]) {
+    assert.ok(migration.includes("function public." + name + "("), "missing " + name);
+  }
+  assert.match(migration, /admin_audit_logs_immutable/);
+  assert.match(migration, /reject_admin_audit_mutation/);
+  assert.match(migration, /drop policy if exists "Admins can create moderation audit logs"/);
+  assert.match(migration, /revoke insert, update, delete\s+on table public\.admin_audit_logs/);
+  assert.match(migration, /grant select on table public\.admin_audit_logs to authenticated/);
+});
