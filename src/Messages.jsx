@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
-import { DIALOG_FOCUSABLE_SELECTOR } from "./lib/use-dialog-focus";
+import { DIALOG_FOCUSABLE_SELECTOR, restoreDialogFocus } from "./lib/use-dialog-focus";
 
 function isVisibleFocusable(element) {
   return element.tabIndex >= 0
@@ -1355,7 +1355,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
-      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      restoreDialogFocus(previousActiveElement);
     };
   }, [previewImage]);
 
@@ -1415,7 +1415,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
       document.removeEventListener("focusin", handleDialogFocusIn, true);
-      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      restoreDialogFocus(previousActiveElement);
     };
   }, []);
 
