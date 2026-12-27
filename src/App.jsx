@@ -237,6 +237,7 @@ export default function App() {
   const [reportingListing, setReportingListing] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const authUserIdRef = useRef(null);
+  const myAdsLoadRequestRef = useRef(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -469,6 +470,7 @@ export default function App() {
     // source avoids a getSession() race overwriting a newer auth event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUserId = session?.user?.id ?? null;
+      if (authUserIdRef.current !== nextUserId) myAdsLoadRequestRef.current += 1;
       if (authUserIdRef.current !== null && authUserIdRef.current !== nextUserId) {
         // Never keep the previous account's privileged dashboard visible while
         // the next account's admin allowlist check is still in flight.
@@ -1452,6 +1454,9 @@ export default function App() {
       setShowAuth(true);
       return;
     }
+    const ownerId = user.id;
+    const requestId = ++myAdsLoadRequestRef.current;
+    const isCurrentRequest = () => requestId === myAdsLoadRequestRef.current && authUserIdRef.current === ownerId;
     const pageSize = 500;
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
@@ -1460,6 +1465,7 @@ export default function App() {
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
+      if (!isCurrentRequest()) return;
       if (error) {
         setNotice(ui("Could not load your ads."));
         return;
@@ -1478,6 +1484,7 @@ export default function App() {
           .from("listing_views").select("listing_id")
           .in("listing_id", listingIds)
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentRequest()) return;
         if (viewsError) {
           console.warn("Could not load listing view counts:", viewsError.message);
           break;
@@ -1492,18 +1499,22 @@ export default function App() {
       viewCount: viewCounts.get(item.id) || 0,
       emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
     }));
+    if (!isCurrentRequest()) return;
     setMyAds(adsWithViews);
 
     const { data: sellerChats, error: chatsError } = await supabase
       .from("conversations").select("id").eq("seller_id", user.id);
+    if (!isCurrentRequest()) return;
     let receivedMessages = 0;
     const chatIds = (sellerChats || []).map((chat) => chat.id);
     if (!chatsError && chatIds.length) {
       const { count, error: messageCountError } = await supabase
         .from("messages").select("id", { count: "exact", head: true })
         .in("conversation_id", chatIds).neq("sender_id", user.id);
+      if (!isCurrentRequest()) return;
       if (!messageCountError) receivedMessages = count || 0;
     }
+    if (!isCurrentRequest()) return;
     setSellerStats({
       active: ownAds.filter((item) => item.status === "active").length,
       sold: ownAds.filter((item) => item.status === "sold").length,
@@ -1512,6 +1523,7 @@ export default function App() {
       views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
     const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: user.id });
+    if (!isCurrentRequest()) return;
     setSellerFollowers(followerError ? 0 : Number(followerTotal || 0));
     setShowMyAds(true);
   }
