@@ -20,3 +20,26 @@ test("account changes immediately clear the previous account's privileged and pr
   assert.ok(hideAdmin > accountChangeGuard && hideAdmin < updateUser);
   assert.ok(hideMessages > accountChangeGuard && hideMessages < updateUser);
 });
+
+
+test("account changes clear account-scoped dashboard data and unfinished private overlays", () => {
+  const listenerStart = app.indexOf("supabase.auth.onAuthStateChange");
+  const listenerEnd = app.indexOf("return () => subscription.unsubscribe()", listenerStart);
+  const listener = app.slice(listenerStart, listenerEnd);
+  const guard = listener.indexOf("authUserIdRef.current !== null && authUserIdRef.current !== nextUserId");
+  const updateUser = listener.indexOf("setUser(session?.user ?? null)");
+  for (const reset of [
+    "setMyAds([])",
+    "setServicePaymentOrders([])",
+    "setSellerStats({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 })",
+    "setSellerFollowers(0)",
+    "setNotifications([])",
+    "setUnreadMessages(0)",
+    "setShowFavorites(false)",
+    "setEditingListing(null)",
+    "setShowForm(false)"
+  ]) {
+    const position = listener.indexOf(reset, guard);
+    assert.ok(position > guard && position < updateUser, `${reset} must happen before the next user is rendered`);
+  }
+});
