@@ -29,7 +29,7 @@ test("the report form submits only the approved fields", () => {
   assert.ok(end > start, "listing report insert payload is closed");
   const payload = reportForm.slice(start, end);
   for (const field of ["listing_id", "reporter_id", "reason", "details"]) {
-    assert.ok(payload.includes(field + ":"), "missing report field " + field);
+    assert.match(payload, new RegExp("\\b" + field + "\\s*(?=:|,)"), "missing report field " + field);
   }
   assert.doesNotMatch(payload, /\b(id|created_at|status)\s*:/);
 });
