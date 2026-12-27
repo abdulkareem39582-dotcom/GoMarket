@@ -2,7 +2,7 @@ name: GoMarket CI
 
 on:
   push:
-    branches: [main, "fix/**", "feature/**"]
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
   workflow_dispatch:
   pull_request:
     branches: [main]
