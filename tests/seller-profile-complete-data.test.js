@@ -56,7 +56,7 @@ test("seller profile and listing loaders ignore stale responses after seller nav
 test("secondary seller profile loaders ignore stale responses after seller or account changes", async () => {
   const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
   for (const name of ["verificationRequestId", "reviewsRequestId", "soldCountRequestId", "eligibleChatsRequestId"]) {
-    assert.match(source, new RegExp(name + " = useRef\\\\(0\\\\)"));
+    assert.match(source, new RegExp(name + " = useRef\\(0\\)"));
   }
   const cases = [
     ["loadVerificationRequest", "async function submitVerificationRequest(event)"],
@@ -70,8 +70,8 @@ test("secondary seller profile loaders ignore stale responses after seller or ac
     assert.ok(start >= 0 && end > start, fn + " bounds");
     const block = source.slice(start, end);
     const token = ({ loadVerificationRequest: "verificationRequestId", loadSoldListingsCount: "soldCountRequestId", loadReviews: "reviewsRequestId", loadEligibleChats: "eligibleChatsRequestId" })[fn];
-    assert.match(block, new RegExp("const requestId = \\\\+\\\\+" + token + "\\\\.current"));
-    assert.match(block, new RegExp("requestId !== " + token + "\\\\.current|requestId === " + token + "\\\\.current"));
+    assert.match(block, new RegExp("const requestId = \\+\\+" + token + "\\.current"));
+    assert.match(block, new RegExp("requestId !== " + token + "\\.current|requestId === " + token + "\\.current"));
   }
   assert.match(source, /eligibleChatsRequestId\.current \+= 1/);
 });
