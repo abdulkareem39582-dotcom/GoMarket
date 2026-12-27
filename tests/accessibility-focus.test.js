@@ -26,7 +26,7 @@ test("modal focus hook traps Tab and restores focus when dialogs close", async (
   assert.ok(hook.includes("event.shiftKey"));
   assert.ok(hook.includes("last.focus()"));
   assert.ok(hook.includes("first.focus()"));
-  assert.ok(hook.includes("previousActiveElement.focus()"));
+  assert.ok(hook.includes("restoreDialogFocus(previousActiveElement)"));
 });
 
 test("main and secondary dialogs have focus management and accessible names", async () => {
@@ -145,4 +145,5 @@ test("dialog focus restoration skips disconnected, hidden, disabled, or non-visi
   assert.ok(source.includes("previousActiveElement.getClientRects?.().length > 0"));
   assert.ok(source.includes("window.getComputedStyle(previousActiveElement).visibility === \"visible\""));
   assert.ok(source.includes("previousActiveElement.focus({ preventScroll: true })"));
+  assert.ok(source.includes("export function restoreDialogFocus(previousActiveElement)"));
 });
