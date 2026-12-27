@@ -74,3 +74,13 @@ test("photo viewer arrow navigation prevents page scrolling", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /if \(showPhotoViewer && \(event\.key === "ArrowRight" \|\| event\.key === "ArrowLeft"\)\) \{\s*event\.preventDefault\(\);\s*changeListingPhoto\(event\.key === "ArrowRight" \? 1 : -1\);/);
 });
+
+
+test("photo viewer swipe ignores multi-touch and cancelled gestures", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.ok(app.includes("const photoTouchStartX = useRef(null);"));
+  assert.ok(app.includes("event.touches.length === 1 ? event.touches[0].clientX : null"));
+  assert.ok(app.includes("event.changedTouches.length === 1 ? event.changedTouches[0].clientX : null"));
+  assert.ok(app.includes("onTouchCancel={() => { photoTouchStartX.current = null; }}"));
+  assert.ok(app.includes("if (startX === null || endX === null) return;"));
+});
