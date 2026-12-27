@@ -246,6 +246,8 @@ export default function App() {
   const [favoriteListings, setFavoriteListings] = useState([]);
   const favoriteMutationsRef = useRef(new Set());
   const listingDeleteInFlightRef = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
   const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
@@ -1625,13 +1627,13 @@ export default function App() {
         setNotice(ui("Could not delete this ad."));
         return;
       }
-      if (user?.id !== ownerId) return;
+      if (currentUserIdRef.current !== ownerId) return;
       setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
       setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
       setNotice(ui("Your ad has been deleted."));
       window.setTimeout(() => setNotice(""), 3500);
     } catch {
-      if (user?.id === ownerId) setNotice(ui("Could not delete this ad."));
+      if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
     } finally {
       listingDeleteInFlightRef.current.delete(listingId);
     }
