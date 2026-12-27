@@ -88,3 +88,9 @@ test("listing moderation cannot bypass suspended-account or expiry guards", () =
   assert.match(migration, /refresh_listing_expiry_on_reactivation/);
   assert.match(migration, /new\.expires_at := pg_catalog\.now\(\) \+ interval '30 days'/);
 });
+
+
+test("service-payment audit RPC checks dynamic lookup row count explicitly", () => {
+  assert.match(migration, /get diagnostics v_rows = row_count/);
+  assert.match(migration, /if v_rows = 0 then/);
+});
