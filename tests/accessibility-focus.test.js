@@ -100,3 +100,11 @@ test("shift-tab from a dialog container wraps to its last focusable control", as
   assert.ok(hook.includes("document.activeElement === dialog || document.activeElement === first"));
   assert.ok(messages.includes("document.activeElement === lightbox || document.activeElement === first"));
 });
+
+
+test("shared dialog focus trap includes native interactive elements", async () => {
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  for (const selector of ["area[href]", "details > summary", "iframe", "audio[controls]", "video[controls]"]) {
+    assert.ok(hook.includes(selector), `missing focusable selector: ${selector}`);
+  }
+});
