@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { buildAdminModerationUpdate } from "./lib/my-ads-utils.js";
 import { translate as tr } from "./i18n";
@@ -27,6 +28,8 @@ function downloadAdminCsv(filename, rows) {
 
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const [reports, setReports] = useState([]);
   const [listingReports, setListingReports] = useState([]);
   const [listings, setListings] = useState([]);
@@ -503,7 +506,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   const listingReasonLabel = reason => t(({ scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" })[reason] || reason.replaceAll("_", " "));
 
-  return <div className="modal-backdrop admin-backdrop"><section className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
+  return <div className="modal-backdrop admin-backdrop"><section ref={dialogRef} tabIndex={-1} className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
       <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>

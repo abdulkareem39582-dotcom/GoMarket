@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus";
 
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
@@ -346,6 +347,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
   const dialogRef = useRef(null);
+  const imageLightboxRef = useRef(null);
   const keyboardOverlayStateRef = useRef({});
   const chatMessagesRef = useRef(null);
   const shouldAutoScrollRef = useRef(true);
@@ -1310,6 +1312,45 @@ export default function Messages({ language = "EN", user, initialConversationId,
     }
   }
 
+  useEffect(() => {
+    if (!previewImage) return undefined;
+    const lightbox = imageLightboxRef.current;
+    if (!lightbox) return undefined;
+    const previousActiveElement = document.activeElement;
+    const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
+      .filter(isFocusableDialogElement);
+    const focusFirst = () => (getFocusable()[0] || lightbox).focus();
+    focusFirst();
+    const handleKeyDown = event => {
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        lightbox.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === lightbox || document.activeElement === first || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const handleFocusIn = event => {
+      if (!lightbox.contains(event.target)) focusFirst();
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("focusin", handleFocusIn, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("focusin", handleFocusIn, true);
+      restoreDialogFocus(previousActiveElement);
+    };
+  }, [previewImage]);
+
   // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
   // State is read from a ref so opening a picker does not reset keyboard focus.
   keyboardOverlayStateRef.current = {
@@ -1337,12 +1378,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         else state.onClose?.();
         return;
       }
+      if (state.previewImage) return;
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const focusable = [...dialog.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter(element => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      const focusable = [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)].filter(isFocusableDialogElement);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
@@ -1350,7 +1390,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      if (event.shiftKey && (document.activeElement === dialog || document.activeElement === first || !dialog.contains(document.activeElement))) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
@@ -1358,10 +1398,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
         first.focus();
       }
     };
+    const handleDialogFocusIn = event => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(event.target)) dialog.focus();
+    };
     document.addEventListener("keydown", handleDialogKeyDown);
+    document.addEventListener("focusin", handleDialogFocusIn, true);
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
-      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      document.removeEventListener("focusin", handleDialogFocusIn, true);
+      restoreDialogFocus(previousActiveElement);
     };
   }, []);
 
@@ -1412,7 +1458,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
     {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
     {photo&&<div className="chat-selected-photo"><img src={photoPreviewUrl} alt={t("Photo preview")}/><span>{photo.name}</span><button onClick={()=>setPhoto(null)} type="button">{t("Remove")}</button></div>}</section>}</div>
-    {previewImage&&<div className="chat-image-lightbox" role="dialog" aria-modal="true" onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
+    {previewImage&&<div ref={imageLightboxRef} tabIndex={-1} className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={t("Shared photo preview")} onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
     {error&&<p className="messages-error" role="alert">{error}</p>}
   </section></div>;
 }

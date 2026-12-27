@@ -9,10 +9,17 @@ test("chat dialog traps keyboard focus and restores focus when closed", async ()
   assert.match(messages, /dialogRef\.current\?\.focus\(\)/);
   assert.match(messages, /document\.addEventListener\("keydown", handleDialogKeyDown\)/);
   assert.match(messages, /document\.removeEventListener\("keydown", handleDialogKeyDown\)/);
-  assert.match(messages, /previousActiveElement\?\.isConnected\) previousActiveElement\.focus\(\)/);
-  assert.match(messages, /const focusable = \[\.\.\.dialog\.querySelectorAll/);
-  assert.match(messages, /event\.shiftKey && \(document\.activeElement === first/);
-  assert.match(messages, /!event\.shiftKey && \(document\.activeElement === last/);
+  assert.match(messages, /document\.addEventListener\("focusin", handleDialogFocusIn, true\)/);
+  assert.match(messages, /document\.removeEventListener\("focusin", handleDialogFocusIn, true\)/);
+  assert.match(messages, /if \(dialog && !dialog\.contains\(event\.target\)\) dialog\.focus\(\)/);
+  assert.match(messages, /restoreDialogFocus\(previousActiveElement\)/);
+  assert.ok(messages.includes("DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus"));
+  assert.equal(messages.split("querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)").length - 1, 2);
+  assert.equal(messages.split(".filter(isFocusableDialogElement)").length - 1, 2);
+  assert.ok(messages.includes("document.activeElement === dialog || document.activeElement === first"));
+  assert.ok(messages.includes("document.activeElement === lightbox || document.activeElement === first"));
+  assert.ok(messages.includes("document.activeElement === last || !dialog.contains(document.activeElement)"));
+  assert.ok(messages.includes("document.activeElement === last || !lightbox.contains(document.activeElement)"));
 });
 
 test("Escape closes the topmost chat panel before closing the inbox", async () => {
@@ -97,4 +104,37 @@ test("hidden inbox controls are translated in Georgian and Russian", async () =>
   assert.match(translations, /KA: \{[^}]*"Hidden":"დამალული"/);
   assert.match(translations, /RU: \{[^}]*"Hide conversation":"Скрыть переписку"/);
   assert.match(translations, /RU: \{[^}]*"Hidden":"Скрытые"/);
+});
+
+
+test("chat photo lightbox traps focus and restores it when dismissed", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(messages.includes("const imageLightboxRef = useRef(null)"));
+  assert.ok(messages.includes('ref={imageLightboxRef} tabIndex={-1} className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={t("Shared photo preview")}'));
+  assert.ok(messages.includes('document.addEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(messages.includes('document.removeEventListener("keydown", handleKeyDown, true)'));
+  assert.ok(messages.includes('document.addEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(messages.includes('document.removeEventListener("focusin", handleFocusIn, true)'));
+  assert.ok(messages.includes("restoreDialogFocus(previousActiveElement)"));
+  assert.ok(messages.includes("if (state.previewImage) return"));
+  const translations = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
+  assert.ok(translations.includes('"Shared photo preview":"გაზიარებული ფოტოს წინასწარი ნახვა"'));
+  assert.ok(translations.includes('"Shared photo preview":"Предпросмотр общего фото"'));
+});
+
+test("chat focus traps skip controls inside hidden or inert subtrees", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const hook = await readFile(new URL("../src/lib/use-dialog-focus.js", import.meta.url), "utf8");
+  assert.ok(messages.includes("isFocusableDialogElement"));
+  assert.ok(messages.includes(".filter(isFocusableDialogElement)"));
+  assert.ok(hook.includes('element.matches(":disabled")'));
+  assert.ok(hook.includes('window.getComputedStyle(element).visibility !== "hidden"'));
+  assert.ok(hook.includes("[hidden]"));
+});
+
+
+test("chat dialog and photo lightbox use shared safe focus restoration", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  assert.ok(messages.includes('import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus"'));
+  assert.equal(messages.split("restoreDialogFocus(previousActiveElement)").length - 1, 2);
 });
