@@ -245,6 +245,7 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoriteListings, setFavoriteListings] = useState([]);
   const favoriteMutationsRef = useRef(new Set());
+  const listingDeleteInFlightRef = useRef(new Set());
   const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
@@ -1610,16 +1611,30 @@ export default function App() {
   }
 
   async function deleteAd(item) {
+    if (!user?.id) return;
+    const listingId = String(item.id);
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
     if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
-    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
-    if (error) {
-      setNotice(ui("Could not delete this ad."));
-      return;
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
+    listingDeleteInFlightRef.current.add(listingId);
+    const ownerId = user.id;
+    try {
+      const { error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("user_id", ownerId);
+      if (error) {
+        setNotice(ui("Could not delete this ad."));
+        return;
+      }
+      if (user?.id !== ownerId) return;
+      setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setNotice(ui("Your ad has been deleted."));
+      window.setTimeout(() => setNotice(""), 3500);
+    } catch {
+      if (user?.id === ownerId) setNotice(ui("Could not delete this ad."));
+    } finally {
+      listingDeleteInFlightRef.current.delete(listingId);
     }
-    setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setNotice(ui("Your ad has been deleted."));
-    window.setTimeout(() => setNotice(""), 3500);
   }
 
   async function toggleFavorite(listing) {
