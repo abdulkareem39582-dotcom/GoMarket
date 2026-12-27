@@ -23,6 +23,7 @@ test("inbox and block-list requests cannot write after the signed-in account cha
   assert.ok(blocksStart >= 0 && blocksEnd > blocksStart);
   const blocks = messages.slice(blocksStart, blocksEnd);
   assert.match(blocks, /const requestedUserId = user\.id/);
-  assert.match(blocks, /currentUserIdRef\.current !== requestedUserId/);
+  assert.match(blocks, /const isCurrentAccount = \(\) => currentUserIdRef\.current === requestedUserId/);
+  assert.equal((blocks.match(/if \(!isCurrentAccount\(\)\) return;/g) || []).length, 2);
   assert.doesNotMatch(blocks, /user\.id !== requestedUserId/);
 });
