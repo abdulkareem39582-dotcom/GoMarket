@@ -2,7 +2,7 @@ name: GoMarket build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
