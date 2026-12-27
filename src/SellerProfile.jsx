@@ -12,6 +12,8 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
   const isOwn = Boolean(user?.id && user.id === sellerId);
+  const profileRequestId = useRef(0);
+  const sellerListingsRequestId = useRef(0);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,6 +45,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [followError, setFollowError] = useState("");
   const followMutationInFlightRef = useRef(false);
   const followLoadRequestRef = useRef(0);
+  const verificationRequestId = useRef(0);
+  const reviewsRequestId = useRef(0);
+  const soldCountRequestId = useRef(0);
+  const eligibleChatsRequestId = useRef(0);
 
 
   async function loadFollowState() {
@@ -100,9 +106,14 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadVerificationRequest() {
-    if (!isOwn) return;
-    const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
-    setVerificationRequest(data || null);
+    const requestId = ++verificationRequestId.current;
+    if (!isOwn) { setVerificationRequest(null); return; }
+    try {
+      const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      if (requestId === verificationRequestId.current) setVerificationRequest(data || null);
+    } catch {
+      if (requestId === verificationRequestId.current) setVerificationRequest(null);
+    }
   }
 
   async function submitVerificationRequest(event) {
@@ -191,97 +202,144 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   }
 
   async function loadProfile() {
+    const requestId = ++profileRequestId.current;
     setLoading(true);
-    const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
-      .eq("id", sellerId).maybeSingle();
-    if (error) setMessage(t("Could not load this seller profile. Please try again."));
-    setProfile(data || null);
-    if (data) setForm({
-      display_name: data.display_name || "",
-      avatar_url: data.avatar_url || "",
-      bio: data.bio || "",
-      location: data.location || ""
-    });
-    setLoading(false);
+    try {
+      const { data, error } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+        .eq("id", sellerId).maybeSingle();
+      if (requestId !== profileRequestId.current) return;
+      if (error) setMessage(t("Could not load this seller profile. Please try again."));
+      setProfile(data || null);
+      if (data) setForm({
+        display_name: data.display_name || "",
+        avatar_url: data.avatar_url || "",
+        bio: data.bio || "",
+        location: data.location || ""
+      });
+    } catch {
+      if (requestId === profileRequestId.current) {
+        setProfile(null);
+        setMessage(t("Could not load this seller profile. Please try again."));
+      }
+    } finally {
+      if (requestId === profileRequestId.current) setLoading(false);
+    }
   }
 
 
   async function loadSellerListings() {
+    const requestId = ++sellerListingsRequestId.current;
     setListingsLoading(true);
-    const rows = [];
-    const pageSize = 500;
-    let failed = false;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("listings")
-        .select("*")
-        .eq("user_id", sellerId)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { failed = true; break; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("listings")
+          .select("*")
+          .eq("user_id", sellerId)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== sellerListingsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      if (requestId !== sellerListingsRequestId.current) return;
+      const now = Date.now();
+      const visibleRows = rows.filter(item =>
+        !item.expires_at || new Date(item.expires_at).getTime() > now
+      );
+      setSellerListings(visibleRows.map(item => ({
+        ...item,
+        emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
+      })));
+    } catch {
+      if (requestId === sellerListingsRequestId.current) setSellerListings([]);
+    } finally {
+      if (requestId === sellerListingsRequestId.current) setListingsLoading(false);
     }
-    const now = Date.now();
-    const visibleRows = failed ? [] : rows.filter(item =>
-      !item.expires_at || new Date(item.expires_at).getTime() > now
-    );
-    setSellerListings(visibleRows.map(item => ({
-      ...item,
-      emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
-    })));
-    setListingsLoading(false);
   }
 
   async function loadSoldListingsCount() {
-    const { count, error } = await supabase.from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", sellerId)
-      .eq("status", "sold");
-    setSoldListingsCount(error ? 0 : (count || 0));
+    const requestId = ++soldCountRequestId.current;
+    try {
+      const { count, error } = await supabase.from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", sellerId)
+        .eq("status", "sold");
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(error ? 0 : (count || 0));
+    } catch {
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(0);
+    }
   }
 
   async function loadReviews() {
-    const rows = [];
-    const pageSize = 500;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("seller_reviews")
-        .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
-        .eq("seller_id", sellerId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { setReviews([]); return; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
-    }
+    const requestId = ++reviewsRequestId.current;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("seller_reviews")
+          .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
+          .eq("seller_id", sellerId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== reviewsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
 
-    const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
-    const reviewerMap = {};
-    for (let offset = 0; offset < reviewerIds.length; offset += 100) {
-      const batch = reviewerIds.slice(offset, offset + 100);
-      const { data: people, error } = await supabase.from("profiles")
-        .select("id,display_name,avatar_url").in("id", batch);
-      if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
+      const reviewerMap = {};
+      for (let offset = 0; offset < reviewerIds.length; offset += 100) {
+        const batch = reviewerIds.slice(offset, offset + 100);
+        const { data: people, error } = await supabase.from("profiles")
+          .select("id,display_name,avatar_url").in("id", batch);
+        if (requestId !== reviewsRequestId.current) return;
+        if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      }
+      if (requestId === reviewsRequestId.current) setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
+    } catch {
+      if (requestId === reviewsRequestId.current) setReviews([]);
     }
-    setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
   }
 
   async function loadEligibleChats() {
+    const requestId = ++eligibleChatsRequestId.current;
     setReviewEligibilityLoading(true);
-    if (!user?.id || isOwn) { setEligibleChats([]); setReviewEligibilityLoading(false); return; }
-    const { data, error } = await supabase.from("conversations")
-      .select("id,listing_id,listings!inner(id,title,status)")
-      .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
-    if (error) { setEligibleChats([]); setReviewLoadError(true); setReviewEligibilityLoading(false); return; }
-    setReviewLoadError(false);
-    const reviewed = new Set(reviews.map(review => review.conversation_id));
-    setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
-    setReviewEligibilityLoading(false);
+    if (!user?.id || isOwn) {
+      setEligibleChats([]);
+      setReviewEligibilityLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("conversations")
+        .select("id,listing_id,listings!inner(id,title,status)")
+        .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
+      if (requestId !== eligibleChatsRequestId.current) return;
+      if (error) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+        return;
+      }
+      setReviewLoadError(false);
+      const reviewed = new Set(reviews.map(review => review.conversation_id));
+      setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
+    } catch {
+      if (requestId === eligibleChatsRequestId.current) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+      }
+    } finally {
+      if (requestId === eligibleChatsRequestId.current) setReviewEligibilityLoading(false);
+    }
   }
 
   async function submitReview(event) {
@@ -332,7 +390,15 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   useEffect(() => {
     loadFollowState();
-    return () => { followLoadRequestRef.current += 1; };
+    return () => {
+      followLoadRequestRef.current += 1;
+      profileRequestId.current += 1;
+      sellerListingsRequestId.current += 1;
+      verificationRequestId.current += 1;
+      reviewsRequestId.current += 1;
+      soldCountRequestId.current += 1;
+      eligibleChatsRequestId.current += 1;
+    };
   }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
   useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
