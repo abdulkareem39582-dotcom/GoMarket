@@ -46,7 +46,7 @@ test("leaving a conversation broadcasts typing=false before removing the channel
 
 test("typing-stop broadcast completes before the old channel is removed", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  assert.match(messages, /channel\.send\(\{ type: "broadcast", event: "typing", payload: \{ user_id: user\.id, typing: false \} \}\)\s*\.finally\(\(\) => \{ void supabase\.removeChannel\(channel\); \}\)/);
+  assert.match(messages, /channel\.send\(\{ type: "broadcast", event: "typing", payload: \{ user_id: requestedUserId, typing: false \} \}\)\s*\.finally\(\(\) => \{ void supabase\.removeChannel\(channel\); \}\)/);
   const voice = messages.slice(messages.indexOf("async function sendVoiceMessage"), messages.indexOf("async function ", messages.indexOf("async function sendVoiceMessage") + 1));
   const text = messages.slice(messages.indexOf("async function sendMessage"), messages.indexOf("async function ", messages.indexOf("async function sendMessage") + 1));
   assert.ok(voice.indexOf("stopTypingIndicator();") < voice.indexOf("setVoiceBusyConversationIds"));
