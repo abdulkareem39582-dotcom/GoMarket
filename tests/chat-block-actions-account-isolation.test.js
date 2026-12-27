@@ -21,7 +21,7 @@ test("block and unblock actions remain scoped to the initiating account", async 
   assert.match(block, /if \(!isCurrentRequest\(\)\) return;/);
   assert.match(unblock, /const requestedUserId = user\.id;/);
   assert.match(unblock, /currentUserIdRef\.current === requestedUserId/);
-  assert.match(unblock, /blocker_id: requestedUserId/);
+  assert.match(unblock, /\.eq\("blocker_id", requestedUserId\)/);
   assert.match(unblock, /if \(!isCurrentAccount\(\)\) return;/);
   assert.match(unblock, /void loadConversations\(\);/);
 });
