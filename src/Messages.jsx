@@ -417,6 +417,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function loadConversations({ silent = false } = {}) {
     const requestedUserId = user.id;
+    // A callback retained by the previous account must not alter the new
+    // account's loading/error state or invalidate its active inbox request.
+    if (currentUserIdRef.current !== requestedUserId) return;
     const requestId = ++conversationLoadSequenceRef.current;
     const isCurrentRequest = () => currentUserIdRef.current === requestedUserId
       && requestId === conversationLoadSequenceRef.current;
