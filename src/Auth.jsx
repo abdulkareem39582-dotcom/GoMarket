@@ -25,6 +25,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
   const [captchaReady, setCaptchaReady] = useState(false);
   const captchaContainer = useRef(null);
   const captchaWidgetId = useRef(null);
+  const submitInFlight = useRef(false);
 
   const needsCaptcha = !recoveryMode;
   const captchaConfigured = Boolean(TURNSTILE_SITE_KEY);
@@ -97,6 +98,10 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
 
   async function handleSubmit(event) {
     event.preventDefault();
+    // React state updates are asynchronous; use a ref to block rapid duplicate
+    // submissions before the disabled button has rendered.
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setLoading(true);
     setMessage("");
 
@@ -145,6 +150,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
       setMessage(error.message || authText("Something went wrong. Please try again."));
     } finally {
       if (!recoveryMode) resetCaptcha();
+      submitInFlight.current = false;
       setLoading(false);
     }
   }

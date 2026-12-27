@@ -879,3 +879,18 @@ Object.assign(words.RU, {
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
 });
+
+
+// Chat voice upload preflight guidance.
+Object.assign(words.EN, {
+  "The voice recording is empty. Please record again.": "The voice recording is empty. Please record again.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "Voice recordings must be 10 MB or smaller. Please record a shorter message."
+});
+Object.assign(words.KA, {
+  "The voice recording is empty. Please record again.": "ხმოვანი ჩანაწერი ცარიელია. ჩაწერეთ ხელახლა.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "ხმოვანი ჩანაწერის ზომა არ უნდა აღემატებოდეს 10 მბ-ს. ჩაწერეთ უფრო მოკლე შეტყობინება."
+});
+Object.assign(words.RU, {
+  "The voice recording is empty. Please record again.": "Голосовая запись пуста. Запишите сообщение ещё раз.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "Размер голосовой записи не должен превышать 10 МБ. Запишите более короткое сообщение."
+});

@@ -1084,6 +1084,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     try {
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (preview.conversionError) throw new Error(preview.conversionError);
+      if (!(preview.blob instanceof Blob) || !preview.blob.size) throw new Error(t("The voice recording is empty. Please record again."));
+      if (preview.blob.size > 10 * 1024 * 1024) throw new Error(t("Voice recordings must be 10 MB or smaller. Please record a shorter message."));
       const extension = "wav";
       audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
@@ -1187,8 +1189,16 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const {data,error:sendError}=await supabase.from("messages").insert({conversation_id: conversationId, sender_id: senderId,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
-      let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
+      let next = data;
+      if (imagePath) {
+        try {
+          const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
+          next = { ...data, signedImage: signed?.signedUrl || "" };
+        } catch {
+          // The message is already persisted; signing failure must not report a failed send.
+          next = { ...data, signedImage: "" };
+        }
+      }
       if (user?.id === senderId && selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
       if (user?.id === senderId) {
         setDraftsByConversation(current=>{
@@ -1202,7 +1212,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       if (user?.id === senderId) loadConversations();
     } catch (error) {
-      if (imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);
+      if (imagePath && !messageInserted) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from("chat-photos").remove([imagePath]);
+          if (cleanupError) console.warn("Could not clean up an unsent chat photo upload.");
+        } catch {
+          console.warn("Could not clean up an unsent chat photo upload.");
+        }
+      }
       if (user?.id === senderId && selectedIdRef.current === conversationId) {
         setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
       }
