@@ -629,6 +629,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
         .in("id", batch)
+        .neq("sender_id", user.id)
         .is("read_at", null);
       if (readError) {
         setError(t("Could not update message status. Please try again."));
