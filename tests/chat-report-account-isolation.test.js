@@ -22,6 +22,7 @@ test("user and message reports remain bound to the initiating account and conver
     assert.match(handler, /if \(!isCurrentRequest\(\)\) return;/);
   }
   assert.match(userHandler, /reporter_id: requestedUserId/);
+  assert.match(userHandler, /catch \{\s*if \(isCurrentRequest\(\)\) setError\(/);
   assert.match(messageHandler, /reporter_id: requestedUserId/);
   assert.match(messageHandler, /if \(isCurrentRequest\(\)\) setReportingMessageId\(null\);/);
 });
