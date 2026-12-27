@@ -18,7 +18,7 @@ immutable
 parallel safe
 set search_path = ''
 as $function$
-  select coalesce(pg_catalog.array_agg(distinct paths.path), array[]::text[])
+  select coalesce(pg_catalog.array_agg(distinct paths.path order by paths.path), array[]::text[])
   from (
     select (pg_catalog.regexp_match(
       url,
