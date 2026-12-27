@@ -44,7 +44,7 @@ export default function MyAdRow({
       statusLabel === "Expired" || statusLabel === "Active"
         ? React.createElement("button", { className: "secondary-button", onClick: () => onRenew(item) }, ui("Renew 30 days"))
         : null,
-      item.status === "active"
+      statusLabel === "Active"
         ? React.createElement("button", { className: "secondary-button", onClick: () => onPause(item) }, ui("Pause"))
         : null,
       sellerPaused
