@@ -1323,7 +1323,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const lightbox = imageLightboxRef.current;
     if (!lightbox) return undefined;
     const previousActiveElement = document.activeElement;
-    const getFocusable = () => [...lightbox.querySelectorAll('button, [tabindex]:not([tabindex="-1"])')]
+    const getFocusable = () => [...lightbox.querySelectorAll('button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])')]
       .filter(isVisibleFocusable);
     const focusFirst = () => (getFocusable()[0] || lightbox).focus();
     focusFirst();
