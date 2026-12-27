@@ -61,3 +61,44 @@ test("tablet and desktop keep primary header visible without mobile bottom navig
     expect(dimensions.document, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+
+test("language selector switches marketplace search copy across all supported languages", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+
+  const language = page.locator("#language");
+  const search = page.locator(".hero-search input");
+  await language.selectOption("KA");
+  await expect(search).toHaveAttribute("placeholder", /მოძებნე პროდუქტები/);
+  await language.selectOption("RU");
+  await expect(search).toHaveAttribute("placeholder", /Поиск товаров/);
+  await language.selectOption("EN");
+  await expect(search).toHaveAttribute("placeholder", /Search products/);
+});
+
+test("marketplace search and core filters accept user input without layout failure", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+
+  const search = page.locator(".hero-search input");
+  await search.fill("iPhone");
+  await expect(search).toHaveValue("iPhone");
+
+  const filters = page.locator(".market-filter-bar select");
+  await filters.nth(0).selectOption("Electronics");
+  await filters.nth(1).selectOption("Batumi");
+  await filters.nth(2).selectOption("Used");
+  await expect(filters.nth(0)).toHaveValue("Electronics");
+  await expect(filters.nth(1)).toHaveValue("Batumi");
+  await expect(filters.nth(2)).toHaveValue("Used");
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth
+  }));
+  expect(Math.max(dimensions.document, dimensions.body)).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
