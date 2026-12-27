@@ -319,3 +319,19 @@ test("notification center can mark unread notifications and incoming messages as
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
 });
+
+test("expired listings never show an incorrect Expires today countdown", () => {
+  const expiredHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "past-expiry", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(expiredHtml, /Expired/);
+  assert.equal(expiredHtml.includes("Expires today"), false);
+  assert.equal(expiredHtml.includes("Expires in"), false);
+
+  const todayHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expires-today", title: "Today camera", status: "active", expires_at: new Date(NOW + 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(todayHtml, /Expires today/);
+});
