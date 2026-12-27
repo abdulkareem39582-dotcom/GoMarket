@@ -62,3 +62,9 @@ test("dialog focus skips controls inside hidden or inert subtrees", async () => 
   assert.ok(hook.includes("window.getComputedStyle(element).visibility !== \"hidden\""));
   assert.ok(hook.includes("[hidden]"));
 });
+
+
+test("full-screen listing photo position is announced to screen readers", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /className="photo-viewer-count"[^>]*aria-live="polite"[^>]*aria-atomic="true"[^>]*role="status"/);
+});
