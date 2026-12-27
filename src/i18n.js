@@ -894,3 +894,11 @@ Object.assign(words.RU, {
   "The voice recording is empty. Please record again.": "Голосовая запись пуста. Запишите сообщение ещё раз.",
   "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "Размер голосовой записи не должен превышать 10 МБ. Запишите более короткое сообщение."
 });
+
+
+Object.assign(words.KA, {
+  "No matching listings on this page. Load more to continue searching.":"ამ გვერდზე შესაბამისი განცხადებები არ არის. ძიების გასაგრძელებლად ჩატვირთეთ მეტი."
+});
+Object.assign(words.RU, {
+  "No matching listings on this page. Load more to continue searching.":"На этой странице нет подходящих объявлений. Загрузите ещё, чтобы продолжить поиск."
+});
