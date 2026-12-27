@@ -68,3 +68,9 @@ test("full-screen listing photo position is announced to screen readers", async 
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /className="photo-viewer-count"[^>]*aria-live="polite"[^>]*aria-atomic="true"[^>]*role="status"/);
 });
+
+
+test("photo viewer arrow navigation prevents page scrolling", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /if \(showPhotoViewer && \(event\.key === "ArrowRight" \|\| event\.key === "ArrowLeft"\)\) \{\s*event\.preventDefault\(\);\s*changeListingPhoto\(event\.key === "ArrowRight" \? 1 : -1\);/);
+});
