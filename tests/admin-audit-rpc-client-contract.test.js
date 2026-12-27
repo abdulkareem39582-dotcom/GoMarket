@@ -79,3 +79,12 @@ test("migration creates the audited RPC surface and removes direct audit mutatio
   assert.match(migration, /revoke insert, update, delete\s+on table public\.admin_audit_logs/);
   assert.match(migration, /grant select on table public\.admin_audit_logs to authenticated/);
 });
+
+
+test("listing moderation cannot bypass suspended-account or expiry guards", () => {
+  assert.match(migration, /private\.prevent_suspended_listing_activation/);
+  assert.match(migration, /user_moderation m/);
+  assert.match(migration, /listings_block_suspended_activation/);
+  assert.match(migration, /refresh_listing_expiry_on_reactivation/);
+  assert.match(migration, /new\.expires_at := pg_catalog\.now\(\) \+ interval '30 days'/);
+});
