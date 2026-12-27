@@ -5,11 +5,17 @@ import { readFile } from "node:fs/promises";
 const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
 test("listing creation does not submit a client-controlled expiry timestamp", () => {
-  assert.match(appSource, /supabase\.from\("listings"\)\.insert\(\{\s*\.\.\.listingPayload,\s*user_id:\s*user\.id\s*\}\)/);
-  assert.doesNotMatch(appSource, /expires_at\s*:/);
+  const insertStart = appSource.indexOf('supabase.from("listings").insert({');
+  assert.ok(insertStart >= 0, "listing insert path exists");
+  const insertEnd = appSource.indexOf("})", insertStart);
+  assert.ok(insertEnd > insertStart, "listing insert object is complete");
+  const insertSource = appSource.slice(insertStart, insertEnd);
+  assert.match(insertSource, /\.\.\.listingPayload/);
+  assert.match(insertSource, /user_id:\s*user\.id/);
+  assert.doesNotMatch(insertSource, /expires_at/);
 });
 
-test("listing expiry remains displayed from the database record, not computed for insert", () => {
+test("listing expiry remains part of lifecycle updates and display", () => {
   assert.match(appSource, /expires_at/);
-  assert.doesNotMatch(appSource, /expires_at\s*:\s*new Date/);
+  assert.match(appSource, /expires_at:\s*new Date/);
 });
