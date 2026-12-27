@@ -1619,16 +1619,20 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const reason = Number.isInteger(index) ? USER_REPORT_REASONS[index] : null;
     const validation = validateReportPayload({ targetId: targetUserId, reporterId: requestedUserId, reason }, USER_REPORT_REASONS);
     if (!validation.valid) { setError(t("Please choose a valid report reason.")); return; }
-    const { error: reportError } = await supabase.from("user_reports").insert({
-      reporter_id: requestedUserId,
-      reported_user_id: targetUserId,
-      conversation_id: conversationId,
-      reason: validation.value.reason
-    });
-    if (!isCurrentRequest()) return;
-    setError(reportError
-      ? t("Could not submit your report. Please try again.")
-      : t("Report submitted. Thank you for helping keep GoMarket safe."));
+    try {
+      const { error: reportError } = await supabase.from("user_reports").insert({
+        reporter_id: requestedUserId,
+        reported_user_id: targetUserId,
+        conversation_id: conversationId,
+        reason: validation.value.reason
+      });
+      if (!isCurrentRequest()) return;
+      setError(reportError
+        ? t("Could not submit your report. Please try again.")
+        : t("Report submitted. Thank you for helping keep GoMarket safe."));
+    } catch {
+      if (isCurrentRequest()) setError(t("Could not submit your report. Please try again."));
+    }
   }
 
   async function reportMessage(message) {
