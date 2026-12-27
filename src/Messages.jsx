@@ -4,7 +4,8 @@ import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
 
 function isVisibleFocusable(element) {
-  return !element.matches(":disabled")
+  return element.tabIndex >= 0
+    && !element.matches(":disabled")
     && !element.closest('[hidden], [aria-hidden="true"], [inert]')
     && element.getClientRects().length > 0
     && window.getComputedStyle(element).visibility !== "hidden";
