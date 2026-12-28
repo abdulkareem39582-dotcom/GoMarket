@@ -122,3 +122,13 @@ test("every exposed admin RPC derives and verifies the administrator identity", 
     assert.ok(migration.includes("grant execute on function public." + name + "("), "missing grant " + name);
   }
 });
+
+
+test("audited chat evidence policies are replaced idempotently on staging", () => {
+  const conversationDrop = migration.indexOf('drop policy if exists "Admins can investigate audited reported conversations"');
+  const conversationCreate = migration.indexOf('create policy "Admins can investigate audited reported conversations"');
+  const messageDrop = migration.indexOf('drop policy if exists "Admins can review audited reported chat evidence"');
+  const messageCreate = migration.indexOf('create policy "Admins can review audited reported chat evidence"');
+  assert.ok(conversationDrop >= 0 && conversationCreate > conversationDrop);
+  assert.ok(messageDrop >= 0 && messageCreate > messageDrop);
+});
