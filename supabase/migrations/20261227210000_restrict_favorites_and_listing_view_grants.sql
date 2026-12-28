@@ -2,10 +2,11 @@
 -- Preserve only the operations used by the current marketplace UI.
 
 revoke all on table public.favorites from public, anon, authenticated;
-grant select, insert, delete on table public.favorites to authenticated;
+grant select, delete on table public.favorites to authenticated;
+grant insert (user_id, listing_id) on table public.favorites to authenticated;
 
 revoke all on table public.listing_views from public, anon, authenticated;
-grant insert on table public.listing_views to anon, authenticated;
+grant insert (listing_id, visitor_key) on table public.listing_views to anon, authenticated;
 grant select on table public.listing_views to authenticated;
 
 -- Table-level REVOKE does not remove legacy column-level grants.
@@ -20,11 +21,11 @@ begin
       and table_name in ('favorites', 'listing_views')
       and grantee in ('PUBLIC', 'anon', 'authenticated')
       and (
-        (table_name = 'favorites' and privilege_type = 'UPDATE')
+        (table_name = 'favorites' and privilege_type in ('INSERT', 'UPDATE'))
         or (
           table_name = 'listing_views'
           and (
-            privilege_type = 'UPDATE'
+            privilege_type in ('INSERT', 'UPDATE')
             or (privilege_type = 'SELECT' and grantee in ('PUBLIC', 'anon'))
           )
         )
