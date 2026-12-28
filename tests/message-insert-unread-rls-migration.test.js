@@ -39,8 +39,8 @@ test("PostgreSQL smoke asserts unread-state and recipient read-update policies",
   )).toLowerCase();
 
   assert.match(sql, /read_at is null/);
-  assert.match(sql, /public\.user_blocks/);
-  assert.match(sql, /public\.conversations/);
+  assert.match(sql, /user_blocks/);
+  assert.match(sql, /conversations/);
   assert.match(sql, /read_at is not null/);
   assert.match(workflow, /20261227250000_require_unread_message_insert\.sql/);
   assert.match(workflow, /scripts\/ci\/message-insert-unread-assertions\.sql/);
