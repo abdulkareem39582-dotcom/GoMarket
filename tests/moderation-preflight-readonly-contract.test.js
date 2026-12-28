@@ -32,6 +32,10 @@ test("production moderation preflight checks the known legacy schema and missing
     "listings_block_suspended_activation",
     "listing_reports_reason_check",
     "admin_audit_logs_action_check",
+    "legacy authenticated table-level moderation write grants are present for drift detection",
+    "legacy moderation policy is admin-only SELECT with no write policies",
+    "has_table_privilege('authenticated'",
+    "pg_policies",
   ]) {
     assert.ok(preflight.includes(expected), "missing preflight probe: " + expected);
   }
