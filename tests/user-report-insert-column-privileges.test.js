@@ -47,3 +47,10 @@ test("migration does not change existing reports or moderation policies", () => 
   assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /update\s+public\.user_reports|delete\s+from\s+public\.user_reports|drop policy|create policy/);
 });
+
+test("user report INSERT allowlists follow their respective legacy grant cleanup blocks", () => {
+  const blocks = [...normalized.matchAll(/\$block\$;/g)].map(match => match.index);
+  const reportGrant = normalized.indexOf("grant insert (reporter_id, reported_user_id, reason, conversation_id)");
+  const messageGrant = normalized.indexOf("grant insert (message_id)");
+  assert.ok(blocks.length >= 2 && reportGrant > blocks[0] && messageGrant > blocks[1]);
+});
