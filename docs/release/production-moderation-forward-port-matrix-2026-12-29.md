@@ -34,7 +34,7 @@ The first four files contain explicit top-level transaction wrappers. The active
 - Production lacks `user_moderation_events`, `user_moderation_listing_snapshots`, `user_moderation_operation_locks`, the ten lifecycle/recovery RPCs, and the suspended-listing activation trigger.
 - Production currently has broad legacy chat-evidence SELECT policies. The audited replacement in the RC admin-hardening migration must be applied only after clone rehearsal.
 - Production and staging migration ledgers have no shared version identifiers. Do not push staging history, reuse historical PR #16 version identifiers, or assume schema equivalence from migration counts.
-- The RC admin-hardening migration references the evolved moderation state and must not be treated as a standalone first migration.
+- The RC admin-hardening migration does not create the missing moderation history, snapshot, operation-lock, or lifecycle/recovery RPC foundation. Its listing-activation trigger reads only the legacy `user_moderation(user_id, status, suspended_until)` columns already present in production. Treat the trigger and the missing lifecycle foundation as separate rollout components; do not mistake successful installation of the admin-hardening migration for completion of moderation.
 
 ## Required clone rehearsal sequence
 
