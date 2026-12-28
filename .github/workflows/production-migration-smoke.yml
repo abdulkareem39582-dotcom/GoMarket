@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql | tee /tmp/moderation-preflight.txt
-          if grep -Eq '^[^|]+\|f\|' /tmp/moderation-preflight.txt; then
+          if grep -Eq '^[^|]+[|]f[|]' /tmp/moderation-preflight.txt; then
             echo "::error::Production moderation baseline preflight detected schema drift."
             cat /tmp/moderation-preflight.txt
             exit 1
