@@ -1,7 +1,6 @@
 -- Limit repeated uploads to the private seller identity-document bucket.
 -- This protects storage from authenticated upload abuse while preserving the
 -- existing per-user folder policy and private document access.
-begin;
 
 create table if not exists private.seller_verification_upload_events (
   id uuid primary key default gen_random_uuid(),
@@ -76,4 +75,3 @@ for each row
 when (new.bucket_id = 'seller-verification')
 execute function private.enforce_seller_verification_upload_rate_limit();
 
-commit;
