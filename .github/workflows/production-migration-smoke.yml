@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "scripts/ci/production-baseline-*.sql"
       - "scripts/ci/production-privilege-assertions.sql"
+      - "scripts/ci/user-report-message-integrity-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
       - "scripts/ci/report-rate-limit-assertions.sql"
       - "scripts/ci/report-rate-limit-behavior-assertions.sql"
@@ -23,6 +24,7 @@ on:
       - "supabase/migrations/**"
       - "scripts/ci/production-baseline-*.sql"
       - "scripts/ci/production-privilege-assertions.sql"
+      - "scripts/ci/user-report-message-integrity-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
       - "scripts/ci/report-rate-limit-assertions.sql"
       - "scripts/ci/report-rate-limit-behavior-assertions.sql"
@@ -112,6 +114,9 @@ jobs:
 
       - name: Assert final production privilege contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-privilege-assertions.sql
+
+      - name: Assert user-report message integrity contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/user-report-message-integrity-assertions.sql
 
       - name: Assert shared listing-photo guard contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/listing-photo-guard-assertions.sql
