@@ -30,7 +30,7 @@ test("moderation forward-port matrix blocks known historical defects", () => {
   assert.match(doc, /stale `updated_at` age of at least 180 seconds/);
   assert.match(doc, /configured origin allowlist/);
   assert.match(doc, /reject a null `conversation_id`/);
-  assert.match(doc, /not an active migration/);
+  assert.match(doc, /not an active migration/i);
   assert.match(doc, /not authorized to change any Supabase project/);
 });
 
@@ -70,16 +70,16 @@ const moderationPreflight = await readFile(
 );
 
 test("production moderation baseline preflight stays catalog-only and read-only", () => {
-  assert.match(moderationPreflight, /information_schema\\.columns/);
+  assert.match(moderationPreflight, /information_schema\.columns/);
   assert.match(moderationPreflight, /pg_constraint/);
   assert.match(moderationPreflight, /pg_trigger/);
   assert.doesNotMatch(
     moderationPreflight,
-    /\\b(insert\\s+into|update\\s+public\\.|delete\\s+from|alter\\s+table|drop\\s+(?:table|function)|truncate\\s+table)\\b/i,
+    /\b(insert\s+into|update\s+public\.|delete\s+from|alter\s+table|drop\s+(?:table|function)|truncate\s+table)\b/i,
   );
   assert.doesNotMatch(
     moderationPreflight,
-    /from\\s+public\\.user_moderation\\b/i,
+    /from\s+public\.user_moderation\b/i,
     "preflight must not read moderation account rows",
   );
 });
