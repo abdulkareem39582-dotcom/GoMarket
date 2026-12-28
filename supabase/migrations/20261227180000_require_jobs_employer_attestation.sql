@@ -1,5 +1,4 @@
 -- Require a company identity and explicit employer authorization for all Jobs listings.
-begin;
 
 create or replace function public.require_jobs_employer_attestation()
 returns trigger
@@ -31,4 +30,3 @@ create trigger listings_require_jobs_employer_attestation
 before insert or update of category, details on public.listings
 for each row execute function public.require_jobs_employer_attestation();
 
-commit;
