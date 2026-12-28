@@ -94,3 +94,22 @@ test("admin listing activation guard depends only on the production legacy moder
   assert.match(guard, /m\.suspended_until/);
   assert.doesNotMatch(guard, /user_moderation_(?:events|listing_snapshots|operation_locks)/);
 });
+
+test("production moderation preflight checks every lifecycle and recovery RPC name", () => {
+  for (const name of [
+    "acquire_user_moderation_lock",
+    "apply_user_moderation",
+    "apply_user_moderation_unlocked",
+    "begin_user_moderation_reconciliation",
+    "finish_user_moderation_reconciliation",
+    "list_user_moderation_operation_locks",
+    "mark_user_moderation_reconciliation",
+    "record_user_moderation_failure",
+    "release_user_moderation_lock",
+    "service_record_moderation_reconciliation_audit",
+  ]) {
+    assert.match(moderationPreflight, new RegExp("'" + name + "'"));
+  }
+  assert.match(moderationPreflight, /all moderation lifecycle and recovery RPC names are absent/);
+  assert.match(moderationPreflight, /from pg_proc p/);
+});
