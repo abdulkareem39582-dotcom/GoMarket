@@ -86,7 +86,7 @@ try {
         $BucketRoot = Join-Path $WorkDir $Bucket
         foreach ($File in Get-ChildItem -Path $BucketRoot -File -Recurse -Force) {
             $Hash = Get-FileHash -Path $File.FullName -Algorithm SHA256
-            $Relative = $File.FullName.Substring($WorkDir.Length).TrimStart('\\', '/')
+            $Relative = $File.FullName.Substring($WorkDir.Length).TrimStart([char[]]@([char]92, [char]47))
             "$($Hash.Hash)  $Relative"
         }
     }
