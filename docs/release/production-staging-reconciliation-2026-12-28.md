@@ -772,3 +772,25 @@ not a SQL migration; it has deliberately **not** been toggled. Explicit
 approval is required before changing Auth settings. The security check's
 zero-critical result does not waive the separately documented P0/P1
 production-versus-staging policy and grant drift.
+
+## Full public column parity pass — 28 Dec 2026
+
+A fresh client-side comparison of all `information_schema.columns` rows
+found 157 public columns in production and 185 in staging. There are no
+unexplained type, nullability, default, or UDT differences. The complete
+difference set is limited to the previously identified moderation expansion
+and report-message reference:
+
+- `user_moderation.current_event_id`: staging only.
+- `user_moderation.reason`: NOT NULL in production, nullable in staging.
+- The 3 staging-only moderation tables:
+  `user_moderation_events` (9 columns),
+  `user_moderation_listing_snapshots` (8 columns), and
+  `user_moderation_operation_locks` (9 columns).
+- `user_reports.message_id`: staging only.
+
+This is a column-level parity result only. It does not prove parity of
+constraints, indexes, triggers, RLS, grants, functions, extensions, or Auth
+configuration; those are being tracked separately. It confirms the known
+moderation schema expansion and report-message field are the only public
+column deltas found in this comparison.
