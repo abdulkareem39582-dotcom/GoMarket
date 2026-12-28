@@ -104,3 +104,32 @@ test("marketplace search and core filters accept user input without layout failu
   }));
   expect(Math.max(dimensions.document, dimensions.body)).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
+
+
+test("authentication panel exposes login, signup, and password-reset states without bypassing CAPTCHA", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.getByRole("button", { name: /log in \/ sign up/i }).click();
+
+  const panel = page.locator(".auth-panel");
+  await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(panel.locator('input[type="email"]')).toBeVisible();
+  await expect(panel.locator('input[type="password"]')).toBeVisible();
+  await expect(panel.locator('button[type="submit"]')).toBeDisabled();
+
+  await panel.getByRole("button", { name: "Sign up" }).click();
+  await expect(panel.getByRole("heading", { name: "Create your GoMarket account" })).toBeVisible();
+  await expect(panel.getByText("Your name")).toBeVisible();
+  await expect(panel.locator('input[type="password"]')).toHaveAttribute("minlength", "8");
+  await expect(panel.locator('button[type="submit"]')).toBeDisabled();
+
+  await panel.getByRole("button", { name: "Log in" }).first().click();
+  await panel.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(panel.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await expect(panel.locator('input[type="email"]')).toBeVisible();
+  await expect(panel.locator('input[type="password"]')).toHaveCount(0);
+  await expect(panel.locator('button[type="submit"]')).toBeDisabled();
+  await panel.getByRole("button", { name: "Back to login" }).click();
+  await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+});
