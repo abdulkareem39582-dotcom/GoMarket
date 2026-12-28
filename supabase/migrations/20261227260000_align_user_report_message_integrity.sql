@@ -5,7 +5,41 @@
 alter table public.user_reports
   add column if not exists message_id uuid;
 
-grant insert (message_id)
+-- Reset broad and legacy column-level INSERT grants before restoring the
+-- exact report submission fields. Table-level REVOKE alone does not remove
+-- column grants that may have been issued by earlier production migrations.
+revoke insert on table public.user_reports from public, anon, authenticated;
+
+do $block$
+declare
+  v_grant record;
+begin
+  for v_grant in
+    select distinct column_name, grantee
+    from information_schema.column_privileges
+    where table_schema = 'public'
+      and table_name = 'user_reports'
+      and privilege_type = 'INSERT'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  loop
+    if v_grant.grantee = 'PUBLIC' then
+      execute pg_catalog.format(
+        'revoke insert (%I) on table public.user_reports from PUBLIC',
+        v_grant.column_name
+      );
+    else
+      execute pg_catalog.format(
+        'revoke insert (%I) on table public.user_reports from %I',
+        v_grant.column_name, v_grant.grantee
+      );
+    end if;
+  end loop;
+end;
+$block$;
+
+-- Only report identity, context, reason, and optional reported-message
+-- reference are client supplied. ID, status, and timestamps remain database-owned.
+grant insert (reporter_id, reported_user_id, conversation_id, reason, message_id)
   on table public.user_reports to authenticated;
 
 do $block$
