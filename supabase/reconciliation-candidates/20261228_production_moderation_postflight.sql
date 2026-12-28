@@ -433,6 +433,52 @@ checks as (
 
   union all
   select
+    'moderation history and state have no API-role column-level write grants',
+    not exists (
+      select 1
+      from information_schema.column_privileges cp
+      where cp.table_schema='public'
+        and cp.table_name in (
+          'user_moderation',
+          'user_moderation_events',
+          'user_moderation_listing_snapshots',
+          'user_moderation_operation_locks'
+        )
+        and cp.grantee in ('anon','authenticated','service_role')
+        and cp.privilege_type in ('INSERT','UPDATE','DELETE')
+    ),
+    coalesce((
+      select string_agg(
+        cp.table_name || '.' || cp.column_name || ':' || cp.grantee || ':' || cp.privilege_type,
+        ', ' order by cp.table_name, cp.column_name, cp.grantee, cp.privilege_type
+      )
+      from information_schema.column_privileges cp
+      where cp.table_schema='public'
+        and cp.table_name in (
+          'user_moderation',
+          'user_moderation_events',
+          'user_moderation_listing_snapshots',
+          'user_moderation_operation_locks'
+        )
+        and cp.grantee in ('anon','authenticated','service_role')
+        and cp.privilege_type in ('INSERT','UPDATE','DELETE')
+    ), 'no API-role column-level write grants')
+
+  union all
+  select
+    'all moderation RPCs are owned by postgres',
+    count(*) = 10
+      and bool_and(pg_catalog.pg_get_userbyid(p.proowner)='postgres'),
+    string_agg(
+      p.proname || ':owner=' || pg_catalog.pg_get_userbyid(p.proowner),
+      ', ' order by p.proname
+    )
+  from expected_rpc e
+  join pg_proc p
+    on p.pronamespace='public'::regnamespace and p.proname=e.function_name
+
+  union all
+  select
     'service RPCs are service-role-only and unlocked implementation is owner-only',
     bool_and(
       case
@@ -460,10 +506,10 @@ checks as (
     'all moderation RPCs are SECURITY DEFINER with fixed search_path',
     count(*) = 10
     and bool_and(p.prosecdef)
-    and bool_and(coalesce(array_to_string(p.proconfig, ','), '') ilike '%search_path=%'),
+    and bool_and(coalesce(p.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']::text[]),
     string_agg(
       p.proname || ':security_definer=' || p.prosecdef::text
-      || '/config=' || coalesce(array_to_string(p.proconfig, ','), 'missing'),
+      || '/empty_search_path=' || (coalesce(p.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']::text[])::text,
       ', ' order by p.proname
     )
   from expected_rpc e
