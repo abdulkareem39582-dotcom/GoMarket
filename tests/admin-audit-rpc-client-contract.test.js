@@ -110,7 +110,7 @@ test("every exposed admin RPC derives and verifies the administrator identity", 
     "admin_record_service_payment_review_note",
   ];
   for (const name of names) {
-    const start = migration.indexOf("create or replace function public." + name + "(");
+    const start = migration.lastIndexOf("create or replace function public." + name + "(");
     const end = migration.indexOf("$function$;", start);
     assert.ok(start >= 0 && end > start, "missing function body " + name);
     const definition = migration.slice(start, end);
