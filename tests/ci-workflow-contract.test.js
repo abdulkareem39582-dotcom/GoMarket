@@ -40,7 +40,7 @@ test("Android workflow pins third-party actions to verified commits", async () =
 });
 
 
-test("Android debug workflow has a bounded job timeout", async () => {
+test("Android debug workflow is deferred from web MVP pull requests and has a bounded timeout", async () => {
   const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
-  assert.match(workflow, /android-debug:\s*\n\s+runs-on: ubuntu-latest\s*\n\s+timeout-minutes: 35/);
+  assert.match(workflow, /android-debug:\s*\n\s+# Native Android is post-launch scope[\s\S]*?if: github\.event_name != 'pull_request'\s*\n\s+runs-on: ubuntu-latest\s*\n\s+timeout-minutes: 35/);
 });
