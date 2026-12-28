@@ -31,7 +31,7 @@ test("the trigger function is owned by postgres and not directly executable by b
 });
 
 test("the migration delegates transaction control to Supabase and does not change existing listing rows", () => {
-  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\\s*;/im);
+  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(migration, /update\s+public\.listings/i);
   assert.doesNotMatch(migration, /delete\s+from\s+public\.listings/i);
 });
