@@ -8,15 +8,16 @@ const migration = await readFile(
 );
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
-test("favorites retain only authenticated select, insert and delete table privileges", () => {
+test("favorites retain authenticated reads/deletes and narrowly scoped inserts", () => {
   assert.match(normalized, /revoke all on table public\.favorites from public, anon, authenticated/);
-  assert.match(normalized, /grant select, insert, delete on table public\.favorites to authenticated/);
-  assert.match(normalized, /table_name = 'favorites' and privilege_type in \\('insert', 'update'\\)/);
+  assert.match(normalized, /grant select, delete on table public\.favorites to authenticated/);
+  assert.match(normalized, /grant insert \(user_id, listing_id\) on table public\.favorites to authenticated/);
+  assert.match(normalized, /table_name = 'favorites' and privilege_type in \('insert', 'update'\)/);
 });
 
 test("listing views remain insertable by visitors and readable only by authenticated sellers", () => {
   assert.match(normalized, /revoke all on table public\.listing_views from public, anon, authenticated/);
-  assert.match(normalized, /grant insert on table public\.listing_views to anon, authenticated/);
+  assert.match(normalized, /grant insert \(listing_id, visitor_key\) on table public\.listing_views to anon, authenticated/);
   assert.match(normalized, /grant select on table public\.listing_views to authenticated/);
   assert.match(normalized, /privilege_type = 'select' and grantee in \('public', 'anon'\)/);
   assert.match(normalized, /table_name = 'listing_views'/);
@@ -24,7 +25,7 @@ test("listing views remain insertable by visitors and readable only by authentic
 
 test("legacy column-level INSERT/UPDATE and anonymous SELECT grants are explicitly revoked", () => {
   assert.match(normalized, /information_schema\.column_privileges/);
-  assert.match(normalized, /privilege_type in \\('insert', 'update'\\)/);
+  assert.match(normalized, /privilege_type in \('insert', 'update'\)/);
   assert.match(normalized, /revoke %s \(%i\) on table public\.%i from public/);
   assert.match(normalized, /revoke %s \(%i\) on table public\.%i from %i/);
 });
