@@ -106,9 +106,9 @@ select jsonb_build_object(
 ) as storage_metadata;
 "@
     $StorageMetadataPath = Join-Path $WorkDir "storage-metadata.json"
-    Invoke-CheckedToFile "supabase" @(
+    Invoke-CheckedToFile -Exe "supabase" -Arguments @(
         "db", "query", "--remote=$ProjectRef", "--read-only", "--output", "json", $StorageMetadataQuery
-    ) $StorageMetadataPath
+    ) -OutputPath $StorageMetadataPath
     if (-not (Test-Path $StorageMetadataPath) -or (Get-Item $StorageMetadataPath).Length -eq 0) {
         throw "Storage metadata export is missing or empty."
     }
@@ -119,6 +119,7 @@ select jsonb_build_object(
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
         "Storage bucket/object metadata and per-object custom metadata: INCLUDED in storage-metadata.json",
+        "Storage metadata may contain object names, owner IDs and custom metadata; restrict archive access",
         "Auth users and Storage object binaries: NOT INCLUDED in this database archive",
         "Auth/Storage managed policies, triggers and project settings: NOT INCLUDED",
         "Off-site status: NOT UPLOADED",
