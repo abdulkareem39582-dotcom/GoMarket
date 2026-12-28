@@ -581,3 +581,26 @@ This is a **P1 administrator audit-integrity blocker** until the migration is
 rehearsed and applied. Do not infer that a non-admin can write these records;
 the observed RLS policies still require admin membership. No rows or audit
 content were read, and no live writes were performed.
+
+## Profile creation privilege drift and regression coverage — 28 Dec 2026
+
+Production still has authenticated column-level INSERT grants on every profile
+field, including `email_verified`, `phone_verified`, and
+`identity_verified`, together with the RLS policy "Users can insert their own
+profile". The Auth `on_auth_user_created` SECURITY DEFINER trigger currently
+creates the profile row and derives `email_verified` from
+`auth.users.email_confirmed_at`; the phone-sync trigger derives phone/email
+verification flags from Auth state. Because the normal signup trigger creates
+the row, this catalog finding alone does not prove an ordinary account can
+forge its existing profile. It does mean any account with a missing profile
+could use the browser insert path to create its own row with client-supplied
+trust flags.
+
+Staging has no authenticated profile INSERT privileges or self-insert policy.
+The unapplied RC migration `20261227190000_restrict_profile_client_insert.sql`
+revokes table and legacy column INSERT grants and drops the browser self-insert
+policy, leaving profile creation to the trusted Auth trigger.
+
+Added `tests/profile-insert-privilege-migration.test.js` to assert all browser
+INSERT grant paths and the self-insert policy are removed. The test is source
+contract coverage; no profile or Auth data was read or modified.
