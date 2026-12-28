@@ -107,6 +107,7 @@ jobs:
             supabase/migrations/20261227230000_restrict_user_report_insert_columns.sql \
             supabase/migrations/20261227240000_restrict_user_notification_writes.sql \
             supabase/migrations/20261227260000_align_user_report_message_integrity.sql \
+            supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql \
             supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \
             supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql \
             supabase/migrations/20261227150000_add_report_rate_limits.sql \
