@@ -1,7 +1,6 @@
 -- Keep a newly inserted chat message unread until the recipient marks it read.
 -- This matches the staging RLS invariant and provides defense in depth alongside
 -- the column-level INSERT allowlist that excludes client-supplied read_at.
-begin;
 
 alter policy "Participants can send messages as themselves"
 on public.messages
@@ -26,4 +25,3 @@ with check (
   )
 );
 
-commit;
