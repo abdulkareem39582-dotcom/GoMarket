@@ -33,3 +33,15 @@ test("archived manual moderation recovery requires a stale lock and service-role
   assert.match(migration, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+from public,anon,authenticated/i);
   assert.match(migration, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+to service_role/i);
 });
+
+test("reconciliation candidate allows takeover only after the prior recovery lock is stale", async () => {
+  const candidate = await readFile(
+    new URL("../supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(candidate, /RECONCILIATION CANDIDATE ONLY/);
+  assert.match(candidate, /state in \('in_progress','needs_reconciliation'\)[\s\S]*acquired_at <= pg_catalog\.now\(\) - interval '180 seconds'/i);
+  assert.match(candidate, /state='reconciling'[\s\S]*updated_at <= pg_catalog\.now\(\) - interval '180 seconds'/i);
+  assert.match(candidate, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+from public,anon,authenticated/i);
+  assert.match(candidate, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+to service_role/i);
+});
