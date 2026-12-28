@@ -11,7 +11,8 @@ test("My Ads deletion locks a listing synchronously and releases the lock", asyn
   const handler = source.slice(start, end);
   assert.match(handler, /listingDeleteInFlightRef\.current\.has\(listingId\)/);
   assert.match(handler, /listingDeleteInFlightRef\.current\.add\(listingId\)/);
-  assert.match(handler, /\.eq\("id", item\.id\)\.eq\("user_id", ownerId\)/);
+  assert.match(handler, /\.eq\("id", item\.id\)\.eq\("user_id", ownerId\)[\s\S]*\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(handler, /if \(error \|\| !deletedListing\)/);
   assert.match(handler, /finally \{[\s\S]*listingDeleteInFlightRef\.current\.delete\(listingId\)/);
   assert.match(handler, /if \(currentUserIdRef\.current !== ownerId\) return/);
   assert.match(handler, /if \(currentUserIdRef\.current === ownerId\) setNotice\(ui\("Could not delete this ad\."\)\)/);
