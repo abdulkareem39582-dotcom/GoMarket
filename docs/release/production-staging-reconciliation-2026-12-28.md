@@ -71,3 +71,60 @@ All live checks above were read-only metadata/schema/function/Edge Function inve
 ### Edge Function source-of-truth gap
 
 The RC branch's `supabase/functions/` directory currently contains only the TBC payment functions and shared code. It does not contain source for either deployed moderation/photo-cleanup function. The live Supabase function code can be inspected read-only, but the two deployed moderation versions are not reproducibly represented in this release branch. Before rollout, bring the approved Edge Function source under version control, review it, and test it against the exact migration set. Do not copy staging's deployed function directly into production.
+
+## Detailed user-moderation migration dependency map (read-only follow-up)
+
+### Production legacy state vs staging current state
+
+The existing `public.user_moderation` table exists in both environments, but its definitions are materially different.
+
+- Production columns: `user_id`, `status`, `suspended_until`, `reason NOT NULL`, `updated_by`, `updated_at`.
+- Staging adds nullable `current_event_id`.
+- Production status constraint permits only `suspended` and `permanently_banned`; staging permits `active`, `suspended`, and `permanently_banned`.
+- Production expiry constraint permits only suspended-with-expiry or permanently-banned-without-expiry. Staging also supports active-without-expiry.
+- Staging makes `reason` nullable. This is a schema transition requiring a deliberate backfill/validation plan, not a blind table replacement.
+
+Staging-only tables and their roles:
+
+- `user_moderation_events`: append-only operation/event history, idempotency key, actor, target, action, reason, optional suspension-event link, JSON result details and timestamp.
+- `user_moderation_listing_snapshots`: captures which active listings were paused for a suspension/ban and records whether/how each was restored.
+- `user_moderation_operation_locks`: durable per-target lock across the separate Supabase Auth HTTP operation, including recovery states and last error.
+
+The three new tables are RLS-enabled. Staging has admin-only SELECT policies on the moderation state/events/snapshots; no browser write policies were observed. The operation-lock table has no browser policy. The current RC migration `20261227200000_restrict_user_moderation_browser_writes.sql` only revokes browser writes on the existing `user_moderation` table; it does **not** create the three missing tables or the RPC suite.
+
+### RPC inventory and grants
+
+Staging has ten moderation lifecycle/lock/recovery RPCs absent from production:
+
+1. `acquire_user_moderation_lock`
+2. `apply_user_moderation`
+3. `apply_user_moderation_unlocked`
+4. `begin_user_moderation_reconciliation`
+5. `finish_user_moderation_reconciliation`
+6. `list_user_moderation_operation_locks`
+7. `mark_user_moderation_reconciliation`
+8. `record_user_moderation_failure`
+9. `release_user_moderation_lock`
+10. `service_record_moderation_reconciliation_audit`
+
+All are SECURITY DEFINER. The externally callable lifecycle/recovery functions are granted to `service_role` (and not PUBLIC, anon, or authenticated); `apply_user_moderation_unlocked` is owner-only. The separate `admin_moderate_listing` RPC is authenticated-admin scoped and exists in both environments. The staging `moderate-user` Edge Function independently validates the bearer JWT with Auth, derives the actor from the verified user, and checks `admin_users` before invoking the service-role-only RPCs. The function has `verify_jwt=true`.
+
+### Listing enforcement dependency
+
+Staging has a `BEFORE INSERT OR UPDATE OF status,user_id` trigger on `public.listings` that calls `private.prevent_suspended_listing_activation()`. It takes a per-user advisory transaction lock and rejects activation for currently suspended or permanently banned accounts. Production has no corresponding trigger/function in the inspected inventory. The RC admin-audit migration contains the trigger/function definition, but it depends on the production `user_moderation` table being reconciled to support the staging state semantics.
+
+### Edge Function v2/v3 difference
+
+Read-only source retrieval confirms:
+
+- Production `moderate-user` v2 is 7,055 characters and has no durable operation IDs, operation-lock RPC calls, reconciliation flow, or idempotent event lookup.
+- Staging `moderate-user` v3 is 20,469 characters and uses all of those safeguards, plus verified JWT/admin checks and Auth/database state reconciliation.
+- Both versions have `verify_jwt=true`; the v3 server-side code derives admin identity from the validated bearer token, not from a caller-supplied admin ID.
+
+### Release-blocking source gap
+
+The current RC migration directory contains no migration creating `user_moderation_events`, `user_moderation_listing_snapshots`, `user_moderation_operation_locks`, or the ten RPCs above. GitHub code search in the repository's default branch also found no source definitions for the operation-lock table or `apply_user_moderation_unlocked`. The current RC branch therefore cannot reproduce staging's moderation v3 database prerequisites from tracked migrations.
+
+Do not deploy staging v3 to production and do not attempt to infer/recreate its large transactional migration from the live function definitions alone. First recover the authoritative reviewed SQL migration/source from its originating branch or PR (including all constraints, indexes, grants, RLS, and functions), then add it to the RC as a production-compatible forward migration. Rehearse against a production-derived clone, including active/suspended/banned state backfill and listing pause/restore negative tests.
+
+No moderation records or individual account data were read; row-count aggregation returned no rows in the metadata query output. No live data or configuration was changed.
