@@ -380,3 +380,53 @@ historical moderation foundation/operation-lock chain. The five archived
 historical files now make the source recoverable, but they are not a
 production-ready chain: migration-ledger reconciliation, clone rehearsal,
 forward-only adaptation, and approval remain mandatory.
+
+## Interrupted manual-recovery lock retry — RC source fix and candidate, 28 Dec 2026
+
+### Additional defect found in the tracked RC Edge Function
+
+Reviewing the tracked RC v3 recovery branch found that it called
+`mark_user_moderation_reconciliation` but ignored the returned boolean.
+The helper also set its local `lockHeld` flag to false even when the RPC
+returned an error. A false result (no matching row) or transient RPC failure
+could therefore leave the durable lock in `reconciling` while the Edge
+Function stopped tracking it. The historical `begin_user_moderation_reconciliation`
+function only accepted `in_progress` and `needs_reconciliation`, so that
+lock could not be claimed again.
+
+### RC source correction
+
+The tracked RC Edge Function now:
+- Requires both no RPC error and a positive `true` result before considering
+  reconciliation state persisted.
+- Keeps the local lock-tracking flag set when persistence fails.
+- Throws into the outer error handler so it makes a second best-effort
+  persistence attempt.
+- Routes every explicit recovery failure through the same checked helper.
+- Does not silently clear its local lock state after a failed release/mark.
+
+A regression test covers the positive-return requirement, recovery-path use
+of the checked helper, and outer catch retry. This is a source-only change.
+
+### Separate non-active SQL candidate
+
+A new proposed repair is stored at
+`supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql`,
+outside `supabase/migrations/`. It preserves the original 180-second
+`acquired_at` age check for `in_progress` and
+`needs_reconciliation` states, and permits reclaiming a `reconciling`
+lock only when its `updated_at` is at least 180 seconds old. This gives an
+interrupted recovery request time to finish before another administrator
+can take over, while allowing a later retry after a crash.
+
+The candidate is not an active migration and has not been applied. It depends
+on the moderation operation-lock schema and RPC foundation, which production
+does not currently have. It must be rehearsed on a restored production clone
+and reviewed together with the full moderation transition before promotion
+into an active migration chain.
+
+### Safety boundary
+
+No staging/production database was changed. No migration was applied and no
+Edge Function was deployed. The deployed staging and production Edge Function
+versions remain unchanged.
