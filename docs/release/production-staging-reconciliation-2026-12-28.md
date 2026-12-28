@@ -794,3 +794,26 @@ constraints, indexes, triggers, RLS, grants, functions, extensions, or Auth
 configuration; those are being tracked separately. It confirms the known
 moderation schema expansion and report-message field are the only public
 column deltas found in this comparison.
+
+## Supabase performance and health checks — 28 Dec 2026
+
+Fresh warning-level Performance and Health checks completed for both projects:
+
+- Health findings: **0** in production and staging; both checks completed.
+- Performance warnings: 6 in production and 5 in staging, all the
+  `multiple_permissive_policies` advisory. Most are expected access paths
+  (owner, participant, public, and administrator SELECT) rather than policy
+  defects. The production chat/listing UPDATE policy warnings disappear in
+  staging because staging already has the audited chat evidence policy and
+  does not retain direct administrator listing UPDATE.
+- One actual redundant staging policy was identified:
+  `Users can view own verification requests` and
+  `Users can view their own seller verification requests` have identical
+  authenticated SELECT predicates on `seller_verification_requests`.
+  Production has only the first. This is a staging-only performance cleanup,
+  not a production access gap or launch blocker; no policy was dropped.
+- Other multiple-policy warnings correspond to separate intended roles/access
+  paths for listing promotions, public/owner/admin listings, participant chat,
+  and seller verification review.
+
+No performance or health changes were applied.
