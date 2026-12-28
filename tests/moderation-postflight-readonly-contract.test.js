@@ -55,6 +55,14 @@ test("moderation postflight verifies service-only RPC exposure and stale recover
   ]) assert.ok(postflight.includes(name));
   assert.match(postflight, /has_function_privilege\('service_role'/);
   assert.match(postflight, /has_function_privilege\('anon'/);
+  assert.match(postflight, /all expected moderation RPCs exist exactly once/);
+  assert.match(postflight, /count\(p\.oid\) = 10 and count\(distinct e\.function_name\) = 10/);
+  assert.match(postflight, /all moderation RPCs are SECURITY DEFINER with fixed search_path/);
+  assert.match(postflight, /bool_and\(p\.prosecdef\)/);
+  assert.match(postflight, /search_path=\"\"/);
+  assert.match(postflight, /service RPCs are service-role-only and unlocked implementation is owner-only/);
+  assert.match(postflight, /moderation history and state have no API-role column-level write grants/);
+  assert.match(postflight, /operation lock table is not exposed to browser roles/);
   assert.match(postflight, /all moderation RPCs are owned by postgres/);
   assert.ok(postflight.includes("pg_catalog.pg_get_userbyid(p.proowner)='postgres'"));
   assert.match(postflight, /search_path=\"\"/);
