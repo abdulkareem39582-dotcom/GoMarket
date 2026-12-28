@@ -555,7 +555,6 @@ begin
 end;
 $verify_report_hardening$;
 
-commit;
 
 -- Recovery: correct RPC/trigger definitions through a forward migration while
 -- retaining least-privilege grants. Do not restore direct browser writes,
