@@ -1,6 +1,5 @@
 -- Allow only reporter-supplied fields on user report creation.
 -- IDs, timestamps and moderation status are database-managed.
-begin;
 
 revoke insert on table public.user_reports from public, anon, authenticated;
 
@@ -53,4 +52,3 @@ begin
 end;
 $block$;
 
-commit;
