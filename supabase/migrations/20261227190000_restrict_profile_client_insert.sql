@@ -1,6 +1,5 @@
 -- Profiles are created by the trusted auth.users trigger, not by browser INSERT.
 -- This prevents a user from recreating an orphaned profile with forged trust flags.
-begin;
 
 revoke insert on table public.profiles from public, anon, authenticated;
 
@@ -33,4 +32,3 @@ $block$;
 
 drop policy if exists "Users can insert their own profile" on public.profiles;
 
-commit;
