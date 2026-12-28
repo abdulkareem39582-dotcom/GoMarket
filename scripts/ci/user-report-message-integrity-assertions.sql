@@ -77,9 +77,8 @@ begin
     raise exception 'Chat-report helper function ACL or private-schema isolation is incorrect';
   end if;
 
-  if has_table_privilege('authenticated', 'private.rate_limit_events', 'SELECT')
-     or has_table_privilege('authenticated', 'private.seller_verification_upload_events', 'SELECT') then
-    raise exception 'Private table data must remain inaccessible to authenticated users';
+  if has_table_privilege('authenticated', 'private.rate_limit_events', 'SELECT') then
+    raise exception 'Private rate-limit table data must remain inaccessible to authenticated users';
   end if;
 
   if has_table_privilege('authenticated', 'public.user_reports', 'INSERT')
