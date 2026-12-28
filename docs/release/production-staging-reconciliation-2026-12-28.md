@@ -658,3 +658,36 @@ completed GoMarket CI run `52367881341` successfully:
 - Separate build workflow `52367881291`: **success**.
 
 This source commit adds three regression tests for the trusted profile-creation boundary. The later branch commits are documentation-only. CI uses placeholder Supabase values and does not prove live backend behavior or that any migration has been applied.
+
+## Fresh production report-insert system-field drift — 28 Dec 2026
+
+A read-only grant comparison found production still grants authenticated
+table-level INSERT on `user_reports` and `listing_reports`, plus legacy
+column INSERT privileges for system fields:
+
+- `user_reports`: `id`, `created_at`, and `status` are insertable by the
+  reporter. The INSERT RLS policy validates reporter identity and conversation
+  participants but does not constrain initial report status. A reporter can
+  therefore create a report pre-marked as resolved/dismissed, potentially
+  hiding it from the normal pending moderation queue.
+- `listing_reports`: `id`, `created_at`, and `status` are insertable.
+  The INSERT RLS policy validates reporter identity, active listing, and
+  non-self-reporting but does not constrain initial report status. A reporter
+  can similarly submit a report already marked as reviewed/resolved.
+- Staging has no table-level INSERT grants for either table. Its column
+  allowlists omit `id`, `created_at`, and `status`; for `user_reports`,
+  staging additionally allows `message_id` subject to the message/conversation/
+  reported-author integrity policy.
+
+RC forward-only fixes:
+- `20261227230000_restrict_user_report_insert_columns.sql` removes broad and
+  legacy user-report INSERT grants, then restores only reporter, reported user,
+  conversation, reason and message reference fields.
+- `20261228200000_restrict_listing_report_insert_columns.sql` removes broad
+  listing-report INSERT grants and restores only reporter, listing, reason,
+  and details fields.
+- `20261227160000_admin_audit_rpc_and_write_hardening.sql` revokes direct
+  browser UPDATE/DELETE paths so report decisions use audited RPCs.
+
+These are **P1 moderation-integrity blockers** until applied and verified.
+No report rows or report contents were read or changed.
