@@ -150,7 +150,8 @@ checks as (
   union all
   select
     'operation lock table is not exposed to browser roles',
-    not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'SELECT'),false)
+    to_regclass('public.user_moderation_operation_locks') is not null
+    and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'SELECT'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'INSERT'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'UPDATE'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'DELETE'),false)

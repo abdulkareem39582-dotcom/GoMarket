@@ -27,6 +27,7 @@ test("moderation postflight verifies all four RLS tables and least-privilege gra
   assert.match(postflight, /moderation history SELECT policies are administrator-scoped/);
   assert.match(postflight, /has_table_privilege\('authenticated'/);
   assert.match(postflight, /operation lock table is not exposed to browser roles/);
+  assert.match(postflight, /to_regclass\('public\.user_moderation_operation_locks'\) is not null/);
 });
 
 test("moderation postflight verifies service-only RPC exposure and stale recovery gates", () => {
