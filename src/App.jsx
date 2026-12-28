@@ -1704,9 +1704,10 @@ export default function App() {
     listingDeleteInFlightRef.current.add(listingId);
     const ownerId = user.id;
     try {
-      const { error } = await supabase.from("listings").delete()
-        .eq("id", item.id).eq("user_id", ownerId);
-      if (error) {
+      const { data: deletedListing, error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("user_id", ownerId)
+        .select("id").maybeSingle();
+      if (error || !deletedListing) {
         if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
         return;
       }
