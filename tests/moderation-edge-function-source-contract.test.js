@@ -62,3 +62,43 @@ test("moderation lock remains tracked when reconciliation-state persistence fail
   const catchStart = moderation.lastIndexOf("} catch (error) {");
   assert.match(moderation.slice(catchStart), /tryRetainForReconciliation/);
 });
+
+
+test("listing photo cleanup rejects duplicate, foreign-owner, traversal, and malformed object paths", () => {
+  assert.match(cleanup, /const paths = \[\.\.\.new Set\(suppliedPaths\)\]/);
+  assert.match(cleanup, /paths\.length !== suppliedPaths\.length/);
+  assert.match(cleanup, /!path\.startsWith\(authData\.user\.id \+ "\/"\)/);
+  assert.match(cleanup, /path\.split\("\/"\)\.length !== 2/);
+  assert.match(cleanup, /segment === "\." \|\| segment === "\.\."/);
+  assert.match(cleanup, /path\.includes\("\\\\"\)/);
+  assert.match(cleanup, /path\.length > 512/);
+});
+
+test("listing photo cleanup never uses the service-role client for Storage deletion", () => {
+  const deletionStart = cleanup.indexOf("const { data: deletedObjects, error: removeError }");
+  assert.ok(deletionStart > 0);
+  const deletion = cleanup.slice(deletionStart, cleanup.indexOf("if (removeError)", deletionStart));
+  assert.match(deletion, /userClient\.storage/);
+  assert.doesNotMatch(deletion, /admin\.storage|serviceRoleKey/);
+});
+
+test("listing photo cleanup reports only objects Storage confirms were deleted", () => {
+  assert.match(cleanup, /deletedObjects \|\| \[\]/);
+  assert.match(cleanup, /paths\.includes\(name\)/);
+  assert.match(cleanup, /const retainedPaths = paths\.filter\(\(path\) => !deletedSet\.has\(path\)\)/);
+  assert.match(cleanup, /deleted_paths: deletedPaths/);
+  assert.match(cleanup, /retained_paths: retainedPaths/);
+});
+
+test("listing photo cleanup rejects unsupported methods and missing bearer tokens", () => {
+  assert.match(cleanup, /req\.method !== "POST"/);
+  assert.match(cleanup, /!token \|\| token === authorization/);
+  assert.match(cleanup, /req\.method === "OPTIONS"/);
+});
+
+test("listing photo cleanup CORS is explicit and varies by origin", () => {
+  assert.match(cleanup, /function allowedOrigin\(origin: string \| null\)/);
+  assert.match(cleanup, /APP_ORIGINS/);
+  assert.match(cleanup, /"Vary": "Origin"/);
+  assert.doesNotMatch(cleanup, /"Access-Control-Allow-Origin": "\*"/);
+});
