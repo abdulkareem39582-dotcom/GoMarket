@@ -126,3 +126,17 @@ test("Storage deletion guard detects percent-encoded profile-avatar references",
   assert.match(guard, /decode_url_path\(\(pg_catalog\.regexp_match\([\s\S]*?profile\.avatar_url[\s\S]*?\)\)\[1\]\) = p_name/);
   assert.match(guard, /strpos\(coalesce\(profile\.avatar_url, ''\), p_name\) > 0/);
 });
+
+
+test("PostgreSQL smoke exercises decoded path behavior and invalid UTF-8 rejection", async () => {
+  const assertions = await readFile(
+    new URL("../scripts/ci/listing-photo-guard-assertions.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(assertions, /decode_url_path\('owner\/a%20b\.jpg'\)/);
+  assert.match(assertions, /decode_url_path\('owner\/%E2%82%AC\.jpg'\)/);
+  assert.match(assertions, /decode_url_path\('owner\/a\+b\.jpg'\)/);
+  assert.match(assertions, /decode_url_path\('owner\/a%2G\.jpg'\)/);
+  assert.match(assertions, /decode_url_path\('owner\/%FF\.jpg'\)/);
+  assert.match(assertions, /listing_photo_storage_paths\(/);
+});
