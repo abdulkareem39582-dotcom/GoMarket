@@ -1,5 +1,4 @@
 -- Account-synced saved searches and automatic matching-listing alerts.
-begin;
 
 create table if not exists public.saved_searches (
   id uuid primary key default gen_random_uuid(),
@@ -178,4 +177,3 @@ create trigger notify_saved_search_matches_listing
   after insert or update of status on public.listings
   for each row execute function private.notify_saved_search_matches_listing();
 
-commit;
