@@ -1,0 +1,88 @@
+name: Production schema migration smoke
+
+on:
+  push:
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/**"
+      - "scripts/ci/production-baseline-*.sql"
+      - "scripts/ci/production-privilege-assertions.sql"
+      - ".github/workflows/production-migration-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/**"
+      - "scripts/ci/production-baseline-*.sql"
+      - "scripts/ci/production-privilege-assertions.sql"
+      - ".github/workflows/production-migration-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-schema-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gomarket_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gomarket_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: gomarket_smoke
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Create disposable Supabase Auth compatibility layer
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-bootstrap.sql
+
+      - name: Load schema-only production baseline
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production-schema-baseline.sql
+
+      - name: Restore the trusted auth.users trigger contract
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-auth-trigger.sql
+
+      - name: Apply selected forward-only privilege migrations
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261227170000_restrict_public_default_ddl_privileges.sql \
+            supabase/migrations/20261227190000_restrict_profile_client_insert.sql \
+            supabase/migrations/20261227200000_restrict_user_moderation_browser_writes.sql \
+            supabase/migrations/20261227210000_restrict_favorites_and_listing_view_grants.sql \
+            supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql \
+            supabase/migrations/20261227230000_restrict_user_report_insert_columns.sql \
+            supabase/migrations/20261227240000_restrict_user_notification_writes.sql \
+            supabase/migrations/20261227260000_align_user_report_message_integrity.sql \
+            supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql
+          do
+            echo "::group::Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+
+      - name: Assert final production privilege contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-privilege-assertions.sql
