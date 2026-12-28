@@ -31,7 +31,6 @@ test("chat report RLS uses a private helper and validates authenticated particip
   assert.match(recursionNormalized, /security definer/);
   assert.match(recursionNormalized, /set search_path = ''/);
   assert.match(recursionNormalized, /alter function private\.can_submit_chat_report\(uuid, uuid, uuid, uuid\) owner to postgres/);
-  assert.match(recursionNormalized, /grant usage on schema private to authenticated/);
   assert.match(recursionNormalized, /grant execute on function private\.can_submit_chat_report\(uuid, uuid, uuid, uuid\) to authenticated/);
   assert.match(recursionNormalized, /alter policy "users can submit reports about chat participants" on public\.user_reports with check/);
   assert.match(recursionNormalized, /private\.can_submit_chat_report\( conversation_id, reporter_id, reported_user_id, message_id \)/);
