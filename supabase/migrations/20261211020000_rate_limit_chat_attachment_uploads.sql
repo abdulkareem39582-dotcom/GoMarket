@@ -1,5 +1,4 @@
 -- Rate-limit authenticated chat attachment uploads to reduce storage abuse.
-begin;
 
 create table if not exists private.chat_attachment_upload_events (
   id uuid primary key default gen_random_uuid(),
@@ -84,4 +83,3 @@ for each row
 when (new.bucket_id in ('chat-photos', 'chat-audio'))
 execute function private.enforce_chat_attachment_upload_rate_limit();
 
-commit;
