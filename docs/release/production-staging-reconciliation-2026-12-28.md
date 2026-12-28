@@ -702,3 +702,43 @@ success, Playwright 6/6) and a successful separate build workflow. Commits
 after that source/test commit only update release/reconciliation documentation.
 No migrations, live database changes, Storage/Auth changes, merges, or
 production deployments occurred.
+
+## Fresh Storage listing-photo deletion policy drift — 28 Dec 2026
+
+A read-only comparison of `storage.objects` RLS policies and the narrow
+`storage.buckets` metadata found a material production safety gap:
+
+- Both environments have the same four buckets and matching privacy/size/MIME
+  configuration: public `listing-photos`; private `chat-audio`,
+  `chat-photos`, and `seller-verification`.
+- Production listing-photo DELETE policy is still
+  `Users delete photos in their own folder`, which only checks the first path
+  segment against `auth.uid()`. It does not check whether a listing or profile
+  avatar still references the object.
+- Production has no `listing_photo_guard` schema or
+  `can_delete_unreferenced_listing_photo(text,text)` function.
+- Staging has replaced the broad owner-folder DELETE policy with
+  `Users delete unreferenced listing photos in their own folder`. Its
+  SECURITY DEFINER guard verifies authenticated owner-folder scope, serializes
+  deletion with listing/avatar reference changes using an advisory transaction
+  lock, and refuses deletion while any listing or profile avatar references
+  the object.
+- The chat media policies are materially equivalent across environments:
+  private bucket reads require conversation participation and no active block;
+  upload paths are owner/conversation scoped. Seller-verification buckets are
+  private, owner-readable, admin-readable, and admin deletion is limited to
+  reviewed documents.
+
+The RC forward-only migration
+`20261227130000_guard_shared_listing_photo_references.sql` creates the
+reference guard, listing and avatar write triggers, and replaces the broad
+production DELETE policy. Existing RC regression coverage is in
+`tests/listing-photo-reference-guard-migration.test.js`.
+
+This is a **P1 Storage data-integrity blocker** for the My Ads photo-cleanup
+change: applying the client cleanup before the database guard could delete an
+image still referenced by another listing or profile avatar. The client-side
+reference scan is defense in depth only; the Storage RLS guard must be final
+authority. Migration rehearsal and production application remain outstanding.
+No object names, file contents, or Storage binaries were read, and no Storage
+operation or policy change was performed.
