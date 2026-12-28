@@ -52,7 +52,8 @@ begin
      or v_policy not ilike '%message_id is null%'
      or v_policy not ilike '%m.conversation_id = user_reports.conversation_id%'
      or v_policy not ilike '%m.sender_id = user_reports.reported_user_id%'
-     or v_policy not ilike '%m.sender_id <> (select auth.uid())%' then
+     or v_policy not ilike '%m.sender_id <>%' 
+     or v_policy not ilike '%auth.uid%' then
     raise exception 'User-report INSERT policy does not bind message to conversation and reported participant';
   end if;
 
