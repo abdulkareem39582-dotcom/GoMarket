@@ -178,3 +178,36 @@ The tracked PR #16 source also has an explicit origin allowlist; the deployed st
 ### Updated decision
 
 The historical PR #16 source is a recovery reference, not proof that the deployed staging schema/function exactly matches it. The RC branch still lacks the required moderation schema/function migrations. Do not deploy Edge Functions or apply migrations yet. Recover the exact migration sequence as applied to staging, compare it with the historical source, then build and rehearse a production-specific migration set. The 180-second lock-age guard and recovery-error lock handling must be included in that reviewed candidate.
+
+## Follow-up: reconcile staging migration ledger and restore Edge Function source tracking
+
+### Staging migration ledger mapping
+
+The live staging migration ledger contains 71 entries. The moderation-related entries show that the historical PR #16 SQL files were not applied under their original version strings:
+
+- `20261203014546_baseline_current_production_schema` — staging's initial schema baseline; the initial seller-trust moderation objects appear to have been part of the baseline rather than a separately recorded `seller_trust_moderation` migration. Verify this against a production-derived clone before treating it as a replayable migration.
+- `20261209222056_moderation_operation_lock` — staging's operation-lock schema/function foundation, corresponding by purpose to the historical `moderation_operation_lock` migration.
+- `20261213212415_expired_suspension_recovery` — corresponding by purpose to historical `expired_suspension_recovery`.
+- `20261213212422_moderation_lock_recovery` — corresponding by purpose to historical `moderation_lock_recovery`.
+- The ledger has no entry corresponding to `require_stale_moderation_lock_for_recovery`; live staging function definition confirms the 180-second predicate is absent.
+
+This provides a clearer mapping of the four historical source migrations, but not proof of byte-for-byte equivalence. The initial baseline's SQL and the actual deployed staging definitions still need a schema-only clone comparison. The 180-second follow-up is a genuine missing hardening step, not just a timestamp rename.
+
+### Edge Function source is now tracked in the RC branch
+
+Recovered from the reviewed historical integration branch and added to the current RC branch:
+
+- `supabase/functions/moderate-user/index.ts` (source commit `d4fc9299b4c627e636edc64771fa96761b656022`)
+- `supabase/functions/cleanup-listing-photos/index.ts` (source commit `86fa63028131f3866ae7bee7a6c25afc46556315`)
+
+Added `tests/moderation-edge-function-source-contract.test.js`, covering:
+- JWT validation and admin membership based on the verified Auth user.
+- CORS origin allowlisting (no wildcard allow-origin response).
+- Tracking of a claimed recovery lock so an unexpected exception can move it back to `needs_reconciliation`.
+- Listing ownership checks and deletion through the caller JWT so Storage RLS applies.
+
+These files are now source-controlled but have **not** been deployed to either environment. The recovered function source differs from deployed staging v3: the recovered source includes the origin allowlist and recovery lock tracking omitted by the live v3 function. Keep the separate 180-second database guard as a required migration prerequisite; the Edge Function source alone cannot provide that database-side race protection.
+
+### Current branch CI status
+
+The latest RC application/source commit is `9ee34ae8bb064a67458c93a84760ddfa5d5e2a63`. At the last check, the GitHub push workflow had not yet appeared in the run list and the Vercel check was pending. Do not treat the new contract tests as passed until CI executes them.
