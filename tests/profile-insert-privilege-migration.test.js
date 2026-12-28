@@ -9,7 +9,7 @@ const migration = await readFile(
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("profile creation is removed from browser table-level INSERT privileges", () => {
-  assert.match(normalized, /revoke insert on table public\.profiles from public, anon, authenticated/);
+  assert.match(normalized, /revoke insert, delete on table public\.profiles from public, anon, authenticated/);
 });
 
 test("legacy column-level INSERT grants are revoked for all browser roles", () => {
