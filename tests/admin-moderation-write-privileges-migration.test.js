@@ -7,6 +7,10 @@ const migration = await readFile(
   "utf8",
 );
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
+const adminDashboard = await readFile(
+  new URL("../src/AdminDashboard.jsx", import.meta.url),
+  "utf8",
+);
 
 test("admin audit logs are read-only to browser roles and remain append-only", () => {
   assert.match(normalized, /revoke insert, update, delete on table public\.admin_audit_logs from public, anon, authenticated/);
@@ -119,5 +123,30 @@ test("all browser-facing admin RPCs have a reviewed function contract", () => {
     assert.match(body, /public\.admin_users/, name + " must check admin membership");
     assert.match(body, /security definer/, name + " must use SECURITY DEFINER");
     assert.match(body, /set search_path = ''/, name + " must pin search_path");
+  }
+});
+
+
+test("admin dashboard performs moderation writes only through the reviewed RPC path", () => {
+  assert.doesNotMatch(
+    adminDashboard,
+    /\\.from\\(["'](?:user_reports|listing_reports|listings|seller_verification_requests|support_tickets)["']\\)\\s*\\.(?:update|delete|upsert)\\s*\\(/,
+  );
+  for (const name of [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+    "admin_record_user_warning",
+    "admin_record_service_payment_review_note",
+  ]) {
+    assert.ok(
+      adminDashboard.includes('"' + name + '"'),
+      "admin dashboard must call " + name,
+    );
   }
 });
