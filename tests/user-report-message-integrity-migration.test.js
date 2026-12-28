@@ -33,19 +33,20 @@ test("migration is forward-only and preserves existing report policy shape", () 
 });
 
 
+
 test("migration removes legacy column-level INSERT grants before restoring the exact allowlist", () => {
-  assert.match(normalized, /revoke insert on table public\\.user_reports from public, anon, authenticated/);
-  assert.match(normalized, /information_schema\\.column_privileges/);
+  assert.match(normalized, /revoke insert on table public\.user_reports from public, anon, authenticated/);
+  assert.match(normalized, /information_schema\.column_privileges/);
   assert.match(normalized, /privilege_type = 'insert'/);
-  assert.match(normalized, /grantee in \\('public', 'anon', 'authenticated'\\)/);
-  assert.match(normalized, /revoke insert \\(%i\\) on table public\\.user_reports from public/);
-  assert.match(normalized, /revoke insert \\(%i\\) on table public\\.user_reports from %i/);
-  assert.match(normalized, /grant insert \\(reporter_id, reported_user_id, conversation_id, reason, message_id\\)/);
+  assert.match(normalized, /grantee in \('public', 'anon', 'authenticated'\)/);
+  assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports from public/);
+  assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports from %i/);
+  assert.match(normalized, /grant insert \(reporter_id, reported_user_id, conversation_id, reason, message_id\)/);
 });
 
 test("report message linkage is nullable and preserves reports if a message is later deleted", () => {
   assert.match(normalized, /add column if not exists message_id uuid/);
-  assert.match(normalized, /foreign key \\(message_id\\) references public\\.messages\\(id\\) on delete set null/);
+  assert.match(normalized, /foreign key \(message_id\) references public\.messages\(id\) on delete set null/);
   assert.doesNotMatch(normalized, /alter column message_id set not null/);
-  assert.doesNotMatch(normalized, /update public\\.user_reports set message_id/);
+  assert.doesNotMatch(normalized, /update public\.user_reports set message_id/);
 });
