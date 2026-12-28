@@ -19,7 +19,7 @@ test("each database backup run uses a unique work directory and archive name", (
 
 test("database backup verifies its encrypted archive and writes a SHA-256 sidecar", () => {
   assert.match(databaseBackupScript, /BACKUP-MANIFEST\.txt/);
-  assert.match(databaseBackupScript, /Invoke-Checked \$SevenZipPath @\("t", "-t7z", "-p", \$Archive\)\)/);
+  assert.match(databaseBackupScript, /Invoke-Checked \$SevenZipPath @\("t", "-t7z", "-p", \$Archive\)/);
   assert.match(databaseBackupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
   assert.match(databaseBackupScript, /Set-Content -Path \$ChecksumFile -Encoding ASCII/);
   assert.match(databaseBackupScript, /catch \{/);
@@ -29,7 +29,7 @@ test("database backup verifies its encrypted archive and writes a SHA-256 sideca
 test("database backup retention is opt-in and keeps a validated number of archives", () => {
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
-  assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item -Force/);
+  assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force/);
   assert.match(databaseBackupScript, /Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
   assert.match(databaseBackupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
