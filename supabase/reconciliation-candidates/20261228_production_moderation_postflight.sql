@@ -163,7 +163,7 @@ checks as (
         and p.qual ilike '%user_reports%'
         and p.qual ilike '%admin_audit_logs%'
         and p.qual ilike '%report_evidence_viewed%'
-        and p.qual ilike '%10 minutes%'
+        and p.qual ilike '%00:10:00%'
         and p.qual ilike '%r.conversation_id = conversations.id%'
     )
     and not exists (
@@ -193,7 +193,7 @@ checks as (
         and p.qual ilike '%user_reports%'
         and p.qual ilike '%admin_audit_logs%'
         and p.qual ilike '%report_evidence_viewed%'
-        and p.qual ilike '%10 minutes%'
+        and p.qual ilike '%00:10:00%'
         and p.qual ilike '%r.conversation_id = messages.conversation_id%'
     )
     and not exists (

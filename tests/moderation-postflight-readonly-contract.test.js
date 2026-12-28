@@ -87,5 +87,5 @@ test("moderation postflight verifies audited and time-bounded chat evidence acce
   assert.match(postflight, /chat evidence audit RPC locks the report and rejects reports without conversations/);
   assert.match(postflight, /Admins can investigate reported conversations/);
   assert.match(postflight, /Admins can review reported chat evidence/);
-  assert.match(postflight, /10 minutes/);
+  assert.match(postflight, /00:10:00/);
 });
