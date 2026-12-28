@@ -1153,6 +1153,18 @@ create policy "Admins can review audited reported chat evidence"
 
 drop policy if exists "Admins can moderate listings" on public.listings;
 
+-- Remove the remaining legacy direct administrator UPDATE policies.
+-- The corresponding audited SECURITY DEFINER RPCs above are the sole admin
+-- write path. Keep seller-owned listing updates and reporter INSERT policies.
+drop policy if exists "Admins can update user reports"
+  on public.user_reports;
+drop policy if exists "Admins can update listing reports"
+  on public.listing_reports;
+drop policy if exists "Admins can review seller verification requests"
+  on public.seller_verification_requests;
+drop policy if exists "Admins respond to support tickets"
+  on public.support_tickets;
+
 create or replace function public.admin_moderate_listing(p_listing_id uuid, p_status text)
 returns jsonb
 language plpgsql
