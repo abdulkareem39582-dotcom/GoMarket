@@ -48,7 +48,8 @@ test("moderation lock remains tracked when reconciliation-state persistence fail
   const helperStart = moderation.indexOf("const retainForReconciliation = async");
   const helperEnd = moderation.indexOf("let activeAdminId", helperStart);
   const helper = moderation.slice(helperStart, helperEnd);
-  assert.match(helper, /if \(error\) \{[\s\S]*throw new Error/);
+  assert.match(helper, /if \(error \|\| marked !== true\) \{[\s\S]*throw new Error/);
+  assert.match(helper, /data: marked/);
   assert.match(helper, /lockHeld = false;\s*return true/);
   assert.match(helper, /const tryRetainForReconciliation = async/);
 
