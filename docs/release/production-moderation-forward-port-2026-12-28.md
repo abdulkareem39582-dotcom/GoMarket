@@ -31,8 +31,8 @@ Staging has the three additional moderation tables, the ten lifecycle/recovery R
 | Transactional apply/failure RPCs | Missing | Present; service-role execution | Forward-port exact reviewed behavior; do not expose to authenticated |
 | Lock acquire/release/mark RPCs | Missing | Present; service-role execution | Create and verify ownership, search_path, and grants |
 | List/begin/finish reconciliation RPCs | Missing | Present; service-role execution | Create with stale-lock and interrupted-recovery protections |
-| Listing activation guard | Missing | Present | Create private guard function and trigger; validate lock order |
-| Admin listing moderation RPC | Missing in production catalog | Present, authenticated-admin scoped | Reconcile separately; do not conflate with account moderation |
+| Listing activation guard | Missing | Present | Already included in RC admin-audit migration; do not duplicate in moderation forward-port |
+| Admin listing moderation RPC | Missing in production catalog | Present, authenticated-admin scoped | Already created by RC admin-audit migration; keep distinct from account moderation lifecycle |
 
 ## Historical sources and overlap controls
 
@@ -48,7 +48,7 @@ These files are historical source, not a replay plan. The first foundation migra
 
 Current RC migrations already own overlapping security work:
 
-- `20261227160000_admin_audit_rpc_and_write_hardening.sql` replaces the production audit-action constraint and adds audited admin RPC/policy hardening.
+- `20261227160000_admin_audit_rpc_and_write_hardening.sql` replaces the production audit-action constraint, adds audited admin RPC/policy hardening, creates `admin_moderate_listing`, and includes both listing moderation guards (`guard_moderation_hidden_listing_state` and `private.prevent_suspended_listing_activation`). These are absent from the current production catalog because the migration is not applied; do not duplicate their definitions in a new moderation migration.
 - `20261227200000_restrict_user_moderation_browser_writes.sql` revokes browser table and column writes from `user_moderation`, retaining authenticated SELECT under the admin-only RLS policy.
 
 Do not replay historical PR #16 privilege files or broad admin ACL migrations over these newer allowlists. Keep the production migration sequence forward-only and unique; do not copy historical version IDs into the active migration folder.
@@ -63,7 +63,7 @@ A production migration chain should be built only after a restored production cl
 4. **Transactional moderation core:** install the full reviewed `apply_user_moderation_unlocked` implementation and a lock-checking wrapper; preserve idempotency and all listing pause/restore safeguards.
 5. **Durable operation locks:** create the lock table with a single lock per target, unique operation ID, strict service-role-only RPCs, and no browser table grants.
 6. **Recovery protocol:** install list/begin/mark/finish RPCs. Require the original operation lock to be at least 180 seconds old before claim; permit retry of a `reconciling` lock only when its `updated_at` is at least 180 seconds old. A claim must serialize against apply/finish.
-7. **Listing activation protection:** install the private suspended-account guard and trigger. Validate it against listing INSERT and status/user_id UPDATE paths and avoid deadlocks with moderation lock ordering.
+7. **Listing activation protection:** use the reviewed guard already present in `20261227160000_admin_audit_rpc_and_write_hardening.sql`; do not add a duplicate trigger/function. Validate it against listing INSERT and status/user_id UPDATE paths and avoid deadlocks with moderation lock ordering.
 8. **Audit and authorization:** align action constraint with current RC; all service-only RPCs must derive/validate the admin against `admin_users`, reject self/admin targets, and have `search_path = ''`, explicit ownership, and exact EXECUTE grants.
 9. **Edge Function compatibility:** only after database rehearsal, deploy the reviewed RC `moderate-user` source with verified JWT, admin derived from verified bearer token, configured origin allowlist, idempotency, durable locks, and checked reconciliation recovery.
 
