@@ -33,7 +33,7 @@ begin
 end;
 $profile_creation_preflight$;
 
-revoke insert on table public.profiles from public, anon, authenticated;
+revoke insert, delete on table public.profiles from public, anon, authenticated;
 
 do $block$
 declare
