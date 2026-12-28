@@ -106,7 +106,12 @@ export function getListingStoragePaths(listing, userId) {
 
     // Match public Storage URLs even when embedded in nested details strings.
     for (const match of value.matchAll(publicPathPattern)) {
-      const path = match[1];
+      let path;
+      try {
+        path = decodeURIComponent(match[1]);
+      } catch {
+        continue;
+      }
       if (path.startsWith(ownerPrefix)
         && path.split("/").length === 2
         && !path.endsWith("/")
