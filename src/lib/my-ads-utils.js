@@ -93,7 +93,7 @@ export function getListingStoragePaths(listing, userId) {
 
   const paths = new Set();
   const ownerPrefix = `${userId}/`;
-  const publicPathPattern = /\/storage\/v1\/object\/public\/listing-photos\/([^?#"'\\s]+)/g;
+  const publicPathPattern = /\/storage\/v1\/object\/public\/listing-photos\/([^?#"'\s]+)/g;
 
   for (const value of collectStrings([listing?.photo_urls, listing?.details])) {
     // Support legacy JSON fields that store a bucket-relative path directly.
