@@ -1,6 +1,5 @@
 -- Keep report rate-limit telemetry bounded, matching the existing staging job.
 -- Scheduling by job name updates the existing staging job instead of duplicating it.
-begin;
 
 select cron.schedule(
   'gomarket-clean-report-rate-limit-events',
@@ -11,4 +10,3 @@ select cron.schedule(
   $job$
 );
 
-commit;
