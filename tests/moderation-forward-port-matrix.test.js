@@ -49,7 +49,7 @@ const adminHardeningMigration = await readFile(
 );
 
 test("admin hardening remains gated on the production moderation foundation", () => {
-  assert.match(doc, /RC admin-hardening migration references the evolved moderation state/);
+  assert.match(doc, /does not create the missing moderation history/);
   assert.match(adminHardeningMigration, /user_moderation/);
   for (const table of [
     "user_moderation_events",
@@ -82,4 +82,15 @@ test("production moderation baseline preflight stays catalog-only and read-only"
     /from\s+public\.user_moderation\b/i,
     "preflight must not read moderation account rows",
   );
+});
+
+test("admin listing activation guard depends only on the production legacy moderation columns", () => {
+  const start = adminHardeningMigration.indexOf("create or replace function private.prevent_suspended_listing_activation()");
+  const end = adminHardeningMigration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "listing activation guard definition must exist");
+  const guard = adminHardeningMigration.slice(start, end);
+  assert.match(guard, /m\\.user_id/);
+  assert.match(guard, /m\\.status/);
+  assert.match(guard, /m\\.suspended_until/);
+  assert.doesNotMatch(guard, /user_moderation_(?:events|listing_snapshots|operation_locks)/);
 });
