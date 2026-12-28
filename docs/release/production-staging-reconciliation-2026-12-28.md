@@ -323,3 +323,60 @@ At RC head `049623e3cfeaec21e0c50a8f275c836d95bfe77a`:
 - Vercel commit status: **success**.
 
 The Playwright suite remains placeholder-Supabase frontend smoke, not real buyer/seller/Auth/Storage/RLS acceptance. No live test listing was deleted, no Storage object was accessed or removed, and no database migration or deployment was performed.
+
+## Historical moderation source archived and production Edge Function v2 audited — 28 Dec 2026
+
+### Non-executable source archive added
+
+Five historical PR #16 moderation SQL files are now archived under
+`supabase/reconciliation-source/historical-pr16/`, deliberately outside
+`supabase/migrations/`. Each file carries an explicit archival-only warning,
+original historical branch, and original Git blob SHA. The README explains the
+scope, environment gaps, and clone-rehearsal requirements.
+
+The archived files cover the moderation event/snapshot foundation, durable
+operation locks, expired-suspension recovery, manual reconciliation, and the
+180-second stale-lock guard. They are reference material only; they have not
+been added to the active migration inventory and must not be executed directly.
+
+A new regression test checks that the archived files stay outside the active
+migration directory, retain the warning markers, and that the stale-lock source
+continues to require the 180-second age predicate plus service-role-only RPC
+execution.
+
+### Production Edge Function v2 is a separate unsafe legacy path
+
+A fresh read-only inspection of the deployed production `moderate-user` v2
+source (7,055 characters; `verify_jwt=true`) confirms it:
+- Writes `user_moderation` directly through the service-role client instead
+  of the transactional moderation RPC.
+- Applies or removes the Supabase Auth ban before writing/deleting the database
+  state row.
+- Has no durable operation ID, per-target operation lock, idempotent retry
+  record, or reconciliation workflow.
+- Logs audit failures but still returns success after the Auth/database change.
+
+This creates an Auth/database divergence window if the subsequent database
+write fails. The currently tracked RC v3 source uses durable lock/RPC calls,
+JWT-derived admin identity, an origin allowlist, and recovery-lock tracking.
+However, production lacks the tables/RPCs required by v3, so deploying v3
+before the database foundation is rehearsed and applied would break moderation.
+Do not deploy either function as part of this pass.
+
+### Audit action constraint compatibility
+
+Production's current `admin_audit_logs_action_check` is narrower than staging
+and omits newer admin actions, including moderation reconciliation, seller
+verification, and listing-risk review. The current RC migration
+`20261227160000_admin_audit_rpc_and_write_hardening.sql` explicitly replaces
+that constraint with the union required by the new RPCs. This compatibility
+fix is present in the RC migration source; it has not been applied to production.
+
+### Updated production migration conclusion
+
+Production's existing moderation state table has zero rows, but it is still
+the legacy shape. The current RC migration directory does not contain the
+historical moderation foundation/operation-lock chain. The five archived
+historical files now make the source recoverable, but they are not a
+production-ready chain: migration-ledger reconciliation, clone rehearsal,
+forward-only adaptation, and approval remain mandatory.
