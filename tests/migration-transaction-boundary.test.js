@@ -30,7 +30,7 @@ test("no active migration contains a top-level transaction wrapper", async () =>
     const sql = await readFile(new URL(file, migrationDirectory), "utf8");
     assert.doesNotMatch(
       sql,
-      /^(?:begin|commit|rollback)\\s*;/im,
+      /^(?:begin|commit|rollback)\s*;/im,
       file + " must leave transaction ownership to the migration runner",
     );
   }
