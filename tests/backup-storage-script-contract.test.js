@@ -88,7 +88,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; stored in the database archive's storage-metadata\.json/);
-  assert.match(backupScript, /bucket\/object metadata\s*# requires a separate export/);
+  assert.match(backupScript, /bucket\/object metadata\s*# is stored in the separate database archive's storage-metadata\.json/);
 });
 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
