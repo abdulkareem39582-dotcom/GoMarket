@@ -86,8 +86,8 @@ test("new listing photo references must belong to the listing owner folder", () 
 });
 
 test("percent-encoded listing and avatar URLs are decoded before Storage reference checks", () => {
-  assert.match(migration, /create or replace function listing_photo_guard\\.decode_url_path\\(p_value text\\)/);
-  assert.match(migration, /pg_catalog\\.decode\\(v_hex, 'hex'\\)/);
-  assert.match(migration, /listing_photo_guard\\.decode_url_path\\(paths\\.path\\)/);
-  assert.match(migration, /listing_photo_guard\\.decode_url_path\\(\\(pg_catalog\\.regexp_match\\([\\s\\S]*?new\\.avatar_url/);
+  assert.match(migration, /create or replace function listing_photo_guard\.decode_url_path\(p_value text\)/);
+  assert.match(migration, /pg_catalog\.decode\(v_hex, 'hex'\)/);
+  assert.match(migration, /listing_photo_guard\.decode_url_path\(paths\.path\)/);
+  assert.match(migration, /listing_photo_guard\.decode_url_path\(\(pg_catalog\.regexp_match\([\s\S]*?new\.avatar_url/);
 });
