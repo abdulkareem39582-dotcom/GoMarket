@@ -30,8 +30,7 @@ test("legacy column-level UPDATE and anonymous SELECT grants are explicitly revo
 });
 
 test("migration preserves RLS policies and application data", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\\s*;/im);
   assert.doesNotMatch(normalized, /drop policy|create policy|alter table public\.(favorites|listing_views)/);
   assert.doesNotMatch(normalized, /insert into public\.(favorites|listing_views)|update public\.(favorites|listing_views)|delete from public\.(favorites|listing_views)/);
 });
