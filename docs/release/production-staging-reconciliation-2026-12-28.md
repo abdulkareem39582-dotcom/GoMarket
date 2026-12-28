@@ -67,3 +67,7 @@ This remains a production P0 privacy blocker until the migration is rehearsed ag
 ## Evidence boundaries
 
 All live checks above were read-only metadata/schema/function/Edge Function inventory queries. No user message content, Auth user records, Storage objects, secrets, or production backups were read or changed. CI evidence for RC commit `6d7af3fb8b9c29145ef94f5c709d568e26332ceb` is tracked separately; CI success does not certify production backend readiness.
+
+### Edge Function source-of-truth gap
+
+The RC branch's `supabase/functions/` directory currently contains only the TBC payment functions and shared code. It does not contain source for either deployed moderation/photo-cleanup function. The live Supabase function code can be inspected read-only, but the two deployed moderation versions are not reproducibly represented in this release branch. Before rollout, bring the approved Edge Function source under version control, review it, and test it against the exact migration set. Do not copy staging's deployed function directly into production.
