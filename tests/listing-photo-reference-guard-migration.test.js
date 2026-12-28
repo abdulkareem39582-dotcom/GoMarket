@@ -39,7 +39,7 @@ test("Storage deletion remains owner-folder scoped and uses a narrow authenticat
 });
 
 test("the migration uses a forward-only id and does not mutate listing or Storage data", () => {
-  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\\s*;/im);
+  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(migration, /delete\s+from\s+(public\.listings|storage\.objects)/i);
   assert.doesNotMatch(migration, /truncate\s+/i);
 });
