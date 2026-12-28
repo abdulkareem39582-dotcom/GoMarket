@@ -42,3 +42,24 @@ test("moderation forward-port matrix requires isolated-clone behavioral rehearsa
   assert.match(doc, /recovery rejected before 180 seconds/);
   assert.match(doc, /No production or staging changes are authorized/);
 });
+
+const adminHardeningMigration = await readFile(
+  new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+  "utf8",
+);
+
+test("admin hardening remains gated on the production moderation foundation", () => {
+  assert.match(doc, /RC admin-hardening migration references the evolved moderation state/);
+  assert.match(adminHardeningMigration, /user_moderation/);
+  for (const table of [
+    "user_moderation_events",
+    "user_moderation_listing_snapshots",
+    "user_moderation_operation_locks",
+  ]) {
+    assert.doesNotMatch(
+      adminHardeningMigration,
+      new RegExp("create\\\\s+table(?:\\\\s+if\\\\s+not\\\\s+exists)?\\\\s+(?:public\\\\.)?" + table, "i"),
+      "admin hardening must not be mistaken for the missing moderation foundation",
+    );
+  }
+});
