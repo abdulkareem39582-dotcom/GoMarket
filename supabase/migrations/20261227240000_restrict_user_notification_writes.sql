@@ -1,6 +1,5 @@
 -- Notifications are created by trusted database functions or explicit admin actions.
 -- Browsers may read their own rows and mark them read; only admins may create them.
-begin;
 
 revoke all on table public.user_notifications from public, anon, authenticated;
 grant select on table public.user_notifications to authenticated;
@@ -50,4 +49,3 @@ grant insert (user_id, type, title, body, listing_id, dedupe_key)
   on table public.user_notifications to authenticated;
 grant update (read_at) on table public.user_notifications to authenticated;
 
-commit;
