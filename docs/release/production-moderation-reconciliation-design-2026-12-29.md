@@ -106,3 +106,16 @@ Aggregate row counts in staging at inspection time were zero for the four modera
 ## Current blocker
 
 The Supabase free project quota is full and branching is Pro-only. No isolated production-derived rehearsal database is available. Do not work around this by applying migrations to staging or production, changing plans, or using staging as a substitute clone. The moderation migration remains unapproved and unexecuted.
+
+
+## Additional privilege and immutability drift found
+
+A follow-up read-only grant/trigger inspection found an important difference:
+
+- Production grants the `authenticated` role table-level `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on `public.user_moderation`. RLS currently exposes only an admin SELECT policy, so the broad grants do not by themselves establish a successful browser write path; nevertheless they are unnecessary and must be revoked as part of the forward-only hardening.
+- Staging exposes no browser table grants for the four moderation tables in the inspected role-grant view. Admin reads are mediated by RLS policies on the moderation state, events, and snapshots. The operation-lock table has no browser policy.
+- Staging has immutable-history triggers: moderation events reject UPDATE/DELETE, and listing snapshots use a guard trigger for INSERT/UPDATE/DELETE. Production has neither trigger because the history tables do not yet exist.
+
+The reconciliation must explicitly remove production's direct authenticated INSERT/UPDATE/DELETE privileges from `user_moderation` and verify column-level grants as well as table-level grants. Preserve the admin SELECT policy if still required by the application. After adding event/snapshot tables, install and test the same immutable-history triggers and admin-only SELECT policies. Do not create any browser policy or browser grants on operation locks.
+
+This finding is metadata/grant evidence only; no privilege or policy changes were applied.
