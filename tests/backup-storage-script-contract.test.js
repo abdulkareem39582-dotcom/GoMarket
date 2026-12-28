@@ -65,7 +65,7 @@ test("Storage backup covers every configured GoMarket bucket", () => {
     assert.ok(backupScript.includes('"' + bucket + '"'));
   }
   assert.ok(backupScript.includes('"storage", "cp", "ss:///$Bucket", $Destination'));
-  assert.match(backupScript, /"--recursive", "--remote=\$ProjectRef", "--experimental"/);
+  assert.match(backupScript, /"--recursive", "--remote=\$ProjectRef", "--experimental", "--yes"/);
 });
 
 test("Storage backup hashes every object and the encrypted archive", () => {
