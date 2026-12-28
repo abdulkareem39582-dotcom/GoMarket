@@ -72,7 +72,7 @@ try {
         Write-Host "Downloading Storage bucket '$Bucket' from project $ProjectRef..."
         Invoke-Checked "supabase" @(
             "storage", "cp", "ss:///$Bucket", $Destination,
-            "--recursive", "--remote=$ProjectRef", "--experimental"
+            "--recursive", "--remote=$ProjectRef", "--experimental", "--yes"
         )
         $Files = @(Get-ChildItem -Path $Destination -File -Recurse -Force)
         $Bytes = ($Files | Measure-Object -Property Length -Sum).Sum
