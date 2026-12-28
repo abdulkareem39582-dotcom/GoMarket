@@ -33,7 +33,7 @@ test("database backup preflights Docker before remote exports", () => {
 
 test("database backup requires an explicit validated target project ref", () => {
   assert.match(databaseBackupScript, /Parameter\(Mandatory = \$true\)/);
-  assert.match(databaseBackupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\
+  assert.match(databaseBackupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\$'\)/);
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
   assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force/);
