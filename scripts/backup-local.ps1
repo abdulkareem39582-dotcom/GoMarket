@@ -1,3 +1,9 @@
+param(
+    [switch]$PruneOlderBackups,
+    [ValidateRange(1, 365)]
+    [int]$KeepLatestBackups = 14
+)
+
 $ErrorActionPreference = "Stop"
 
 # GoMarket local encrypted database backup.
@@ -10,9 +16,10 @@ $ErrorActionPreference = "Stop"
 # Auth users and Storage objects are NOT included in this database archive.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
-$Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$Stamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$Stamp.7z"
+$ChecksumFile = "$Archive.sha256"
 
 function Assert-Command($Name) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
@@ -60,6 +67,17 @@ try {
         }
     }
 
+    $Manifest = @(
+        "GoMarket local encrypted database backup",
+        "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
+        "Exports: roles.sql, schema.sql, data.sql",
+        "Auth users and Storage object binaries: NOT INCLUDED",
+        "Auth/Storage managed policies, triggers and project settings: NOT INCLUDED",
+        "Off-site status: NOT UPLOADED",
+        "Restore status: NOT RESTORE-TESTED"
+    )
+    $Manifest | Set-Content -Path (Join-Path $WorkDir "BACKUP-MANIFEST.txt") -Encoding UTF8
+
     Write-Host ""
     Write-Host "7-Zip will prompt you for an encryption password."
     Write-Host "Keep this password separately; without it, the backup cannot be opened."
@@ -69,14 +87,35 @@ try {
         throw "Encrypted archive was not created."
     }
 
-    Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -Skip 14 |
-        Remove-Item -Force
+    Write-Host "Testing archive integrity. 7-Zip will prompt for the same password again."
+    Invoke-Checked $SevenZipPath @("t", "-t7z", "-p", $Archive)
+
+    $Hash = Get-FileHash -Path $Archive -Algorithm SHA256
+    "$($Hash.Hash)  $(Split-Path $Archive -Leaf)" | Set-Content -Path $ChecksumFile -Encoding ASCII
+
+    if ($PruneOlderBackups) {
+        Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -Skip $KeepLatestBackups |
+            ForEach-Object {
+                Remove-Item $_.FullName -Force
+                if (Test-Path "$($_.FullName).sha256") {
+                    Remove-Item "$($_.FullName).sha256" -Force
+                }
+            }
+    } else {
+        Write-Host "Retention cleanup skipped. Pass -PruneOlderBackups to remove older archives."
+    }
 
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
-    Write-Host "Reminder: Auth users and Storage files are not included yet."
+    Write-Host "SHA-256 sidecar: $ChecksumFile"
+    Write-Host "Reminder: Auth users and Storage files are not included."
+}
+catch {
+    if (Test-Path $Archive) { Remove-Item $Archive -Force }
+    if (Test-Path $ChecksumFile) { Remove-Item $ChecksumFile -Force }
+    throw
 }
 finally {
     if (Test-Path $WorkDir) {
