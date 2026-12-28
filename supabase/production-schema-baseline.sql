@@ -1378,15 +1378,28 @@ CREATE POLICY "Authenticated users can create listings" ON "public"."listings" F
 
 
 
+CREATE OR REPLACE FUNCTION "public"."user_has_listing_conversation"("p_listing_id" uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.conversations AS conversation
+    WHERE conversation.listing_id = p_listing_id
+      AND conversation.buyer_id = (SELECT auth.uid())
+  );
+$function$;
+
+
 CREATE POLICY "Buyers can start conversations" ON "public"."conversations" FOR INSERT TO "authenticated" WITH CHECK ((("buyer_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("buyer_id" <> "seller_id") AND (EXISTS ( SELECT 1
    FROM "public"."listings" "l"
   WHERE (("l"."id" = "conversations"."listing_id") AND ("l"."user_id" = "conversations"."seller_id") AND ("l"."status" = 'active'::"text"))))));
 
 
 
-CREATE POLICY "Buyers can view listings in their conversations" ON "public"."listings" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
-   FROM "public"."conversations" "c"
-  WHERE (("c"."listing_id" = "listings"."id") AND ("c"."buyer_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+CREATE POLICY "Buyers can view listings in their conversations" ON "public"."listings" FOR SELECT TO "authenticated" USING ("public"."user_has_listing_conversation"("id"));
 
 
 
@@ -1680,6 +1693,12 @@ GRANT ALL ON FUNCTION "public"."guard_profile_trust_fields"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."handle_new_user"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."user_has_listing_conversation"(uuid) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."user_has_listing_conversation"(uuid) TO "authenticated";
+
+
+
 
 
 
