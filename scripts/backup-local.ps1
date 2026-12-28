@@ -71,7 +71,7 @@ try {
         "GoMarket local encrypted database backup",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql",
-        "Auth users and Storage object binaries: NOT INCLUDED",
+        "Auth users, Storage bucket/object metadata and Storage object binaries: NOT INCLUDED",
         "Auth/Storage managed policies, triggers and project settings: NOT INCLUDED",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
