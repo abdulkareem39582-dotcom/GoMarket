@@ -256,7 +256,7 @@ The current tracked RC `moderate-user/index.ts` is 21,885 characters and include
 - Verified Auth JWT and admin membership.
 - Recovery lock tracking after a successful `begin_user_moderation_reconciliation` claim, setting `lockHeld`, target ID and operation ID so the outer catch can mark the lock for reconciliation.
 
-The deployed staging v3 function is 20,469 characters and still has wildcard CORS and omits that recovery-claim tracking. The deployed production v2 function is 7,055 characters and is materially older. Both deployed functions still have `verify_jwt=true`. The tracked RC function has not been deployed.
+The deployed staging v3 function is 20,469 characters and still has wildcard CORS and omits that recovery-claim tracking. The deployed production v2 function is 7,055 characters and is materially older; a fresh source check also confirms it uses wildcard CORS and has no origin allowlist. Both deployed functions still have `verify_jwt=true`. The tracked RC function has not been deployed.
 
 The tracked RC `cleanup-listing-photos/index.ts` exactly matches the currently deployed staging v4 source by content (6,554 characters). It is not present in the production Edge Function inventory. No function was deployed or invoked for cleanup.
 
