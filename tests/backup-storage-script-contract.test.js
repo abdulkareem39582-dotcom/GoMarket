@@ -6,6 +6,17 @@ const backupScript = await readFile(
   new URL("../scripts/backup-storage.ps1", import.meta.url),
   "utf8",
 );
+const databaseBackupScript = await readFile(
+  new URL("../scripts/backup-local.ps1", import.meta.url),
+  "utf8",
+);
+
+test("database backup retention is opt-in and keeps a validated number of archives", () => {
+  assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
+  assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
+  assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item -Force/);
+  assert.match(databaseBackupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
+});
 
 test("Storage backup requires an explicit validated project ref", () => {
   assert.match(backupScript, /Parameter\(Mandatory = \$true\)/);
@@ -32,6 +43,7 @@ test("Storage backup hashes every object and the encrypted archive", () => {
   assert.match(backupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
   assert.match(backupScript, /-mhe=on/);
   assert.match(backupScript, /@\("t", "-t7z", "-p", \$Archive\)/);
+  assert.match(backupScript, /TrimStart\(\[char\[\]\]@\(\[char\]92, \[char\]47\)\)/);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
@@ -39,6 +51,13 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED/);
+});
+
+test("Storage backup retention is opt-in and preserves archive checksums", () => {
+  assert.match(backupScript, /\[switch\]\$PruneOlderBackups/);
+  assert.match(backupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
+  assert.match(backupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$\{?\$_\.FullName\}? -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
+  assert.match(backupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
 
 test("failed Storage backup removes incomplete archives and temporary plaintext", () => {
