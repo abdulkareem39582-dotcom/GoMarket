@@ -82,3 +82,42 @@ test("administrator moderation RPCs derive actor identity from auth.uid and veri
 test("migration delegates transaction control to Supabase", () => {
   assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
 });
+
+
+test("all legacy direct administrator UPDATE policies are removed", () => {
+  for (const [table, policy] of [
+    ["user_reports", "Admins can update user reports"],
+    ["listing_reports", "Admins can update listing reports"],
+    ["listings", "Admins can moderate listings"],
+    ["seller_verification_requests", "Admins can review seller verification requests"],
+    ["support_tickets", "Admins respond to support tickets"],
+  ]) {
+    assert.ok(
+      normalized.includes('drop policy if exists "' + policy.toLowerCase() + '" on public.' + table),
+      "missing direct admin UPDATE policy removal: " + policy,
+    );
+  }
+});
+
+test("all browser-facing admin RPCs have a reviewed function contract", () => {
+  for (const name of [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+    "admin_record_user_warning",
+    "admin_record_service_payment_review_note",
+  ]) {
+    const start = normalized.indexOf("create or replace function public." + name + "(");
+    assert.ok(start >= 0, "missing RPC " + name);
+    const body = normalized.slice(start, normalized.indexOf("$function$;", start) + 12);
+    assert.match(body, /auth\\.uid\\(\\)/, name + " must derive actor from auth.uid()");
+    assert.match(body, /public\\.admin_users/, name + " must check admin membership");
+    assert.match(body, /security definer/, name + " must use SECURITY DEFINER");
+    assert.match(body, /set search_path = ''/, name + " must pin search_path");
+  }
+});
