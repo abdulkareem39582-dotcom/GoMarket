@@ -817,3 +817,28 @@ Fresh warning-level Performance and Health checks completed for both projects:
   and seller verification review.
 
 No performance or health changes were applied.
+
+## Final report moderation transition regression coverage — 28 Dec 2026
+
+The consolidated admin migration contains earlier and final definitions of the
+report moderation RPCs. The final definitions already reject updates unless
+the report is currently `open` or `reviewing`; the new regression test now
+explicitly checks the **last** definition of both
+`admin_update_user_report` and `admin_update_listing_report`, preventing a
+future weaker final override from silently passing source review.
+
+Test: `tests/admin-audit-rpc-client-contract.test.js`.
+
+Exact-head commit `8850825ef028f518a86cdf99906e756fd1b899d1` completed
+GoMarket CI run `52369575266` successfully:
+- Automated tests: **452 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Production build: **success** (92 modules transformed).
+- Chromium install and local production preview: **success**.
+- Playwright browser smoke: **6 passed**.
+- Separate build workflow `52369575477`: **success**.
+
+The Vercel check on this commit still reports the known Hobby build-rate-limit
+failure. GitHub Actions has independently built and browser-tested this exact
+commit; no paid upgrade was made. The Vercel status does not alter production
+or prove a production deployment.
