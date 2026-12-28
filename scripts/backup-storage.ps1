@@ -13,8 +13,9 @@ $ErrorActionPreference = "Stop"
 # Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp
 # Requires an authenticated Supabase CLI and 7-Zip.
 #
-# The database backup contains storage bucket/object metadata. This script
-# preserves the corresponding object binaries. It does not back up Auth users,
+# The Supabase CLI database dump excludes the managed auth and storage schemas.
+# This script preserves Storage object binaries only; bucket/object metadata
+# requires a separate export. It does not back up Auth users,
 # Auth provider settings, or project secrets, and it does not upload off-site.
 # Never restore these objects over production during a rehearsal.
 
@@ -60,7 +61,7 @@ try {
     $Manifest.Add("Project ref: $ProjectRef")
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
-    $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; stored in the separate database backup")
+    $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED; requires a separate metadata export")
     $Manifest.Add("Auth users/configuration and project secrets: NOT INCLUDED")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
