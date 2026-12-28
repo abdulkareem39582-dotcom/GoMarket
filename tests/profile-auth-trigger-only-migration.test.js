@@ -27,3 +27,17 @@ test("the migration delegates transaction control to Supabase and does not modif
   assert.doesNotMatch(migration, /delete\s+from\s+public\.profiles/i);
   assert.doesNotMatch(migration, /drop trigger/i);
 });
+
+test("browser profile INSERT is revoked only after the trusted signup trigger is verified", () => {
+  const preflight = migration.indexOf("$profile_creation_preflight$;");
+  const revoke = migration.indexOf("revoke insert on table public.profiles");
+  assert.ok(preflight >= 0 && revoke > preflight);
+  assert.match(migration, /to_regprocedure\('public\.handle_new_user\(\)'\)/);
+  assert.match(migration, /p\.prosecdef/);
+  assert.match(migration, /owner_role\.rolname = 'postgres'/);
+  assert.match(migration, /p\.proconfig @> array\['search_path=""'\]::text\[\]/);
+  assert.match(migration, /p\.prosrc ilike '%insert into public\.profiles%'/);
+  assert.match(migration, /t\.tgrelid = 'auth\.users'::regclass/);
+  assert.match(migration, /t\.tgname = 'on_auth_user_created'/);
+  assert.match(migration, /t\.tgenabled = 'O'/);
+});
