@@ -39,3 +39,22 @@ The applied migration histories also diverge: production's latest listed migrati
 - Production and staging: read-only inspection only.
 - No DDL/DML, migration application, Auth/Storage changes, deployment, or paid environment creation.
 - This is a compatibility finding and release blocker record, not an approval to apply migrations.
+
+
+## Deployed Edge Function drift (read-only inspection)
+
+The live Supabase Edge Function inventory and deployed source were inspected on 2026-12-29:
+
+| Function | Production | Staging | RC source |
+|---|---|---|---|
+| `moderate-user` | Active v2 | Active v3 | Hardened source with explicit origin allowlist and recovery-lock tracking |
+| `cleanup-listing-photos` | Not present | Active v4 | Hardened source with explicit origin allowlist and accurate ambiguous-outcome response |
+
+Specific findings:
+
+- Production `moderate-user` v2 still uses `Access-Control-Allow-Origin: *`. It updates Supabase Auth, upserts/deletes the legacy moderation row, and writes the audit log as separate operations. Audit-write errors are logged but do not fail the successful moderation response. It has no durable operation-lock or reconciliation flow.
+- Staging `moderate-user` v3 has the durable lock/reconciliation workflow and explicit origin allowlist, but its deployed source does not include the RC follow-up that tracks a claimed recovery lock through unexpected exceptions and verifies that reconciliation-state persistence succeeded before clearing the in-memory lock flag. The RC source contains this additional fail-closed handling.
+- Production has no deployed `cleanup-listing-photos` function in its function inventory. Staging has v4. Its deployed catch response still says no photos were intentionally deleted, which can be inaccurate if an interrupted Storage response follows partial deletion. The RC source changes this to an ambiguous-result message instructing the client to refresh before retrying.
+- These are deployed-version/source observations, not runtime exploit tests. No Edge Function was invoked, deployed, or modified.
+
+Release implication: do not rely on staging's deployed Edge Function versions as proof that the current RC source is live. A production rollout must be sequenced after the database foundation and grants/policies are rehearsed and approved. The cleanup function must be deployed only after its supporting listing-photo Storage reference guard is installed and runtime-verified. Never deploy the function alone against the current production schema and policies.
