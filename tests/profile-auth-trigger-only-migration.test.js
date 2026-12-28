@@ -16,7 +16,8 @@ test("profile creation is restricted to the trusted auth.users trigger", () => {
 });
 
 test("the migration does not revoke supported profile read or update access", () => {
-  assert.doesNotMatch(migration, /revoke\s+(select|update)\s+on table public\.profiles/i);\n  assert.match(migration, /revoke insert, delete on table public\.profiles from public, anon, authenticated/i);
+  assert.doesNotMatch(migration, /revoke\s+(select|update)\s+on table public\.profiles/i);
+  assert.match(migration, /revoke insert, delete on table public\.profiles from public, anon, authenticated/i);
   assert.doesNotMatch(migration, /drop policy if exists "Profiles are viewable by everyone"/i);
   assert.doesNotMatch(migration, /drop policy if exists "Users can update their own profile"/i);
 });
