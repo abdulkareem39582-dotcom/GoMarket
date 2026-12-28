@@ -30,6 +30,7 @@ test("database backup retention is opt-in and keeps a validated number of archiv
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
   assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item -Force/);
+  assert.match(databaseBackupScript, /Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
   assert.match(databaseBackupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
 
