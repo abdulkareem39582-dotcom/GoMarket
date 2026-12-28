@@ -8,6 +8,7 @@ const migrationFiles = (await readdir(migrationDirectory))
   .sort();
 
 test("every SQL migration has a unique 14-digit version", () => {
+  assert.ok(migrationFiles.length > 0, "the repository must contain SQL migrations");
   const seen = new Map();
 
   for (const file of migrationFiles) {
