@@ -445,3 +445,21 @@ completed GoMarket CI run `52365578441` successfully:
 - Vercel check on the source commit: **success**.
 
 The 448-test run includes the new moderation lock-retention and stale-reconciliation-candidate contract tests. The current branch head has since advanced with documentation-only commits; no application source changed after this verified source commit. As with earlier runs, CI uses placeholder Supabase environment values and does not prove real database/Auth/Storage behavior.
+
+## Backup-script CLI v3 compatibility check — 28 Dec 2026
+
+A static review against the current Supabase CLI v3 documentation found that
+hosted `storage cp` commands require explicit confirmation in unattended
+runs. The Storage backup script now passes `--yes` for its remote-source to
+local-destination copy operation, so a scheduled/non-interactive backup will
+not stop at a hosted-project confirmation prompt. A regression contract asserts
+that the explicit remote project target, recursive copy, experimental flag,
+and `--yes` are all present.
+
+The scripts remain **unexecuted**. No production backup or Storage binary
+download was performed. The database archive excludes Auth users and Storage
+binaries; the separate Storage archive includes binaries but not object/bucket
+metadata, which is included in the database archive. Neither archive is
+off-site or restore-tested. These scripts are not evidence of a completed
+backup or recovery capability until an approved staging backup and restore
+rehearsal is completed.
