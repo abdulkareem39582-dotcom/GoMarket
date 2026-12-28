@@ -11,7 +11,7 @@ const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 test("favorites retain only authenticated select, insert and delete table privileges", () => {
   assert.match(normalized, /revoke all on table public\.favorites from public, anon, authenticated/);
   assert.match(normalized, /grant select, insert, delete on table public\.favorites to authenticated/);
-  assert.match(normalized, /table_name = 'favorites' and privilege_type = 'update'/);
+  assert.match(normalized, /table_name = 'favorites' and privilege_type in \\('insert', 'update'\\)/);
 });
 
 test("listing views remain insertable by visitors and readable only by authenticated sellers", () => {
@@ -22,9 +22,9 @@ test("listing views remain insertable by visitors and readable only by authentic
   assert.match(normalized, /table_name = 'listing_views'/);
 });
 
-test("legacy column-level UPDATE and anonymous SELECT grants are explicitly revoked", () => {
+test("legacy column-level INSERT/UPDATE and anonymous SELECT grants are explicitly revoked", () => {
   assert.match(normalized, /information_schema\.column_privileges/);
-  assert.match(normalized, /privilege_type = 'update'/);
+  assert.match(normalized, /privilege_type in \\('insert', 'update'\\)/);
   assert.match(normalized, /revoke %s \(%i\) on table public\.%i from public/);
   assert.match(normalized, /revoke %s \(%i\) on table public\.%i from %i/);
 });
