@@ -26,6 +26,11 @@ test("database backup verifies its encrypted archive and writes a SHA-256 sideca
   assert.match(databaseBackupScript, /Remove-Item \$ChecksumFile -Force/);
 });
 
+test("database backup preflights Docker before remote exports", () => {
+  assert.match(databaseBackupScript, /Assert-Command "docker"/);
+  assert.match(databaseBackupScript, /Invoke-Checked "docker" @\("info", "--format", "\{\{\.ServerVersion\}\}"\)/);
+});
+
 test("database backup requires an explicit validated target project ref", () => {
   assert.match(databaseBackupScript, /Parameter\(Mandatory = \$true\)/);
   assert.match(databaseBackupScript, /ValidatePattern\('\^\[a-z0-9\]\{20\}\
