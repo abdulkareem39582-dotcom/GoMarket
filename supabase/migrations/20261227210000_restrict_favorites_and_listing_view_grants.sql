@@ -1,6 +1,5 @@
 -- Align favorite and listing-view browser privileges with the staging access model.
 -- Preserve only the operations used by the current marketplace UI.
-begin;
 
 revoke all on table public.favorites from public, anon, authenticated;
 grant select, insert, delete on table public.favorites to authenticated;
@@ -46,4 +45,3 @@ begin
 end;
 $block$;
 
-commit;
