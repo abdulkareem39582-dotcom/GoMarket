@@ -11,6 +11,12 @@ const databaseBackupScript = await readFile(
   "utf8",
 );
 
+test("each database backup run uses a unique work directory and archive name", () => {
+  assert.match(databaseBackupScript, /\$Stamp = "\$\(Get-Date -Format 'yyyyMMdd-HHmmss'\)-\$\(\[Guid\]::NewGuid\(\)\.ToString\('N'\)\.Substring\(0, 8\)\)"/);
+  assert.match(databaseBackupScript, /gomarket-backup-\$Stamp/);
+  assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
+});
+
 test("database backup retention is opt-in and keeps a validated number of archives", () => {
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
