@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const doc = await readFile(
+  new URL("../docs/release/production-moderation-forward-port-matrix-2026-12-29.md", import.meta.url),
+  "utf8",
+);
+
+test("moderation forward-port matrix preserves historical dependency order", () => {
+  const ordered = [
+    "20261210000000_seller_trust_moderation.sql",
+    "20261211000000_moderation_operation_lock.sql",
+    "20261212000000_expired_suspension_recovery.sql",
+    "20261213000000_moderation_lock_recovery.sql",
+    "20261213130000_require_stale_moderation_lock_for_recovery.sql",
+  ];
+  let previous = -1;
+  for (const name of ordered) {
+    const current = doc.indexOf(name);
+    assert.ok(current > previous, `${name} must remain in dependency order`);
+    previous = current;
+  }
+});
+
+test("moderation forward-port matrix blocks known historical defects", () => {
+  assert.match(doc, /pg_try_advisory_xact_lock/);
+  assert.match(doc, /SQLSTATE `40001`/);
+  assert.match(doc, /acquired_at <= now\(\) - interval '180 seconds'/);
+  assert.match(doc, /stale `updated_at` age of at least 180 seconds/);
+  assert.match(doc, /configured origin allowlist/);
+  assert.match(doc, /reject a null `conversation_id`/);
+  assert.match(doc, /not an active migration/);
+  assert.match(doc, /not authorized to change any Supabase project/);
+});
+
+test("moderation forward-port matrix requires isolated-clone behavioral rehearsal", () => {
+  assert.match(doc, /isolated non-production clone/);
+  assert.match(doc, /Run `supabase\/reconciliation-candidates\/20261228_production_moderation_baseline_preflight\.sql`/);
+  assert.match(doc, /Run `supabase\/reconciliation-candidates\/20261228_production_moderation_postflight\.sql`/);
+  assert.match(doc, /listing update concurrent with moderation/);
+  assert.match(doc, /recovery rejected before 180 seconds/);
+  assert.match(doc, /No production or staging changes are authorized/);
+});
