@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 # Auth users and Storage objects are NOT included in this database archive.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
-$Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$Stamp = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$Stamp.7z"
 
