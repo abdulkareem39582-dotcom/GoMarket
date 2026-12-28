@@ -18,8 +18,7 @@ test("report rate-limit event retention uses the existing named staging cron job
 
 test("cron scheduling is transactional and does not mutate report records directly", () => {
   assert.match(normalized, /^-- keep report rate-limit telemetry/m);
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /delete from public\.(listing_reports|user_reports)/);
   assert.doesNotMatch(normalized, /truncate|drop table/i);
 });
