@@ -54,6 +54,7 @@ test("moderation postflight verifies history immutability, listing guard and rep
     "moderation_snapshots_guard",
     "listings_block_suspended_activation",
     "listing_reports_reason_check",
+    "listing activation guard fails fast on moderation lock contention",
     "harassment",
   ]) assert.ok(postflight.includes(name));
 });

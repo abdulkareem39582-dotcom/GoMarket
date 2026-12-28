@@ -305,6 +305,25 @@ checks as (
 
   union all
   select
+    'listing activation guard fails fast on moderation lock contention',
+    exists (
+      select 1 from pg_proc p
+      where p.pronamespace='private'::regnamespace
+        and p.proname='prevent_suspended_listing_activation'
+        and pg_get_functiondef(p.oid) ilike '%pg_try_advisory_xact_lock%'
+        and pg_get_functiondef(p.oid) ilike '%using errcode = ''40001''%'
+        and pg_get_functiondef(p.oid) not ilike '%pg_advisory_xact_lock(%'
+    ),
+    coalesce((
+      select left(pg_get_functiondef(p.oid), 1400)
+      from pg_proc p
+      where p.pronamespace='private'::regnamespace
+        and p.proname='prevent_suspended_listing_activation'
+      limit 1
+    ), 'activation guard function missing')
+
+  union all
+  select
     'listing report harassment reason is accepted',
     exists (
       select 1 from pg_constraint c
