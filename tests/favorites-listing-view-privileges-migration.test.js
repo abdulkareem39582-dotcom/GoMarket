@@ -19,6 +19,7 @@ test("listing views remain insertable by visitors and expose only listing IDs to
   assert.match(normalized, /revoke all on table public\.listing_views from public, anon, authenticated/);
   assert.match(normalized, /grant insert \(listing_id, visitor_key\) on table public\.listing_views to anon, authenticated/);
   assert.match(normalized, /grant select \(listing_id\) on table public\.listing_views to authenticated/);
+  assert.doesNotMatch(normalized, /grant select on table public\.listing_views to authenticated/);
   assert.match(normalized, /privilege_type = 'select'/);
   assert.match(normalized, /table_name = 'listing_views'/);
 });
