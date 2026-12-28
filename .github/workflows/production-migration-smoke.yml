@@ -17,6 +17,7 @@ on:
       - "scripts/ci/search-public-listings-assertions.sql"
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
+      - "scripts/ci/admin-moderation-policy-assertions.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - ".github/workflows/production-migration-smoke.yml"
   pull_request:
@@ -34,6 +35,7 @@ on:
       - "scripts/ci/search-public-listings-assertions.sql"
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
+      - "scripts/ci/admin-moderation-policy-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   workflow_dispatch:
 
@@ -111,7 +113,8 @@ jobs:
             supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \
             supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql \
             supabase/migrations/20261227150000_add_report_rate_limits.sql \
-            supabase/migrations/20261227110000_search_public_listings_title_relevance.sql
+            supabase/migrations/20261227110000_search_public_listings_title_relevance.sql \
+            supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql
           do
             echo "::group::Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
@@ -123,6 +126,9 @@ jobs:
 
       - name: Assert final production privilege contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-privilege-assertions.sql
+
+      - name: Assert administrator writes use audited RPCs only
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-moderation-policy-assertions.sql
 
       - name: Assert message INSERT unread-state policy
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/message-insert-unread-assertions.sql
