@@ -24,3 +24,33 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant select, insert, update, delete on auth.users to service_role;
+
+-- Minimal Supabase Storage compatibility layer for the listing-photo guard migration.
+-- The smoke test validates database contracts only; no Storage service or objects exist.
+create schema storage;
+create table storage.objects (
+  id bigint generated always as identity primary key,
+  bucket_id text not null,
+  name text not null
+);
+alter table storage.objects enable row level security;
+
+create function storage.foldername(p_name text)
+returns text[]
+language sql
+immutable
+strict
+set search_path = ''
+as $$
+  select case
+    when pg_catalog.strpos(p_name, '/') = 0 then array[]::text[]
+    else pg_catalog.string_to_array(
+      pg_catalog.regexp_replace(p_name, '/[^/]*$', ''),
+      '/'
+    )
+  end
+$$;
+
+grant usage on schema storage to authenticated, service_role;
+grant select, insert, update, delete on storage.objects to authenticated, service_role;
+grant execute on function storage.foldername(text) to authenticated, service_role;
