@@ -1,5 +1,4 @@
 -- Seller following and new-listing notifications.
-begin;
 
 create table if not exists public.seller_follows (
   id uuid primary key default gen_random_uuid(),
@@ -90,4 +89,3 @@ create trigger notify_followers_after_listing_publish
   after insert or update of status on public.listings
   for each row execute function public.notify_followers_of_new_listing();
 
-commit;
