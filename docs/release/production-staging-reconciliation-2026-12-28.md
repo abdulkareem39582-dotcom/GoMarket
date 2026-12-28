@@ -691,3 +691,14 @@ RC forward-only fixes:
 
 These are **P1 moderation-integrity blockers** until applied and verified.
 No report rows or report contents were read or changed.
+
+### Latest branch status after security-drift documentation
+
+Latest RC branch head: `21f19221456ff3b49ac59324489c649d857f499d`.
+Its Vercel check is **success**. The source/test commit
+`d58b7a4fe8908cf7b4de3d6e0a5a06d6d22e8cdd` has successful full GoMarket CI
+(`451 passed, 0 failed`, zero dependency vulnerabilities, production build
+success, Playwright 6/6) and a successful separate build workflow. Commits
+after that source/test commit only update release/reconciliation documentation.
+No migrations, live database changes, Storage/Auth changes, merges, or
+production deployments occurred.
