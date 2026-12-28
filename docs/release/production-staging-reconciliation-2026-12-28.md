@@ -491,3 +491,50 @@ A new read-only catalog inventory refined the earlier production/staging compari
 - Production's existing admin-only `user_moderation` SELECT policy is intact. The current production state table is not safe to treat as the staging moderation implementation merely because its name matches.
 
 See `docs/release/production-moderation-forward-port-2026-12-28.md` for the object-by-object map, overlap controls, dependency order, and clone acceptance matrix.
+
+## Fresh chat insert-grant drift verification — 28 Dec 2026
+
+A read-only comparison of production and staging `information_schema.role_table_grants`,
+`information_schema.column_privileges`, and RLS policies found a further P1
+message-integrity issue in production:
+
+- Production still has table-level `INSERT` on `public.messages` for
+  `authenticated`, plus legacy column-level INSERT grants for `id`,
+  `created_at`, and `read_at`.
+- Production's current `Participants can send messages as themselves` INSERT
+  policy checks sender identity, conversation membership, and blocking, but
+  does **not** require `read_at IS NULL`.
+- Therefore an authenticated participant can currently insert their own
+  message with a forged non-null `read_at` value and create a false "Seen"
+  receipt. The table-level grant also allows client-supplied message IDs and
+  creation timestamps. This is a live integrity risk, not merely unnecessary
+  privilege.
+- Staging has no authenticated table-level message INSERT grant; it grants only
+  `conversation_id, sender_id, body, image_url, audio_url, reply_to_id`.
+  Staging's INSERT policy additionally requires `read_at IS NULL`.
+- Production's conversations table also retains broad authenticated table-level
+  INSERT/UPDATE/DELETE grants and legacy INSERT/UPDATE column grants. Its RLS
+  inventory has no conversation UPDATE or DELETE policy, but table-level INSERT
+  allows client-supplied conversation ID and creation timestamp under the
+  participant INSERT policy. Staging retains only SELECT table privilege and
+  the exact three-column INSERT grant.
+
+The RC already contains the two forward-only fixes:
+
+1. `20261227220000_restrict_conversation_and_message_insert_grants.sql`
+   revokes broad table-level grants and iterates legacy column-level grants
+   before restoring only the supported conversation and message INSERT
+   allowlists.
+2. `20261227250000_require_unread_message_insert.sql` adds the explicit
+   `read_at IS NULL` predicate to the message INSERT policy.
+3. `tests/conversation-message-column-privileges-migration.test.js` and
+   `tests/message-insert-unread-rls-migration.test.js` cover the SQL contracts.
+
+Neither migration has been applied to production. Until both are applied and
+verified, forged read receipts and client-controlled message/conversation
+metadata remain release blockers. The 10-minute audited administrator evidence
+policy is a separate P0 privacy fix in
+`20261227160000_admin_audit_rpc_and_write_hardening.sql`.
+
+No message content or user records were read; this finding is based only on
+catalog grants and policy definitions.
