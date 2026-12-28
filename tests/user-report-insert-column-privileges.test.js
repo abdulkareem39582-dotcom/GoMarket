@@ -52,5 +52,6 @@ test("user report INSERT allowlists follow their respective legacy grant cleanup
   const blocks = [...normalized.matchAll(/\$block\$;/g)].map(match => match.index);
   const reportGrant = normalized.indexOf("grant insert (reporter_id, reported_user_id, reason, conversation_id)");
   const messageGrant = normalized.indexOf("grant insert (message_id)");
-  assert.ok(blocks.length >= 2 && reportGrant > blocks[0] && messageGrant > blocks[1]);
+  assert.ok(blocks.length >= 2 && reportGrant > blocks[0] && messageGrant > reportGrant && messageGrant < blocks[1]);
+  assert.match(normalized, /execute 'grant insert \\(message_id\\) on table public\\.user_reports to authenticated'/);
 });
