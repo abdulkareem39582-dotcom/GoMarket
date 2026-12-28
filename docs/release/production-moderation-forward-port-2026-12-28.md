@@ -92,13 +92,14 @@ This query is read-only and intentionally lives outside `supabase/migrations/`. 
 
 ## Latest comparative staging postflight — 28 Dec 2026
 
-The same expanded read-only catalog postflight was also executed against live staging for comparison. **19 of 22 checks passed; three known concurrency/recovery checks failed**:
+The same expanded read-only catalog postflight was also executed against live staging for comparison. **21 of 25 checks passed; four known recovery, lock-order, and audit checks failed**:
 
 1. `manual reconciliation requires 180-second original-operation age` — staging's live `begin_user_moderation_reconciliation` still permits an `in_progress` or `needs_reconciliation` lock to be claimed without checking `acquired_at`.
 2. `interrupted recovery can only be reclaimed after 180 seconds` — staging does not yet permit safe stale-`reconciling` retry after `updated_at` ages 180 seconds.
 3. `listing activation guard fails fast on moderation lock contention` — staging still calls blocking `pg_advisory_xact_lock` in the listing BEFORE ROW trigger. The RC migration changes this to `pg_try_advisory_xact_lock` and SQLSTATE `40001`, but that source fix is not deployed.
+4. `chat evidence audit RPC locks the report and rejects reports without conversations` — staging's deployed RPC locks the report and records the audit event, but does not reject a report whose `conversation_id` is null. The RC migration includes this validation.
 
-The remaining 19 checks passed, including all four tables/RLS, admin-only read policies, no direct browser/service-role writes to history, restrictive current-event FK, partial unique operation index, lock-table keys and no API grants, and all ten RPCs with service-role-only execution and fixed search paths.
+The remaining 21 checks passed, including both ten-minute audited conversation/message policies with the legacy broad policies absent, all four tables/RLS, admin-only read policies, no direct browser/service-role writes to history, restrictive current-event FK, partial unique operation index, lock-table keys and no API grants, and all ten RPCs with service-role-only execution and fixed search paths.
 
 This is a read-only catalog comparison, not behavioral concurrency testing and not authorization to alter staging. Do not deploy the candidate recovery function or RC trigger until the full migration sequence has been rehearsed and explicitly approved.
 
