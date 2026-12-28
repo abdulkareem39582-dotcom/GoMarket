@@ -219,3 +219,51 @@ A follow-up inspection of the repository's `supabase/production-schema-baseline.
 The live staging migration ledger also has no `seller_trust_moderation` entry. Its baseline ledger name is `baseline_current_production_schema` (2026-12-03), while the historical seller-trust migration is dated 2026-12-10. The later ledger entries `moderation_operation_lock`, `expired_suspension_recovery`, and `moderation_lock_recovery` explain the lock/recovery layer by purpose, but not the initial events/snapshots tables and user_moderation schema expansion.
 
 Therefore the initial seller-trust moderation schema visible in staging is currently **unattributed to a recorded staging migration**. It may have been applied manually or through an untracked SQL/baseline process; available evidence does not establish which. The earlier statement that these objects were likely included in the 2026-12-03 baseline is withdrawn. This is a migration-provenance gap and must be resolved before any production replay. Do not infer migration order or assume the historical PR #16 file is byte-identical to staging.
+
+## Verification refresh — 28 Dec 2026, after Edge Function source recovery
+
+### Exact-head CI is complete
+
+RC source commit `9580957734d5c22bf7fff6690ec62e5aab6a6ff6` was verified as the branch head. Its workflows have now completed:
+
+- GoMarket CI run `52363042278`: **success**.
+  - Node regression suite: **441 passed, 0 failed**.
+  - Dependency audit: **0 vulnerabilities**.
+  - Production Vite build: success (92 modules transformed).
+  - Chromium install and local production preview: success.
+  - Playwright homepage/browser smoke: **6 passed** across mobile/tablet/desktop layout, navigation, language switching, and search/filter interaction.
+- Separate build workflow `52363042289`: **success**.
+- Commit combined status: Vercel **success**.
+
+The browser tests use placeholder Supabase URL/key values and are frontend smoke tests only. They do not prove real Auth, RLS, Storage, buyer/seller chat, or admin workflows. This updates the earlier pending status above; the new source-contract tests are included in the 441 passing regression tests.
+
+### Staging moderation catalog recheck (read-only)
+
+A fresh read-only catalog query on staging confirmed:
+
+- All four expected tables exist: `user_moderation`, `user_moderation_events`, `user_moderation_listing_snapshots`, and `user_moderation_operation_locks`; RLS is enabled on each.
+- The event/snapshot tables have the expected admin-only SELECT policies. The operation-lock table has no browser policy.
+- Moderation RPC execute grants inspected for `apply_user_moderation`, `begin_user_moderation_reconciliation`, and `mark_user_moderation_reconciliation` are limited to `postgres` and `service_role`; no PUBLIC, anon, or authenticated execute grant appeared.
+- The event/snapshot immutable/guard triggers and listing suspended-activation trigger are present.
+- The core columns, constraints, partial idempotency index, snapshot indexes, and operation-lock constraints structurally align with the historical seller-trust/operation-lock source inspected. This is a catalog-shape comparison, not byte-for-byte migration provenance.
+
+The live definition of `begin_user_moderation_reconciliation` still lacks the stale-lock predicate `acquired_at <= now() - interval '180 seconds'`. Its current WHERE clause permits a lock in `in_progress` or `needs_reconciliation` regardless of age. This confirms the recovery race remains present in staging. The 180-second source migration remains absent from the staging ledger and unapplied.
+
+### Edge Function source comparison
+
+The current tracked RC `moderate-user/index.ts` is 21,885 characters and includes:
+- A configured browser-origin allowlist.
+- Verified Auth JWT and admin membership.
+- Recovery lock tracking after a successful `begin_user_moderation_reconciliation` claim, setting `lockHeld`, target ID and operation ID so the outer catch can mark the lock for reconciliation.
+
+The deployed staging v3 function is 20,469 characters and still has wildcard CORS and omits that recovery-claim tracking. The deployed production v2 function is 7,055 characters and is materially older. Both deployed functions still have `verify_jwt=true`. The tracked RC function has not been deployed.
+
+The tracked RC `cleanup-listing-photos/index.ts` exactly matches the currently deployed staging v4 source by content (6,554 characters). It is not present in the production Edge Function inventory. No function was deployed or invoked for cleanup.
+
+### Migration-provenance conclusion
+
+The staging catalog shape strongly corresponds to the historical seller-trust moderation SQL, but the initial seller-trust schema has no matching entry in the staging migration ledger and is not present in the tracked production baseline. The origin of that schema remains unknown. Do not replay the historical migration against production merely because the catalog shape matches; first rehearse a production-specific, forward-only migration chain on a restored production clone and validate existing production data against every new constraint.
+
+### Current release gate
+
+The moderation recovery race, production migration-provenance gap, and production broad admin chat-evidence SELECT policies remain unresolved. The RC is still a source/CI-verified preview candidate, not a production-ready release. No database mutation, migration, Edge Function deployment, merge, or production deployment was performed in this verification pass.
