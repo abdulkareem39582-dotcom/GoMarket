@@ -26,3 +26,22 @@ test("the migration changes only the policy check and leaves data and other poli
   assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /create policy|drop policy|update public\.messages|delete from public\.messages/);
 });
+
+
+test("PostgreSQL smoke asserts unread-state and recipient read-update policies", async () => {
+  const sql = (await readFile(
+    new URL("../scripts/ci/message-insert-unread-assertions.sql", import.meta.url),
+    "utf8",
+  )).toLowerCase();
+  const workflow = (await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  )).toLowerCase();
+
+  assert.match(sql, /read_at is null/);
+  assert.match(sql, /public\.user_blocks/);
+  assert.match(sql, /public\.conversations/);
+  assert.match(sql, /read_at is not null/);
+  assert.match(workflow, /20261227250000_require_unread_message_insert\.sql/);
+  assert.match(workflow, /scripts\/ci\/message-insert-unread-assertions\.sql/);
+});
