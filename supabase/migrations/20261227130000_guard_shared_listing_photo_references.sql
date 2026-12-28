@@ -1,7 +1,6 @@
 -- Consolidated forward migration for shared listing-photo and profile-avatar references.
 -- This intentionally uses a new forward version rather than replaying older migration IDs.
 -- Listing writes, avatar writes and Storage deletion serialize on the same per-object advisory lock.
-begin;
 
 create schema if not exists listing_photo_guard authorization postgres;
 alter schema listing_photo_guard owner to postgres;
@@ -231,4 +230,3 @@ create policy "Users delete unreferenced listing photos in their own folder"
     and listing_photo_guard.can_delete_unreferenced_listing_photo(bucket_id, name)
   );
 
-commit;
