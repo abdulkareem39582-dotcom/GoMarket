@@ -178,11 +178,3 @@ finally {
         Remove-Item $WorkDir -Recurse -Force
     }
 }
-)]
-    [string]$BackupSetId,
-    [switch]$PruneOlderBackups,
-    [ValidateRange(1, 365)]
-    [int]$KeepLatestBackups = 14
-)
-
-$ErrorActionPreference = "Stop"
