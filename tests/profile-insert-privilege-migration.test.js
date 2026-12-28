@@ -20,8 +20,7 @@ test("legacy column-level INSERT grants are revoked for all browser roles", () =
   assert.match(normalized, /revoke insert \(%i\) on table public\.profiles/);
 });
 
-test("the browser self-insert policy is removed while the migration stays transactional", () => {
+test("the browser self-insert policy is removed while the migration delegates transaction control to Supabase", () => {
   assert.match(normalized, /drop policy if exists "users can insert their own profile" on public\.profiles/);
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
 });
