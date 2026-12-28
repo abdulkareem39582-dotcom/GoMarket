@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const migrationPaths = [
   "../supabase/migrations/20261227150000_add_report_rate_limits.sql",
   "../supabase/migrations/20261227260000_align_user_report_message_integrity.sql",
+  "../supabase/migrations/20261227200000_restrict_user_moderation_browser_writes.sql",
 ];
 
 test("transactional migrations leave transaction ownership to the Supabase migration runner", async () => {
