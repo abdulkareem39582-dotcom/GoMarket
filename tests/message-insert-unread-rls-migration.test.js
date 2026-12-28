@@ -23,7 +23,6 @@ test("the existing sender and unblocked-participant checks remain in the insert 
 });
 
 test("the migration changes only the policy check and leaves data and other policies intact", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /create policy|drop policy|update public\.messages|delete from public\.messages/);
 });
