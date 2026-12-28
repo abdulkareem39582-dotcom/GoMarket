@@ -538,3 +538,46 @@ policy is a separate P0 privacy fix in
 
 No message content or user records were read; this finding is based only on
 catalog grants and policy definitions.
+
+## Fresh administrator write-boundary drift — 28 Dec 2026
+
+A broader read-only inventory of production/staging table grants and RLS policies
+found that production still has authenticated table-level write grants which
+combine with admin-only RLS policies to permit direct administrator writes that
+bypass the audited RPC path:
+
+- `admin_audit_logs`: production authenticated INSERT is permitted by the
+  existing "Admins can create moderation audit logs" policy. An admin can
+  directly insert an audit row rather than using the intended server-derived
+  audited RPC. UPDATE/DELETE have no permissive RLS policy and immutable
+  triggers also protect existing rows, but direct INSERT remains an audit
+  integrity gap.
+- `user_reports` and `listing_reports`: production has authenticated UPDATE
+  grants and admin UPDATE policies, allowing direct status changes outside the
+  audited decision RPCs.
+- `listing_risk_flags`: production has authenticated UPDATE grant and an
+  admin UPDATE policy constrained to reviewed/dismissed outcomes, allowing
+  direct review writes outside the audited RPC.
+- `seller_verification_requests`: production has authenticated UPDATE and
+  DELETE table grants; its admin UPDATE policy allows direct verification
+  decisions outside the audited RPC. No DELETE policy was observed.
+- `admin_users`: production has authenticated INSERT/UPDATE/DELETE grants,
+  but the only observed RLS policy is SELECT of the current user's own admin
+  grant. No browser write policy was observed, so this is excess privilege,
+  not evidence of a working self-promotion path.
+
+Staging does not grant authenticated table-level INSERT/UPDATE/DELETE on the
+first five tables listed above; its corresponding RLS policy inventory retains
+admin read/decision policies but the direct table privileges are absent.
+
+The RC migration
+`20261227160000_admin_audit_rpc_and_write_hardening.sql` already contains the
+forward-only hardening: it revokes direct audit-log writes, removes the direct
+audit INSERT policy, revokes direct report/risk/support/verification writes
+(including legacy column grants), and routes decisions through SECURITY DEFINER
+RPCs that derive the actor from `auth.uid()` and verify `admin_users`.
+
+This is a **P1 administrator audit-integrity blocker** until the migration is
+rehearsed and applied. Do not infer that a non-admin can write these records;
+the observed RLS policies still require admin membership. No rows or audit
+content were read, and no live writes were performed.
