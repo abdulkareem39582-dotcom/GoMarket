@@ -132,6 +132,14 @@ test("audited chat evidence policies are replaced idempotently on staging", () =
   assert.ok(conversationDrop >= 0 && conversationCreate > conversationDrop);
   assert.ok(messageDrop >= 0 && messageCreate > messageDrop);
 
+  const legacyConversationPolicyDrop = migration.indexOf('drop policy if exists "Admins can investigate reported conversations"');
+  assert.ok(legacyConversationPolicyDrop >= 0 && conversationCreate > legacyConversationPolicyDrop,
+    "the legacy broad administrator conversation-read policy must be removed");
+  const conversationPolicy = migration.slice(conversationCreate, migration.indexOf(";", conversationCreate) + 1);
+  assert.match(conversationPolicy, /audit\.admin_id = \(select auth\.uid\(\)\)/);
+  assert.match(conversationPolicy, /audit\.action = 'report_evidence_viewed'/);
+  assert.match(conversationPolicy, /audit\.created_at >= now\(\) - interval '10 minutes'/);
+
   const legacyMessagePolicyDrop = migration.indexOf('drop policy if exists "Admins can review reported chat evidence"');
   assert.ok(legacyMessagePolicyDrop >= 0 && messageCreate > legacyMessagePolicyDrop,
     "the legacy broad administrator message-read policy must be removed");
