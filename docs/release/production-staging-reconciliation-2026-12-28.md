@@ -128,3 +128,53 @@ The current RC migration directory contains no migration creating `user_moderati
 Do not deploy staging v3 to production and do not attempt to infer/recreate its large transactional migration from the live function definitions alone. First recover the authoritative reviewed SQL migration/source from its originating branch or PR (including all constraints, indexes, grants, RLS, and functions), then add it to the RC as a production-compatible forward migration. Rehearse against a production-derived clone, including active/suspended/banned state backfill and listing pause/restore negative tests.
 
 No moderation records or individual account data were read; row-count aggregation returned no rows in the metadata query output. No live data or configuration was changed.
+
+## Historical source recovery and staging moderation recovery defects
+
+### Authoritative historical source recovered
+
+The missing migration source was found on the historical PR #16 branch `feat/seller-trust-moderation` (PR: https://github.com/abdulkareem39582-dotcom/GoMarket/pull/16). The integration branch for PR #200 also carries the moderation Edge Function and photo-cleanup function source. This corrects the earlier finding: source is absent from the current RC branch/default-branch code search, but it is recoverable from historical branches.
+
+Relevant PR #16 migration files:
+
+- `20261210000000_seller_trust_moderation.sql`
+- `20261211000000_moderation_operation_lock.sql`
+- `20261212000000_expired_suspension_recovery.sql`
+- `20261213000000_moderation_lock_recovery.sql`
+- `20261213020100_atomic_admin_listing_moderation.sql`
+- `20261213020200_atomic_admin_report_review.sql`
+- `20261213020300_admin_users_acl_hardening.sql`
+- `20261213020400_atomic_admin_support_ticket.sql`
+- `20261213020500_atomic_admin_seller_verification.sql`
+- `20261213060000_atomic_admin_warning_record.sql`
+- `20261213070000_admin_audit_log_integrity.sql`
+- `20261213080000_seller_verification_access_hardening.sql`
+- `20261213090000_service_moderation_audit_rpc.sql`
+- `20261213100000_profile_column_privilege_hardening.sql`
+- `20261213110000_chat_report_api_privilege_hardening.sql`
+- `20261213120000_admin_audit_reconciliation_action.sql`
+- `20261213130000_require_stale_moderation_lock_for_recovery.sql`
+- `20261214000000_admin_direct_write_hardening.sql`
+
+The staging ledger has similarly named entries such as `moderation_operation_lock`, `expired_suspension_recovery`, and `moderation_lock_recovery`, but with different version identifiers. Do not assume a 1:1 ledger mapping or replay these files as-is. The first seller-trust schema migration is not separately identifiable by name in the current staging ledger; its schema may have been captured by the staging baseline, but that must be verified on the clone.
+
+### New P1: staging recovery lock can be claimed too early
+
+The deployed staging definition of `begin_user_moderation_reconciliation` checks an explicit admin confirmation but does **not** require the lock to be at least 180 seconds old. The historical PR #16 source includes a follow-up migration `20261213130000_require_stale_moderation_lock_for_recovery.sql` that adds:
+`acquired_at <= now() - interval '180 seconds'`.
+
+The 180-second guard was designed to exceed the documented 150-second Edge Function execution window by a 30-second margin. Its absence in the live staging function means an admin can claim a reconciliation lock while the original Edge Function invocation may still be running. This is a race risk in staging's cross-system Auth/database moderation workflow. The matching historical migration exists but is not represented in the current RC migration directory and is not present in the staging migration ledger by its source name.
+
+### New P1: staging v3 recovery error can strand a lock
+
+A line-level comparison of the tracked PR #16 `moderate-user` source and the deployed staging v3 source found that staging v3 omits the recovery-branch lock tracking present in the tracked source:
+
+- The tracked source marks the claimed recovery lock as held and records the target/operation IDs, so the outer error handler can return it to `needs_reconciliation`.
+- The deployed staging v3 source does not set that recovery-branch lock tracking after `begin_user_moderation_reconciliation`.
+- If an unexpected exception occurs after the database lock is changed to `reconciling`, the outer catch does not call the reconciliation marker. The lock can remain `reconciling`, while the begin RPC accepts only `in_progress` or `needs_reconciliation`; this can prevent another recovery attempt.
+
+The tracked PR #16 source also has an explicit origin allowlist; the deployed staging v3 source currently returns wildcard `Access-Control-Allow-Origin: *`. This is not authentication bypass because the function still verifies JWT and admin membership, but it is an avoidable browser-origin restriction gap. The candidate source must be reconciled and tested before deployment.
+
+### Updated decision
+
+The historical PR #16 source is a recovery reference, not proof that the deployed staging schema/function exactly matches it. The RC branch still lacks the required moderation schema/function migrations. Do not deploy Edge Functions or apply migrations yet. Recover the exact migration sequence as applied to staging, compare it with the historical source, then build and rehearse a production-specific migration set. The 180-second lock-age guard and recovery-error lock handling must be included in that reviewed candidate.
