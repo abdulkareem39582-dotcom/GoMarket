@@ -164,7 +164,11 @@ begin
   and not exists (
     select 1
     from public.profiles as profile
-    where pg_catalog.strpos(coalesce(profile.avatar_url, ''), p_name) > 0
+    where listing_photo_guard.decode_url_path((pg_catalog.regexp_match(
+      coalesce(profile.avatar_url, ''),
+      '/storage/v1/object/public/listing-photos/([^?#]+)'
+    ))[1]) = p_name
+       or pg_catalog.strpos(coalesce(profile.avatar_url, ''), p_name) > 0
   );
 end;
 $function$;
