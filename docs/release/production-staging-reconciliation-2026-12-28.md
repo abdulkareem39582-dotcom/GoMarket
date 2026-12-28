@@ -644,3 +644,17 @@ and applied. It is not evidence that a seller can update another seller's row:
 the owner policy still checks the resulting owner ID. It does mean the current
 production policy set does not yet enforce the same immutable/system-field
 boundary as staging. No listing rows or user content were read or changed.
+
+### Exact-head CI for profile privilege regression coverage
+
+The source/test commit `d58b7a4fe8908cf7b4de3d6e0a5a06d6d22e8cdd`
+completed GoMarket CI run `52367881341` successfully:
+
+- Automated regression tests: **451 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Production build: **success** (92 modules transformed).
+- Chromium installation and local production preview: **success**.
+- Playwright browser smoke: **6 passed**.
+- Separate build workflow `52367881291`: **success**.
+
+This source commit adds three regression tests for the trusted profile-creation boundary. The later branch commits are documentation-only. CI uses placeholder Supabase values and does not prove live backend behavior or that any migration has been applied.
