@@ -1736,7 +1736,6 @@ GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."user_has_listing_conversation"(uuid) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."user_has_listing_conversation"(uuid) TO "authenticated";
 
-GRANT USAGE ON SCHEMA "private" TO "authenticated";
 REVOKE ALL ON FUNCTION "private"."can_submit_chat_report"(uuid, uuid, uuid, uuid) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "private"."can_submit_chat_report"(uuid, uuid, uuid, uuid) TO "authenticated";
 
