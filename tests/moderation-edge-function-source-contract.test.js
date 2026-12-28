@@ -14,7 +14,7 @@ const cleanup = await readFile(
 test("moderation Edge Function validates the caller JWT and administrator membership", () => {
   assert.match(moderation, /auth\.getUser\(token\)/);
   assert.match(moderation, /\.from\(["']admin_users["']\)/);
-  assert.match(moderation, /\.eq\(["']user_id["'],\s*callerData\.user\.id\)/);
+  assert.match(moderation, /\.eq\(["']user_id["'],\s*adminId\)/);
   assert.match(moderation, /verify_jwt\s*=\s*true|auth\.getUser\(token\)/);
 });
 
