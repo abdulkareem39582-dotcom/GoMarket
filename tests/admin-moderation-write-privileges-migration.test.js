@@ -116,7 +116,7 @@ test("all browser-facing admin RPCs have a reviewed function contract", () => {
     assert.ok(start >= 0, "missing RPC " + name);
     const body = normalized.slice(start, normalized.indexOf("$function$;", start) + 12);
     assert.match(body, /auth\.uid\(\)/, name + " must derive actor from auth.uid()");
-    assert.match(body, /public\\.admin_users/, name + " must check admin membership");
+    assert.match(body, /public\.admin_users/, name + " must check admin membership");
     assert.match(body, /security definer/, name + " must use SECURITY DEFINER");
     assert.match(body, /set search_path = ''/, name + " must pin search_path");
   }
