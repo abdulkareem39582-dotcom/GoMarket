@@ -68,7 +68,7 @@ test("privileged photo-reference helpers use fixed search paths and postgres own
 test("listing photo path helper sorts paths for deterministic advisory-lock acquisition", () => {
   assert.match(
     migration,
-    /array_agg\(distinct paths\.path order by paths\.path\)/
+    /array_agg\(distinct listing_photo_guard\.decode_url_path\(paths\.path\) order by listing_photo_guard\.decode_url_path\(paths\.path\)\)/
   );
   const listingGuardStart = migration.indexOf("create or replace function listing_photo_guard.guard_listing_photo_reference_changes");
   const listingGuardEnd = migration.indexOf("$function$;", listingGuardStart);
