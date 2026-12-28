@@ -99,14 +99,14 @@ Deno.serve(async (req: Request) => {
   const retainForReconciliation = async (
     adminId: string, targetUserId: string, operationId: string, errorCode: string,
   ) => {
-    const { error } = await adminClient.rpc("mark_user_moderation_reconciliation", {
+    const { data: marked, error } = await adminClient.rpc("mark_user_moderation_reconciliation", {
       p_admin_id: adminId,
       p_target_user_id: targetUserId,
       p_operation_id: operationId,
       p_error: errorCode,
     });
-    if (error) {
-      console.error("Could not mark moderation lock for reconciliation:", error.code || "unknown");
+    if (error || marked !== true) {
+      console.error("Could not mark moderation lock for reconciliation:", error?.code || "lock_not_marked");
       // Keep lockHeld true so the outer catch can make one more best-effort attempt.
       throw new Error("Could not persist moderation reconciliation state.");
     }
