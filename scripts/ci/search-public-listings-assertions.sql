@@ -9,7 +9,7 @@ begin
 
   if v_definition is null
      or position('search_rank' in v_definition) = 0
-     or position('f.title' in v_definition) = 0 then
+     or position('l.title' in v_definition) = 0 then
     raise exception 'Title-relevance search definition is missing expected ranking logic';
   end if;
 
