@@ -1,7 +1,6 @@
 -- Align chat-report message references and validation with staging.
 -- A reported message must belong to the report conversation and be authored by
 -- the reported user; deleting a message preserves the report with a null ref.
-begin;
 
 alter table public.user_reports
   add column if not exists message_id uuid;
@@ -60,5 +59,3 @@ with check (
     )
   )
 );
-
-commit;

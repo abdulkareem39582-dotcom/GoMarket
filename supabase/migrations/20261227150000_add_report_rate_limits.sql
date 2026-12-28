@@ -1,6 +1,5 @@
 -- Add the staging-verified report rate limit to environments that do not yet have it.
 -- One shared per-user budget covers both listing and user reports.
-begin;
 
 create table if not exists private.report_rate_limit_events (
   id bigint generated always as identity primary key,
@@ -77,5 +76,3 @@ drop trigger if exists enforce_report_rate_limit on public.user_reports;
 create trigger enforce_report_rate_limit
   before insert on public.user_reports
   for each row execute function private.enforce_report_rate_limit();
-
-commit;
