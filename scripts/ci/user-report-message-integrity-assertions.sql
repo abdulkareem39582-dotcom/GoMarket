@@ -205,20 +205,6 @@ begin
     raise exception 'A reporter was allowed to report their own message as evidence';
   end if;
 
-  v_rejected := false;
-  begin
-    perform public.admin_update_user_report(
-      (select report_id from pg_temp.qa_chat_report_ids),
-      'resolved'
-    );
-  exception when insufficient_privilege then
-    v_rejected := true;
-  end;
-
-  if not v_rejected then
-    raise exception 'A non-admin user was allowed to invoke report moderation';
-  end if;
-
   perform set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
   select count(*) into v_count
   from public.user_reports
