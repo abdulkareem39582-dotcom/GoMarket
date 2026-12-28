@@ -108,14 +108,48 @@ checks as (
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_events'),'INSERT'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_events'),'UPDATE'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_events'),'DELETE'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_events'),'INSERT'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_events'),'UPDATE'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_events'),'DELETE'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_listing_snapshots'),'INSERT'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_listing_snapshots'),'UPDATE'),false)
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_listing_snapshots'),'DELETE'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_listing_snapshots'),'INSERT'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_listing_snapshots'),'UPDATE'),false)
-    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_listing_snapshots'),'DELETE'),false),
+    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_listing_snapshots'),'DELETE'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_listing_snapshots'),'INSERT'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_listing_snapshots'),'UPDATE'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_listing_snapshots'),'DELETE'),false),
     'events authenticated SELECT=' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_events'),'SELECT'),false)::text
     || ', snapshots authenticated SELECT=' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_listing_snapshots'),'SELECT'),false)::text
+
+  union all
+  select
+    'current moderation state is admin-readable and not browser-writable',
+    exists (
+      select 1 from pg_policies p
+      where p.schemaname='public'
+        and p.tablename='user_moderation'
+        and p.cmd='SELECT'
+        and p.roles @> array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+    )
+    and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation'),'INSERT'),false)
+    and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation'),'UPDATE'),false)
+    and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation'),'DELETE'),false)
+    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)
+    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)
+    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false),
+    'admin SELECT policy=' || exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+        and p.cmd='SELECT' and p.roles @> array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+    )::text
+    || ', authenticated writes=' ||
+    coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)::text
+    || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)::text
+    || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false)::text
 
   union all
   select

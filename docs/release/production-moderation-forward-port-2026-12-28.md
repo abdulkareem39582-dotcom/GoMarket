@@ -80,7 +80,7 @@ This query is read-only and intentionally lives outside `supabase/migrations/`. 
 
 - All four moderation tables and RLS enabled.
 - The migrated `user_moderation` columns and state/expiry constraints.
-- Admin-scoped history SELECT policies and no direct browser writes.
+- Admin-scoped current-state/history SELECT policies; no direct browser writes to current state and no direct API-role writes to immutable event/snapshot tables.
 - No API-role grants on the operation-lock table.
 - All ten expected lifecycle/recovery RPCs, SECURITY DEFINER status, fixed search paths, and exact service-role execution boundaries.
 - Both 180-second recovery gates: original operation age and stale interrupted-recovery age.
