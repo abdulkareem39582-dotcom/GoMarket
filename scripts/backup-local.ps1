@@ -158,7 +158,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: Auth users, Storage metadata and Storage files are not included."
+    Write-Host "Reminder: Auth users and Storage object binaries are not included; Storage metadata is in storage-metadata.json."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
