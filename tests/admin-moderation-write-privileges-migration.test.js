@@ -130,7 +130,7 @@ test("all browser-facing admin RPCs have a reviewed function contract", () => {
 test("admin dashboard performs moderation writes only through the reviewed RPC path", () => {
   assert.doesNotMatch(
     adminDashboard,
-    /\\.from\\(["'](?:user_reports|listing_reports|listings|seller_verification_requests|support_tickets)["']\\)\\s*\\.(?:update|delete|upsert)\\s*\\(/,
+    /\.from\(["'](?:user_reports|listing_reports|listings|seller_verification_requests|support_tickets)["']\)\s*\.(?:update|delete|upsert)\s*\(/,
   );
   for (const name of [
     "admin_update_user_report",
