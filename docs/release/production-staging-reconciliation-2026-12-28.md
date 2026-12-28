@@ -430,3 +430,18 @@ into an active migration chain.
 No staging/production database was changed. No migration was applied and no
 Edge Function was deployed. The deployed staging and production Edge Function
 versions remain unchanged.
+
+### Exact-head verification for moderation recovery source correction
+
+The RC application/source commit `b65fb5b20d06c07022be7ac192b9c407d983328e`
+completed GoMarket CI run `52365578441` successfully:
+
+- Node regression tests: **448 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Vite production build: **92 modules transformed; build passed**.
+- Chromium install and local production preview: passed.
+- Playwright homepage/browser smoke: **6 passed**.
+- Separate GoMarket build workflow `52365578543`: **success**.
+- Vercel check on the source commit: **success**.
+
+The 448-test run includes the new moderation lock-retention and stale-reconciliation-candidate contract tests. The current branch head has since advanced with documentation-only commits; no application source changed after this verified source commit. As with earlier runs, CI uses placeholder Supabase environment values and does not prove real database/Auth/Storage behavior.
