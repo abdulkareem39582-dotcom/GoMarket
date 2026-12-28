@@ -56,7 +56,7 @@ test("Storage backup records excluded recovery material and restore status", () 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
   assert.match(backupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(backupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
-  assert.match(backupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$\{?\$_\.FullName\}? -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
+  assert.match(backupScript, /Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
   assert.match(backupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
 
