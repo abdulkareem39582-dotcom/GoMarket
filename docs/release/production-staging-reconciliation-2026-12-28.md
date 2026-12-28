@@ -267,3 +267,18 @@ The staging catalog shape strongly corresponds to the historical seller-trust mo
 ### Current release gate
 
 The moderation recovery race, production migration-provenance gap, and production broad admin chat-evidence SELECT policies remain unresolved. The RC is still a source/CI-verified preview candidate, not a production-ready release. No database mutation, migration, Edge Function deployment, merge, or production deployment was performed in this verification pass.
+
+### Historical migration chain is not safe to replay as a bundle
+
+I indexed all 18 SQL files changed in historical PR #16. The files are useful for reconstructing intent, but the entire historical chain must **not** be copied or replayed wholesale into the current production RC:
+
+- The first four files contain the seller-trust moderation foundation, durable operation lock, expired-suspension recovery, and manual lock recovery. These are the core candidates that need a production-specific forward-only adaptation and clone rehearsal.
+- The stale-lock guard is a separate fifth prerequisite/fix and is absent from the staging ledger and live function.
+- The remaining files overlap with later schema hardening already represented by current RC migrations or live functions/policies: atomic listing/report/support/seller-verification admin RPCs, admin ACL/audit integrity, seller-verification access, profile column privileges, chat/report grants, audit reconciliation action, and admin direct-write hardening.
+- Current RC migrations already independently restrict favorites/listing views, conversations/messages, user reports/notifications, profile inserts, seller verification documents, and moderation browser writes. Replaying the old PR #16 privilege files could undo or conflict with the narrower current RC allowlists and policy changes.
+
+The safe approach is to extract only the missing moderation domain behavior, then author new forward-only migrations against the exact production catalog. Do not copy historical version identifiers into the active migration directory and do not assume the historical PR #16 sequence is compatible with the current production migration chain.
+
+### Production moderation data preflight (aggregate only)
+
+A read-only production query found the original `public.user_moderation` table exists with RLS enabled, but the table currently has **zero rows**. The moderation event, listing-snapshot, and operation-lock tables and the moderation lifecycle RPC family remain absent. This reduces immediate data-conversion risk for expanding the status/expiry checks, but does not remove the need for a restored-production-clone rehearsal, migration-provenance resolution, or review of the complete dependency chain.
