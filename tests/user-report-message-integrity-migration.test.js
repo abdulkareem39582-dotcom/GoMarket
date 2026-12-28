@@ -10,6 +10,7 @@ const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 test("production receives the nullable chat message reference and safe foreign key", () => {
   assert.match(normalized, /alter table public\.user_reports add column if not exists message_id uuid/);
+  assert.match(normalized, /grant insert \(message_id\) on table public\.user_reports to authenticated/);
   assert.match(normalized, /user_reports_message_id_fkey foreign key \(message_id\) references public\.messages\(id\) on delete set null/);
   assert.match(normalized, /create index if not exists user_reports_message_id_idx/);
   assert.match(normalized, /create unique index if not exists user_reports_reporter_message_unique/);
