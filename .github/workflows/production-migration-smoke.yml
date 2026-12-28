@@ -22,6 +22,10 @@ on:
       - "scripts/ci/production-baseline-*.sql"
       - "scripts/ci/production-privilege-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/report-rate-limit-assertions.sql"
+      - "scripts/ci/search-public-listings-assertions.sql"
+      - "scripts/ci/pg-cron-compatibility-shim.sql"
+      - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   workflow_dispatch:
 
