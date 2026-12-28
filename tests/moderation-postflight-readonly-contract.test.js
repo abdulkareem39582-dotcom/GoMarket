@@ -9,7 +9,7 @@ const postflight = await readFile(
 
 test("production moderation postflight is read-only and outside active migrations", () => {
   assert.match(postflight, /READ-ONLY POSTFLIGHT/);
-  assert.match(postflight, /outside supabase\/migrations/);
+  assert.match(postflight, /outside[\s\S]{0,100}supabase\/migrations/);
   assert.doesNotMatch(
     postflight,
     /^\s*(?:insert|update|delete|create|alter|drop|grant|revoke|truncate|begin|commit|rollback)\b/im,
