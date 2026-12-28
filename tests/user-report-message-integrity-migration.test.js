@@ -12,6 +12,11 @@ const recursionMigration = await readFile(
 );
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 const recursionNormalized = recursionMigration.replace(/\s+/g, " ").toLowerCase();
+const baseline = await readFile(
+  new URL("../supabase/production-schema-baseline.sql", import.meta.url),
+  "utf8",
+);
+const baselineNormalized = baseline.replace(/\s+/g, " ").toLowerCase();
 
 test("production receives nullable chat message reference and safe foreign key", () => {
   assert.match(normalized, /alter table public\.user_reports add column if not exists message_id uuid/);
@@ -34,6 +39,11 @@ test("chat report RLS uses a private helper and validates authenticated particip
   assert.match(recursionNormalized, /grant execute on function private\.can_submit_chat_report\(uuid, uuid, uuid, uuid\) to authenticated/);
   assert.match(recursionNormalized, /alter policy "users can submit reports about chat participants" on public\.user_reports with check/);
   assert.match(recursionNormalized, /private\.can_submit_chat_report\( conversation_id, reporter_id, reported_user_id, message_id \)/);
+});
+
+test("production baseline remains valid before the later message_id migration", () => {
+  assert.match(baselineNormalized, /create table if not exists "public"\."user_reports"/);
+  assert.match(baselineNormalized, /can_submit_chat_report"\("conversation_id", "reporter_id", "reported_user_id", null::uuid\)/);
 });
 
 test("original message-link migration preserves nullable references and exact report grants", () => {
