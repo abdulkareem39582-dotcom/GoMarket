@@ -15,7 +15,7 @@ import CategoryFilterFields from "./CategoryFilterFields.js";
 import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
-import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
+import { formatListingPrice, getRemovedListingStoragePaths, getListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
@@ -1710,6 +1710,23 @@ export default function App() {
         if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
         return;
       }
+
+      // Delete only this listing's now-unreferenced owner-folder photos.
+      // The Storage RLS guard is the final authority if another listing still
+      // references a shared object or a reference appears during this scan.
+      const removedPhotoPaths = getListingStoragePaths(item, ownerId);
+      if (removedPhotoPaths.length) {
+        const cleanupResult = await cleanupRemovedListingPhotos({
+          supabase,
+          listingId,
+          updatedDetails: {},
+          removedPaths: removedPhotoPaths
+        });
+        if (cleanupResult.error) {
+          console.warn("Listing deleted, but some photo objects could not be cleaned up:", cleanupResult.error.message);
+        }
+      }
+
       if (currentUserIdRef.current !== ownerId) return;
       setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
       setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
