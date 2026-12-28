@@ -35,3 +35,10 @@ test("migration preserves RLS policies and application data", () => {
   assert.doesNotMatch(normalized, /drop policy|create policy|alter table public\.(favorites|listing_views)/);
   assert.doesNotMatch(normalized, /insert into public\.(favorites|listing_views)|update public\.(favorites|listing_views)|delete from public\.(favorites|listing_views)/);
 });
+
+test("narrow INSERT grants are applied after all legacy column grants are revoked", () => {
+  const cleanupEnd = normalized.indexOf("$block$;");
+  const favoritesGrant = normalized.indexOf("grant insert (user_id, listing_id)");
+  const viewsGrant = normalized.indexOf("grant insert (listing_id, visitor_key)");
+  assert.ok(cleanupEnd >= 0 && favoritesGrant > cleanupEnd && viewsGrant > cleanupEnd);
+});
