@@ -17,6 +17,7 @@ on:
       - "supabase/migrations/**"
       - "scripts/ci/production-baseline-*.sql"
       - "scripts/ci/production-privilege-assertions.sql"
+      - "scripts/ci/listing-photo-guard-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   workflow_dispatch:
 
