@@ -478,3 +478,16 @@ completed:
 - Vercel check: **success**.
 
 This verifies the script's static contract and the app's frontend smoke suite; it does not execute either PowerShell backup script or perform a real Supabase backup/restore. The branch head after this source commit advanced only through documentation updates.
+
+## Fresh production moderation catalog verification — 28 Dec 2026
+
+A new read-only catalog inventory refined the earlier production/staging comparison:
+
+- Production's `user_moderation` table still has only six legacy columns; `reason` is NOT NULL, status allows only `suspended` / `permanently_banned`, and the expiry check has no `active` state. The table has zero rows.
+- The only production RLS policy on this table is admin-only SELECT, but `authenticated` currently retains table-level INSERT, UPDATE, and DELETE grants (as well as SELECT). The RC migration `20261227200000_restrict_user_moderation_browser_writes.sql` revokes these browser write grants; it is still unapplied.
+- Production has no `user_moderation_events`, `user_moderation_listing_snapshots`, or `user_moderation_operation_locks` tables, and no public account-moderation lifecycle/lock/recovery RPCs.
+- A complete production `public` / `private` function inventory also found no `admin_moderate_listing` RPC. Staging has this authenticated-admin-scoped listing moderation RPC.
+- The current RC migration `20261227160000_admin_audit_rpc_and_write_hardening.sql` defines `admin_moderate_listing`, the moderation-hidden listing guard, and `private.prevent_suspended_listing_activation()` plus its trigger. These definitions are present in RC source but absent from production's live catalog because the migration is not applied. Do not duplicate them in the new account-moderation forward-port.
+- Production's existing admin-only `user_moderation` SELECT policy is intact. The current production state table is not safe to treat as the staging moderation implementation merely because its name matches.
+
+See `docs/release/production-moderation-forward-port-2026-12-28.md` for the object-by-object map, overlap controls, dependency order, and clone acceptance matrix.
