@@ -18,3 +18,20 @@ test("transactional migrations leave transaction ownership to the Supabase migra
     );
   }
 });
+
+test("no active migration contains a top-level transaction wrapper", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const migrationDirectory = new URL("../supabase/migrations/", import.meta.url);
+  const files = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql"));
+
+  assert.ok(files.length > 0, "the active migration directory must not be empty");
+
+  for (const file of files) {
+    const sql = await readFile(new URL(file, migrationDirectory), "utf8");
+    assert.doesNotMatch(
+      sql,
+      /^(?:begin|commit|rollback)\\s*;/im,
+      file + " must leave transaction ownership to the migration runner",
+    );
+  }
+});
