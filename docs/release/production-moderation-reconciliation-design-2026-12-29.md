@@ -112,10 +112,17 @@ The Supabase free project quota is full and branching is Pro-only. No isolated p
 
 A follow-up read-only grant/trigger inspection found an important difference:
 
-- Production grants the `authenticated` role table-level `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on `public.user_moderation`. RLS currently exposes only an admin SELECT policy, so the broad grants do not by themselves establish a successful browser write path; nevertheless they are unnecessary and must be revoked as part of the forward-only hardening.
+- **Superseded observation:** an earlier query recorded authenticated table-level `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on `public.user_moderation`. A later production-only catalog query on 2026-12-29 now shows authenticated `SELECT` only. Treat the later result as current; retain a fresh table- and column-level preflight before any migration because grants can drift.
 - Staging exposes no browser table grants for the four moderation tables in the inspected role-grant view. Admin reads are mediated by RLS policies on the moderation state, events, and snapshots. The operation-lock table has no browser policy.
 - Staging has immutable-history triggers: moderation events reject UPDATE/DELETE, and listing snapshots use a guard trigger for INSERT/UPDATE/DELETE. Production has neither trigger because the history tables do not yet exist.
 
 The reconciliation must explicitly remove production's direct authenticated INSERT/UPDATE/DELETE privileges from `user_moderation` and verify column-level grants as well as table-level grants. Preserve the admin SELECT policy if still required by the application. After adding event/snapshot tables, install and test the same immutable-history triggers and admin-only SELECT policies. Do not create any browser policy or browser grants on operation locks.
 
 This finding is metadata/grant evidence only; no privilege or policy changes were applied.
+
+
+## Follow-up production catalog correction — 2026-12-29
+
+A later read-only production table-grant query supersedes the earlier `user_moderation` grant statement above: authenticated currently has SELECT only on `public.user_moderation`. The same later query found authenticated table-level writes still present on `admin_audit_logs`, `conversations` (INSERT only), `listing_reports`, `listings`, `messages`, `seller_verification_requests`, `user_notifications`, and `user_reports`. `profiles` returned no matching anon/authenticated table-level grants; `support_tickets` and `user_moderation` returned SELECT only. Anon returned SELECT on `listings` only among the queried tables.
+
+This is table-level metadata only. It does not replace the separate column-grant, RLS, function ACL, ownership, and runtime checks. The correction is documentation-only; no database privilege was changed.
