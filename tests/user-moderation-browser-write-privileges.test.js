@@ -20,8 +20,7 @@ test("authenticated admin read access is preserved for the existing RLS policy",
 });
 
 test("migration does not alter moderation records or policies", () => {
-  assert.match(migration, /begin;/);
-  assert.match(migration, /commit;/);
+  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(migration, /update\s+public\.user_moderation/i);
   assert.doesNotMatch(migration, /delete\s+from\s+public\.user_moderation/i);
   assert.doesNotMatch(migration, /drop policy|create policy/i);
