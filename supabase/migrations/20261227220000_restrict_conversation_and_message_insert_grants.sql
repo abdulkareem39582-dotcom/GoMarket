@@ -1,6 +1,5 @@
 -- Keep conversation identity and message creation metadata under database control.
 -- Retain only the browser operations used by the current chat client.
-begin;
 
 revoke all on table public.conversations from public, anon, authenticated;
 grant select on table public.conversations to authenticated;
@@ -49,4 +48,3 @@ $block$;
 grant insert (conversation_id, sender_id, body, image_url, audio_url, reply_to_id)
   on table public.messages to authenticated;
 
-commit;
