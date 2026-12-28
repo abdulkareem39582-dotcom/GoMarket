@@ -162,3 +162,47 @@ test("final report moderation RPC definitions reject transitions from terminal s
     assert.match(definition, /for update/);
   }
 });
+
+function finalMigrationFunctionSource(name) {
+  const marker = "create or replace function public." + name + "(";
+  const start = migration.lastIndexOf(marker);
+  assert.ok(start >= 0, "missing final definition for " + name);
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(end > start, "missing final function body for " + name);
+  return migration.slice(start, end);
+}
+
+test("final risk-flag RPC only reviews open flags and records the decision", () => {
+  const definition = finalMigrationFunctionSource("admin_review_listing_risk_flag");
+  assert.match(definition, /v_flag\.status\s*<>\s*'open'/);
+  assert.match(definition, /for update/i);
+  assert.match(definition, /insert into public\.admin_audit_logs/i);
+});
+
+test("final verification-document RPC requires a reviewed request and unchanged path", () => {
+  const definition = finalMigrationFunctionSource("admin_clear_seller_verification_document");
+  assert.match(definition, /v_request\.status not in\s*\(\s*'approved'\s*,\s*'rejected'\s*\)/);
+  assert.match(definition, /v_request\.document_path is distinct from p_expected_document_path/i);
+  assert.match(definition, /for update/i);
+  assert.match(definition, /insert into public\.admin_audit_logs/i);
+});
+
+test("final evidence-view RPC refuses reports without a conversation", () => {
+  const definition = finalMigrationFunctionSource("admin_record_report_evidence_view");
+  assert.match(definition, /v_report\.conversation_id is null/i);
+  assert.match(definition, /insert into public\.admin_audit_logs/i);
+});
+
+test("final listing moderation RPC rejects expired restores and preserves hidden marker", () => {
+  const definition = finalMigrationFunctionSource("admin_moderate_listing");
+  assert.match(definition, /v_listing\.expires_at is not null and v_listing\.expires_at <= pg_catalog\.now\(\)/);
+  assert.match(definition, /'_moderationHidden'/);
+  assert.match(definition, /insert into public\.admin_audit_logs/i);
+});
+
+test("final service-payment RPC verifies that the locked order exists", () => {
+  const definition = finalMigrationFunctionSource("admin_record_service_payment_review_note");
+  assert.match(definition, /get diagnostics v_rows = row_count/i);
+  assert.match(definition, /if v_rows = 0 then/i);
+  assert.match(definition, /for update/i);
+});
