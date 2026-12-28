@@ -10,6 +10,7 @@ on:
       - "scripts/ci/production-privilege-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
       - "scripts/ci/report-rate-limit-assertions.sql"
+      - "scripts/ci/report-rate-limit-behavior-assertions.sql"
       - "scripts/ci/search-public-listings-assertions.sql"
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
@@ -105,6 +106,9 @@ jobs:
 
       - name: Assert private report rate-limit contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-assertions.sql
+
+      - name: Exercise shared report rate limit across report types
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-behavior-assertions.sql
 
       - name: Assert public search relevance contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/search-public-listings-assertions.sql
