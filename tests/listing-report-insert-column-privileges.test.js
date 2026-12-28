@@ -34,8 +34,7 @@ test("the report form submits only the approved fields", () => {
   assert.doesNotMatch(payload, /\b(id|created_at|status)\s*:/);
 });
 
-test("migration is transactional and does not alter report rows or policies", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+test("migration delegates transaction control to Supabase and does not alter report rows or policies", () => {
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\\s*;/im);
   assert.doesNotMatch(normalized, /insert into public\.listing_reports|update public\.listing_reports|delete from public\.listing_reports|drop policy|create policy/);
 });
