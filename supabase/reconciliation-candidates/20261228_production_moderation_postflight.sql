@@ -31,8 +31,8 @@ expected_rpc(function_name) as (
 checks as (
   select
     'all moderation tables exist and have RLS enabled'::text as check_name,
-    count(*) = 4
-      and bool_and(c.relrowsecurity) as passed,
+    count(c.oid) = 4
+      and bool_and(coalesce(c.relrowsecurity, false)) as passed,
     string_agg(
       e.table_name || ':' || coalesce(c.relrowsecurity::text, 'missing'),
       ', ' order by e.table_name
@@ -111,6 +111,36 @@ checks as (
 
   union all
   select
+    'moderation history SELECT policies are administrator-scoped',
+    exists (
+      select 1 from pg_policies p
+      where p.schemaname='public'
+        and p.tablename='user_moderation_events'
+        and p.cmd='SELECT'
+        and p.roles @> array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+    )
+    and exists (
+      select 1 from pg_policies p
+      where p.schemaname='public'
+        and p.tablename='user_moderation_listing_snapshots'
+        and p.cmd='SELECT'
+        and p.roles @> array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+    ),
+    'events=' || coalesce((
+      select p.qual from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_events'
+        and p.cmd='SELECT'
+    ), 'missing')
+    || ', snapshots=' || coalesce((
+      select p.qual from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_listing_snapshots'
+        and p.cmd='SELECT'
+    ), 'missing')
+
+  union all
+  select
     'operation lock table is not exposed to browser roles',
     not has_table_privilege('anon','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
     and not has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
@@ -146,6 +176,21 @@ checks as (
       p.proname || ':service=' || has_function_privilege('service_role',p.oid,'EXECUTE')::text
       || '/anon=' || has_function_privilege('anon',p.oid,'EXECUTE')::text
       || '/authenticated=' || has_function_privilege('authenticated',p.oid,'EXECUTE')::text,
+      ', ' order by p.proname
+    )
+  from expected_rpc e
+  join pg_proc p
+    on p.pronamespace='public'::regnamespace and p.proname=e.function_name
+
+  union all
+  select
+    'all moderation RPCs are SECURITY DEFINER with fixed search_path',
+    count(*) = 10
+    and bool_and(p.prosecdef)
+    and bool_and(coalesce(array_to_string(p.proconfig, ','), '') ilike '%search_path=%'),
+    string_agg(
+      p.proname || ':security_definer=' || p.prosecdef::text
+      || '/config=' || coalesce(array_to_string(p.proconfig, ','), 'missing'),
       ', ' order by p.proname
     )
   from expected_rpc e
