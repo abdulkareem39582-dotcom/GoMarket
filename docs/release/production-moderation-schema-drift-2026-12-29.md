@@ -58,3 +58,18 @@ Specific findings:
 - These are deployed-version/source observations, not runtime exploit tests. No Edge Function was invoked, deployed, or modified.
 
 Release implication: do not rely on staging's deployed Edge Function versions as proof that the current RC source is live. A production rollout must be sequenced after the database foundation and grants/policies are rehearsed and approved. The cleanup function must be deployed only after its supporting listing-photo Storage reference guard is installed and runtime-verified. Never deploy the function alone against the current production schema and policies.
+
+
+## Fresh migration-history cross-check — 2026-12-29
+
+A fresh read-only `list_migrations` comparison and RC migration-tree inventory found:
+
+- Production records **49** applied migration versions; its latest is `20261213102233` (`search_public_listings`).
+- Staging records **71** applied migration versions; its latest is `20261226004456` (`fix_service_payment_review_row_detection`).
+- The two environments have **zero shared migration version IDs**. Production's 49 and staging's 71 versions are disjoint. Staging begins with `baseline_current_production_schema` rather than sharing production's original migration sequence; therefore this is not a simple “apply the missing tail” situation.
+- The current RC branch contains **25** SQL migration files. None of their version IDs is recorded as applied in either environment. Some migration *names* have already been applied under different versions (e.g. seller-verification upload rate limits, chat-attachment upload rate limits, and public default DDL privilege restrictions); other production names match RC files but staging uses a different name/version. Matching names do not prove identical SQL or resulting schema.
+- Production history includes five names matching RC files: seller-verification document deletion restriction, seller-verification upload rate limit, chat-attachment upload rate limit, account saved-search alerts, and public listing search. Staging history includes three RC-name matches under different versions: the two upload rate limits and public default DDL privilege restrictions.
+
+### Consequence
+
+Do not mark an RC migration “already applied” from a similar name or a different environment's migration history. Migration eligibility must be determined by live schema/catalog preconditions and postconditions, not filenames alone. Prepare an explicit ordered compatibility ledger that classifies each RC migration as (a) already represented and verified, (b) partially represented / requires reconciliation, or (c) absent and safe to introduce after rehearsal. This review has not executed or replayed any migration.
