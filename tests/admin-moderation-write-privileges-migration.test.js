@@ -79,6 +79,6 @@ test("administrator moderation RPCs derive actor identity from auth.uid and veri
   }
 });
 
-test("migration contains no manual transaction wrapper or moderation row mutation outside reviewed RPCs", () => {
+test("migration delegates transaction control to Supabase", () => {
   assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
 });
