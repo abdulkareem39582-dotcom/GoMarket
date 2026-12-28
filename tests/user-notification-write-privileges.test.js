@@ -44,7 +44,6 @@ test("admin notification creation uses only the allowed fields", () => {
 });
 
 test("migration preserves existing admin-only insert and owner read/update policies", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /drop policy|create policy|delete from public\.user_notifications/);
 });
