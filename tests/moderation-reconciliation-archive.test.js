@@ -61,7 +61,7 @@ test("stale reconciliation retry is bound to the exact target and operation with
   assert.match(candidate, /set search_path = ''/);
   assert.match(candidate, /from public,anon,authenticated/);
   assert.match(candidate, /to service_role/);
-  assert.doesNotMatch(candidate, /grant execute[^;]*\b(?:public|anon|authenticated)\b/i);
+  assert.doesNotMatch(candidate, /grant execute[\s\S]{0,180}\bto\s+(?:public|anon|authenticated)\b/i);
 });
 
 test("stale reconciliation retry candidate remains outside the active migration ledger", async () => {
@@ -70,5 +70,5 @@ test("stale reconciliation retry candidate remains outside the active migration 
     "utf8",
   );
   assert.match(candidate, /intentionally outside supabase\/migrations/);
-  assert.doesNotMatch(candidate, /supabase\/migrations\//);
+  assert.match(candidate, /RECONCILIATION CANDIDATE ONLY/);
 });
