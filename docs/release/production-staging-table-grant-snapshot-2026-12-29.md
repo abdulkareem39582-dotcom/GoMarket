@@ -45,3 +45,28 @@
 - Validate each migration's postconditions against the actual target schema, including exact browser table and column grants.
 - Do not apply these changes to production until an isolated production-derived rehearsal and negative authorization tests pass.
 
+
+## Sensitive column-level write grants observed
+
+A second read-only catalog query filtered authenticated INSERT/UPDATE privileges on system-managed identity, status, timestamp, expiry, trust, and message-read columns.
+
+### Production
+
+- `conversations`: INSERT and UPDATE on `id`, `created_at`, `buyer_id`, `seller_id`, and `listing_id`.
+- `listings`: INSERT and UPDATE on `id`, `user_id`, `status`, `expires_at`, `created_at`, and `updated_at`.
+- `messages`: INSERT on `id`, `created_at`, and `read_at`; UPDATE on `read_at`.
+- `profiles`: INSERT on `id`, `created_at`, `email_verified`, `phone_verified`, and `identity_verified`.
+- `listing_reports` and `user_reports`: INSERT and UPDATE on `id`, `created_at`, and `status`.
+- `user_notifications`: INSERT and UPDATE on `id`, `created_at`, `user_id`, and `read_at`.
+
+### Staging
+
+- `conversations`: INSERT on `buyer_id`, `seller_id`, and `listing_id` only in this filtered set.
+- `listings`: INSERT on `user_id`; UPDATE on `status` and `expires_at`.
+- `messages`: INSERT on `sender_id`; UPDATE on `read_at`.
+- `user_notifications`: still has INSERT and UPDATE on `id`, `created_at`, `user_id`, and `read_at`.
+- No matching sensitive-column write grants were returned for profiles, user_reports, or listing_reports.
+
+These findings reinforce that the production least-privilege migration set is not live, and staging is not fully reconciled either. In particular, staging's listing status/expiry UPDATE grants need to be understood together with the current seller-pause/reactivation policies and triggers; do not blindly revoke them without tracing the actual UI and trusted database paths. The notification system-field grants are also broader than the RC's intended insert/read_at allowlist.
+
+The query deliberately filtered only selected high-risk columns. It is not a complete column-privilege inventory and does not replace the full preflight.
