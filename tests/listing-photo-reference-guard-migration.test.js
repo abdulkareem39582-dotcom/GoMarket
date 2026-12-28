@@ -116,3 +116,13 @@ test("shared-photo migration has balanced function bodies and no orphaned duplic
   assert.doesNotMatch(migration, /^\s*then\s*$/m);
   assert.doesNotMatch(migration, /create or replace function listing_photo_guard\.listing_photo_storage_paths[\s\S]*create or replace function listing_photo_guard\.listing_photo_storage_paths/);
 });
+
+
+test("Storage deletion guard detects percent-encoded profile-avatar references", () => {
+  const start = migration.indexOf("create or replace function listing_photo_guard.can_delete_unreferenced_listing_photo");
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start);
+  const guard = migration.slice(start, end);
+  assert.match(guard, /decode_url_path\(\(pg_catalog\.regexp_match\([\s\S]*?profile\.avatar_url[\s\S]*?\)\)\[1\]\) = p_name/);
+  assert.match(guard, /strpos\(coalesce\(profile\.avatar_url, ''\), p_name\) > 0/);
+});
