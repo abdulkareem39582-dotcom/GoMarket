@@ -1,6 +1,5 @@
 -- Keep listing report creation limited to fields supplied by the reporting user.
 -- IDs, timestamps and moderation status remain database-managed.
-begin;
 
 revoke insert on table public.listing_reports
   from public, anon, authenticated;
@@ -37,4 +36,3 @@ $block$;
 grant insert (reporter_id, listing_id, reason, details)
   on table public.listing_reports to authenticated;
 
-commit;
