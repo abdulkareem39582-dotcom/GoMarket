@@ -44,3 +44,12 @@ test("Android debug workflow is deferred from web MVP pull requests and has a bo
   const workflow = await readFile(new URL("../.github/workflows/mobile-android.yml", import.meta.url), "utf8");
   assert.match(workflow, /android-debug:\s*\n\s+# Native Android is post-launch scope[\s\S]*?if: github\.event_name != 'pull_request'\s*\n\s+runs-on: ubuntu-latest\s*\n\s+timeout-minutes: 35/);
 });
+
+
+test("production schema smoke executes and gates the read-only moderation baseline preflight", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url), "utf8");
+  assert.match(workflow, /supabase\/reconciliation-candidates\/20261228_production_moderation_baseline_preflight\.sql/);
+  assert.match(workflow, /psql -A -t -F '\|' -v ON_ERROR_STOP=1/);
+  assert.match(workflow, /grep -Eq '\^\[\^\|\]\+\[\|\]f\[\|\]'/);
+  assert.match(workflow, /Production moderation baseline preflight detected schema drift/);
+});
