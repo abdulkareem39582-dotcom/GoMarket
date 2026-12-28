@@ -35,6 +35,21 @@ function Invoke-Checked($Exe, [string[]]$Arguments) {
         throw "Command failed with exit code $LASTEXITCODE : $Exe"
     }
 }
+function Invoke-CheckedToFile($Exe, [string[]]$Arguments, $OutputPath) {
+    $Output = & $Exe @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Command failed with exit code $LASTEXITCODE : $Exe"
+    }
+    if ($null -eq $Output -or [string]::IsNullOrWhiteSpace(($Output -join ""))) {
+        throw "Command returned empty output; no metadata export will be retained."
+    }
+    $Output | Set-Content -Path $OutputPath -Encoding UTF8
+    try {
+        $null = Get-Content -Raw -Path $OutputPath | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        throw "Metadata export is not valid JSON: $OutputPath"
+    }
+}
 
 Assert-Command "supabase"
 Assert-Command "docker"
@@ -74,12 +89,37 @@ try {
         }
     }
 
+    # Supabase db dump intentionally excludes the managed storage schema.
+    # Export bucket and object rows separately through a read-only SQL query.
+    $StorageMetadataQuery = @"
+select jsonb_build_object(
+    'buckets', coalesce(
+        (select jsonb_agg(to_jsonb(bucket_row) order by bucket_row.id)
+         from storage.buckets as bucket_row),
+        '[]'::jsonb
+    ),
+    'objects', coalesce(
+        (select jsonb_agg(to_jsonb(object_row) order by object_row.bucket_id, object_row.name)
+         from storage.objects as object_row),
+        '[]'::jsonb
+    )
+) as storage_metadata;
+"@
+    $StorageMetadataPath = Join-Path $WorkDir "storage-metadata.json"
+    Invoke-CheckedToFile "supabase" @(
+        "db", "query", "--remote=$ProjectRef", "--read-only", "--output", "json", $StorageMetadataQuery
+    ) $StorageMetadataPath
+    if (-not (Test-Path $StorageMetadataPath) -or (Get-Item $StorageMetadataPath).Length -eq 0) {
+        throw "Storage metadata export is missing or empty."
+    }
+
     $Manifest = @(
         "GoMarket local encrypted database backup",
         "Project ref: $ProjectRef",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
-        "Exports: roles.sql, schema.sql, data.sql",
-        "Auth users, Storage bucket/object metadata and Storage object binaries: NOT INCLUDED",
+        "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
+        "Storage bucket/object metadata and per-object custom metadata: INCLUDED in storage-metadata.json",
+        "Auth users and Storage object binaries: NOT INCLUDED in this database archive",
         "Auth/Storage managed policies, triggers and project settings: NOT INCLUDED",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
