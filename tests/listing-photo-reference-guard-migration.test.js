@@ -139,4 +139,10 @@ test("PostgreSQL smoke exercises decoded path behavior and invalid UTF-8 rejecti
   assert.match(assertions, /decode_url_path\('owner\/a%2G\.jpg'\)/);
   assert.match(assertions, /decode_url_path\('owner\/%FF\.jpg'\)/);
   assert.match(assertions, /listing_photo_storage_paths\(/);
+  assert.match(assertions, /insert into auth\.users/);
+  assert.match(assertions, /update public\.listings[\s\S]*photo_urls = array\[v_photo_url\]/);
+  assert.match(assertions, /update public\.profiles set avatar_url = v_photo_url/);
+  assert.match(assertions, /A photo referenced by a listing was considered deletable/);
+  assert.match(assertions, /A photo referenced by a profile avatar was considered deletable/);
+  assert.match(assertions, /An unreferenced owner photo was not eligible for deletion/);
 });
