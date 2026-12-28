@@ -1,6 +1,29 @@
 -- Verify the shared listing-photo guard's schema, trigger and delete policy contract.
 do $$
 begin
+  -- Exercise real decoder/path-helper behavior (not only catalog presence).
+  if listing_photo_guard.decode_url_path('owner/a%20b.jpg') <> 'owner/a b.jpg'
+     or listing_photo_guard.decode_url_path('owner/%E2%82%AC.jpg') <> 'owner/€.jpg'
+     or listing_photo_guard.decode_url_path('owner/a+b.jpg') <> 'owner/a+b.jpg'
+     or listing_photo_guard.decode_url_path('owner/a%2G.jpg') <> 'owner/a%2G.jpg' then
+    raise exception 'Listing-photo URL path decoding contract failed';
+  end if;
+
+  if listing_photo_guard.listing_photo_storage_paths(
+       array['https://example.invalid/storage/v1/object/public/listing-photos/owner/a%2Bb.jpg'],
+       '{"preview":"https://example.invalid/storage/v1/object/public/listing-photos/owner/b%20c.jpg"}'::jsonb
+     ) is distinct from array['owner/a+b.jpg', 'owner/b c.jpg']::text[] then
+    raise exception 'Listing-photo URL extraction did not decode and sort all paths';
+  end if;
+
+  begin
+    perform listing_photo_guard.decode_url_path('owner/%FF.jpg');
+    raise exception 'Invalid UTF-8 path encoding unexpectedly decoded';
+  exception
+    when character_not_in_repertoire then
+      null;
+  end;
+
   if not exists (
     select 1 from pg_namespace
     where nspname = 'listing_photo_guard'
