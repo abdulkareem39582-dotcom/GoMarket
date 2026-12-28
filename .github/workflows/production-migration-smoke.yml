@@ -79,7 +79,7 @@ jobs:
             supabase/migrations/20261227230000_restrict_user_report_insert_columns.sql \
             supabase/migrations/20261227240000_restrict_user_notification_writes.sql \
             supabase/migrations/20261227260000_align_user_report_message_integrity.sql \
-            supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \\
+            supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \
             supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql
           do
             echo "::group::Applying $migration"
