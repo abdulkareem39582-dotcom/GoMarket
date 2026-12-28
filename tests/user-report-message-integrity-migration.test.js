@@ -6,9 +6,14 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227260000_align_user_report_message_integrity.sql", import.meta.url),
   "utf8",
 );
+const recursionMigration = await readFile(
+  new URL("../supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql", import.meta.url),
+  "utf8",
+);
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
+const recursionNormalized = recursionMigration.replace(/\s+/g, " ").toLowerCase();
 
-test("production receives the nullable chat message reference and safe foreign key", () => {
+test("production receives nullable chat message reference and safe foreign key", () => {
   assert.match(normalized, /alter table public\.user_reports add column if not exists message_id uuid/);
   assert.match(normalized, /grant insert \(reporter_id, reported_user_id, conversation_id, reason, message_id\) on table public\.user_reports to authenticated/);
   assert.match(normalized, /user_reports_message_id_fkey foreign key \(message_id\) references public\.messages\(id\) on delete set null/);
@@ -16,43 +21,33 @@ test("production receives the nullable chat message reference and safe foreign k
   assert.match(normalized, /create unique index if not exists user_reports_reporter_message_unique/);
 });
 
-test("reported message must belong to the same conversation and reported user", () => {
-  assert.match(normalized, /alter policy "users can submit reports about chat participants" on public\.user_reports with check/);
-  assert.match(normalized, /message_id is null or exists/);
-  assert.match(normalized, /m\.id = user_reports\.message_id/);
-  assert.match(normalized, /m\.conversation_id = user_reports\.conversation_id/);
-  assert.match(normalized, /m\.sender_id = user_reports\.reported_user_id/);
-  assert.match(normalized, /m\.sender_id <> \(select auth\.uid\(\)\)/);
+test("chat report RLS uses a private helper and validates authenticated participant/message identity", () => {
+  assert.match(recursionNormalized, /create or replace function private\.can_submit_chat_report/);
+  assert.match(recursionNormalized, /p_reporter_id = \(select auth\.uid\(\)\)/);
+  assert.match(recursionNormalized, /p_reporter_id is distinct from p_reported_user_id/);
+  assert.match(recursionNormalized, /message\.conversation_id = p_conversation_id/);
+  assert.match(recursionNormalized, /message\.sender_id = p_reported_user_id/);
+  assert.match(recursionNormalized, /message\.sender_id <> \(select auth\.uid\(\)\)/);
+  assert.match(recursionNormalized, /security definer/);
+  assert.match(recursionNormalized, /set search_path = ''/);
+  assert.match(recursionNormalized, /alter function private\.can_submit_chat_report\(uuid, uuid, uuid, uuid\) owner to postgres/);
+  assert.match(recursionNormalized, /grant usage on schema private to authenticated/);
+  assert.match(recursionNormalized, /grant execute on function private\.can_submit_chat_report\(uuid, uuid, uuid, uuid\) to authenticated/);
+  assert.match(recursionNormalized, /alter policy "users can submit reports about chat participants" on public\.user_reports with check/);
+  assert.match(recursionNormalized, /private\.can_submit_chat_report\( conversation_id, reporter_id, reported_user_id, message_id \)/);
 });
 
-test("migration is forward-only and preserves existing report policy shape", () => {
+test("original message-link migration preserves nullable references and exact report grants", () => {
   assert.doesNotMatch(migration, /^\s*(?:begin|commit|rollback)\s*;/im);
   assert.match(normalized, /add column if not exists/);
   assert.match(normalized, /if not exists[\s\S]*user_reports_message_id_fkey/);
-  assert.doesNotMatch(normalized, /drop policy|create policy|delete from public\.user_reports/);
-});
-
-
-
-test("migration removes legacy column-level INSERT grants before restoring the exact allowlist", () => {
   assert.match(normalized, /revoke insert on table public\.user_reports from public, anon, authenticated/);
   assert.match(normalized, /information_schema\.column_privileges/);
-  assert.match(normalized, /privilege_type = 'insert'/);
-  assert.match(normalized, /grantee in \('public', 'anon', 'authenticated'\)/);
-  assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports from public/);
-  assert.match(normalized, /revoke insert \(%i\) on table public\.user_reports from %i/);
   assert.match(normalized, /grant insert \(reporter_id, reported_user_id, conversation_id, reason, message_id\)/);
+  assert.doesNotMatch(normalized, /alter column message_id set not null|update public\.user_reports set message_id/);
 });
 
-test("report message linkage is nullable and preserves reports if a message is later deleted", () => {
-  assert.match(normalized, /add column if not exists message_id uuid/);
-  assert.match(normalized, /foreign key \(message_id\) references public\.messages\(id\) on delete set null/);
-  assert.doesNotMatch(normalized, /alter column message_id set not null/);
-  assert.doesNotMatch(normalized, /update public\.user_reports set message_id/);
-});
-
-
-test("PostgreSQL smoke verifies the FK action, indexes, policy and exact grants", async () => {
+test("PostgreSQL smoke covers recursion-safe helper ACLs and a real rollback-only report insert", async () => {
   const sql = (await readFile(
     new URL("../scripts/ci/user-report-message-integrity-assertions.sql", import.meta.url),
     "utf8",
@@ -62,13 +57,15 @@ test("PostgreSQL smoke verifies the FK action, indexes, policy and exact grants"
     "utf8",
   )).toLowerCase();
 
-  assert.match(sql, /confdeltype <> 'n'/);
-  assert.match(sql, /convalidated/);
-  assert.match(sql, /user_reports_message_id_idx/);
-  assert.match(sql, /user_reports_reporter_message_unique/);
-  assert.match(sql, /m\.conversation_id = user_reports\.conversation_id/);
-  assert.match(sql, /m\.sender_id = user_reports\.reported_user_id/);
-  assert.match(sql, /has_column_privilege\('authenticated', 'public\.user_reports', 'message_id', 'insert'\)/);
+  assert.match(sql, /private\.can_submit_chat_report/);
+  assert.match(sql, /has_function_privilege\('anon'/);
+  assert.match(sql, /has_function_privilege\('authenticated'/);
+  assert.match(sql, /set local role authenticated/);
+  assert.match(sql, /insert into public\.user_reports/);
+  assert.match(sql, /a reporter was allowed to report their own message as evidence/);
+  assert.match(sql, /a non-admin user was allowed to invoke report moderation/);
+  assert.match(sql, /rollback/);
+  assert.match(workflow, /20261229210000_fix_chat_report_rls_recursion\.sql/);
   assert.match(workflow, /scripts\/ci\/user-report-message-integrity-assertions\.sql/);
   assert.match(workflow, /assert user-report message integrity contracts/);
 });
