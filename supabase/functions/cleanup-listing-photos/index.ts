@@ -152,6 +152,6 @@ Deno.serve(async (req: Request) => {
     }, origin);
   } catch (error) {
     console.error("Listing-photo cleanup failed:", error instanceof Error ? error.message : "Unknown error");
-    return respond(500, { error: "Photo cleanup failed safely. No photos were intentionally deleted." }, origin);
+    return respond(500, { error: "The cleanup result could not be confirmed. Refresh the listing before retrying." }, origin);
   }
 });
