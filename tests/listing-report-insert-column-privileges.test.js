@@ -38,3 +38,9 @@ test("migration delegates transaction control to Supabase and does not alter rep
   assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /insert into public\.listing_reports|update public\.listing_reports|delete from public\.listing_reports|drop policy|create policy/);
 });
+
+test("listing report INSERT allowlist follows legacy column-grant cleanup", () => {
+  const cleanupEnd = normalized.indexOf("$block$;");
+  const reportGrant = normalized.indexOf("grant insert (reporter_id, listing_id, reason, details)");
+  assert.ok(cleanupEnd >= 0 && reportGrant > cleanupEnd);
+});
