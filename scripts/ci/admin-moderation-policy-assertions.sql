@@ -57,6 +57,62 @@ begin
     end if;
   end loop;
 
+  -- Every browser-callable admin RPC must have the exact SECURITY DEFINER ACL boundary.
+  declare
+    v_signature text;
+    v_oid oid;
+    v_owner oid;
+    v_security_definer boolean;
+    v_config text[];
+    v_acl aclitem[];
+  begin
+    foreach v_signature in array array[
+      'public.admin_update_user_report(uuid,text)',
+      'public.admin_update_listing_report(uuid,text)',
+      'public.admin_review_listing_risk_flag(uuid,text,text)',
+      'public.admin_review_seller_verification(uuid,text,text)',
+      'public.admin_clear_seller_verification_document(uuid,text)',
+      'public.admin_record_report_evidence_view(uuid)',
+      'public.admin_moderate_listing(uuid,text)',
+      'public.admin_update_support_ticket(uuid,text,boolean,text)',
+      'public.admin_record_user_warning(uuid,text)',
+      'public.admin_record_service_payment_review_note(uuid,text)'
+    ]
+    loop
+      v_oid := pg_catalog.to_regprocedure(v_signature);
+      if v_oid is null then
+        raise exception 'Expected admin RPC is missing: %', v_signature;
+      end if;
+
+      select p.proowner, p.prosecdef, p.proconfig, p.proacl
+        into v_owner, v_security_definer, v_config, v_acl
+      from pg_catalog.pg_proc p
+      where p.oid = v_oid;
+
+      if v_owner <> (select r.oid from pg_catalog.pg_roles r where r.rolname = 'postgres')
+         or v_security_definer is distinct from true
+         or not coalesce(v_config @> array['search_path=""'], false) then
+        raise exception 'Admin RPC owner/SECURITY DEFINER/search_path contract failed: %',
+          v_signature;
+      end if;
+
+      if not has_function_privilege('authenticated', v_oid, 'EXECUTE')
+         or has_function_privilege('anon', v_oid, 'EXECUTE')
+         or has_function_privilege('service_role', v_oid, 'EXECUTE')
+         or exists (
+           select 1
+           from pg_catalog.aclexplode(
+             coalesce(v_acl, pg_catalog.acldefault('f', v_owner))
+           ) a
+           where a.grantee = 0
+             and a.privilege_type = 'EXECUTE'
+         ) then
+        raise exception 'Admin RPC EXECUTE ACL is not authenticated-only: %',
+          v_signature;
+      end if;
+    end loop;
+  end;
+
   -- Removing the admin policy must not remove the seller's owner-scoped edit path.
   if not exists (
     select 1 from pg_policies p
