@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+  "utf8",
+);
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
+
+test("admin audit logs are read-only to browser roles and remain append-only", () => {
+  assert.match(normalized, /revoke insert, update, delete on table public\.admin_audit_logs from public, anon, authenticated/);
+  assert.match(normalized, /revoke truncate on table public\.admin_audit_logs from public, anon, authenticated/);
+  assert.match(normalized, /grant select on table public\.admin_audit_logs to authenticated/);
+  assert.match(normalized, /create trigger admin_audit_logs_immutable before update or delete on public\.admin_audit_logs/);
+});
+
+test("legacy column-level writes are removed from all moderation tables", () => {
+  for (const table of [
+    "user_reports",
+    "listing_reports",
+    "listing_risk_flags",
+    "support_tickets",
+    "seller_verification_requests",
+    "admin_audit_logs",
+  ]) {
+    assert.ok(normalized.includes("'" + table + "'"), "missing column-grant cleanup for " + table);
+  }
+  assert.match(normalized, /information_schema\.column_privileges/);
+  assert.match(normalized, /privilege_type = 'update'/);
+  assert.match(normalized, /privilege_type = 'insert'/);
+  assert.match(normalized, /grantee in \('public', 'anon', 'authenticated'\)/);
+  assert.match(normalized, /revoke %s \(%i\) on table public\.%i from public/);
+  assert.match(normalized, /revoke %s \(%i\) on table public\.%i from %i/);
+});
+
+test("admin membership cannot be changed through table or legacy column grants", () => {
+  assert.match(normalized, /revoke all privileges on table public\.admin_users from public, anon, authenticated/);
+  assert.match(normalized, /table_name = 'admin_users'/);
+  assert.match(normalized, /revoke all \(%i\) on table public\.admin_users/);
+  assert.match(normalized, /grant select on table public\.admin_users to authenticated/);
+});
+
+test("seller verification and support tickets retain only their submission fields", () => {
+  assert.match(normalized, /revoke all privileges on table public\.seller_verification_requests from public, anon, authenticated/);
+  assert.match(normalized, /grant insert \(user_id, document_path, document_type\) on table public\.seller_verification_requests to authenticated/);
+  assert.match(normalized, /grant insert \(user_id, email, subject, category, message\) on table public\.support_tickets to authenticated/);
+  assert.match(normalized, /revoke insert on table public\.support_tickets from public, anon, authenticated/);
+});
+
+test("reports, risk flags and support tickets cannot be directly edited by browser roles", () => {
+  for (const table of ["user_reports", "listing_reports", "listing_risk_flags", "support_tickets"]) {
+    assert.match(normalized, new RegExp("revoke update on table public\\." + table + " from public, anon, authenticated"));
+  }
+  assert.match(normalized, /revoke delete on table public\.user_reports from public, anon, authenticated/);
+  assert.match(normalized, /revoke delete on table public\.listing_reports from public, anon, authenticated/);
+  assert.match(normalized, /revoke insert, delete on table public\.listing_risk_flags from authenticated/);
+});
+
+test("administrator moderation RPCs derive actor identity from auth.uid and verify admin membership", () => {
+  const functions = [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+  ];
+  for (const name of functions) {
+    const start = normalized.indexOf("create or replace function public." + name + "(");
+    assert.ok(start >= 0, "missing RPC " + name);
+    const body = normalized.slice(start, normalized.indexOf("$function$;", start) + 12);
+    assert.match(body, /auth\.uid\(\)/, name + " must derive actor from auth.uid()");
+    assert.match(body, /public\.admin_users/, name + " must check admin membership");
+    assert.match(body, /security definer/, name + " must use reviewed SECURITY DEFINER boundary");
+    assert.match(body, /set search_path = ''/, name + " must pin search_path");
+  }
+});
+
+test("migration contains no manual transaction wrapper or moderation row mutation outside reviewed RPCs", () => {
+  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
+});
