@@ -4,7 +4,7 @@ do $$
 declare
   v_reporter uuid := 'f2f2f2f2-3333-4333-8333-333333333333';
   v_target uuid := 'f3f3f3f3-4444-4444-8444-444444444444';
-  v_listing uuid := 'f4f4f4f4-5555-4555-8555-555555555555';
+  v_listing_ids uuid[];
   v_blocked boolean := false;
   v_event_count bigint;
 begin
@@ -13,14 +13,20 @@ begin
     (v_reporter, 'report-limit-smoke@example.invalid', '{}'::jsonb, pg_catalog.now()),
     (v_target, 'report-limit-target@example.invalid', '{}'::jsonb, pg_catalog.now());
 
-  insert into public.listings(id, user_id, title, price, city, category, condition)
-  values (v_listing, v_target, 'Report limit smoke fixture', 1, 'Batumi', 'Electronics', 'Used');
+  with fixtures as (
+    insert into public.listings(id, user_id, title, price, city, category, condition)
+    select pg_catalog.gen_random_uuid(), v_target,
+      'Report limit smoke fixture ' || series, 1, 'Batumi', 'Electronics', 'Used'
+    from pg_catalog.generate_series(1, 10) as series
+    returning id
+  )
+  select pg_catalog.array_agg(id) into v_listing_ids from fixtures;
 
   perform pg_catalog.set_config('request.jwt.claim.sub', v_reporter::text, true);
 
   for i in 1..10 loop
     insert into public.listing_reports(listing_id, reporter_id, reason)
-    values (v_listing, v_reporter, 'other');
+    values (v_listing_ids[i], v_reporter, 'other');
   end loop;
 
   select count(*) into v_event_count
@@ -49,7 +55,7 @@ begin
   end if;
 
   delete from public.listing_reports where reporter_id = v_reporter;
-  delete from public.listings where id = v_listing;
+  delete from public.listings where id = any(v_listing_ids);
   delete from auth.users where id in (v_reporter, v_target);
 end;
 $$;
