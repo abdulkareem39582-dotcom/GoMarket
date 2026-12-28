@@ -211,3 +211,11 @@ These files are now source-controlled but have **not** been deployed to either e
 ### Current branch CI status
 
 The latest RC application/source commit is `9ee34ae8bb064a67458c93a84760ddfa5d5e2a63`. At the last check, the GitHub push workflow had not yet appeared in the run list and the Vercel check was pending. Do not treat the new contract tests as passed until CI executes them.
+
+### Correction: seller-trust moderation foundation is not explained by the tracked baseline
+
+A follow-up inspection of the repository's `supabase/production-schema-baseline.sql` found only the original `public.user_moderation` table definition (status values `suspended` / `permanently_banned`, original expiry constraint, no `current_event_id`) and its admin SELECT policy. It does **not** define `user_moderation_events`, `user_moderation_listing_snapshots`, or the expanded active-state semantics.
+
+The live staging migration ledger also has no `seller_trust_moderation` entry. Its baseline ledger name is `baseline_current_production_schema` (2026-12-03), while the historical seller-trust migration is dated 2026-12-10. The later ledger entries `moderation_operation_lock`, `expired_suspension_recovery`, and `moderation_lock_recovery` explain the lock/recovery layer by purpose, but not the initial events/snapshots tables and user_moderation schema expansion.
+
+Therefore the initial seller-trust moderation schema visible in staging is currently **unattributed to a recorded staging migration**. It may have been applied manually or through an untracked SQL/baseline process; available evidence does not establish which. The earlier statement that these objects were likely included in the 2026-12-03 baseline is withdrawn. This is a migration-provenance gap and must be resolved before any production replay. Do not infer migration order or assume the historical PR #16 file is byte-identical to staging.
