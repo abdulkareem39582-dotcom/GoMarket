@@ -604,3 +604,43 @@ policy, leaving profile creation to the trusted Auth trigger.
 Added `tests/profile-insert-privilege-migration.test.js` to assert all browser
 INSERT grant paths and the self-insert policy are removed. The test is source
 contract coverage; no profile or Auth data was read or modified.
+
+## Fresh production listing write-boundary drift — 28 Dec 2026
+
+A read-only comparison of production/staging listing grants and RLS policies
+found a high-priority lifecycle and ownership-control gap:
+
+- Production grants `authenticated` table-level INSERT and UPDATE on
+  `public.listings`, with column-level INSERT/UPDATE grants for every listing
+  column, including `id`, `user_id`, `status`, `created_at`,
+  `updated_at`, and `expires_at`.
+- The production seller INSERT policy checks only
+  `user_id = auth.uid()`. Without the RC column allowlist, a seller can supply
+  client-controlled listing IDs/timestamps/status/expiry on creation, including
+  a null or arbitrary far-future expiry that the public listing SELECT policy
+  treats as non-expired.
+- The production owner UPDATE policy checks only that the resulting
+  `user_id = auth.uid()`. There is no database trigger in production currently
+  protecting the administrator-hidden marker or forcing expiry to be
+  database-calculated. Thus an owner can change `status` on a hidden listing
+  back to active, and can write arbitrary expiry timestamps.
+- Production also retains the authenticated `Admins can moderate listings`
+  UPDATE policy. Together with table-level UPDATE, this permits admin direct
+  listing changes outside the audited RPC, including fields such as owner ID.
+- Staging has no authenticated table-level listing INSERT/UPDATE grant. Its
+  column-level allowlists exclude system identity/timestamp/owner fields, and
+  its listing guard triggers and audited moderation RPC are present.
+
+The RC migration
+`20261227160000_admin_audit_rpc_and_write_hardening.sql` already provides the
+forward-only repair: revoke table-wide and legacy column INSERT/UPDATE grants,
+restore the exact seller form allowlists, enforce hidden-listing marker
+integrity, calculate renewal expiry in the database, remove direct admin
+moderation UPDATE policy, and route admin moderation through the audited RPC.
+It also installs the suspended/permanently-banned seller activation guard.
+
+This is a **P1 listing lifecycle/ownership-integrity blocker** until rehearsed
+and applied. It is not evidence that a seller can update another seller's row:
+the owner policy still checks the resulting owner ID. It does mean the current
+production policy set does not yet enforce the same immutable/system-field
+boundary as staging. No listing rows or user content were read or changed.
