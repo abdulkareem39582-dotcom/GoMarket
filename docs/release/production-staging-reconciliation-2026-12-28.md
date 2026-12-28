@@ -742,3 +742,33 @@ reference scan is defense in depth only; the Storage RLS guard must be final
 authority. Migration rehearsal and production application remain outstanding.
 No object names, file contents, or Storage binaries were read, and no Storage
 operation or policy change was performed.
+
+## Supabase Security Advisor and Auth hardening review — 28 Dec 2026
+
+Fresh Supabase security issue checks completed for production and staging:
+
+- **Critical security findings: 0** in both projects (security check status
+  complete).
+- Production warning findings:
+  - Leaked-password protection is disabled.
+  - `public.get_seller_follower_count(uuid)` is SECURITY DEFINER and executable
+    by anon/authenticated. Its body returns only `count(*)` from
+    `seller_follows`, has an empty search path, and exposes no follower
+    identities. This is an intentional public aggregate feature, not evidence
+    of private-row disclosure; retain as a documented exception unless product
+    requirements change.
+- Staging additionally reports 10 administrator SECURITY DEFINER RPCs
+  executable by authenticated users. Catalog/source inspection confirms each
+  derives the actor from `auth.uid()` and checks membership in
+  `admin_users` before acting. This is the intended signed-in-admin RPC
+  pattern; the linter warning is about callable role scope, not proof that a
+  non-admin can execute successfully. `admin_record_report_evidence_view`
+  writes the audit event before the audited evidence policy grants access.
+- The same follower-count aggregate warning appears in staging.
+
+Leaked-password protection remains a genuine Auth hardening recommendation
+for production and staging. It is an Auth dashboard/configuration change,
+not a SQL migration; it has deliberately **not** been toggled. Explicit
+approval is required before changing Auth settings. The security check's
+zero-critical result does not waive the separately documented P0/P1
+production-versus-staging policy and grant drift.
