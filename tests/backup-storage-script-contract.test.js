@@ -79,6 +79,7 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 
 test("database backup manifest explicitly excludes managed Auth and Storage data", () => {
   assert.match(databaseBackupScript, /Storage bucket\/object metadata and per-object custom metadata: INCLUDED in storage-metadata\.json/);
+  assert.match(databaseBackupScript, /Storage metadata may contain object names, owner IDs and custom metadata; restrict archive access/);
   assert.match(databaseBackupScript, /Auth users and Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed policies, triggers and project settings: NOT INCLUDED/);
 });
