@@ -314,7 +314,6 @@ Deno.serve(async (req: Request) => {
       );
       if (finishError || released !== true) {
         await retainForReconciliation(adminId, targetUserId, operationId, "recovery_lock_release_failed");
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_lock_release_failed");
         return reply(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
       }
 
