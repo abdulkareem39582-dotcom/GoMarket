@@ -17,6 +17,15 @@ test("each database backup run uses a unique work directory and archive name", (
   assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
 });
 
+test("database backup verifies its encrypted archive and writes a SHA-256 sidecar", () => {
+  assert.match(databaseBackupScript, /BACKUP-MANIFEST\.txt/);
+  assert.match(databaseBackupScript, /Invoke-Checked \$SevenZipPath @\("t", "-t7z", "-p", \$Archive\)\)/);
+  assert.match(databaseBackupScript, /Get-FileHash -Path \$Archive -Algorithm SHA256/);
+  assert.match(databaseBackupScript, /Set-Content -Path \$ChecksumFile -Encoding ASCII/);
+  assert.match(databaseBackupScript, /catch \{/);
+  assert.match(databaseBackupScript, /Remove-Item \$ChecksumFile -Force/);
+});
+
 test("database backup retention is opt-in and keeps a validated number of archives", () => {
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
