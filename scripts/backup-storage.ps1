@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 # GoMarket Supabase Storage object backup.
-# Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp
+# Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp -BackupSetId gomarket-20261228-preflight-01
 # Requires an authenticated Supabase CLI and 7-Zip.
 #
 # The Supabase CLI database dump excludes the managed auth and storage schemas.
@@ -65,6 +65,7 @@ try {
     $Manifest = [System.Collections.Generic.List[string]]::new()
     $Manifest.Add("GoMarket Supabase Storage object backup")
     $Manifest.Add("Project ref: $ProjectRef")
+    $Manifest.Add("Backup set ID: $BackupSetId")
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; stored in the database archive's storage-metadata.json")

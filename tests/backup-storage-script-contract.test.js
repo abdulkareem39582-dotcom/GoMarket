@@ -1,15 +1,3 @@
-
-test("database and Storage backup scripts require the same safe backup-set identifier", () => {
-  for (const script of [databaseBackupScript, backupScript]) {
-    assert.match(script, /Parameter\(Mandatory = \$true\)[\s\S]*?ValidatePattern\('\^\[A-Za-z0-9\]\[A-Za-z0-9-\]\{7,63\}\$'\)[\s\S]*?\[string\]\$BackupSetId/);
-    assert.match(script, /\$Stamp = \$BackupSetId/);
-    assert.match(script, /Backup set ID: \$BackupSetId/);
-    assert.match(script, /already exists\. Choose a new BackupSetId/);
-  }
-  assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
-  assert.match(backupScript, /gomarket-storage-\$Stamp\.7z/);
-});
-
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -110,4 +98,16 @@ test("failed Storage backup removes incomplete archives and temporary plaintext"
   assert.match(backupScript, /Remove-Item \$Archive -Force/);
   assert.match(backupScript, /finally \{/);
   assert.match(backupScript, /Remove-Item \$WorkDir -Recurse -Force/);
+});
+
+
+test("database and Storage backup scripts require the same safe backup-set identifier", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /Parameter\(Mandatory = \$true\)[\s\S]*?ValidatePattern\('\^\[A-Za-z0-9\]\[A-Za-z0-9-\]\{7,63\}\$'\)[\s\S]*?\[string\]\$BackupSetId/);
+    assert.match(script, /\$Stamp = \$BackupSetId/);
+    assert.match(script, /Backup set ID: \$BackupSetId/);
+    assert.match(script, /already exists\. Choose a new BackupSetId/);
+  }
+  assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
+  assert.match(backupScript, /gomarket-storage-\$Stamp\.7z/);
 });
