@@ -1247,9 +1247,16 @@ set search_path = ''
 as $function$
 begin
   if new.status = 'active' then
-    perform pg_catalog.pg_advisory_xact_lock(
+    -- Listing UPDATE already owns its row lock when this BEFORE ROW trigger
+    -- runs. Never wait here for the moderation advisory lock: moderation takes
+    -- that lock before it locks listings, so blocking in this trigger can form
+    -- a row-lock/advisory-lock deadlock. Fail fast and let the seller retry.
+    if not pg_catalog.pg_try_advisory_xact_lock(
       pg_catalog.hashtextextended(new.user_id::text, 0)
-    );
+    ) then
+      raise exception 'Listing activation is being serialized with an account moderation operation. Please retry.'
+        using errcode = '40001';
+    end if;
     if exists (
       select 1 from public.user_moderation m
       where m.user_id = new.user_id

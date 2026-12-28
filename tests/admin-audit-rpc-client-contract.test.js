@@ -216,3 +216,21 @@ test("final service-payment RPC verifies that the locked order exists", () => {
   assert.match(definition, /if v_rows = 0 then/i);
   assert.match(definition, /for update/i);
 });
+
+test("suspended-listing activation guard fails fast to avoid row/advisory lock inversion", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+    "utf8",
+  );
+  const start = migration.lastIndexOf("create or replace function private.prevent_suspended_listing_activation()");
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "activation guard function must exist");
+  const guard = migration.slice(start, end);
+  assert.match(guard, /pg_catalog\.pg_try_advisory_xact_lock\(/);
+  assert.match(guard, /using errcode = '40001'/);
+  assert.doesNotMatch(guard, /pg_catalog\.pg_advisory_xact_lock\(/);
+  assert.ok(
+    guard.indexOf("pg_catalog.pg_try_advisory_xact_lock") < guard.indexOf("if exists"),
+    "the lock must be acquired before reading moderation state",
+  );
+});
