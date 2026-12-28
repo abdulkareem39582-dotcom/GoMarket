@@ -1,0 +1,51 @@
+# Production moderation forward-port dependency matrix
+
+**Status:** source-review artifact only. Not an active migration and not authorization to change any Supabase project.
+
+## Purpose
+
+Production has the legacy `public.user_moderation` state table but is missing the event history, listing snapshots, operation-lock table, and moderation lifecycle/recovery RPCs present in staging. The historical seller-trust migrations are useful source material, not a replayable production migration chain: production and staging migration histories diverged and their schema states are not interchangeable.
+
+## Historical dependency order recovered from PR #16
+
+| Order | Historical migration | Required role in the domain |
+|---|---|---|
+| 1 | `20261210000000_seller_trust_moderation.sql` | Creates append-only event history and listing snapshots; evolves existing `user_moderation` to active/suspended/permanently_banned with `current_event_id`; adds history RLS/triggers and the listing activation guard; defines initial moderation transition and failure RPCs. |
+| 2 | `20261211000000_moderation_operation_lock.sql` | Adds service-role-only operation locks, acquire/release/failure-mark RPCs, and wraps the transition in a lock-checked function. |
+| 3 | `20261212000000_expired_suspension_recovery.sql` | Defines the unlocked transition implementation, including expiry-aware state changes and safe listing snapshot restoration. |
+| 4 | `20261213000000_moderation_lock_recovery.sql` | Adds the reconciling lock state and recovery ownership, plus list/begin/mark/finish recovery RPCs. |
+| 5 | `20261213130000_require_stale_moderation_lock_for_recovery.sql` | Adds the mandatory 180-second age guard before manual recovery can claim an operation. |
+
+The first four files contain explicit top-level transaction wrappers. The active GoMarket migration convention has already been corrected to avoid manual `BEGIN/COMMIT` wrappers in ordinary Supabase CLI migration files; any forward-port must preserve that convention.
+
+## Required forward-port corrections
+
+1. **Listing lock inversion:** the historical first migration uses blocking `pg_advisory_xact_lock` in a listing BEFORE ROW trigger. The RC implementation must retain the non-blocking `pg_try_advisory_xact_lock` plus SQLSTATE `40001` retry behavior. Never restore the historical blocking trigger.
+2. **Manual recovery age:** the fourth migration's initial recovery function permits claiming a recent `in_progress` or `needs_reconciliation` lock. The fifth migration's `acquired_at <= now() - interval '180 seconds'` predicate is mandatory and must be part of the first production-ready recovery definition.
+3. **Interrupted recovery:** a recovery claim that changes a lock to `reconciling` must be tracked by the Edge Function so an exception can return it to `needs_reconciliation`. The deployed staging v3 implementation did not track this recovery claim; the RC source does.
+4. **Stale reconciling retry:** an interrupted recovery must not be immediately reclaimed. The separate candidate retry path requires a stale `updated_at` age of at least 180 seconds and explicit audited reconciliation.
+5. **Browser-origin policy:** retain the configured origin allowlist in the RC Edge Function; do not reintroduce wildcard CORS from the deployed staging implementation.
+6. **Evidence RPC:** the final `admin_record_report_evidence_view` definition must lock the report row and reject a null `conversation_id` before writing the audit event.
+7. **Privilege model:** lifecycle/recovery RPCs are service-role-only; the unlocked transition remains owner-only. History tables are admin-readable through RLS and not directly writable by API roles. The operation-lock table has no API-facing policy or grants.
+
+## Production-specific prerequisites already observed
+
+- Production has the legacy `user_moderation` table with the older two-state constraints and non-null `reason`; the current table must be evolved in place, not dropped/recreated.
+- Production lacks `user_moderation_events`, `user_moderation_listing_snapshots`, `user_moderation_operation_locks`, the ten lifecycle/recovery RPCs, and the suspended-listing activation trigger.
+- Production currently has broad legacy chat-evidence SELECT policies. The audited replacement in the RC admin-hardening migration must be applied only after clone rehearsal.
+- Production and staging migration ledgers have no shared version identifiers. Do not push staging history, reuse historical PR #16 version identifiers, or assume schema equivalence from migration counts.
+- The RC admin-hardening migration references the evolved moderation state and must not be treated as a standalone first migration.
+
+## Required clone rehearsal sequence
+
+1. Restore a production backup to an isolated non-production clone. Do not use production or staging as a rehearsal target.
+2. Run `supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql`; save its output.
+3. Apply a newly authored, production-specific forward-only migration sequence to the clone only. The sequence must preserve the existing `user_moderation` table and rows, use the corrected trigger/recovery definitions above, and avoid historical version identifiers.
+4. Run `supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql`; every check must pass.
+5. Run behavioral tests using isolated test accounts: non-admin denial; admin actor derivation; duplicate operation idempotency; suspend/ban/restore; expired suspension; listing created/reactivated during suspension; listing update concurrent with moderation; recovery rejected before 180 seconds; recovery accepted after 180 seconds; interrupted recovery becomes retryable only after 180 seconds; immutable history; no browser writes.
+6. Apply the RC audited chat-evidence and admin-write boundaries on the clone, then verify broad legacy policies are absent and reported evidence requires a recent audit by the same admin.
+7. Record migration output, postflight output, concurrency results, and buyer/seller/admin smoke results. Stop on any unexpected row count, failed assertion, lock timeout/deadlock, privilege drift, or data loss.
+
+## Release gate
+
+This document is a dependency/rehearsal specification, not a migration and not proof of successful application. No production or staging changes are authorized by it. A live rollout still requires explicit approval after clone rehearsal, and must be performed as a separately reviewed operation.
