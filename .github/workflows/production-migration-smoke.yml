@@ -9,6 +9,7 @@ on:
       - "scripts/ci/production-baseline-*.sql"
       - "scripts/ci/production-privilege-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/report-rate-limit-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   pull_request:
     branches: [main]
@@ -80,7 +81,8 @@ jobs:
             supabase/migrations/20261227240000_restrict_user_notification_writes.sql \
             supabase/migrations/20261227260000_align_user_report_message_integrity.sql \
             supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \
-            supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql
+            supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql \\
+            supabase/migrations/20261227150000_add_report_rate_limits.sql
           do
             echo "::group::Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
@@ -92,3 +94,6 @@ jobs:
 
       - name: Assert shared listing-photo guard contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/listing-photo-guard-assertions.sql
+
+      - name: Assert private report rate-limit contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-assertions.sql
