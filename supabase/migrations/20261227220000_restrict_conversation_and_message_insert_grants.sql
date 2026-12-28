@@ -3,9 +3,6 @@
 
 revoke all on table public.conversations from public, anon, authenticated;
 grant select on table public.conversations to authenticated;
-grant insert (buyer_id, listing_id, seller_id)
-  on table public.conversations to authenticated;
-
 revoke insert on table public.messages from public, anon, authenticated;
 
 -- Table-level REVOKE does not remove legacy column-level grants.
@@ -42,6 +39,10 @@ begin
   end loop;
 end;
 $block$;
+
+-- Reapply the approved browser INSERT allowlists after legacy column grants are revoked.
+grant insert (buyer_id, listing_id, seller_id)
+  on table public.conversations to authenticated;
 
 -- Chat participants can still send normal messages and update read_at through
 -- the existing narrow column grant; RLS continues to enforce sender/participant checks.
