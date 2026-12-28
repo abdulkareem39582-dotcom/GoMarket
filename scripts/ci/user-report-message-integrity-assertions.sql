@@ -73,8 +73,8 @@ begin
 
   if has_function_privilege('anon', v_signature, 'EXECUTE')
      or not has_function_privilege('authenticated', v_signature, 'EXECUTE')
-     or not has_schema_privilege('authenticated', 'private', 'USAGE') then
-    raise exception 'Chat-report helper schema/function privileges are incorrect';
+     or has_schema_privilege('authenticated', 'private', 'USAGE') then
+    raise exception 'Chat-report helper function ACL or private-schema isolation is incorrect';
   end if;
 
   if has_table_privilege('authenticated', 'private.rate_limit_events', 'SELECT')
