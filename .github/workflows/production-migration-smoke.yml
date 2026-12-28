@@ -14,6 +14,7 @@ on:
       - "scripts/ci/search-public-listings-assertions.sql"
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - ".github/workflows/production-migration-smoke.yml"
   pull_request:
     branches: [main]
@@ -76,6 +77,9 @@ jobs:
 
       - name: Restore the trusted auth.users trigger contract
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-auth-trigger.sql
+
+      - name: Verify read-only production moderation baseline preflight
+        run: psql -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql
 
       - name: Apply selected forward-only privilege migrations
         run: |
