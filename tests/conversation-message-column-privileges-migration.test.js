@@ -31,3 +31,10 @@ test("existing message read receipts, message deletion and RLS policies are pres
   assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /drop policy|create policy|delete on table public\.messages|revoke delete on table public\.messages/);
 });
+
+test("conversation and message INSERT allowlists are granted after legacy column cleanup", () => {
+  const cleanupEnd = normalized.indexOf("$block$;");
+  const conversationGrant = normalized.indexOf("grant insert (buyer_id, listing_id, seller_id)");
+  const messageGrant = normalized.indexOf("grant insert (conversation_id, sender_id, body, image_url, audio_url, reply_to_id)");
+  assert.ok(cleanupEnd >= 0 && conversationGrant > cleanupEnd && messageGrant > cleanupEnd);
+});
