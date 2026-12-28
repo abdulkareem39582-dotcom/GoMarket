@@ -41,3 +41,24 @@ Use these files only as reference material when authoring a new production-speci
 6. Obtain explicit approval before any live migration or Edge Function deployment.
 
 **Never run these archived SQL files directly against production or staging.**
+
+## New candidate repair for interrupted recovery
+
+A separately authored candidate exists at
+`supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql`.
+It is also outside the active migration directory. Unlike the historical PR #16
+files, this is a proposed follow-up repair, not historical source.
+
+It preserves the 180-second `acquired_at` gate for original
+`in_progress` / `needs_reconciliation` operations and additionally permits
+a new administrator to reclaim a `reconciling` lock only when its
+`updated_at` is at least 180 seconds old. This prevents immediate takeover
+while another recovery request may still be running, while allowing a retry
+after a crashed or interrupted recovery.
+
+The RC Edge Function source was also hardened so a reconciliation write is
+considered successful only when the RPC returns `true`. Failed or false
+results keep the lock tracked and trigger a second best-effort persistence
+attempt in the outer error handler. These changes are source-only and are not
+deployed. The candidate SQL must be tested on a restored production clone
+before being considered for the active migration chain.
