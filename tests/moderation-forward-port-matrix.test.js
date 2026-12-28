@@ -58,7 +58,7 @@ test("admin hardening remains gated on the production moderation foundation", ()
   ]) {
     assert.doesNotMatch(
       adminHardeningMigration,
-      new RegExp("create\\s+table(?:\\s+if\\s+not\\s+exists)?\\s+(?:public\\.)?" + table, "i"),
+      new RegExp("create\\s+table(?:\\s+if\\s+not\\s+exists)?\\s+(?:public\.)?" + table, "i"),
       "admin hardening must not be mistaken for the missing moderation foundation",
     );
   }
@@ -89,8 +89,8 @@ test("admin listing activation guard depends only on the production legacy moder
   const end = adminHardeningMigration.indexOf("$function$;", start);
   assert.ok(start >= 0 && end > start, "listing activation guard definition must exist");
   const guard = adminHardeningMigration.slice(start, end);
-  assert.match(guard, /m\\.user_id/);
-  assert.match(guard, /m\\.status/);
-  assert.match(guard, /m\\.suspended_until/);
+  assert.match(guard, /m\.user_id/);
+  assert.match(guard, /m\.status/);
+  assert.match(guard, /m\.suspended_until/);
   assert.doesNotMatch(guard, /user_moderation_(?:events|listing_snapshots|operation_locks)/);
 });
