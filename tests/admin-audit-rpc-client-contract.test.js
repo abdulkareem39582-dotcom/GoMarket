@@ -157,7 +157,7 @@ test("final report moderation RPC definitions reject transitions from terminal s
     const end = migration.indexOf("$function$;", start);
     assert.ok(end > start, "missing final function body for " + name);
     const definition = migration.slice(start, end);
-    assert.match(definition, /v_report\.status not in \('open','reviewing'\)/);
+    assert.match(definition, /v_report\\.status not in\\s*\\(\\s*'open'\\s*,\\s*'reviewing'\\s*\\)/);
     assert.match(definition, /Only open or reviewing/);
     assert.match(definition, /for update/);
   }
