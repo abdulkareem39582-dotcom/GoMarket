@@ -62,6 +62,11 @@ test("Storage backup hashes every object and the encrypted archive", () => {
   assert.match(backupScript, /TrimStart\(\[char\[\]\]@\(\[char\]92, \[char\]47\)\)/);
 });
 
+test("database backup manifest explicitly excludes managed Auth and Storage data", () => {
+  assert.match(databaseBackupScript, /Auth users, Storage bucket\\/object metadata and Storage object binaries: NOT INCLUDED/);
+  assert.match(databaseBackupScript, /Auth\\/Storage managed policies, triggers and project settings: NOT INCLUDED/);
+});
+
 test("Storage backup records excluded recovery material and restore status", () => {
   assert.match(backupScript, /Auth users\/configuration and project secrets: NOT INCLUDED/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
