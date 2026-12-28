@@ -1,3 +1,9 @@
+param(
+    [switch]$PruneOlderBackups,
+    [ValidateRange(1, 365)]
+    [int]$KeepLatestBackups = 14
+)
+
 $ErrorActionPreference = "Stop"
 
 # GoMarket local encrypted database backup.
@@ -69,10 +75,14 @@ try {
         throw "Encrypted archive was not created."
     }
 
-    Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -Skip 14 |
-        Remove-Item -Force
+    if ($PruneOlderBackups) {
+        Get-ChildItem $BackupRoot -Filter "gomarket-db-*.7z" -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -Skip $KeepLatestBackups |
+            Remove-Item -Force
+    } else {
+        Write-Host "Retention cleanup skipped. Pass -PruneOlderBackups to remove older archives."
+    }
 
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
