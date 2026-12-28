@@ -147,6 +147,16 @@ test("audited chat evidence policies are replaced idempotently on staging", () =
   assert.match(messagePolicy, /audit\.admin_id = \(select auth\.uid\(\)\)/);
   assert.match(messagePolicy, /audit\.action = 'report_evidence_viewed'/);
   assert.match(messagePolicy, /audit\.created_at >= now\(\) - interval '10 minutes'/);
+
+  assert.match(conversationPolicy, /audit\.report_id = r\.id/);
+  assert.match(conversationPolicy, /r\.conversation_id = conversations\.id/);
+  assert.match(messagePolicy, /audit\.report_id = r\.id/);
+  assert.match(messagePolicy, /r\.conversation_id = messages\.conversation_id/);
+
+  const evidenceRpc = finalMigrationFunctionSource("admin_record_report_evidence_view");
+  assert.match(evidenceRpc, /from public\.user_reports[\s\S]*for update/i);
+  assert.match(evidenceRpc, /v_report\.conversation_id is null/i);
+  assert.match(evidenceRpc, /admin_id, report_id, target_user_id, action, notes/i);
 });
 
 test("final report moderation RPC definitions reject transitions from terminal states", () => {
