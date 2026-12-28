@@ -1,0 +1,69 @@
+# Production/staging reconciliation evidence — 2026-12-28
+
+Status: read-only investigation. No database, Auth, Storage, Edge Function, deployment, or secret changes were made.
+
+## Executive decision
+
+Do **not** push the current staging migration history to production and do **not** deploy the staging `moderate-user` Edge Function to production yet. The environments have meaningful schema and runtime drift. Reconcile on an isolated production-derived clone first, then produce a production-specific forward migration set and an explicit Edge Function rollout plan.
+
+## Migration inventory
+
+Live Supabase migration-history reads on 2026-12-28 returned:
+
+- Production project: 47 entries; earliest version `20261130160422`, latest `20261213102233`.
+- Staging project: 71 entries; earliest version `20261203014546`, latest `20261226004456`.
+- No version identifiers are shared between the two histories.
+- The RC branch migration directory currently contains 24 SQL files. The repository also contains `supabase/production-schema-baseline.sql`, a schema dump, but it is not itself a safe substitute for reconciling live migration history.
+
+The histories are not directly replay-compatible. Version counts alone do not establish schema equivalence.
+
+## Confirmed schema differences
+
+The two projects have the same 22 ordinary public base tables in the production inventory; staging has three additional tables:
+
+- `user_moderation_events`
+- `user_moderation_listing_snapshots`
+- `user_moderation_operation_locks`
+
+Among the inspected launch-critical tables, the observed column difference is:
+
+- Staging `public.user_reports` includes nullable `message_id uuid`; production does not.
+
+The RC migration `20261227260000_align_user_report_message_integrity.sql` is present in the branch and must be reviewed as part of the production-derived rehearsal. The Admin Dashboard reads `user_reports.*` and uses `report.message_id` to retrieve the specific reported message, so production currently cannot provide that message-level evidence path.
+
+## Confirmed moderation runtime drift
+
+- Production `moderate-user` Edge Function: active, version 2.
+- Staging `moderate-user` Edge Function: active, version 3.
+- Production has none of the ten public user-moderation lock/transition/reconciliation RPCs used by staging v3.
+- Staging v3 uses durable operation locks, idempotency, and Auth/database reconciliation. It must not be deployed to production until its prerequisite tables and functions are safely migrated and tested.
+- Staging also has active `cleanup-listing-photos` Edge Function v4; production's Edge Function inventory did not contain that function. Verify every production client call site before launch and deploy only after a reviewed production-specific release plan.
+
+## Confirmed P0 privacy drift
+
+Production still has broad administrator SELECT policies on `public.conversations` and `public.messages` that allow any admin to read all chat content. Staging uses audited, report-scoped, ten-minute access policies. The RC migration `20261227160000_admin_audit_rpc_and_write_hardening.sql` drops the broad policy names and creates the audited replacements. The RC regression test asserts both policy replacements.
+
+This remains a production P0 privacy blocker until the migration is rehearsed against a production-derived clone and safely applied with explicit approval.
+
+## Required safe sequence
+
+1. Obtain an isolated production-derived database clone through an approved backup/restore process. Do not download production Auth records or Storage binaries into this workflow.
+2. Record a schema-only baseline and compare tables, columns, constraints, indexes, triggers, RLS policies, grants, functions, extensions, cron jobs, and Storage policies.
+3. Map each staging-only object to its source migration and identify dependencies. Do not infer that a migration is safe merely because its SQL is idempotent.
+4. Build a production-specific forward migration sequence from the production baseline. Preserve existing production data and review all backfills/constraints separately.
+5. Replay the exact sequence on the isolated clone; run advisors, regression tests, and negative authorization tests.
+6. Reconcile Edge Function versions only after their database dependencies exist. Verify environment variables and CORS/origin settings without exposing secret values.
+7. Obtain explicit approval before any production migration, Edge Function deployment, Auth setting change, or Storage change.
+
+## Current release gates
+
+- [ ] Remove broad production admin chat-read policies using the rehearsed audited policy migration.
+- [ ] Add and verify message-level report linkage (`user_reports.message_id`) if required by the chosen moderation UX.
+- [ ] Reconcile user moderation lock tables/RPCs and Edge Function v2/v3 behavior.
+- [ ] Verify the production photo-cleanup function dependency and client call sites.
+- [ ] Run buyer, seller, and admin end-to-end acceptance tests against the production-equivalent clone.
+- [ ] Obtain explicit approval for production changes.
+
+## Evidence boundaries
+
+All live checks above were read-only metadata/schema/function/Edge Function inventory queries. No user message content, Auth user records, Storage objects, secrets, or production backups were read or changed. CI evidence for RC commit `6d7af3fb8b9c29145ef94f5c709d568e26332ceb` is tracked separately; CI success does not certify production backend readiness.
