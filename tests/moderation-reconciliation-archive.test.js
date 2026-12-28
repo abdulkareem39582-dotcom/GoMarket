@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const archive = "../supabase/reconciliation-source/historical-pr16/";
+
+test("historical moderation SQL remains outside the active Supabase migration directory", async () => {
+  const readme = await readFile(new URL(archive + "README.md", import.meta.url), "utf8");
+  assert.match(readme, /not a deployable migration set/i);
+  assert.match(readme, /Never run these archived SQL files directly/i);
+
+  for (const name of [
+    "20261210000000_seller_trust_moderation.sql",
+    "20261211000000_moderation_operation_lock.sql",
+    "20261212000000_expired_suspension_recovery.sql",
+    "20261213000000_moderation_lock_recovery.sql",
+    "20261213130000_require_stale_moderation_lock_for_recovery.sql",
+  ]) {
+    const source = await readFile(new URL(archive + name, import.meta.url), "utf8");
+    assert.match(source, /ARCHIVAL REFERENCE ONLY/);
+    assert.match(source, /intentionally outside supabase\/migrations/);
+    assert.match(source, /begin;/i);
+    assert.match(source, /commit;/i);
+  }
+});
+
+test("archived manual moderation recovery requires a stale lock and service-role-only execution", async () => {
+  const migration = await readFile(
+    new URL(archive + "20261213130000_require_stale_moderation_lock_for_recovery.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /acquired_at\s*<=\s*pg_catalog\.now\(\)\s*-\s*interval\s*'180 seconds'/i);
+  assert.match(migration, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+from public,anon,authenticated/i);
+  assert.match(migration, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+to service_role/i);
+});
