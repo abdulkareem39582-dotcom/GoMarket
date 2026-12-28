@@ -282,3 +282,44 @@ The safe approach is to extract only the missing moderation domain behavior, the
 ### Production moderation data preflight (aggregate only)
 
 A read-only production query found the original `public.user_moderation` table exists with RLS enabled, but the table currently has **zero rows**. The moderation event, listing-snapshot, and operation-lock tables and the moderation lifecycle RPC family remain absent. This reduces immediate data-conversion risk for expanding the status/expiry checks, but does not remove the need for a restored-production-clone rehearsal, migration-provenance resolution, or review of the complete dependency chain.
+
+## Follow-up — My Ads deletion and listing-photo lifecycle, 28 Dec 2026
+
+### Confirmed client-side deletion gap
+
+Source review of `src/App.jsx` found that `deleteAd(item)` deleted the seller's listing row but did not invoke the existing `cleanupRemovedListingPhotos` helper. The current helper already scans other listings and removes only unreferenced owner-folder objects, but was used only when photos were removed during listing edits. This left photos orphaned after full listing deletion.
+
+The old delete handler also treated any error-free DELETE response as success without requesting a returned row. PostgREST can return no error when RLS filters a DELETE to zero rows; cleanup must not proceed unless deletion is confirmed.
+
+### RC fix
+
+The current RC source now:
+- Uses `DELETE ... SELECT id ... maybeSingle()` and requires a returned deleted row before continuing.
+- Extracts candidate owner-folder photo paths from both `photo_urls` and nested `details`, including legacy direct paths and public URLs embedded in JSON strings.
+- Decodes URL-encoded object names and validates the exact owner folder / one-level path shape.
+- Runs the existing paginated reference scan after confirmed listing deletion, excluding the deleted listing ID.
+- Calls Storage removal only for candidates not found in remaining listing references.
+- Catches Storage request exceptions and retains the paths rather than turning a successful listing deletion into a failed UI action.
+- Logs cleanup failures without claiming that objects were deleted.
+
+Regression coverage added for nested details extraction, URL decoding, foreign-folder exclusion, Storage request exceptions, and delete confirmation ordering.
+
+### Required rollout dependency
+
+This app change must not be released before the production version of `20261227130000_guard_shared_listing_photo_references.sql` (or a reviewed equivalent) is applied and verified. Staging has the narrow `Users delete unreferenced listing photos in their own folder` Storage DELETE policy backed by `listing_photo_guard.can_delete_unreferenced_listing_photo`. Production still has the older owner-folder-only DELETE policy, which does not independently prevent deletion of a shared photo referenced by a listing the caller cannot see. The helper's client-side scan is defense in depth; the database Storage policy must remain the final authority.
+
+The recovered `cleanup-listing-photos` Edge Function source is not required for this My Ads path: the frontend invokes the existing helper directly through the authenticated Supabase client. No Edge Function deployment is required for this change.
+
+### Exact-head verification
+
+At RC head `049623e3cfeaec21e0c50a8f275c836d95bfe77a`:
+- GoMarket CI run `52364219190`: **success**.
+- Regression tests: **444 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Production build: success.
+- Chromium install and local preview: success.
+- Playwright browser smoke: **6 passed**.
+- Separate build workflow `52364220844`: **success**.
+- Vercel commit status: **success**.
+
+The Playwright suite remains placeholder-Supabase frontend smoke, not real buyer/seller/Auth/Storage/RLS acceptance. No live test listing was deleted, no Storage object was accessed or removed, and no database migration or deployment was performed.
