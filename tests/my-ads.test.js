@@ -14,6 +14,7 @@ import {
   getActivePublicListings,
   getMyAdStatus,
   getRemovedListingStoragePaths,
+  getListingStoragePaths,
   getSellerPauseUpdate,
   isSellerPaused
 } from "../src/lib/my-ads-utils.js";
@@ -142,6 +143,32 @@ test("photo reorder sets first remaining photo as cover and removed URLs are ded
   assert.deepEqual(getRemovedListingStoragePaths(oldPhotos, reordered, "user-1"), ["user-1/a.jpg"]);
 });
 
+test("listing deletion extracts every owner-folder photo from arrays and nested details", () => {
+  const listing = {
+    photo_urls: [
+      "https://cdn.test/storage/v1/object/public/listing-photos/user-1/cover%20photo.jpg",
+      "https://cdn.test/storage/v1/object/public/listing-photos/user-2/foreign.jpg"
+    ],
+    details: {
+      gallery: [
+        "legacy/user-1/ignored.jpg",
+        "https://cdn.test/storage/v1/object/public/listing-photos/user-1/detail.jpg?width=640",
+        { nested: "user-1/legacy.jpg" }
+      ],
+      description: "See https://cdn.test/storage/v1/object/public/listing-photos/user-1/cover%20photo.jpg"
+    }
+  };
+  assert.deepEqual(
+    getListingStoragePaths(listing, "user-1"),
+    [
+      "user-1/cover%20photo.jpg",
+      "user-1/detail.jpg",
+      "user-1/legacy.jpg"
+    ]
+  );
+  assert.deepEqual(getListingStoragePaths(listing, null), []);
+});
+
 test("shared Storage references prevent deletion; unreferenced files are deleted after reference scan", async () => {
   const removedPaths = ["user-1/shared.jpg", "user-1/orphan.jpg"];
   const deleted = [];
@@ -176,6 +203,30 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
   assert.deepEqual(deleted, ["user-1/orphan.jpg"]);
   assert.deepEqual(result.deletedPaths, ["user-1/orphan.jpg"]);
   assert.deepEqual(result.retainedPaths, ["user-1/shared.jpg"]);
+});
+
+test("Storage removal exceptions are returned as cleanup errors without failing listing deletion", async () => {
+  const supabase = {
+    from() {
+      const query = {
+        select() { return query; },
+        neq() { return query; },
+        async range() { return { data: [], error: null }; }
+      };
+      return query;
+    },
+    storage: {
+      from() {
+        return { async remove() { throw new Error("Storage request interrupted"); } };
+      }
+    }
+  };
+  const result = await cleanupRemovedListingPhotos({
+    supabase, listingId: "deleted", updatedDetails: {}, removedPaths: ["user-1/photo.jpg"]
+  });
+  assert.deepEqual(result.deletedPaths, []);
+  assert.deepEqual(result.retainedPaths, ["user-1/photo.jpg"]);
+  assert.match(result.error.message, /Storage request interrupted/);
 });
 
 test("Storage deletion fails closed when the listing reference query errors", async () => {
