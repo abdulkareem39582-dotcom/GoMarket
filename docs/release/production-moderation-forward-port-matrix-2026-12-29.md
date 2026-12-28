@@ -49,3 +49,17 @@ The first four files contain explicit top-level transaction wrappers. The active
 ## Release gate
 
 This document is a dependency/rehearsal specification, not a migration and not proof of successful application. No production or staging changes are authorized by it. A live rollout still requires explicit approval after clone rehearsal, and must be performed as a separately reviewed operation.
+
+## Read-only production data compatibility check — 29 Dec 2026
+
+A fresh aggregate-only query against production and staging returned the following for `public.user_moderation`:
+
+| Aggregate | Production | Staging |
+|---|---:|---:|
+| Total rows | 0 | 0 |
+| Rows outside legacy status values | 0 | 0 |
+| Null reasons | 0 | 0 |
+| Suspended rows without expiry | 0 | 0 |
+| Permanently banned rows with expiry | 0 | 0 |
+
+This confirms there are currently no moderation-state rows to transform in either environment and no observed row-level conflicts with the legacy constraints. It does **not** remove the requirement to preserve the table, rehearse constraints and triggers on an isolated clone, or recheck immediately before a future migration. The query read aggregate counts only; it did not retrieve account IDs, reasons, or other user-level records.
