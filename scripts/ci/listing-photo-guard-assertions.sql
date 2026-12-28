@@ -26,6 +26,7 @@ begin
 
   -- Exercise the delete predicate against disposable rows in this PostgreSQL container.
   -- These fixtures never touch a Supabase project or real Storage service.
+  <<photo_fixture>>
   declare
     v_user_id uuid := 'f0f0f0f0-1111-4111-8111-111111111111';
     v_listing_id uuid := 'f1f1f1f1-2222-4222-8222-222222222222';
@@ -72,7 +73,7 @@ begin
     delete from public.listings where id = v_listing_id;
     delete from auth.users where id = v_user_id;
     delete from storage.objects where bucket_id = 'listing-photos' and name = v_photo_path;
-  end;
+  end photo_fixture;
 
   if not exists (
     select 1 from pg_namespace
