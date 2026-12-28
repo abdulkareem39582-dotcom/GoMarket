@@ -12,7 +12,7 @@ test("every SQL migration has a unique 14-digit version", () => {
   const seen = new Map();
 
   for (const file of migrationFiles) {
-    const match = file.match(/^(\\d{14})_/);
+    const match = file.match(/^(\d{14})_/);
     assert.ok(match, "migration filename must start with a 14-digit version: " + file);
     const version = match[1];
     assert.ok(!seen.has(version), "duplicate migration version " + version + ": " + seen.get(version) + " and " + file);
