@@ -19,7 +19,7 @@ test("user reports reject self-reporting and bind the report to captured partici
 
 test("blocking rejects self-blocking and revalidates account and conversation after confirmation", () => {
   assert.match(messages, /async function blockUser\(\)\s*\{\s*if \(!selected\?\.otherUserId \|\| selected\.otherUserId === user\.id \|\| blockedByMe \|\| blockUserInFlightRef\.current\) return/);
-  assert.match(messages, /if \(user\?\.id !== blockerId \|\| selectedIdRef\.current !== conversationId\) return;\s*const \{ error: blockError \} = await supabase\.from\("user_blocks"\)\.upsert\(\{ blocker_id: blockerId, blocked_id: blockedId \}/);
+  assert.match(messages, /if \(user\?\.id !== blockerId \|\| selectedIdRef\.current !== conversationId\) return;\s*const \{ error: blockError \} = await supabase\.from\("user_blocks"\)\s*\.upsert\(\{ blocker_id: blockerId, blocked_id: blockedId \}/);
   assert.match(messages, /setOtherContact\(null\);\s*setShowContactDetails\(false\);\s*setShowContactEditor\(false\)/);
 });
 
