@@ -1096,6 +1096,10 @@ revoke all on function public.admin_record_report_evidence_view(uuid)
 grant execute on function public.admin_record_report_evidence_view(uuid)
   to authenticated;
 
+-- Also remove the audited name so this migration can safely reconcile a staging
+-- database where the audited policy was already installed by an earlier rollout.
+drop policy if exists "Admins can investigate audited reported conversations"
+  on public.conversations;
 drop policy if exists "Admins can investigate reported conversations"
   on public.conversations;
 create policy "Admins can investigate audited reported conversations"
@@ -1118,6 +1122,10 @@ create policy "Admins can investigate audited reported conversations"
     )
   );
 
+-- Also remove the audited name so this migration can safely reconcile a staging
+-- database where the audited policy was already installed by an earlier rollout.
+drop policy if exists "Admins can review audited reported chat evidence"
+  on public.messages;
 drop policy if exists "Admins can review reported chat evidence"
   on public.messages;
 create policy "Admins can review audited reported chat evidence"
