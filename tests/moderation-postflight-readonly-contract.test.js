@@ -32,6 +32,8 @@ test("moderation postflight verifies all four RLS tables and least-privilege gra
   assert.ok(postflight.includes("has_table_privilege('service_role'"), "postflight must check service-role grants");
   assert.match(postflight, /has_table_privilege\('authenticated'/);
   assert.match(postflight, /operation lock table is not exposed to browser roles/);
+  assert.match(postflight, /moderation history and state have no API-role column-level write grants/);
+  assert.match(postflight, /information_schema\\.column_privileges/);
   assert.match(postflight, /current_event_id has the expected restrictive event-history foreign key/);
   assert.match(postflight, /successful moderation operation IDs have a valid partial unique index/);
   assert.match(postflight, /operation lock table has unique target and operation identifiers and recovery state/);
@@ -53,6 +55,9 @@ test("moderation postflight verifies service-only RPC exposure and stale recover
   ]) assert.ok(postflight.includes(name));
   assert.match(postflight, /has_function_privilege\('service_role'/);
   assert.match(postflight, /has_function_privilege\('anon'/);
+  assert.match(postflight, /all moderation RPCs are owned by postgres/);
+  assert.match(postflight, /pg_get_userbyid\\(p\\.proowner\\)=\\'postgres\\'/);
+  assert.match(postflight, /search_path=\"\"/);
   assert.match(postflight, /acquired_at <= pg_catalog\.now\(\) - interval ''180 seconds''/);
   assert.match(postflight, /updated_at <= pg_catalog\.now\(\) - interval ''180 seconds''/);
 });
