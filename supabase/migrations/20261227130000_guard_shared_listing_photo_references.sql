@@ -28,7 +28,25 @@ begin
     v_character := pg_catalog.substr(p_value, v_index, 1);
     if v_character = '%' and v_index + 2 <= v_length then
       v_hex := pg_catalog.substr(p_value, v_index + 1, 2);
-      if v_hex ~ '^[0-9A-Fa-f]{2}
+      if v_hex ~ '^[0-9A-Fa-f]{2}$' then
+        v_result := v_result || pg_catalog.decode(v_hex, 'hex');
+        v_index := v_index + 3;
+        continue;
+      end if;
+    end if;
+    -- '+' is literal in a URL path; only percent escapes are decoded.
+    v_result := v_result || pg_catalog.convert_to(v_character, 'UTF8');
+    v_index := v_index + 1;
+  end loop;
+  return pg_catalog.convert_from(v_result, 'UTF8');
+end;
+$function$;
+
+alter function listing_photo_guard.decode_url_path(text) owner to postgres;
+revoke all on function listing_photo_guard.decode_url_path(text)
+  from public, anon, authenticated, service_role;
+
+create or replace function listing_photo_guard.listing_photo_storage_paths(
   p_photo_urls text[],
   p_details jsonb
 )
