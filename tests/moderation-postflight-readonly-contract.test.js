@@ -25,10 +25,16 @@ test("moderation postflight verifies all four RLS tables and least-privilege gra
   ]) assert.ok(postflight.includes(name));
   assert.match(postflight, /relrowsecurity/);
   assert.match(postflight, /current moderation state is admin-readable and not browser-writable/);
+  assert.match(postflight, /current moderation state has only one admin SELECT policy and no write policies/);
   assert.match(postflight, /moderation history SELECT policies are administrator-scoped/);
+  assert.match(postflight, /moderation history has exactly one admin SELECT policy and no other policies/);
+  assert.match(postflight, /operation lock table has no RLS policies/);
   assert.ok(postflight.includes("has_table_privilege('service_role'"), "postflight must check service-role grants");
   assert.match(postflight, /has_table_privilege\('authenticated'/);
   assert.match(postflight, /operation lock table is not exposed to browser roles/);
+  assert.match(postflight, /current_event_id has the expected restrictive event-history foreign key/);
+  assert.match(postflight, /successful moderation operation IDs have a valid partial unique index/);
+  assert.match(postflight, /operation lock table has unique target and operation identifiers and recovery state/);
   assert.match(postflight, /to_regclass\('public\.user_moderation_operation_locks'\) is not null/);
 });
 

@@ -153,6 +153,23 @@ checks as (
 
   union all
   select
+    'current moderation state has only one admin SELECT policy and no write policies',
+    (select count(*) from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+        and p.cmd='SELECT' and p.roles = array['authenticated']::name[]
+        and p.qual ilike '%admin_users%') = 1
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+        and p.cmd in ('INSERT','UPDATE','DELETE','ALL')
+    ),
+    'policies=' || coalesce((
+      select string_agg(p.policyname || ':' || p.cmd || ':' || p.roles::text, ', ' order by p.policyname)
+      from pg_policies p where p.schemaname='public' and p.tablename='user_moderation'
+    ), 'none')
+
+  union all
+  select
     'moderation history SELECT policies are administrator-scoped',
     exists (
       select 1 from pg_policies p
@@ -180,6 +197,39 @@ checks as (
       where p.schemaname='public' and p.tablename='user_moderation_listing_snapshots'
         and p.cmd='SELECT'
     ), 'missing')
+
+  union all
+  select
+    'moderation history has exactly one admin SELECT policy and no other policies',
+    (select count(*) from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_events'
+        and p.cmd='SELECT' and p.roles = array['authenticated']::name[]
+        and p.qual ilike '%admin_users%') = 1
+    and (select count(*) from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_listing_snapshots'
+        and p.cmd='SELECT' and p.roles = array['authenticated']::name[]
+        and p.qual ilike '%admin_users%') = 1
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public'
+        and p.tablename in ('user_moderation_events','user_moderation_listing_snapshots')
+        and p.cmd <> 'SELECT'
+    ),
+    'events policies=' || (select count(*)::text from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_events')
+    || ', snapshots policies=' || (select count(*)::text from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_listing_snapshots')
+
+  union all
+  select
+    'operation lock table has no RLS policies',
+    to_regclass('public.user_moderation_operation_locks') is not null
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_operation_locks'
+    ),
+    'policy count=' || (select count(*)::text from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation_operation_locks')
 
   union all
   select
@@ -212,6 +262,83 @@ checks as (
     'anon=' || coalesce(has_table_privilege('anon',to_regclass('public.user_moderation_operation_locks'),'SELECT,INSERT,UPDATE,DELETE'),false)::text
     || ', authenticated=' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation_operation_locks'),'SELECT,INSERT,UPDATE,DELETE'),false)::text
     || ', service_role=' || coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation_operation_locks'),'SELECT,INSERT,UPDATE,DELETE'),false)::text
+
+  union all
+  select
+    'current_event_id has the expected restrictive event-history foreign key',
+    exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_current_event_id_fkey'
+        and c.contype='f'
+        and c.confdeltype='r'
+        and pg_get_constraintdef(c.oid) ilike '%current_event_id%'
+        and pg_get_constraintdef(c.oid) ilike '%user_moderation_events%'
+    ),
+    coalesce((select pg_get_constraintdef(c.oid)
+      from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_current_event_id_fkey'), 'foreign key missing')
+
+  union all
+  select
+    'successful moderation operation IDs have a valid partial unique index',
+    exists (
+      select 1 from pg_index i
+      join pg_class idx on idx.oid=i.indexrelid
+      where i.indrelid=to_regclass('public.user_moderation_events')
+        and idx.relname='user_moderation_events_operation_uidx'
+        and i.indisunique and i.indisvalid and i.indisready
+        and pg_get_indexdef(i.indexrelid) ilike '%(operation_id)%'
+        and pg_get_expr(i.indpred,i.indrelid) ilike '%action <> ''operation_failed''%'
+    ),
+    coalesce((select pg_get_indexdef(i.indexrelid) || ' WHERE ' ||
+      coalesce(pg_get_expr(i.indpred,i.indrelid),'no predicate')
+      from pg_index i join pg_class idx on idx.oid=i.indexrelid
+      where i.indrelid=to_regclass('public.user_moderation_events')
+        and idx.relname='user_moderation_events_operation_uidx'), 'unique index missing')
+
+  union all
+  select
+    'operation lock table has unique target and operation identifiers and recovery state',
+    exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation_operation_locks')
+        and c.contype='p'
+        and pg_get_constraintdef(c.oid) ilike '%target_user_id%'
+    )
+    and exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation_operation_locks')
+        and c.contype='u'
+        and pg_get_constraintdef(c.oid) ilike '%operation_id%'
+    )
+    and exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='user_moderation_operation_locks'
+        and column_name='reconciliation_admin_id'
+    )
+    and exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation_operation_locks')
+        and c.conname='user_moderation_operation_locks_state_check'
+        and pg_get_constraintdef(c.oid) ilike '%reconciling%'
+    ),
+    'target PK=' || exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation_operation_locks')
+        and c.contype='p' and pg_get_constraintdef(c.oid) ilike '%target_user_id%'
+    )::text
+    || ', operation unique=' || exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation_operation_locks')
+        and c.contype='u' and pg_get_constraintdef(c.oid) ilike '%operation_id%'
+    )::text
+    || ', reconciliation admin column=' || exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='user_moderation_operation_locks'
+        and column_name='reconciliation_admin_id'
+    )::text
 
   union all
   select
