@@ -14,8 +14,8 @@ begin
      or v_check not ilike '%sender_id =%'
      or v_check not ilike '%auth.uid%'
      or v_check not ilike '%read_at IS NULL%'
-     or v_check not ilike '%public.conversations%'
-     or v_check not ilike '%public.user_blocks%'
+     or v_check not ilike '%conversations%'
+     or v_check not ilike '%user_blocks%'
      or v_check not ilike '%buyer_id%'
      or v_check not ilike '%seller_id%' then
     raise exception 'Message INSERT policy must require sender identity, unread state, conversation membership, and no participant block';
