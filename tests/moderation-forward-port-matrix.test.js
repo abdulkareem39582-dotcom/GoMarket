@@ -63,3 +63,23 @@ test("admin hardening remains gated on the production moderation foundation", ()
     );
   }
 });
+
+const moderationPreflight = await readFile(
+  new URL("../supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql", import.meta.url),
+  "utf8",
+);
+
+test("production moderation baseline preflight stays catalog-only and read-only", () => {
+  assert.match(moderationPreflight, /information_schema\\.columns/);
+  assert.match(moderationPreflight, /pg_constraint/);
+  assert.match(moderationPreflight, /pg_trigger/);
+  assert.doesNotMatch(
+    moderationPreflight,
+    /\\b(insert\\s+into|update\\s+public\\.|delete\\s+from|alter\\s+table|drop\\s+(?:table|function)|truncate\\s+table)\\b/i,
+  );
+  assert.doesNotMatch(
+    moderationPreflight,
+    /from\\s+public\\.user_moderation\\b/i,
+    "preflight must not read moderation account rows",
+  );
+});
