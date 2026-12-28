@@ -35,6 +35,6 @@ test("the report form submits only the approved fields", () => {
 });
 
 test("migration delegates transaction control to Supabase and does not alter report rows or policies", () => {
-  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\\s*;/im);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /insert into public\.listing_reports|update public\.listing_reports|delete from public\.listing_reports|drop policy|create policy/);
 });
