@@ -108,3 +108,11 @@ test("percent decoder is complete, immutable, and preserves literal plus signs",
   assert.ok(migration.includes("alter function listing_photo_guard.decode_url_path(text) owner to postgres"));
   assert.match(migration, /revoke all on function listing_photo_guard\.decode_url_path\(text\)[\s\S]*?from public, anon, authenticated, service_role/);
 });
+
+
+test("shared-photo migration has balanced function bodies and no orphaned duplicate tail", () => {
+  assert.equal((migration.match(/\$function\$/g) || []).length, 10);
+  assert.equal((migration.match(/create or replace function listing_photo_guard\./g) || []).length, 5);
+  assert.doesNotMatch(migration, /^\s*then\s*$/m);
+  assert.doesNotMatch(migration, /create or replace function listing_photo_guard\.listing_photo_storage_paths[\s\S]*create or replace function listing_photo_guard\.listing_photo_storage_paths/);
+});
