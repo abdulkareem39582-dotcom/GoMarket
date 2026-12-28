@@ -74,18 +74,19 @@ test("stale reconciliation retry candidate remains outside the active migration 
 });
 
 
+
 test("stale recovery takeover is one atomic compare-and-set update", async () => {
   const candidate = await readFile(
     new URL("../supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql", import.meta.url),
     "utf8",
   );
-  const updates = candidate.match(/update public\\.user_moderation_operation_locks/gi) ?? [];
+  const updates = candidate.match(/update public\.user_moderation_operation_locks/gi) ?? [];
   assert.equal(updates.length, 1, "takeover must be serialized by one conditional row update");
-  assert.match(candidate, /where target_user_id=p_target_user_id\\s+and operation_id=p_operation_id/i);
+  assert.match(candidate, /where target_user_id=p_target_user_id\s+and operation_id=p_operation_id/i);
   assert.match(
     candidate,
-    /and \\(\\s*\\(\\s*state in \\('in_progress','needs_reconciliation'\\)\\s+and acquired_at <= pg_catalog\\.now\\(\\) - interval '180 seconds'\\s*\\)\\s+or \\(\\s*state='reconciling'\\s+and updated_at <= pg_catalog\\.now\\(\\) - interval '180 seconds'\\s*\\)\\s*\\)/i,
+    /and \(\s*\(\s*state in \('in_progress','needs_reconciliation'\)\s+and acquired_at <= pg_catalog\.now\(\) - interval '180 seconds'\s*\)\s+or \(\s*state='reconciling'\s+and updated_at <= pg_catalog\.now\(\) - interval '180 seconds'\s*\)\s*\)/i,
   );
-  assert.match(candidate, /returning \\* into v_lock/i);
-  assert.doesNotMatch(candidate, /select \\* into v_lock[\\s\\S]*from public\\.user_moderation_operation_locks/i);
+  assert.match(candidate, /returning \* into v_lock/i);
+  assert.doesNotMatch(candidate, /select \* into v_lock[\s\S]*from public\.user_moderation_operation_locks/i);
 });
