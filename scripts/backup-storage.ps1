@@ -25,7 +25,7 @@ $ErrorActionPreference = "Stop"
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
 $WorkDir = Join-Path $env:TEMP "gomarket-storage-backup-$Stamp"
-$Archive = Join-Path $BackupRoot "gomarket-storage-$Stamp.7z"
+$Archive = Join-Path $BackupRoot "gomarket-storage-$ProjectRef-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
 if ((Test-Path $Archive) -or (Test-Path $ChecksumFile)) {
     throw "Backup set '$BackupSetId' already exists. Choose a new BackupSetId; existing archives will not be overwritten."
@@ -121,7 +121,7 @@ try {
     Write-Host "Reminder: not off-site and not restore-tested. Auth settings/users and project secrets require separate recovery."
 
     if ($PruneOlderBackups) {
-        Get-ChildItem $BackupRoot -Filter "gomarket-storage-*.7z" -File |
+        Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
             Sort-Object LastWriteTime -Descending |
             Select-Object -Skip $KeepLatestBackups |
             ForEach-Object {
