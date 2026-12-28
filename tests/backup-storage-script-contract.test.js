@@ -115,6 +115,9 @@ test("database and Storage backup scripts require the same safe backup-set ident
 test("database and Storage backup scripts contain one complete cleanup-protected body", () => {
   for (const script of [databaseBackupScript, backupScript]) {
     assert.equal((script.match(/^# GoMarket .* backup\.$/gm) || []).length, 1);
+    assert.equal((script.match(/^param\($/gm) || []).length, 1);
     assert.equal((script.match(/^finally \{$/gm) || []).length, 1);
+    assert.doesNotMatch(script, /^\)\]$/m);
+    assert.match(script.trimEnd(), /\n\}$/);
   }
 });
