@@ -43,3 +43,11 @@ test("backup restore runbook does not present metadata SQL as a Storage object r
   assert.match(runbook, /supported Supabase Storage transfer workflow/);
   assert.match(runbook, /not an automated restore script/i);
 });
+
+test("backup restore runbook requires one shared non-overwriting backup-set ID", () => {
+  assert.match(runbook, /same BackupSetId/);
+  assert.match(runbook, /-BackupSetId \$BackupSetId/);
+  assert.match(runbook, /different BackupSetId values/);
+  assert.match(runbook, /refuse to overwrite an existing set ID/);
+  assert.match(runbook, /sequential rather than transactionally snapshot-consistent/);
+});

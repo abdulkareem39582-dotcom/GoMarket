@@ -1,3 +1,15 @@
+
+test("database and Storage backup scripts require the same safe backup-set identifier", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /Parameter\(Mandatory = \$true\)[\s\S]*?ValidatePattern\('\^\[A-Za-z0-9\]\[A-Za-z0-9-\]\{7,63\}\$'\)[\s\S]*?\[string\]\$BackupSetId/);
+    assert.match(script, /\$Stamp = \$BackupSetId/);
+    assert.match(script, /Backup set ID: \$BackupSetId/);
+    assert.match(script, /already exists\. Choose a new BackupSetId/);
+  }
+  assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
+  assert.match(backupScript, /gomarket-storage-\$Stamp\.7z/);
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -10,12 +22,6 @@ const databaseBackupScript = await readFile(
   new URL("../scripts/backup-local.ps1", import.meta.url),
   "utf8",
 );
-
-test("each database backup run uses a unique work directory and archive name", () => {
-  assert.match(databaseBackupScript, /\$Stamp = "\$\(Get-Date -Format 'yyyyMMdd-HHmmss'\)-\$\(\[Guid\]::NewGuid\(\)\.ToString\('N'\)\.Substring\(0, 8\)\)"/);
-  assert.match(databaseBackupScript, /gomarket-backup-\$Stamp/);
-  assert.match(databaseBackupScript, /gomarket-db-\$Stamp\.7z/);
-});
 
 test("database backup preflights Docker before remote exports", () => {
   assert.match(databaseBackupScript, /Assert-Command "docker"/);

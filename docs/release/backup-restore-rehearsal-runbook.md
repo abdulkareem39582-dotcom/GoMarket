@@ -6,7 +6,13 @@
 
 ## 1. What the current backup pair contains
 
-Run the existing scripts separately with the exact source project ref:
+Run the existing scripts separately with the exact source project ref and **the same BackupSetId**. Generate one unique ID (for example, `gomarket-20261228-preflight-01`) and pass it to both scripts. The ID is written into both manifests and both archive filenames. The scripts refuse to overwrite an existing set ID.
+
+```powershell
+$BackupSetId = "gomarket-20261228-preflight-01"
+.\scripts\backup-local.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId
+.\scripts\backup-storage.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId
+```
 
 - `scripts/backup-local.ps1`: encrypted 7-Zip archive containing `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and a manifest.
 - `scripts/backup-storage.ps1`: encrypted 7-Zip archive containing the four configured Storage bucket object binaries, per-object SHA-256 manifest, and a backup manifest.
@@ -31,7 +37,7 @@ The archives contain sensitive marketplace data, including database records and 
 3. Extract each archive into separate, access-restricted temporary directories.
 4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`.
 5. Check that the Storage archive contains all expected bucket directories and `OBJECTS-SHA256.txt`. Recompute each extracted object's SHA-256 and compare it with that manifest.
-6. Stop if the two archives identify different source project refs or incompatible backup timestamps. They must be a coordinated pair; independently timed exports can represent different points in time.
+6. Stop if the two archives identify different source project refs or different BackupSetId values. They must be a coordinated pair. The exports are still sequential rather than transactionally snapshot-consistent: a busy project can change between the database metadata export and Storage binary download. Record both manifest timestamps, minimize writes during backup where operationally feasible, and reconcile metadata/object counts and hashes before calling the set restorable.
 
 Example local checks (replace paths; do not include passwords in command arguments):
 
