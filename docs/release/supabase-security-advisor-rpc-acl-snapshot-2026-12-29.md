@@ -49,3 +49,13 @@ Security advisor findings:
 - Admin membership guard in each staging RPC body: **source/catalog verified**.
 - Non-admin RPC denial at runtime: **not tested**.
 - Any schema, grant, or Auth setting changes: **none**.
+
+## Browser-role access to advisor-flagged tables
+
+A follow-up read-only catalog check confirmed:
+
+- In both projects, anon and authenticated have no USAGE on the `private` schema and no SELECT/INSERT/UPDATE/DELETE privileges on `private.chat_attachment_upload_events`, `private.rate_limit_events`, or `private.seller_verification_upload_events`.
+- Staging `private.report_rate_limit_events` has the same deny-by-default browser-role result.
+- Staging `public.user_moderation_operation_locks` has RLS enabled, but anon and authenticated have no table-level SELECT/INSERT/UPDATE/DELETE privileges. Public-schema USAGE is true as expected for the exposed schema; the missing table privileges prevent direct table access through ordinary grants.
+
+This supports treating these no-policy findings as intentional private/internal tables rather than a need to create browser policies. It does not replace checking role inheritance, column grants, views, or function-mediated access.
