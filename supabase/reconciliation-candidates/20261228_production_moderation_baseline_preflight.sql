@@ -106,6 +106,42 @@ with checks as (
     coalesce(to_regprocedure('public.finish_user_moderation_reconciliation(uuid,uuid,uuid)')::text, 'absent')
   union all
   select
+    'all moderation lifecycle and recovery RPC names are absent',
+    not exists (
+      select 1 from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname in (
+          'acquire_user_moderation_lock',
+          'apply_user_moderation',
+          'apply_user_moderation_unlocked',
+          'begin_user_moderation_reconciliation',
+          'finish_user_moderation_reconciliation',
+          'list_user_moderation_operation_locks',
+          'mark_user_moderation_reconciliation',
+          'record_user_moderation_failure',
+          'release_user_moderation_lock',
+          'service_record_moderation_reconciliation_audit'
+        )
+    ),
+    coalesce((
+      select string_agg(p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')', ', ' order by p.proname)
+      from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname in (
+          'acquire_user_moderation_lock',
+          'apply_user_moderation',
+          'apply_user_moderation_unlocked',
+          'begin_user_moderation_reconciliation',
+          'finish_user_moderation_reconciliation',
+          'list_user_moderation_operation_locks',
+          'mark_user_moderation_reconciliation',
+          'record_user_moderation_failure',
+          'release_user_moderation_lock',
+          'service_record_moderation_reconciliation_audit'
+        )
+    ), 'all ten absent')
+  union all
+  select
     'suspended-listing activation trigger is absent',
     not exists (
       select 1 from pg_trigger t
