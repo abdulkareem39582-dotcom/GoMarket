@@ -41,9 +41,8 @@ $function$;
 
 ALTER FUNCTION private.can_submit_chat_report(uuid, uuid, uuid, uuid) OWNER TO postgres;
 
--- private is not an exposed Data API schema. USAGE is needed for the RLS
--- expression to resolve this helper; no private table privileges are granted.
-GRANT USAGE ON SCHEMA private TO authenticated;
+-- Keep the private schema itself inaccessible to browser roles. The stored
+-- RLS expression resolves this function by OID; only function EXECUTE is granted.
 REVOKE ALL ON FUNCTION private.can_submit_chat_report(uuid, uuid, uuid, uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.can_submit_chat_report(uuid, uuid, uuid, uuid)
