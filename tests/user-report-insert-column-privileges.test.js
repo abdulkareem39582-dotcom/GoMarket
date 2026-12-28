@@ -44,7 +44,6 @@ test("the current chat report client submits only the allowed user report fields
 });
 
 test("migration does not change existing reports or moderation policies", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /update\s+public\.user_reports|delete\s+from\s+public\.user_reports|drop policy|create policy/);
 });
