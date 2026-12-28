@@ -1,0 +1,119 @@
+# GoMarket backup restoration rehearsal runbook
+
+**Status:** procedure drafted; no backup has been taken or restored.
+**Scope:** restore only into a newly created, isolated, non-production Supabase project or an isolated local PostgreSQL target.
+**Never use this procedure against production or the existing staging project.** The database restore is destructive to its target and must not be pointed at either live project.
+
+## 1. What the current backup pair contains
+
+Run the existing scripts separately with the exact source project ref:
+
+- `scripts/backup-local.ps1`: encrypted 7-Zip archive containing `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and a manifest.
+- `scripts/backup-storage.ps1`: encrypted 7-Zip archive containing the four configured Storage bucket object binaries, per-object SHA-256 manifest, and a backup manifest.
+
+The database archive includes the Storage bucket/object metadata export, but the separate Storage archive contains the object binaries. The database dump does not include Auth users, Auth settings, API keys, project secrets, Edge Functions, Realtime publication settings, managed Auth/Storage project configuration, or Storage object binaries. Do not describe this pair as a complete project image.
+
+The archives contain sensitive marketplace data, including database records and Storage object names/owner metadata. Restrict access, retain the encryption password separately, and do not upload them to public or unapproved storage.
+
+## 2. Prepare a safe target
+
+1. Obtain explicit approval for any paid resource or new Supabase project. Do not create a branch/project that could incur charges without that approval.
+2. Create a fresh, isolated non-production target in the same region where practical. Do not reuse production or staging.
+3. Record its project ref and database connection string in a secure local secret store; never commit them or paste them into chat.
+4. Confirm the target contains no valuable data. The restore procedure replaces database objects/data and is not a merge.
+5. Keep production and existing staging credentials out of the restore terminal session. Use only the isolated target credentials.
+6. Install the Supabase CLI, Docker, PostgreSQL client tools (`psql`), and 7-Zip. Check each installed command's `--help` and version before use.
+
+## 3. Verify and extract the backup pair
+
+1. Verify each archive's SHA-256 against its adjacent `.sha256` sidecar before extraction.
+2. Test each encrypted archive with 7-Zip's archive-test command and the separately stored password.
+3. Extract each archive into separate, access-restricted temporary directories.
+4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`.
+5. Check that the Storage archive contains all expected bucket directories and `OBJECTS-SHA256.txt`. Recompute each extracted object's SHA-256 and compare it with that manifest.
+6. Stop if the two archives identify different source project refs or incompatible backup timestamps. They must be a coordinated pair; independently timed exports can represent different points in time.
+
+Example local checks (replace paths; do not include passwords in command arguments):
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath "C:\secure-backups\gomarket-db-<stamp>.7z"
+Get-Content -LiteralPath "C:\secure-backups\gomarket-db-<stamp>.7z.sha256"
+& "C:\Program Files\7-Zip\7z.exe" t "C:\secure-backups\gomarket-db-<stamp>.7z"
+```
+
+Repeat for the Storage archive. A successful archive test alone does not prove that the SQL can be restored or that the object set matches the metadata export.
+
+## 4. Restore the database into the isolated target
+
+Follow the current Supabase CLI backup/restore guide linked below. Use the target's connection string only.
+
+Before schema restore, review and apply the documented target-default-privilege revocations so the fresh project's default grants do not silently widen access:
+
+```sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+```
+
+Then use the documented logical restore order (roles, schema, data) with `psql --single-transaction --variable ON_ERROR_STOP=1`, and the documented `SET session_replication_role = replica` before loading data where required by the project. Do not improvise around restore errors by disabling security controls or dropping objects. Record every error and stop for review.
+
+Important:
+- Review `roles.sql` for platform-managed role grants that may need to be omitted on a manually created target, following the Supabase guide's troubleshooting section.
+- Recreate any non-default extensions and required database settings on the isolated target before validation.
+- Do not copy the old project's migration history into the target as a shortcut. For GoMarket, production and staging migration ledgers diverge; migration reconciliation is a separate reviewed activity.
+- A successful SQL restore is not proof of correct RLS, grants, triggers, functions, or runtime behavior.
+
+## 5. Restore Storage separately
+
+Do not insert `storage-metadata.json` directly into Supabase-managed `storage.objects` or assume restoring those rows restores the object binaries.
+
+Use the supported Supabase Storage transfer workflow to:
+1. Recreate each bucket with the correct public/private setting, file-size limit, and MIME restrictions.
+2. Upload each extracted object binary to its exact bucket and object path.
+3. Reapply required object custom metadata and ownership semantics through supported APIs where possible.
+4. Recreate and verify the Storage RLS policies and any custom triggers/functions from reviewed migration source.
+5. Compare bucket/object counts and per-object hashes with the manifests. Verify a sample of public listing photos and private chat/verification objects using authorized test identities.
+
+Do not copy production object binaries into staging or another shared environment without a separate privacy review and explicit approval. Prefer synthetic test fixtures for functional acceptance.
+
+## 6. Reconfigure platform-managed services
+
+The logical database and Storage archives do not restore the whole Supabase project. Separately inventory and configure, only on the isolated target:
+
+- Auth providers, email templates, redirect URLs, CAPTCHA/Turnstile, rate limits, leaked-password protection, and other Auth settings.
+- API keys and secrets, regenerated for the target rather than copied into source control.
+- Edge Functions and their per-function secrets and JWT settings.
+- Realtime publication membership and settings.
+- Storage bucket configuration and custom policies/triggers.
+- Database extensions, webhooks, integrations, network restrictions, and project settings.
+
+Do not copy production service-role keys, database passwords, or project secrets into test clients or GitHub.
+
+## 7. Acceptance checklist
+
+The rehearsal is complete only when evidence is recorded for all applicable items:
+
+- [ ] Both encrypted archives pass SHA-256 and archive-integrity checks.
+- [ ] Database restore completes with no ignored SQL errors.
+- [ ] Table, column, constraint, index, trigger, function, RLS, and grant inventories match the expected source snapshot.
+- [ ] Row counts for launch-critical tables are reconciled without exposing user content in logs.
+- [ ] Storage bucket settings and object counts reconcile; object hashes match.
+- [ ] Auth and Edge Function configuration is deliberately recreated and verified.
+- [ ] Buyer, seller, and admin acceptance tests pass on isolated test identities.
+- [ ] Negative authorization tests prove account isolation and deny non-admin moderation access.
+- [ ] Recovery time and operator steps are recorded; any missing component is listed as a gap.
+
+Keep the evidence metadata-only where possible. Do not include user messages, private documents, tokens, passwords, or object contents in the report.
+
+## 8. Stop conditions
+
+Stop immediately if the target ref is not the approved isolated target; if a command resolves to production or existing staging; if the archive pair is mismatched; if restore needs an unreviewed destructive workaround; if any secret would be exposed; or if the process requires a paid resource that has not been approved.
+
+No GoMarket production or staging database, Storage, Auth, migration history, secrets, or project settings may be changed as part of this rehearsal without explicit approval.
+
+## References
+
+- [Supabase: Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Supabase: Database Backups](https://supabase.com/docs/guides/platform/backups)
+
+The procedure above is an operator runbook, not an automated restore script. It has not been executed. A successful backup archive test is not a restore test.
