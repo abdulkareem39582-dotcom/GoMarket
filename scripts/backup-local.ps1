@@ -3,7 +3,9 @@ param(
     [ValidatePattern('^[a-z0-9]{20}$')]
     [string]$ProjectRef,
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]{7,63}
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]{7,63}$')]
+    [string]$BackupSetId,
+    [switch]$PruneOlderBackups,
     [ValidateRange(1, 365)]
     [int]$KeepLatestBackups = 14
 )
