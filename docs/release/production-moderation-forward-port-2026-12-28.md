@@ -12,7 +12,7 @@ A fresh catalog query found in production:
 - Columns are `user_id`, `status`, `suspended_until`, `reason`, `updated_by`, `updated_at`; `reason` is NOT NULL and there is no `current_event_id`.
 - Status check only allows `suspended` and `permanently_banned`; expiry check requires suspended-with-expiry or permanently-banned-without-expiry.
 - The only table policy is admin-only SELECT.
-- `authenticated` currently has direct INSERT, UPDATE, DELETE, and SELECT table grants. This is an exposure until the RC browser-write-revocation migration is applied.
+- `authenticated` currently has table-level INSERT, UPDATE, DELETE, and SELECT grants. The only observed RLS policy is admin-only SELECT, with no browser write policies, so this catalog result does **not** establish a currently exploitable browser write path; the extra grants are still unnecessary privilege and should be revoked as defense in depth by the RC browser-write-revocation migration.
 - No public moderation lifecycle/lock/recovery RPCs were found in production's `public` schema. A catalog inventory also found no `admin_moderate_listing` function in production.
 - No production event, listing-snapshot, or operation-lock table was found.
 - No production suspended-listing activation trigger/function was found.
