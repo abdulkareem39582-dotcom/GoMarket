@@ -189,6 +189,36 @@ with checks as (
     ), 'missing')
   union all
   select
+    'legacy authenticated table-level moderation write grants are present for drift detection',
+    coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)
+      and coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)
+      and coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false),
+    'authenticated INSERT/UPDATE/DELETE='
+      || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)::text
+      || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)::text
+      || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false)::text
+  union all
+  select
+    'legacy moderation policy is admin-only SELECT with no write policies',
+    exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+        and p.cmd='SELECT'
+        and p.roles @> array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+    )
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+        and p.cmd in ('INSERT','UPDATE','DELETE','ALL')
+    ),
+    coalesce((
+      select string_agg(p.policyname || ':' || p.cmd, ', ' order by p.policyname)
+      from pg_policies p
+      where p.schemaname='public' and p.tablename='user_moderation'
+    ), 'no policies')
+  union all
+  select
     'user_moderation has RLS enabled',
     coalesce((
       select c.relrowsecurity
