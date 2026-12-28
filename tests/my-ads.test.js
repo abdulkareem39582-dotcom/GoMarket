@@ -161,7 +161,7 @@ test("listing deletion extracts every owner-folder photo from arrays and nested 
   assert.deepEqual(
     getListingStoragePaths(listing, "user-1"),
     [
-      "user-1/cover%20photo.jpg",
+      "user-1/cover photo.jpg",
       "user-1/detail.jpg",
       "user-1/legacy.jpg"
     ]
