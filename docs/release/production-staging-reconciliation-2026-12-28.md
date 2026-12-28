@@ -107,7 +107,7 @@ Staging has ten moderation lifecycle/lock/recovery RPCs absent from production:
 9. `release_user_moderation_lock`
 10. `service_record_moderation_reconciliation_audit`
 
-All are SECURITY DEFINER. The externally callable lifecycle/recovery functions are granted to `service_role` (and not PUBLIC, anon, or authenticated); `apply_user_moderation_unlocked` is owner-only. The separate `admin_moderate_listing` RPC is authenticated-admin scoped and exists in both environments. The staging `moderate-user` Edge Function independently validates the bearer JWT with Auth, derives the actor from the verified user, and checks `admin_users` before invoking the service-role-only RPCs. The function has `verify_jwt=true`.
+All are SECURITY DEFINER. The externally callable lifecycle/recovery functions in staging are granted to `service_role` (and not PUBLIC, anon, or authenticated); `apply_user_moderation_unlocked` is owner-only. The separate `admin_moderate_listing` RPC is authenticated-admin scoped in staging. A fresh production function-catalog inventory on 2026-12-28 found no `admin_moderate_listing` function in production, so it must not be assumed present there. The staging `moderate-user` Edge Function independently validates the bearer JWT with Auth, derives the actor from the verified user, and checks `admin_users` before invoking the service-role-only RPCs. The function has `verify_jwt=true`.
 
 ### Listing enforcement dependency
 
