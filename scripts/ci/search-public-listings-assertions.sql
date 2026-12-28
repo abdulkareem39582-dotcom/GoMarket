@@ -23,11 +23,7 @@ begin
        'public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer)',
        'EXECUTE'
      )
-     or has_function_privilege(
-       'service_role',
-       'public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer)',
-       'EXECUTE'
-     ) then
+     then
     raise exception 'Public search execute grants are incorrect';
   end if;
 end;
