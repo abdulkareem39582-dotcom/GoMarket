@@ -3,10 +3,7 @@
 
 revoke all on table public.favorites from public, anon, authenticated;
 grant select, delete on table public.favorites to authenticated;
-grant insert (user_id, listing_id) on table public.favorites to authenticated;
-
 revoke all on table public.listing_views from public, anon, authenticated;
-grant insert (listing_id, visitor_key) on table public.listing_views to anon, authenticated;
 grant select on table public.listing_views to authenticated;
 
 -- Table-level REVOKE does not remove legacy column-level grants.
@@ -45,4 +42,8 @@ begin
   end loop;
 end;
 $block$;
+
+-- Reapply only the client-controlled fields after removing legacy column grants.
+grant insert (user_id, listing_id) on table public.favorites to authenticated;
+grant insert (listing_id, visitor_key) on table public.listing_views to anon, authenticated;
 
