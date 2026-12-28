@@ -107,10 +107,22 @@ Deno.serve(async (req: Request) => {
     });
     if (error) {
       console.error("Could not mark moderation lock for reconciliation:", error.code || "unknown");
+      // Keep lockHeld true so the outer catch can make one more best-effort attempt.
+      throw new Error("Could not persist moderation reconciliation state.");
     }
-    // Intentionally leave the durable row in place even if this update fails.
     lockHeld = false;
-    return !error;
+    return true;
+  };
+
+  const tryRetainForReconciliation = async (
+    adminId: string, targetUserId: string, operationId: string, errorCode: string,
+  ) => {
+    try {
+      return await retainForReconciliation(adminId, targetUserId, operationId, errorCode);
+    } catch (error) {
+      console.error("Moderation reconciliation state remains uncertain:", error);
+      return false;
+    }
   };
 
   let activeAdminId: string | null = null;
@@ -239,10 +251,7 @@ Deno.serve(async (req: Request) => {
         .eq("user_id", targetUserId)
         .maybeSingle();
       if (stateError) {
-        await adminClient.rpc("mark_user_moderation_reconciliation", {
-          p_admin_id: adminId, p_target_user_id: targetUserId,
-          p_operation_id: operationId, p_error: "recovery_database_state_read_failed",
-        });
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_database_state_read_failed");
         return reply(500, { error: "Could not read the database moderation state. The lock remains held." });
       }
 
@@ -261,10 +270,7 @@ Deno.serve(async (req: Request) => {
         { ban_duration: desiredAuthDuration },
       );
       if (authRecoveryError) {
-        await adminClient.rpc("mark_user_moderation_reconciliation", {
-          p_admin_id: adminId, p_target_user_id: targetUserId,
-          p_operation_id: operationId, p_error: "recovery_auth_update_failed",
-        });
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_auth_update_failed");
         return reply(502, { error: "Supabase Auth could not be reconciled. The lock remains held for another review." });
       }
 
@@ -280,10 +286,7 @@ Deno.serve(async (req: Request) => {
             : actualExpiry > Date.now() && Math.abs(actualExpiry - suspensionExpiry) <= 120000
       );
       if (!authMatchesDatabase) {
-        await adminClient.rpc("mark_user_moderation_reconciliation", {
-          p_admin_id: adminId, p_target_user_id: targetUserId,
-          p_operation_id: operationId, p_error: "recovery_auth_state_verification_failed",
-        });
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_auth_state_verification_failed");
         return reply(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
       }
 
@@ -297,10 +300,7 @@ Deno.serve(async (req: Request) => {
         },
       );
       if (auditError) {
-        await adminClient.rpc("mark_user_moderation_reconciliation", {
-          p_admin_id: adminId, p_target_user_id: targetUserId,
-          p_operation_id: operationId, p_error: "recovery_audit_log_failed",
-        });
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_audit_log_failed");
         return reply(500, { error: "Auth matches the database, but the audit log failed. The lock remains held." });
       }
 
@@ -313,11 +313,8 @@ Deno.serve(async (req: Request) => {
         },
       );
       if (finishError || released !== true) {
-        await adminClient.rpc("mark_user_moderation_reconciliation", {
-          p_admin_id: adminId, p_target_user_id: targetUserId,
-          p_operation_id: operationId, p_error: "recovery_lock_release_failed",
-        });
-        lockHeld = false;
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_lock_release_failed");
+        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_lock_release_failed");
         return reply(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
       }
 
@@ -518,7 +515,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     console.error("Unexpected moderation service error:", error);
     if (lockHeld && activeAdminId && activeTargetUserId && activeOperationId) {
-      await retainForReconciliation(
+      await tryRetainForReconciliation(
         activeAdminId, activeTargetUserId, activeOperationId, "unexpected_edge_function_error",
       );
     }
