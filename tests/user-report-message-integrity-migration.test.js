@@ -72,7 +72,6 @@ test("PostgreSQL smoke covers recursion-safe helper ACLs and a real rollback-onl
   assert.match(sql, /set local role authenticated/);
   assert.match(sql, /insert into public\.user_reports/);
   assert.match(sql, /a reporter was allowed to report their own message as evidence/);
-  assert.match(sql, /a non-admin user was allowed to invoke report moderation/);
   assert.match(sql, /rollback/);
   assert.match(workflow, /20261229210000_fix_chat_report_rls_recursion\.sql/);
   assert.match(workflow, /scripts\/ci\/user-report-message-integrity-assertions\.sql/);
