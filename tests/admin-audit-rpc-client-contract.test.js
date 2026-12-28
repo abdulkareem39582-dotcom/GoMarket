@@ -148,3 +148,17 @@ test("audited chat evidence policies are replaced idempotently on staging", () =
   assert.match(messagePolicy, /audit\.action = 'report_evidence_viewed'/);
   assert.match(messagePolicy, /audit\.created_at >= now\(\) - interval '10 minutes'/);
 });
+
+test("final report moderation RPC definitions reject transitions from terminal states", () => {
+  for (const name of ["admin_update_user_report", "admin_update_listing_report"]) {
+    const marker = "create or replace function public." + name + "(";
+    const start = migration.lastIndexOf(marker);
+    assert.ok(start >= 0, "missing final definition for " + name);
+    const end = migration.indexOf("$function$;", start);
+    assert.ok(end > start, "missing final function body for " + name);
+    const definition = migration.slice(start, end);
+    assert.match(definition, /v_report\.status not in \('open','reviewing'\)/);
+    assert.match(definition, /Only open or reviewing/);
+    assert.match(definition, /for update/);
+  }
+});
