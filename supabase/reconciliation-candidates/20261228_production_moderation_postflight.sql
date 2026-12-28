@@ -1,0 +1,250 @@
+-- READ-ONLY POSTFLIGHT — production-derived moderation foundation.
+-- Run only against an isolated restored production clone AFTER the proposed
+-- forward-port migrations have been rehearsed. This file is outside
+-- supabase/migrations/ and is not applied by Supabase CLI.
+-- Catalog metadata only: no user rows, Auth records, or report content read.
+-- Every row must pass before the clone can be considered schema-ready.
+--
+-- The checks intentionally cover RLS + grants + SECURITY DEFINER RPC exposure;
+-- a table/policy-only check is insufficient for the Supabase Data API.
+
+with expected_tables(table_name) as (
+  values
+    ('user_moderation'),
+    ('user_moderation_events'),
+    ('user_moderation_listing_snapshots'),
+    ('user_moderation_operation_locks')
+),
+expected_rpc(function_name) as (
+  values
+    ('acquire_user_moderation_lock'),
+    ('apply_user_moderation'),
+    ('apply_user_moderation_unlocked'),
+    ('begin_user_moderation_reconciliation'),
+    ('finish_user_moderation_reconciliation'),
+    ('list_user_moderation_operation_locks'),
+    ('mark_user_moderation_reconciliation'),
+    ('record_user_moderation_failure'),
+    ('release_user_moderation_lock'),
+    ('service_record_moderation_reconciliation_audit')
+),
+checks as (
+  select
+    'all moderation tables exist and have RLS enabled'::text as check_name,
+    count(*) = 4
+      and bool_and(c.relrowsecurity) as passed,
+    string_agg(
+      e.table_name || ':' || coalesce(c.relrowsecurity::text, 'missing'),
+      ', ' order by e.table_name
+    ) as observed
+  from expected_tables e
+  left join pg_class c
+    on c.oid = to_regclass('public.' || e.table_name)
+
+  union all
+  select
+    'moderation reason is nullable and current_event_id exists',
+    exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='user_moderation'
+        and column_name='reason' and is_nullable='YES'
+    )
+    and exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name='user_moderation'
+        and column_name='current_event_id' and is_nullable='YES'
+    ),
+    'reason=' || coalesce((
+      select is_nullable from information_schema.columns
+      where table_schema='public' and table_name='user_moderation'
+        and column_name='reason'
+    ), 'missing')
+    || ', current_event_id=' || coalesce((
+      select is_nullable from information_schema.columns
+      where table_schema='public' and table_name='user_moderation'
+        and column_name='current_event_id'
+    ), 'missing')
+
+  union all
+  select
+    'moderation state and expiry constraints support active/suspended/banned',
+    exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_status_check'
+        and pg_get_constraintdef(c.oid) like '%active%'
+        and pg_get_constraintdef(c.oid) like '%suspended%'
+        and pg_get_constraintdef(c.oid) like '%permanently_banned%'
+    )
+    and exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_expiry_check'
+        and pg_get_constraintdef(c.oid) like '%suspended_until%'
+        and pg_get_constraintdef(c.oid) like '%active%'
+        and pg_get_constraintdef(c.oid) like '%permanently_banned%'
+    ),
+    coalesce((
+      select pg_get_constraintdef(c.oid)
+      from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_status_check'
+    ), 'status constraint missing')
+    || ' | ' || coalesce((
+      select pg_get_constraintdef(c.oid)
+      from pg_constraint c
+      where c.conrelid=to_regclass('public.user_moderation')
+        and c.conname='user_moderation_expiry_check'
+    ), 'expiry constraint missing')
+
+  union all
+  select
+    'moderation history tables are admin-readable but not browser-writable',
+    has_table_privilege('authenticated','public.user_moderation_events','SELECT')
+    and has_table_privilege('authenticated','public.user_moderation_listing_snapshots','SELECT')
+    and not has_table_privilege('anon','public.user_moderation_events','INSERT,UPDATE,DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_events','INSERT,UPDATE,DELETE')
+    and not has_table_privilege('anon','public.user_moderation_listing_snapshots','INSERT,UPDATE,DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_listing_snapshots','INSERT,UPDATE,DELETE'),
+    'events authenticated SELECT=' || has_table_privilege('authenticated','public.user_moderation_events','SELECT')::text
+    || ', snapshots authenticated SELECT=' || has_table_privilege('authenticated','public.user_moderation_listing_snapshots','SELECT')::text
+
+  union all
+  select
+    'operation lock table is not exposed to browser roles',
+    not has_table_privilege('anon','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE'),
+    'anon=' || has_table_privilege('anon','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
+    || ', authenticated=' || has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
+    || ', service_role=' || has_table_privilege('service_role','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
+
+  union all
+  select
+    'all expected moderation RPCs exist exactly once',
+    count(p.oid) = 10 and count(distinct e.function_name) = 10,
+    string_agg(e.function_name || ':' || coalesce(p.oid::text,'missing'), ', ' order by e.function_name)
+  from expected_rpc e
+  left join pg_proc p
+    on p.pronamespace='public'::regnamespace and p.proname=e.function_name
+
+  union all
+  select
+    'service RPCs are service-role-only and unlocked implementation is owner-only',
+    bool_and(
+      case
+        when p.proname='apply_user_moderation_unlocked'
+          then not has_function_privilege('anon',p.oid,'EXECUTE')
+           and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+           and not has_function_privilege('service_role',p.oid,'EXECUTE')
+        else has_function_privilege('service_role',p.oid,'EXECUTE')
+         and not has_function_privilege('anon',p.oid,'EXECUTE')
+         and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+      end
+    ) and count(*) = 10,
+    string_agg(
+      p.proname || ':service=' || has_function_privilege('service_role',p.oid,'EXECUTE')::text
+      || '/anon=' || has_function_privilege('anon',p.oid,'EXECUTE')::text
+      || '/authenticated=' || has_function_privilege('authenticated',p.oid,'EXECUTE')::text,
+      ', ' order by p.proname
+    )
+  from expected_rpc e
+  join pg_proc p
+    on p.pronamespace='public'::regnamespace and p.proname=e.function_name
+
+  union all
+  select
+    'manual reconciliation requires 180-second original-operation age',
+    exists (
+      select 1 from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='begin_user_moderation_reconciliation'
+        and pg_get_functiondef(p.oid) ilike '%acquired_at <= pg_catalog.now() - interval ''180 seconds''%'
+    ),
+    coalesce((
+      select left(pg_get_functiondef(p.oid), 1800)
+      from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='begin_user_moderation_reconciliation'
+      limit 1
+    ), 'function missing')
+
+  union all
+  select
+    'interrupted recovery can only be reclaimed after 180 seconds',
+    exists (
+      select 1 from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='begin_user_moderation_reconciliation'
+        and pg_get_functiondef(p.oid) ilike '%state=''reconciling''%'
+        and pg_get_functiondef(p.oid) ilike '%updated_at <= pg_catalog.now() - interval ''180 seconds''%'
+    ),
+    case when exists (
+      select 1 from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='begin_user_moderation_reconciliation'
+        and pg_get_functiondef(p.oid) ilike '%state=''reconciling''%'
+        and pg_get_functiondef(p.oid) ilike '%updated_at <= pg_catalog.now() - interval ''180 seconds''%'
+    ) then 'stale reconciling takeover predicate present' else 'stale reconciling takeover predicate missing' end
+
+  union all
+  select
+    'immutable history and snapshot guard triggers exist',
+    exists (
+      select 1 from pg_trigger t
+      where t.tgrelid=to_regclass('public.user_moderation_events')
+        and t.tgname='moderation_events_immutable' and not t.tgisinternal
+        and t.tgenabled <> 'D'
+    )
+    and exists (
+      select 1 from pg_trigger t
+      where t.tgrelid=to_regclass('public.user_moderation_listing_snapshots')
+        and t.tgname='moderation_snapshots_guard' and not t.tgisinternal
+        and t.tgenabled <> 'D'
+    ),
+    'events immutable=' || exists (
+      select 1 from pg_trigger t
+      where t.tgrelid=to_regclass('public.user_moderation_events')
+        and t.tgname='moderation_events_immutable' and not t.tgisinternal and t.tgenabled <> 'D'
+    )::text
+    || ', snapshots guard=' || exists (
+      select 1 from pg_trigger t
+      where t.tgrelid=to_regclass('public.user_moderation_listing_snapshots')
+        and t.tgname='moderation_snapshots_guard' and not t.tgisinternal and t.tgenabled <> 'D'
+    )::text
+
+  union all
+  select
+    'listing activation is blocked for currently restricted accounts',
+    exists (
+      select 1 from pg_trigger t
+      where t.tgrelid=to_regclass('public.listings')
+        and t.tgname='listings_block_suspended_activation'
+        and not t.tgisinternal and t.tgenabled <> 'D'
+    ),
+    coalesce((
+      select pg_get_triggerdef(t.oid)
+      from pg_trigger t
+      where t.tgrelid=to_regclass('public.listings')
+        and t.tgname='listings_block_suspended_activation'
+    ), 'trigger missing')
+
+  union all
+  select
+    'listing report harassment reason is accepted',
+    exists (
+      select 1 from pg_constraint c
+      where c.conrelid=to_regclass('public.listing_reports')
+        and c.conname='listing_reports_reason_check'
+        and pg_get_constraintdef(c.oid) like '%harassment%'
+    ),
+    coalesce((
+      select pg_get_constraintdef(c.oid)
+      from pg_constraint c
+      where c.conrelid=to_regclass('public.listing_reports')
+        and c.conname='listing_reports_reason_check'
+    ), 'reason constraint missing')
+)
+select check_name, passed, observed
+from checks
+order by check_name;

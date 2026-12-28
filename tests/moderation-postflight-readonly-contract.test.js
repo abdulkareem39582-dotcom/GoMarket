@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const postflight = await readFile(
+  new URL("../supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql", import.meta.url),
+  "utf8",
+);
+
+test("production moderation postflight is read-only and outside active migrations", () => {
+  assert.match(postflight, /READ-ONLY POSTFLIGHT/);
+  assert.match(postflight, /outside supabase\/migrations/);
+  assert.doesNotMatch(
+    postflight,
+    /^\s*(?:insert|update|delete|create|alter|drop|grant|revoke|truncate|begin|commit|rollback)\b/im,
+  );
+});
+
+test("moderation postflight verifies all four RLS tables and least-privilege grants", () => {
+  for (const name of [
+    "user_moderation",
+    "user_moderation_events",
+    "user_moderation_listing_snapshots",
+    "user_moderation_operation_locks",
+  ]) assert.ok(postflight.includes(name));
+  assert.match(postflight, /relrowsecurity/);
+  assert.match(postflight, /has_table_privilege\('authenticated'/);
+  assert.match(postflight, /operation lock table is not exposed to browser roles/);
+});
+
+test("moderation postflight verifies service-only RPC exposure and stale recovery gates", () => {
+  for (const name of [
+    "acquire_user_moderation_lock",
+    "apply_user_moderation",
+    "apply_user_moderation_unlocked",
+    "begin_user_moderation_reconciliation",
+    "finish_user_moderation_reconciliation",
+    "list_user_moderation_operation_locks",
+    "mark_user_moderation_reconciliation",
+    "record_user_moderation_failure",
+    "release_user_moderation_lock",
+    "service_record_moderation_reconciliation_audit",
+  ]) assert.ok(postflight.includes(name));
+  assert.match(postflight, /has_function_privilege\('service_role'/);
+  assert.match(postflight, /has_function_privilege\('anon'/);
+  assert.match(postflight, /acquired_at <= pg_catalog\.now\(\) - interval ''180 seconds''/);
+  assert.match(postflight, /updated_at <= pg_catalog\.now\(\) - interval ''180 seconds''/);
+});
+
+test("moderation postflight verifies history immutability, listing guard and report reasons", () => {
+  for (const name of [
+    "moderation_events_immutable",
+    "moderation_snapshots_guard",
+    "listings_block_suspended_activation",
+    "listing_reports_reason_check",
+    "harassment",
+  ]) assert.ok(postflight.includes(name));
+});
