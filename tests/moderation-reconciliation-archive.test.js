@@ -45,3 +45,30 @@ test("reconciliation candidate allows takeover only after the prior recovery loc
   assert.match(candidate, /revoke all on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+from public,anon,authenticated/i);
   assert.match(candidate, /grant execute on function public\.begin_user_moderation_reconciliation\(uuid,uuid,uuid,boolean\)\s+to service_role/i);
 });
+
+
+test("stale reconciliation retry is bound to the exact target and operation with explicit admin confirmation", async () => {
+  const candidate = await readFile(
+    new URL("../supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(candidate, /p_confirm_no_active_request is distinct from true/);
+  assert.match(candidate, /public\.admin_users a where a\.user_id=p_admin_id/);
+  assert.match(candidate, /p_admin_id=p_target_user_id/);
+  assert.match(candidate, /target_user_id=p_target_user_id[\s\S]*operation_id=p_operation_id/);
+  assert.match(candidate, /set state='reconciling'[\s\S]*reconciliation_admin_id=p_admin_id[\s\S]*updated_at=pg_catalog\.now\(\)/);
+  assert.match(candidate, /if not found then[\s\S]*another request is still active/i);
+  assert.match(candidate, /set search_path = ''/);
+  assert.match(candidate, /from public,anon,authenticated/);
+  assert.match(candidate, /to service_role/);
+  assert.doesNotMatch(candidate, /grant execute[^;]*\b(?:public|anon|authenticated)\b/i);
+});
+
+test("stale reconciliation retry candidate remains outside the active migration ledger", async () => {
+  const candidate = await readFile(
+    new URL("../supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(candidate, /intentionally outside supabase\/migrations/);
+  assert.doesNotMatch(candidate, /supabase\/migrations\//);
+});
