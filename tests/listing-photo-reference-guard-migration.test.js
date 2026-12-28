@@ -91,3 +91,20 @@ test("percent-encoded listing and avatar URLs are decoded before Storage referen
   assert.match(migration, /listing_photo_guard\.decode_url_path\(paths\.path\)/);
   assert.match(migration, /listing_photo_guard\.decode_url_path\(\(pg_catalog\.regexp_match\([\s\S]*?new\.avatar_url/);
 });
+
+
+test("percent decoder is complete, immutable, and preserves literal plus signs", () => {
+  const start = migration.indexOf("create or replace function listing_photo_guard.decode_url_path");
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "decoder definition is complete");
+  const decoder = migration.slice(start, end);
+  assert.match(decoder, /language plpgsql[\s\S]*?immutable[\s\S]*?strict[\s\S]*?parallel safe/);
+  assert.ok(decoder.includes("if v_hex ~ '^[0-9A-Fa-f]{2}$' then"));
+  assert.ok(decoder.includes("pg_catalog.decode(v_hex, 'hex')"));
+  assert.ok(decoder.includes("pg_catalog.convert_to(v_character, 'UTF8')"));
+  assert.ok(decoder.includes("pg_catalog.convert_from(v_result, 'UTF8')"));
+  assert.match(decoder, /v_index := v_index \+ 3;[\s\S]*?continue;[\s\S]*?end loop;[\s\S]*?return/);
+  assert.ok(decoder.includes("literal in a URL path"));
+  assert.ok(migration.includes("alter function listing_photo_guard.decode_url_path(text) owner to postgres"));
+  assert.match(migration, /revoke all on function listing_photo_guard\.decode_url_path\(text\)[\s\S]*?from public, anon, authenticated, service_role/);
+});
