@@ -1,6 +1,4 @@
 -- User moderation is readable by admins only; all writes go through trusted server-side paths.
-begin;
-
 revoke insert, update, delete, truncate, references, trigger, maintain
   on table public.user_moderation from public, anon, authenticated;
 
@@ -34,4 +32,3 @@ $block$;
 -- Admin visibility remains governed by the existing admin-only SELECT RLS policy.
 grant select on table public.user_moderation to authenticated;
 
-commit;
