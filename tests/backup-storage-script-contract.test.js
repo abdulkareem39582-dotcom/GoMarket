@@ -10,6 +10,10 @@ const databaseBackupScript = await readFile(
   new URL("../scripts/backup-local.ps1", import.meta.url),
   "utf8",
 );
+const ciWorkflow = await readFile(
+  new URL("../.github/workflows/ci.yml", import.meta.url),
+  "utf8",
+);
 
 test("database backup preflights Docker before remote exports", () => {
   assert.match(databaseBackupScript, /Assert-Command "docker"/);
@@ -120,4 +124,13 @@ test("database and Storage backup scripts contain one complete cleanup-protected
     assert.doesNotMatch(script, /^\)\]$/m);
     assert.match(script.trimEnd(), /\n\}$/);
   }
+});
+
+
+test("CI parses backup PowerShell scripts with the native PowerShell AST parser", () => {
+  assert.match(ciWorkflow, /Validate backup PowerShell script syntax/);
+  assert.match(ciWorkflow, /shell: pwsh/);
+  assert.match(ciWorkflow, /System\.Management\.Automation\.Language\.Parser\]::ParseFile/);
+  assert.match(ciWorkflow, /backup-local\.ps1/);
+  assert.match(ciWorkflow, /backup-storage\.ps1/);
 });
