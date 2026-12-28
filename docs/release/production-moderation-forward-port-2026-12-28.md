@@ -84,6 +84,7 @@ This query is read-only and intentionally lives outside `supabase/migrations/`. 
 - The restrictive current-event foreign key, partial unique successful-operation index, and operation-lock primary/unique keys plus recovery-state column.
 - No API-role grants on the operation-lock table.
 - All ten expected lifecycle/recovery RPCs, SECURITY DEFINER status, fixed search paths, and exact service-role execution boundaries.
+- Audited, ten-minute, report-scoped admin access to conversation/message evidence, plus the report-locking audit RPC and its null-conversation guard.
 - Both 180-second recovery gates: original operation age and stale interrupted-recovery age.
 - Immutable history/snapshot triggers, the suspended-listing activation guard, and the listing-report reason constraint.
 

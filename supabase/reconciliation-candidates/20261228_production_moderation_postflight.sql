@@ -153,6 +153,88 @@ checks as (
 
   union all
   select
+    'conversation evidence SELECT requires a recent matching audit event',
+    exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='conversations'
+        and p.policyname='Admins can investigate audited reported conversations'
+        and p.cmd='SELECT' and p.roles=array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+        and p.qual ilike '%user_reports%'
+        and p.qual ilike '%admin_audit_logs%'
+        and p.qual ilike '%report_evidence_viewed%'
+        and p.qual ilike '%10 minutes%'
+        and p.qual ilike '%r.conversation_id = conversations.id%'
+    )
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='conversations'
+        and p.policyname='Admins can investigate reported conversations'
+    ),
+    coalesce((select p.qual from pg_policies p
+      where p.schemaname='public' and p.tablename='conversations'
+        and p.policyname='Admins can investigate audited reported conversations'
+        and p.cmd='SELECT' limit 1), 'audited conversation policy missing')
+    || '; legacy broad policy=' || exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='conversations'
+        and p.policyname='Admins can investigate reported conversations'
+    )::text
+
+  union all
+  select
+    'message evidence SELECT requires a recent matching conversation audit event',
+    exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='messages'
+        and p.policyname='Admins can review audited reported chat evidence'
+        and p.cmd='SELECT' and p.roles=array['authenticated']::name[]
+        and p.qual ilike '%admin_users%'
+        and p.qual ilike '%user_reports%'
+        and p.qual ilike '%admin_audit_logs%'
+        and p.qual ilike '%report_evidence_viewed%'
+        and p.qual ilike '%10 minutes%'
+        and p.qual ilike '%r.conversation_id = messages.conversation_id%'
+    )
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='messages'
+        and p.policyname='Admins can review reported chat evidence'
+    ),
+    coalesce((select p.qual from pg_policies p
+      where p.schemaname='public' and p.tablename='messages'
+        and p.policyname='Admins can review audited reported chat evidence'
+        and p.cmd='SELECT' limit 1), 'audited message policy missing')
+    || '; legacy broad policy=' || exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename='messages'
+        and p.policyname='Admins can review reported chat evidence'
+    )::text
+
+  union all
+  select
+    'chat evidence audit RPC locks the report and rejects reports without conversations',
+    exists (
+      select 1 from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='admin_record_report_evidence_view'
+        and p.prosecdef
+        and coalesce(array_to_string(p.proconfig, ','), '') ilike '%search_path=%'
+        and pg_get_functiondef(p.oid) ilike '%for update%'
+        and pg_get_functiondef(p.oid) ilike '%conversation_id is null%'
+        and pg_get_functiondef(p.oid) ilike '%report_evidence_viewed%'
+        and has_function_privilege('authenticated',p.oid,'EXECUTE')
+        and not has_function_privilege('anon',p.oid,'EXECUTE')
+        and not has_function_privilege('service_role',p.oid,'EXECUTE')
+    ),
+    coalesce((select left(pg_get_functiondef(p.oid), 1800)
+      from pg_proc p
+      where p.pronamespace='public'::regnamespace
+        and p.proname='admin_record_report_evidence_view'
+      limit 1), 'audit RPC missing')
+
+  union all
+  select
     'current moderation state has only one admin SELECT policy and no write policies',
     (select count(*) from pg_policies p
       where p.schemaname='public' and p.tablename='user_moderation'

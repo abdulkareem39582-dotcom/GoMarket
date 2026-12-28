@@ -80,3 +80,12 @@ test("release notes preserve the live staging recovery and lock-order blockers",
   assert.match(doc, /pg_try_advisory_xact_lock/);
   assert.match(doc, /not deployed/);
 });
+
+test("moderation postflight verifies audited and time-bounded chat evidence access", () => {
+  assert.match(postflight, /conversation evidence SELECT requires a recent matching audit event/);
+  assert.match(postflight, /message evidence SELECT requires a recent matching conversation audit event/);
+  assert.match(postflight, /chat evidence audit RPC locks the report and rejects reports without conversations/);
+  assert.match(postflight, /Admins can investigate reported conversations/);
+  assert.match(postflight, /Admins can review reported chat evidence/);
+  assert.match(postflight, /10 minutes/);
+});
