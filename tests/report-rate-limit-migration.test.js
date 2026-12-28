@@ -47,3 +47,17 @@ test("migration is forward-only and does not modify existing report rows", () =>
   assert.doesNotMatch(migration, /delete\s+from\s+public\.(listing_reports|user_reports)/i);
   assert.doesNotMatch(migration, /truncate\s+/i);
 });
+
+
+test("PostgreSQL smoke verifies one shared budget across listing and user reports", async () => {
+  const behavior = await readFile(
+    new URL("../scripts/ci/report-rate-limit-behavior-assertions.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(behavior, /for i in 1\.\.10 loop/);
+  assert.match(behavior, /insert into public\.listing_reports/);
+  assert.match(behavior, /insert into public\.user_reports/);
+  assert.match(behavior, /when sqlstate 'P0001'/);
+  assert.match(behavior, /shared hourly budget did not block a user report/);
+  assert.match(behavior, /delete from auth\.users/);
+});
