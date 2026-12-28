@@ -42,3 +42,10 @@ test("narrow INSERT grants are applied after all legacy column grants are revoke
   const viewsGrant = normalized.indexOf("grant insert (listing_id, visitor_key)");
   assert.ok(cleanupEnd >= 0 && favoritesGrant > cleanupEnd && viewsGrant > cleanupEnd);
 });
+
+test("seller listing-view reads expose only listing IDs, never visitor keys or timestamps", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(app, /from\("listing_views"\)\.select\("listing_id"\)/);
+  assert.match(normalized, /grant select \\(listing_id\\) on table public\\.listing_views to authenticated/);
+  assert.match(normalized, /privilege_type = 'select'/);
+});
