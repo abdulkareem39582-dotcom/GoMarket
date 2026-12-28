@@ -58,7 +58,7 @@ test("admin hardening remains gated on the production moderation foundation", ()
   ]) {
     assert.doesNotMatch(
       adminHardeningMigration,
-      new RegExp("create\\s+table(?:\\s+if\\s+not\\s+exists)?\\s+(?:public\\\\.)?" + table, "i"),
+      new RegExp("create\\s+table(?:\\s+if\\s+not\\s+exists)?\\s+(?:public\\.)?" + table, "i"),
       "admin hardening must not be mistaken for the missing moderation foundation",
     );
   }
