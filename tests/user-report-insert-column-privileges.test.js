@@ -48,7 +48,7 @@ test("migration does not change existing reports or moderation policies", () => 
   assert.doesNotMatch(normalized, /update\s+public\.user_reports|delete\s+from\s+public\.user_reports|drop policy|create policy/);
 });
 
-test("user report INSERT allowlists follow their respective legacy grant cleanup blocks", () => {
+test("base user report INSERT follows cleanup and optional message_id grant stays conditional", () => {
   const blocks = [...normalized.matchAll(/\$block\$;/g)].map(match => match.index);
   const reportGrant = normalized.indexOf("grant insert (reporter_id, reported_user_id, reason, conversation_id)");
   const messageGrant = normalized.indexOf("grant insert (message_id)");
