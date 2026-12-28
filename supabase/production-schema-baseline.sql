@@ -1597,7 +1597,7 @@ CREATE POLICY "Users can submit own verification requests" ON "public"."seller_v
 
 
 
-CREATE POLICY "Users can submit reports about chat participants" ON "public"."user_reports" FOR INSERT TO "authenticated" WITH CHECK ("private"."can_submit_chat_report"("conversation_id", "reporter_id", "reported_user_id", "message_id"));
+CREATE POLICY "Users can submit reports about chat participants" ON "public"."user_reports" FOR INSERT TO "authenticated" WITH CHECK ("private"."can_submit_chat_report"("conversation_id", "reporter_id", "reported_user_id", NULL::uuid));
 
 
 
