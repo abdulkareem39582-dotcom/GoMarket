@@ -463,3 +463,18 @@ metadata, which is included in the database archive. Neither archive is
 off-site or restore-tested. These scripts are not evidence of a completed
 backup or recovery capability until an approved staging backup and restore
 rehearsal is completed.
+
+### Exact verification for Storage backup CLI v3 flag update
+
+Application/scripts source commit `e373de7b134d0fde68446666e1de191cae9c9d92`
+completed:
+- GoMarket CI run `52366040493`: **success**.
+- Automated regression tests: **448 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Production build: **success**.
+- Chromium install and local preview: **success**.
+- Playwright browser smoke: **6 passed**.
+- Separate GoMarket build run `52366040436`: **success**.
+- Vercel check: **success**.
+
+This verifies the script's static contract and the app's frontend smoke suite; it does not execute either PowerShell backup script or perform a real Supabase backup/restore. The branch head after this source commit advanced only through documentation updates.
