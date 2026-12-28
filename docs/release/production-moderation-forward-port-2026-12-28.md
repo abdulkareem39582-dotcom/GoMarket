@@ -67,6 +67,27 @@ A production migration chain should be built only after a restored production cl
 8. **Audit and authorization:** align action constraint with current RC; all service-only RPCs must derive/validate the admin against `admin_users`, reject self/admin targets, and have `search_path = ''`, explicit ownership, and exact EXECUTE grants.
 9. **Edge Function compatibility:** only after database rehearsal, deploy the reviewed RC `moderate-user` source with verified JWT, admin derived from verified bearer token, configured origin allowlist, idempotency, durable locks, and checked reconciliation recovery.
 
+## Read-only schema postflight gate
+
+After the forward-port candidate migrations are applied to an **isolated restored production clone**, run:
+
+```bash
+psql "$CLONE_DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql
+```
+
+This query is read-only and intentionally lives outside `supabase/migrations/`. It reports catalog-only checks for:
+
+- All four moderation tables and RLS enabled.
+- The migrated `user_moderation` columns and state/expiry constraints.
+- Admin-scoped history SELECT policies and no direct browser writes.
+- No API-role grants on the operation-lock table.
+- All ten expected lifecycle/recovery RPCs, SECURITY DEFINER status, fixed search paths, and exact service-role execution boundaries.
+- Both 180-second recovery gates: original operation age and stale interrupted-recovery age.
+- Immutable history/snapshot triggers, the suspended-listing activation guard, and the listing-report reason constraint.
+
+**Every row must pass.** Any false result, missing object, SQL error, unexpected overload, or unexpected privilege is a stop condition. Save the output with the clone rehearsal evidence. This is not a production command and does not replace behavioral tests or Edge Function/Auth reconciliation tests.
+
 ## Mandatory clone test matrix
 
 - Suspend an ordinary account; assert event row, state row, exact listing snapshots, paused listings, and audit linkage commit atomically.
