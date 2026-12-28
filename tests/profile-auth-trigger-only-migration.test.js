@@ -21,9 +21,8 @@ test("the migration does not revoke supported profile read or update access", ()
   assert.doesNotMatch(migration, /drop policy if exists "Users can update their own profile"/i);
 });
 
-test("the migration is transactional and does not modify profile rows or Auth triggers", () => {
-  assert.match(migration, /begin;/);
-  assert.match(migration, /commit;/);
+test("the migration delegates transaction control to Supabase and does not modify profile rows or Auth triggers", () => {
+  assert.doesNotMatch(migration, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(migration, /update\s+public\.profiles/i);
   assert.doesNotMatch(migration, /delete\s+from\s+public\.profiles/i);
   assert.doesNotMatch(migration, /drop trigger/i);
