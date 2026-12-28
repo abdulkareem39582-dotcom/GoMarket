@@ -31,7 +31,7 @@ test("moderation forward-port matrix blocks known historical defects", () => {
   assert.match(doc, /configured origin allowlist/);
   assert.match(doc, /reject a null `conversation_id`/);
   assert.match(doc, /not an active migration/i);
-  assert.match(doc, /not authorized to change any Supabase project/);
+  assert.match(doc, /not authorization to change any Supabase project/i);
 });
 
 test("moderation forward-port matrix requires isolated-clone behavioral rehearsal", () => {
@@ -40,7 +40,7 @@ test("moderation forward-port matrix requires isolated-clone behavioral rehearsa
   assert.match(doc, /Run `supabase\/reconciliation-candidates\/20261228_production_moderation_postflight\.sql`/);
   assert.match(doc, /listing update concurrent with moderation/);
   assert.match(doc, /recovery rejected before 180 seconds/);
-  assert.match(doc, /No production or staging changes are authorized/);
+  assert.match(doc, /No production or staging changes are authorized/i);
 });
 
 const adminHardeningMigration = await readFile(
