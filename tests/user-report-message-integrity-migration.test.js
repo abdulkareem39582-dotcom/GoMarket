@@ -26,8 +26,7 @@ test("reported message must belong to the same conversation and reported user", 
 });
 
 test("migration is forward-only and preserves existing report policy shape", () => {
-  assert.match(normalized, /begin;/);
-  assert.match(normalized, /commit;/);
+  assert.doesNotMatch(migration, /^\s*(?:begin|commit|rollback)\s*;/im);
   assert.match(normalized, /add column if not exists/);
   assert.match(normalized, /if not exists[\s\S]*user_reports_message_id_fkey/);
   assert.doesNotMatch(normalized, /drop policy|create policy|delete from public\.user_reports/);

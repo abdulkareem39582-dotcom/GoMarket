@@ -43,8 +43,7 @@ test("the trigger function is privileged only for its internal trigger use", () 
 });
 
 test("migration is forward-only and does not modify existing report rows", () => {
-  assert.match(migration, /begin;/);
-  assert.match(migration, /commit;/);
+  assert.doesNotMatch(migration, /^\s*(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(migration, /delete\s+from\s+public\.(listing_reports|user_reports)/i);
   assert.doesNotMatch(migration, /truncate\s+/i);
 });
