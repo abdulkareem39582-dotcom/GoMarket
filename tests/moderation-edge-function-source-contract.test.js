@@ -43,3 +43,21 @@ test("listing photo cleanup verifies ownership and deletes with the caller JWT",
   assert.match(cleanup, /\.from\(["']listing-photos["']\)/);
   assert.match(cleanup, /\.remove\(paths\)/);
 });
+
+test("moderation lock remains tracked when reconciliation-state persistence fails", () => {
+  const helperStart = moderation.indexOf("const retainForReconciliation = async");
+  const helperEnd = moderation.indexOf("let activeAdminId", helperStart);
+  const helper = moderation.slice(helperStart, helperEnd);
+  assert.match(helper, /if \(error\) \{[\s\S]*throw new Error/);
+  assert.match(helper, /lockHeld = false;\s*return true/);
+  assert.match(helper, /const tryRetainForReconciliation = async/);
+
+  const recoveryStart = moderation.indexOf('if (action === "reconcile")');
+  const recoveryEnd = moderation.indexOf("// A retry after a committed moderation event", recoveryStart);
+  const recovery = moderation.slice(recoveryStart, recoveryEnd);
+  assert.doesNotMatch(recovery, /adminClient\.rpc\("mark_user_moderation_reconciliation"/);
+  assert.match(recovery, /await retainForReconciliation\(/);
+
+  const catchStart = moderation.lastIndexOf("} catch (error) {");
+  assert.match(moderation.slice(catchStart), /tryRetainForReconciliation/);
+});
