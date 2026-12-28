@@ -102,3 +102,10 @@ test("listing photo cleanup CORS is explicit and varies by origin", () => {
   assert.match(cleanup, /"Vary": "Origin"/);
   assert.doesNotMatch(cleanup, /"Access-Control-Allow-Origin": "\*"/);
 });
+
+
+test("listing photo cleanup does not claim zero deletions after an ambiguous Storage failure", () => {
+  assert.match(cleanup, /The cleanup result could not be confirmed/);
+  assert.match(cleanup, /Refresh the listing before retrying/);
+  assert.doesNotMatch(cleanup, /No photos were intentionally deleted/);
+});
