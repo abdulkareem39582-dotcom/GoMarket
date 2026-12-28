@@ -6,6 +6,9 @@ begin;
 alter table public.user_reports
   add column if not exists message_id uuid;
 
+grant insert (message_id)
+  on table public.user_reports to authenticated;
+
 do $block$
 begin
   if not exists (
