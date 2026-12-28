@@ -43,7 +43,7 @@ with checks as (
     'legacy status constraint excludes active',
     exists (
       select 1 from pg_constraint c
-      where c.conrelid='public.user_moderation'::regclass
+      where c.conrelid=to_regclass('public.user_moderation')
         and c.conname='user_moderation_status_check'
         and pg_catalog.pg_get_constraintdef(c.oid) like '%suspended%'
         and pg_catalog.pg_get_constraintdef(c.oid) not like '%active%'
@@ -51,7 +51,7 @@ with checks as (
     coalesce((
       select pg_catalog.pg_get_constraintdef(c.oid)
       from pg_constraint c
-      where c.conrelid='public.user_moderation'::regclass
+      where c.conrelid=to_regclass('public.user_moderation')
         and c.conname='user_moderation_status_check'
     ), 'missing')
   union all
@@ -59,14 +59,14 @@ with checks as (
     'legacy expiry constraint excludes active-without-expiry',
     exists (
       select 1 from pg_constraint c
-      where c.conrelid='public.user_moderation'::regclass
+      where c.conrelid=to_regclass('public.user_moderation')
         and c.conname='user_moderation_expiry_check'
         and pg_catalog.pg_get_constraintdef(c.oid) not like '%active%'
     ),
     coalesce((
       select pg_catalog.pg_get_constraintdef(c.oid)
       from pg_constraint c
-      where c.conrelid='public.user_moderation'::regclass
+      where c.conrelid=to_regclass('public.user_moderation')
         and c.conname='user_moderation_expiry_check'
     ), 'missing')
   union all
@@ -109,13 +109,13 @@ with checks as (
     'suspended-listing activation trigger is absent',
     not exists (
       select 1 from pg_trigger t
-      where t.tgrelid='public.listings'::regclass
+      where t.tgrelid=to_regclass('public.listings')
         and t.tgname='listings_block_suspended_activation'
         and not t.tgisinternal
     ),
     case when exists (
       select 1 from pg_trigger t
-      where t.tgrelid='public.listings'::regclass
+      where t.tgrelid=to_regclass('public.listings')
         and t.tgname='listings_block_suspended_activation'
         and not t.tgisinternal
     ) then 'present' else 'absent' end
@@ -124,14 +124,14 @@ with checks as (
     'listing report reason constraint excludes harassment',
     exists (
       select 1 from pg_constraint c
-      where c.conrelid='public.listing_reports'::regclass
+      where c.conrelid=to_regclass('public.listing_reports')
         and c.conname='listing_reports_reason_check'
         and pg_catalog.pg_get_constraintdef(c.oid) not like '%harassment%'
     ),
     coalesce((
       select pg_catalog.pg_get_constraintdef(c.oid)
       from pg_constraint c
-      where c.conrelid='public.listing_reports'::regclass
+      where c.conrelid=to_regclass('public.listing_reports')
         and c.conname='listing_reports_reason_check'
     ), 'missing')
   union all
@@ -139,7 +139,7 @@ with checks as (
     'audit action constraint accepts account moderation events',
     exists (
       select 1 from pg_constraint c
-      where c.conrelid='public.admin_audit_logs'::regclass
+      where c.conrelid=to_regclass('public.admin_audit_logs')
         and c.conname='admin_audit_logs_action_check'
         and pg_catalog.pg_get_constraintdef(c.oid) like '%account_suspended%'
         and pg_catalog.pg_get_constraintdef(c.oid) like '%account_banned%'
@@ -148,7 +148,7 @@ with checks as (
     coalesce((
       select pg_catalog.pg_get_constraintdef(c.oid)
       from pg_constraint c
-      where c.conrelid='public.admin_audit_logs'::regclass
+      where c.conrelid=to_regclass('public.admin_audit_logs')
         and c.conname='admin_audit_logs_action_check'
     ), 'missing')
   union all
@@ -156,11 +156,11 @@ with checks as (
     'user_moderation has RLS enabled',
     coalesce((
       select c.relrowsecurity
-      from pg_class c where c.oid='public.user_moderation'::regclass
+      from pg_class c where c.oid=to_regclass('public.user_moderation')
     ), false),
     coalesce((
       select c.relrowsecurity::text
-      from pg_class c where c.oid='public.user_moderation'::regclass
+      from pg_class c where c.oid=to_regclass('public.user_moderation')
     ), 'missing')
 )
 select check_name, passed, observed
