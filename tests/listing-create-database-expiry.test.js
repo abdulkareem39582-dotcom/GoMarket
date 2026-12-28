@@ -19,3 +19,12 @@ test("listing expiry remains part of lifecycle updates and display", () => {
   assert.match(appSource, /expires_at/);
   assert.match(appSource, /expires_at:\s*new Date/);
 });
+
+test("the shared listing payload helper never adds a client-computed expiry", async () => {
+  const helpers = await readFile(new URL("../src/lib/my-ads-utils.js", import.meta.url), "utf8");
+  const start = helpers.indexOf("export function buildListingPayload(");
+  const end = helpers.indexOf("\n}\n", start);
+  assert.ok(start >= 0 && end > start, "listing payload helper exists");
+  const payloadBuilder = helpers.slice(start, end);
+  assert.doesNotMatch(payloadBuilder, /expires_at/);
+});
