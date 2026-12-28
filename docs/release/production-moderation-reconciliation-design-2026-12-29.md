@@ -1,0 +1,108 @@
+# Production moderation reconciliation design — 2026-12-29
+
+## Decision
+
+Do not apply the staging/RC moderation lifecycle migrations directly to production. Production has the legacy moderation table only. The safe next step is a forward-only production compatibility migration, followed by the moderation RPC/trigger layer, rehearsed on a production-derived PostgreSQL clone before any live rollout.
+
+This document is a design and preflight record, not an executable migration or approval to change a live database.
+
+## Read-only inspection evidence
+
+Projects inspected on 2026-12-29:
+- Production: `rxfqmhcgdzcyqnaezxfp`
+- Staging: `xrkcbyohxnhbafqgrkfa`
+
+No DDL/DML, Auth, Storage, deployment, or migration actions were performed.
+
+### Production legacy state
+
+`public.user_moderation` contains:
+- `user_id uuid NOT NULL` (primary key; FK to `auth.users(id)`, cascade delete)
+- `status text NOT NULL` (check permits only `suspended`, `permanently_banned`)
+- `suspended_until timestamptz NULL`
+- `reason text NOT NULL`
+- `updated_by uuid NOT NULL` (FK to `auth.users(id)`)
+- `updated_at timestamptz NOT NULL DEFAULT now()`
+
+Its expiry check requires a non-null expiry for suspended rows and a null expiry for permanently banned rows. Its only inspected browser policy is authenticated admin SELECT. It has no `current_event_id` column.
+
+Aggregate preflight at inspection time returned zero rows in production `user_moderation`; therefore zero rows violated the current status/expiry constraints, and there were no legacy moderation rows to backfill at that instant. This is a snapshot, not a guarantee for migration day: preflight must be repeated immediately before rehearsal and rollout.
+
+### Staging target structures
+
+Staging has these relations and columns:
+
+**`public.user_moderation_events`**
+- `id uuid NOT NULL DEFAULT gen_random_uuid()` primary key
+- `operation_id uuid NOT NULL`
+- `target_user_id uuid NOT NULL`
+- `admin_id uuid NOT NULL`
+- `action text NOT NULL` (allowed: `suspend`, `restore`, `ban`, `operation_failed`)
+- `reason text NULL`
+- `suspension_event_id uuid NULL`
+- `details jsonb NOT NULL DEFAULT '{}'`
+- `created_at timestamptz NOT NULL DEFAULT now()`
+- FKs: admin and target users to `auth.users` with RESTRICT; suspension event self-reference with RESTRICT.
+- Restore action requires a non-null `suspension_event_id`.
+- Unique partial index on `operation_id` for actions other than `operation_failed`; supporting indexes cover admin/time, target/time, and suspension-event lookups.
+
+**`public.user_moderation_listing_snapshots`**
+- `suspension_event_id uuid NOT NULL`
+- `listing_id uuid NOT NULL`
+- `seller_id uuid NOT NULL`
+- `previous_status text NOT NULL` (currently only `active`)
+- `paused_at timestamptz NOT NULL DEFAULT now()`
+- `paused_updated_at timestamptz NULL`
+- `restored_at timestamptz NULL`
+- `restore_outcome text NULL` (allowed values: `restored`, `missing`, `owner_changed`, `status_changed`, `modified_after_pause`, `expired`, `skipped`)
+- Composite primary key: `(suspension_event_id, listing_id)`.
+- FKs to moderation events and `auth.users`, both RESTRICT.
+- Supporting indexes cover listing ID and seller/paused time.
+
+**`public.user_moderation_operation_locks`**
+- `target_user_id uuid NOT NULL` primary key
+- `operation_id uuid NOT NULL UNIQUE`
+- `admin_id uuid NOT NULL`
+- `action text NOT NULL` (allowed: `suspend`, `ban`, `restore`)
+- `state text NOT NULL DEFAULT 'in_progress'` (allowed: `in_progress`, `needs_reconciliation`, `reconciling`)
+- `acquired_at timestamptz NOT NULL DEFAULT now()`
+- `updated_at timestamptz NOT NULL DEFAULT now()`
+- `last_error text NULL`
+- `reconciliation_admin_id uuid NULL`
+- FKs to target/admin/reconciliation admin in `auth.users`, all RESTRICT.
+- Supporting indexes cover admin and non-null reconciliation admin.
+
+Staging's `user_moderation` adds nullable `current_event_id uuid`, with a RESTRICT FK to `user_moderation_events(id)` and a partial index for non-null values. It allows status `active`, `suspended`, and `permanently_banned`; `reason` is nullable; and its expiry check requires expiry only for suspended rows.
+
+Staging currently has admin-only SELECT policies on `user_moderation`, `user_moderation_events`, and `user_moderation_listing_snapshots`. The operation-lock table has RLS enabled and no browser policy. Do not add a browser policy to operation locks.
+
+Aggregate row counts in staging at inspection time were zero for the four moderation tables. This is not a reason to skip data-preservation logic.
+
+## Required forward-only migration sequence
+
+1. **Repeat preflight on the rehearsal clone.** Capture current constraints, grants, RLS policies, triggers, indexes, function signatures, and aggregate counts. Abort if the live schema differs from the recorded assumptions.
+2. **Create the three missing relations** with the exact target columns, constraints, indexes, owners, and RLS posture above. Keep operation locks inaccessible to browser roles.
+3. **Extend the existing table without replacing it.** Add nullable `current_event_id`; relax `reason` to nullable; replace status and expiry constraints to admit `active`; add the FK and partial index. Preserve all existing rows and primary/foreign keys.
+4. **Backfill only if preflight discovers legacy rows.** Create a synthetic baseline event for each current restriction, retaining the legacy `updated_by`, status, reason, and expiry. Link `current_event_id` to that event. Do not fabricate listing snapshots: historical listing state cannot be inferred safely. If any legacy row cannot be represented without inventing history, stop and produce a reviewed data-reconciliation plan.
+5. **Expand the audit action check** to include the exact moderation/risk/seller-verification actions needed by the RPC layer. Verify every action emitted by installed functions is allowed; do not silently drop unknown historical actions.
+6. **Install immutable event/snapshot mutation guards and the exact reviewed moderation RPCs** only after the schema exists. Preserve function owners, pinned search paths, and explicit EXECUTE grants. Internal RPCs that accept an admin UUID must remain inaccessible to browser roles unless the caller identity is independently bound to `auth.uid()`.
+7. **Install moderation/listing triggers** in the reviewed order. Confirm account advisory-lock and listing row-lock order, nonblocking activation behavior, and rollback atomicity.
+8. **Verify the complete migration chain** against a fresh production-derived clone, then run negative and concurrency tests before considering any production rollout.
+
+## Mandatory rehearsal assertions
+
+- Existing `user_moderation` rows and all unrelated production data remain unchanged.
+- Every pre-existing restricted account is represented by a valid current event; no fabricated listing snapshot exists.
+- Foreign keys, partial unique indexes, check constraints, and supporting indexes match staging.
+- Event and snapshot history cannot be updated or deleted through browser or admin paths.
+- Operation locks have no browser SELECT/INSERT/UPDATE/DELETE path.
+- Non-admin calls to moderation RPCs fail; browser roles cannot call internal UUID-actor RPCs directly.
+- Duplicate operation IDs are idempotent only for the same target/action; conflicting reuse fails.
+- Concurrent suspend/ban/restore and listing activation cannot deadlock or bypass account restrictions.
+- A failed moderation operation rolls back state/listing/audit writes atomically and leaves only the designed reconciliation record when appropriate.
+- Stale-lock recovery requires the reviewed stale-age threshold and explicit confirmation; a fresh in-progress operation cannot be claimed.
+- Admin audit actions and the audit table constraint remain consistent.
+
+## Current blocker
+
+The Supabase free project quota is full and branching is Pro-only. No isolated production-derived rehearsal database is available. Do not work around this by applying migrations to staging or production, changing plans, or using staging as a substitute clone. The moderation migration remains unapproved and unexecuted.
