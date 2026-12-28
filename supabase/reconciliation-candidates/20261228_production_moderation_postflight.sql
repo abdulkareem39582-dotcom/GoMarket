@@ -102,10 +102,18 @@ checks as (
     'moderation history tables are admin-readable but not browser-writable',
     has_table_privilege('authenticated','public.user_moderation_events','SELECT')
     and has_table_privilege('authenticated','public.user_moderation_listing_snapshots','SELECT')
-    and not has_table_privilege('anon','public.user_moderation_events','INSERT,UPDATE,DELETE')
-    and not has_table_privilege('authenticated','public.user_moderation_events','INSERT,UPDATE,DELETE')
-    and not has_table_privilege('anon','public.user_moderation_listing_snapshots','INSERT,UPDATE,DELETE')
-    and not has_table_privilege('authenticated','public.user_moderation_listing_snapshots','INSERT,UPDATE,DELETE'),
+    and not has_table_privilege('anon','public.user_moderation_events','INSERT')
+    and not has_table_privilege('anon','public.user_moderation_events','UPDATE')
+    and not has_table_privilege('anon','public.user_moderation_events','DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_events','INSERT')
+    and not has_table_privilege('authenticated','public.user_moderation_events','UPDATE')
+    and not has_table_privilege('authenticated','public.user_moderation_events','DELETE')
+    and not has_table_privilege('anon','public.user_moderation_listing_snapshots','INSERT')
+    and not has_table_privilege('anon','public.user_moderation_listing_snapshots','UPDATE')
+    and not has_table_privilege('anon','public.user_moderation_listing_snapshots','DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_listing_snapshots','INSERT')
+    and not has_table_privilege('authenticated','public.user_moderation_listing_snapshots','UPDATE')
+    and not has_table_privilege('authenticated','public.user_moderation_listing_snapshots','DELETE'),
     'events authenticated SELECT=' || has_table_privilege('authenticated','public.user_moderation_events','SELECT')::text
     || ', snapshots authenticated SELECT=' || has_table_privilege('authenticated','public.user_moderation_listing_snapshots','SELECT')::text
 
@@ -142,9 +150,30 @@ checks as (
   union all
   select
     'operation lock table is not exposed to browser roles',
-    not has_table_privilege('anon','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
-    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')
-    and not has_table_privilege('service_role','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE'),
+    not has_table_privilege('anon','public.user_moderation_operation_locks','SELECT')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','INSERT')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','UPDATE')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','DELETE')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','TRUNCATE')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','REFERENCES')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','TRIGGER')
+    and not has_table_privilege('anon','public.user_moderation_operation_locks','MAINTAIN')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','INSERT')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','UPDATE')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','DELETE')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','TRUNCATE')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','REFERENCES')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','TRIGGER')
+    and not has_table_privilege('authenticated','public.user_moderation_operation_locks','MAINTAIN')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','SELECT')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','INSERT')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','UPDATE')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','DELETE')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','TRUNCATE')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','REFERENCES')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','TRIGGER')
+    and not has_table_privilege('service_role','public.user_moderation_operation_locks','MAINTAIN'),
     'anon=' || has_table_privilege('anon','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
     || ', authenticated=' || has_table_privilege('authenticated','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
     || ', service_role=' || has_table_privilege('service_role','public.user_moderation_operation_locks','SELECT,INSERT,UPDATE,DELETE')::text
