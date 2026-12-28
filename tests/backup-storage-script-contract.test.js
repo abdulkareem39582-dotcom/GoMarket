@@ -28,6 +28,15 @@ test("database backup requires an explicit validated target project ref", () => 
   assert.equal(databaseBackupScript.split("\n").filter(line => line.includes('Invoke-Checked "supabase"') && line.includes("--remote=$ProjectRef")).length, 3);
 });
 
+test("database backup exports Storage metadata separately through a read-only query", () => {
+  assert.match(databaseBackupScript, /Invoke-CheckedToFile/);
+  assert.match(databaseBackupScript, /storage\.buckets/);
+  assert.match(databaseBackupScript, /storage\.objects/);
+  assert.match(databaseBackupScript, /--read-only/);
+  assert.match(databaseBackupScript, /storage-metadata\.json/);
+  assert.match(databaseBackupScript, /ConvertFrom-Json/);
+});
+
 test("database backup verifies its encrypted archive and writes a SHA-256 sidecar", () => {
   assert.match(databaseBackupScript, /BACKUP-MANIFEST\.txt/);
   assert.match(databaseBackupScript, /Invoke-Checked \$SevenZipPath @\("t", "-t7z", "-p", \$Archive\)/);
@@ -69,7 +78,8 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 });
 
 test("database backup manifest explicitly excludes managed Auth and Storage data", () => {
-  assert.match(databaseBackupScript, /Auth users, Storage bucket\/object metadata and Storage object binaries: NOT INCLUDED/);
+  assert.match(databaseBackupScript, /Storage bucket\/object metadata and per-object custom metadata: INCLUDED in storage-metadata\.json/);
+  assert.match(databaseBackupScript, /Auth users and Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed policies, triggers and project settings: NOT INCLUDED/);
 });
 
@@ -77,7 +87,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Auth users\/configuration and project secrets: NOT INCLUDED/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
-  assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED; requires a separate metadata export/);
+  assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; stored in the database archive's storage-metadata\.json/);
   assert.match(backupScript, /bucket\/object metadata\s*# requires a separate export/);
 });
 
