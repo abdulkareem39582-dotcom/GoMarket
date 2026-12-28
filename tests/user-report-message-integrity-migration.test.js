@@ -50,3 +50,25 @@ test("report message linkage is nullable and preserves reports if a message is l
   assert.doesNotMatch(normalized, /alter column message_id set not null/);
   assert.doesNotMatch(normalized, /update public\.user_reports set message_id/);
 });
+
+
+test("PostgreSQL smoke verifies the FK action, indexes, policy and exact grants", async () => {
+  const sql = (await readFile(
+    new URL("../scripts/ci/user-report-message-integrity-assertions.sql", import.meta.url),
+    "utf8",
+  )).toLowerCase();
+  const workflow = (await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  )).toLowerCase();
+
+  assert.match(sql, /confdeltype <> 'n'/);
+  assert.match(sql, /convalidated/);
+  assert.match(sql, /user_reports_message_id_idx/);
+  assert.match(sql, /user_reports_reporter_message_unique/);
+  assert.match(sql, /m\.conversation_id = user_reports\.conversation_id/);
+  assert.match(sql, /m\.sender_id = user_reports\.reported_user_id/);
+  assert.match(sql, /has_column_privilege\('authenticated', 'public\.user_reports', 'message_id', 'insert'\)/);
+  assert.match(workflow, /scripts\/ci\/user-report-message-integrity-assertions\.sql/);
+  assert.match(workflow, /assert user-report message integrity contracts/);
+});
