@@ -67,3 +67,16 @@ test("moderation postflight verifies history immutability, listing guard and rep
     "harassment",
   ]) assert.ok(postflight.includes(name));
 });
+
+test("release notes preserve the live staging recovery and lock-order blockers", async () => {
+  const doc = await readFile(
+    new URL("../docs/release/production-moderation-forward-port-2026-12-28.md", import.meta.url),
+    "utf8",
+  );
+  assert.match(doc, /19 of 22 checks passed; three known concurrency\/recovery checks failed/);
+  assert.match(doc, /acquired_at/);
+  assert.match(doc, /updated_at/);
+  assert.match(doc, /pg_advisory_xact_lock/);
+  assert.match(doc, /pg_try_advisory_xact_lock/);
+  assert.match(doc, /not deployed/);
+});

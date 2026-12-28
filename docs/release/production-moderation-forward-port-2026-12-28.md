@@ -89,6 +89,18 @@ This query is read-only and intentionally lives outside `supabase/migrations/`. 
 
 **Every row must pass.** Any false result, missing object, SQL error, unexpected overload, or unexpected privilege is a stop condition. Save the output with the clone rehearsal evidence. This is not a production command and does not replace behavioral tests or Edge Function/Auth reconciliation tests.
 
+## Latest comparative staging postflight — 28 Dec 2026
+
+The same expanded read-only catalog postflight was also executed against live staging for comparison. **19 of 22 checks passed; three known concurrency/recovery checks failed**:
+
+1. `manual reconciliation requires 180-second original-operation age` — staging's live `begin_user_moderation_reconciliation` still permits an `in_progress` or `needs_reconciliation` lock to be claimed without checking `acquired_at`.
+2. `interrupted recovery can only be reclaimed after 180 seconds` — staging does not yet permit safe stale-`reconciling` retry after `updated_at` ages 180 seconds.
+3. `listing activation guard fails fast on moderation lock contention` — staging still calls blocking `pg_advisory_xact_lock` in the listing BEFORE ROW trigger. The RC migration changes this to `pg_try_advisory_xact_lock` and SQLSTATE `40001`, but that source fix is not deployed.
+
+The remaining 19 checks passed, including all four tables/RLS, admin-only read policies, no direct browser/service-role writes to history, restrictive current-event FK, partial unique operation index, lock-table keys and no API grants, and all ten RPCs with service-role-only execution and fixed search paths.
+
+This is a read-only catalog comparison, not behavioral concurrency testing and not authorization to alter staging. Do not deploy the candidate recovery function or RC trigger until the full migration sequence has been rehearsed and explicitly approved.
+
 ## Mandatory clone test matrix
 
 - Suspend an ordinary account; assert event row, state row, exact listing snapshots, paused listings, and audit linkage commit atomically.
