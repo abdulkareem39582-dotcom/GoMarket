@@ -47,3 +47,10 @@ test("migration preserves existing admin-only insert and owner read/update polic
   assert.doesNotMatch(normalized, /^(?:begin|commit|rollback)\s*;/im);
   assert.doesNotMatch(normalized, /drop policy|create policy|delete from public\.user_notifications/);
 });
+
+test("notification write allowlists follow legacy column-grant cleanup", () => {
+  const cleanupEnd = normalized.indexOf("$block$;");
+  const insertGrant = normalized.indexOf("grant insert (user_id, type, title, body, listing_id, dedupe_key)");
+  const updateGrant = normalized.indexOf("grant update (read_at)");
+  assert.ok(cleanupEnd >= 0 && insertGrant > cleanupEnd && updateGrant > cleanupEnd);
+});
