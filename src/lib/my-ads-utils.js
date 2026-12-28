@@ -88,6 +88,37 @@ function collectStrings(value, output = []) {
   return output;
 }
 
+export function getListingStoragePaths(listing, userId) {
+  if (!userId) return [];
+
+  const paths = new Set();
+  const ownerPrefix = `${userId}/`;
+  const publicPathPattern = /\/storage\/v1\/object\/public\/listing-photos\/([^?#"'\\s]+)/g;
+
+  for (const value of collectStrings([listing?.photo_urls, listing?.details])) {
+    // Support legacy JSON fields that store a bucket-relative path directly.
+    if (value.startsWith(ownerPrefix)
+      && value.split("/").length === 2
+      && !value.endsWith("/")
+      && !value.includes("\\")) {
+      paths.add(value);
+    }
+
+    // Match public Storage URLs even when embedded in nested details strings.
+    for (const match of value.matchAll(publicPathPattern)) {
+      const path = match[1];
+      if (path.startsWith(ownerPrefix)
+        && path.split("/").length === 2
+        && !path.endsWith("/")
+        && !path.includes("\\")) {
+        paths.add(path);
+      }
+    }
+  }
+
+  return [...paths];
+}
+
 export async function cleanupRemovedListingPhotos({ supabase, listingId, updatedDetails, removedPaths }) {
   const candidates = [...new Set(removedPaths || [])];
   if (!candidates.length) return { deletedPaths: [], retainedPaths: [] };
@@ -121,9 +152,13 @@ export async function cleanupRemovedListingPhotos({ supabase, listingId, updated
   const orphanPaths = candidates.filter((path) => !referencedPaths.has(path));
   if (!orphanPaths.length) return { deletedPaths: [], retainedPaths: candidates };
 
-  const { error } = await supabase.storage.from("listing-photos").remove(orphanPaths);
-  if (error) return { deletedPaths: [], retainedPaths: candidates, error };
-  return { deletedPaths: orphanPaths, retainedPaths: candidates.filter((path) => referencedPaths.has(path)) };
+  try {
+    const { error } = await supabase.storage.from("listing-photos").remove(orphanPaths);
+    if (error) return { deletedPaths: [], retainedPaths: candidates, error };
+    return { deletedPaths: orphanPaths, retainedPaths: candidates.filter((path) => referencedPaths.has(path)) };
+  } catch (error) {
+    return { deletedPaths: [], retainedPaths: candidates, error };
+  }
 }
 
 export async function cleanupUploadedListingPhotos({ supabase, uploadedPaths }) {
