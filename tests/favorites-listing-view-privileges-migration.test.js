@@ -15,11 +15,11 @@ test("favorites retain authenticated reads/deletes and narrowly scoped inserts",
   assert.match(normalized, /table_name = 'favorites' and privilege_type in \('insert', 'update'\)/);
 });
 
-test("listing views remain insertable by visitors and readable only by authenticated sellers", () => {
+test("listing views remain insertable by visitors and expose only listing IDs to sellers", () => {
   assert.match(normalized, /revoke all on table public\.listing_views from public, anon, authenticated/);
   assert.match(normalized, /grant insert \(listing_id, visitor_key\) on table public\.listing_views to anon, authenticated/);
-  assert.match(normalized, /grant select on table public\.listing_views to authenticated/);
-  assert.match(normalized, /privilege_type = 'select' and grantee in \('public', 'anon'\)/);
+  assert.match(normalized, /grant select \(listing_id\) on table public\.listing_views to authenticated/);
+  assert.match(normalized, /privilege_type = 'select'/);
   assert.match(normalized, /table_name = 'listing_views'/);
 });
 
@@ -46,6 +46,6 @@ test("narrow INSERT grants are applied after all legacy column grants are revoke
 test("seller listing-view reads expose only listing IDs, never visitor keys or timestamps", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(app, /from\("listing_views"\)\.select\("listing_id"\)/);
-  assert.match(normalized, /grant select \\(listing_id\\) on table public\\.listing_views to authenticated/);
+  assert.match(normalized, /grant select \(listing_id\) on table public\.listing_views to authenticated/);
   assert.match(normalized, /privilege_type = 'select'/);
 });
