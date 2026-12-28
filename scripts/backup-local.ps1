@@ -37,6 +37,10 @@ function Invoke-Checked($Exe, [string[]]$Arguments) {
 }
 
 Assert-Command "supabase"
+Assert-Command "docker"
+# Supabase CLI runs pg_dump in a Docker container; fail before creating
+# backup folders or starting remote exports when the Docker daemon is unavailable.
+Invoke-Checked "docker" @("info", "--format", "{{.ServerVersion}}")
 $SevenZip = Get-Command "7z.exe" -ErrorAction SilentlyContinue
 if ($SevenZip) {
     $SevenZipPath = $SevenZip.Source
