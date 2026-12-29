@@ -224,3 +224,16 @@ test("concurrent listing activation fails fast instead of deadlocking moderation
   assert.match(lockOrderConcurrency, /failed fast with SQLSTATE 40001/);
   assert.match(lockOrderConcurrency, /trap cleanup EXIT/);
 });
+
+
+test("moderation lock list exposes recovery administrator identity to the read-only operator view", () => {
+  const start = lifecycleCandidate.indexOf(
+    "create or replace function public.list_user_moderation_operation_locks(",
+  );
+  const end = lifecycleCandidate.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "lock-list RPC definition must exist");
+  const listRpc = lifecycleCandidate.slice(start, end);
+  assert.match(listRpc, /'reconciliation_admin_id',\s*l\.reconciliation_admin_id/);
+  assert.match(listRpc, /if not exists \(select 1 from public\.admin_users a where a\.user_id=p_admin_id\)/);
+  assert.match(listRpc, /from public\.user_moderation_operation_locks l/);
+});
