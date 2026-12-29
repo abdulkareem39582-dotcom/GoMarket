@@ -191,7 +191,7 @@ export default async function handler(req, res) {
   try {
     if (type === "ad") {
       const id = requestUrl.searchParams.get("id") || "";
-      if (!/^[a-zA-Z0-9-]{8,80}$/.test(id)) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
         return sendFallback(res, fallbackPage("Listing not found | GoMarket", "This listing could not be found."));
       }
       const now = new Date().toISOString();
