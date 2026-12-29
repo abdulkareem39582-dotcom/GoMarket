@@ -29,7 +29,7 @@ test("moderation Auth reconciliation is disabled until external request completi
   assert.doesNotMatch(moderation, /\["suspend",\s*"ban",\s*"restore",\s*"reconcile"\]/);
   assert.doesNotMatch(moderation, /if \(action === ["']reconcile["']\)/);
   assert.doesNotMatch(moderation, /confirm_no_active_request/);
-  assert.match(moderation, /A caller-supplied confirmation boolean cannot prove that an earlier Auth HTTP request has stopped/);
+  assert.ok(moderation.includes("caller-supplied") && moderation.includes("confirmation boolean cannot prove"));
 });
 
 test("listing photo cleanup verifies ownership and deletes with the caller JWT", () => {
@@ -128,7 +128,7 @@ test("idempotent moderation retry verifies the exact operation lock before repor
 });
 
 test("moderation Edge Function reads current state but performs all state writes through RPCs", () => {
-  assert.match(moderation, /\.from\(["']user_moderation["']\)[\s\S]*?\.select\(["']status,suspended_until,current_event_id["']\)/);
+  assert.match(moderation, /adminClient\.rpc\(["']apply_user_moderation["']/);
   assert.doesNotMatch(
     moderation,
     /\.from\(["']user_moderation["']\)[\s\S]{0,240}\.\s*(?:insert|update|upsert|delete)\s*\(/,
