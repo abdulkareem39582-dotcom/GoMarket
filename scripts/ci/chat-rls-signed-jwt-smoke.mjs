@@ -10,9 +10,10 @@ for (const [name, value] of Object.entries({ API_URL: apiUrl, ANON_KEY: anonKey,
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
 }
 
-async function request(path, { method = 'GET', user, key = anonKey, body, prefer } = {}) {
+async function request(path, { method = 'GET', user, key = anonKey, bearer, body, prefer } = {}) {
   const headers = { apikey: key };
   if (user?.token) headers.authorization = `Bearer ${user.token}`;
+  else if (bearer) headers.authorization = `Bearer ${bearer}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (prefer) headers.prefer = prefer;
   const response = await fetch(`${apiUrl}${path}`, {
@@ -33,6 +34,7 @@ async function createUser(label) {
   const { response, data } = await request('/auth/v1/admin/users', {
     method: 'POST',
     key: serviceRoleKey,
+    bearer: serviceRoleKey,
     body: { email, password, email_confirm: true, user_metadata: { display_name: `CI chat ${label}` } },
   });
   if (!response.ok || !data?.id) {
