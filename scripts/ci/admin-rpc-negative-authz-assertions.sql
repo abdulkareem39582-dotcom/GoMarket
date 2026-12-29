@@ -114,6 +114,36 @@ begin
 end;
 $positive_admin$;
 
+-- A valid admin must not create a chat-evidence audit event for a report
+-- without a conversation. The function must reject before inserting the event.
+do $evidence_guard$
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    perform public.admin_record_report_evidence_view(
+      'b9100000-0000-4000-8000-000000000010'
+    );
+  exception when invalid_parameter_value then
+    v_rejected := true;
+  end;
+
+  if not v_rejected then
+    raise exception 'Evidence-view RPC accepted a report without a conversation';
+  end if;
+
+  if exists (
+    select 1
+    from public.admin_audit_logs
+    where admin_id = 'a9100000-0000-4000-8000-000000000010'
+      and report_id = 'b9100000-0000-4000-8000-000000000010'
+      and action = 'report_evidence_viewed'
+  ) then
+    raise exception 'Evidence-view audit event was written for a report without a conversation';
+  end if;
+end;
+$evidence_guard$;
+
 -- Missing identity claim: the same authenticated role must be rejected.
 select set_config('request.jwt.claim.sub','',true);
 select set_config('request.jwt.claims','{}',true);

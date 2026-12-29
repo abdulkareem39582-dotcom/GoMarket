@@ -136,6 +136,7 @@ jobs:
             supabase/migrations/20261227150000_add_report_rate_limits.sql \
             supabase/migrations/20261227110000_search_public_listings_title_relevance.sql \
             supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql
+            supabase/migrations/20261229220000_require_chat_evidence_for_report_audit.sql
           do
             echo "::group::Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
