@@ -19,7 +19,7 @@ $BackupSetId = "gomarket-20261228-preflight-01"
 
 The database archive includes the Storage bucket/object metadata export, but the separate Storage archive contains the object binaries. The database dump does not include Auth users, Auth settings, API keys, project secrets, Edge Functions, Realtime publication settings, managed Auth/Storage project configuration, or Storage object binaries. Do not describe this pair as a complete project image.
 
-The archives contain sensitive marketplace data, including database records and Storage object names/owner metadata. Restrict access, retain the encryption password separately, and do not upload them to public or unapproved storage.
+The archives contain sensitive marketplace data, including database records and Storage object names/owner metadata. Restrict access, retain the encryption password separately, and do not upload them to public or unapproved storage. Both scripts now require the explicit `-AcknowledgeSensitiveDataExport` switch before any remote export/download. They also refuse to reuse a pre-existing temporary plaintext workspace; inspect and securely remove an interrupted workspace manually before retrying.
 
 ## 2. Prepare a safe target
 
