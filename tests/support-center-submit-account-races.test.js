@@ -28,7 +28,7 @@ test("support ticket submission ignores responses after the account changes", as
 
 test("support ticket loads discard stale account responses and handle failures", async () => {
   const source = await readFile(new URL("../src/SupportCenter.jsx", import.meta.url), "utf8");
-  const start = source.indexOf("async function loadTickets()");
+  const start = source.indexOf("async function loadTickets(");
   const end = source.indexOf("\n  useEffect", start);
   const handler = source.slice(start, end);
   assert.match(handler, /const requestId = \+\+ticketLoadRequest\.current/);
