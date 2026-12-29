@@ -93,7 +93,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data\.sql per local CLI smoke and separately inventoried in storage-metadata\.json/);
   assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verified a synthetic auth\.users row and/);
-  assert.match(backupScript, /Auth subtable coverage is not yet/);
+  assert.match(backupScript, /MFA-factor rows and a full Auth restore remain unverified/);
 });
 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
