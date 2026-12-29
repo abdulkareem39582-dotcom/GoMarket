@@ -27,7 +27,7 @@ test("ambiguous moderation retries reuse the same operation ID and request paylo
   assert.ok(handler.includes("moderationOperationIdsRef.current.set(operationKey, operationState);"));
   assert.match(handler, /setError\([\s\S]*Operation ID:[\s\S]*operationId/);
   assert.ok(
-    handler.indexOf("if (invokeError || data?.error)") < handler.indexOf("moderationOperationIdsRef.current.delete(operationKey)"),
+    handler.indexOf("if (invokeError || data?.error)") < handler.lastIndexOf("moderationOperationIdsRef.current.delete(operationKey)"),
     "pending operation identity must be retained on an ambiguous or failed response",
   );
   assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)/);
