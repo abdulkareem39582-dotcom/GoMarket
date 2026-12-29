@@ -79,3 +79,12 @@ The earlier query filtered authenticated INSERT/UPDATE privileges on selected sy
 These filtered observations reinforce that production least-privilege reconciliation is incomplete. In particular, understand listing status/expiry writes together with seller-pause/reactivation policies and triggers, and trace notification writers before revoking their grants. Do not blindly revoke a column grant based only on its name.
 
 The filtered query did not cover every column or privilege and does not replace a complete preflight.
+
+
+## Follow-up trusted-server grant inspection — 29 Dec 2026
+
+A later read-only production query included `service_role`, which was not part of the earlier browser-only snapshot. It found that `service_role` currently has table-level `SELECT, INSERT, UPDATE, DELETE, REFERENCES, TRIGGER,` and `TRUNCATE` on `public.user_moderation`, plus column-level `SELECT, INSERT, UPDATE,` and `REFERENCES` on each of the six legacy columns (`user_id`, `status`, `suspended_until`, `reason`, `updated_by`, `updated_at`).
+
+The RC migration `20261227200000_restrict_user_moderation_browser_writes.sql` has therefore been extended to revoke direct write/maintenance privileges from `service_role` as well as `PUBLIC`, `anon`, and `authenticated`. It deliberately preserves `service_role` SELECT because the trusted `moderate-user` Edge Function reads the current moderation state before reconciling Auth. Writes are intended to occur through the service-role-only SECURITY DEFINER RPC layer.
+
+This is a source change only. No production privilege was changed. The disposable postflight now explicitly requires service_role SELECT to remain available while direct service_role INSERT/UPDATE/DELETE is absent.
