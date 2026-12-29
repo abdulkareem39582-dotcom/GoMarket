@@ -6,7 +6,6 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
   "utf8",
 );
-const messagesSource = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
 const adminSource = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
 const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
@@ -42,4 +41,19 @@ test("the messages evidence policy is conversation-scoped rather than message-sc
   const messages = policyBody("Admins can review audited reported chat evidence", "messages");
   assert.match(messages, /r\.conversation_id = messages\.conversation_id/);
   assert.doesNotMatch(messages, /r\.message_id = messages\.id/);
+});
+
+
+const adminSource = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+test("admin evidence is audited before reads and history is bounded", () => {
+  const start = adminSource.indexOf("async function viewReportEvidence(report)");
+  const end = adminSource.indexOf("async function moderateListing(", start);
+  assert.ok(start >= 0 && end > start, "could not locate admin evidence handler");
+  const handler = adminSource.slice(start, end);
+  const audit = handler.indexOf('supabase.rpc("admin_record_report_evidence_view"');
+  const conversationRead = handler.indexOf('.from("conversations").select(');
+  const messageRead = handler.indexOf('.from("messages").select(');
+  assert.ok(audit >= 0 && conversationRead > audit && messageRead > audit,
+    "audit must occur before conversation or message content is queried");
+  assert.match(handler, /\.limit\(200\)/);
 });
