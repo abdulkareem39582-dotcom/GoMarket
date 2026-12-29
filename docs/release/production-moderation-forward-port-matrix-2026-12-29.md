@@ -63,3 +63,21 @@ A fresh aggregate-only query against production and staging returned the followi
 | Permanently banned rows with expiry | 0 | 0 |
 
 This confirms there are currently no moderation-state rows to transform in either environment and no observed row-level conflicts with the legacy constraints. It does **not** remove the requirement to preserve the table, rehearse constraints and triggers on an isolated clone, or recheck immediately before a future migration. The query read aggregate counts only; it did not retrieve account IDs, reasons, or other user-level records.
+
+
+## Disposable schema-only rehearsal result — 29 Dec 2026
+
+The production-specific candidate at `supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql` has now been applied successfully in GitHub Actions to the checked-in schema-only production baseline. It remains outside `supabase/migrations/` and is explicitly marked as a rehearsal artifact, not an executable deployment migration.
+
+Latest exact-head evidence (RC commit `596729d94895013d67a996b4946c31c813f6c30c`):
+- Production schema migration smoke run **52414245152**: success.
+- GoMarket CI run **52414245165**: success, including regression tests, backup-script syntax, dependency audit, production build, and Playwright browser smoke.
+- GoMarket build run **52414245181**: success.
+- Android debug run **52414245302**: intentionally skipped.
+- Vercel check: failed because the Hobby build-rate limit was reached; no plan upgrade was made.
+
+The disposable SQL behavior test creates synthetic Auth/admin/listing fixtures and cleans them before the workflow continues. It exercises suspend, idempotent retry, restore safety after a later listing edit, permanent-ban activation blocking, stale operation recovery, stale interrupted-recovery retry, and rejection of a recent recovery attempt. Postflight verifies all ten service RPCs, SECURITY DEFINER ownership/search_path/ACLs, RLS, constraints, history immutability, and least-privilege grants.
+
+**Scope limitation:** this is a schema-only baseline rehearsal, not a full restore of a current production backup. It contains no production account rows and does not test the live Edge Function against production Auth. It does not replace the required full production-derived backup restore, real non-admin/admin JWT negative tests, concurrent listing/moderation tests, or live buyer/seller/admin acceptance. The candidate must remain outside active migrations until those gates and a separate reviewed rollout plan are complete.
+
+No live production or staging database, Storage, Auth, Edge Function, secrets, configuration, or deployment changes were made. PR #267 remains draft and unmerged.
