@@ -1505,3 +1505,15 @@ Object.assign(words.RU, {
   "Refreshing…": "Обновление…",
   "Could not refresh moderation lock status.": "Не удалось обновить статус блокировки модерации."
 });
+
+
+Object.assign(words.KA, {
+  "Cannot verify moderation locks. Refresh the dashboard before trying again.": "მოდერაციის ბლოკირების შემოწმება ვერ ხერხდება. ხელახლა ცდამდე განაახლეთ პანელი.",
+  "This account has an unresolved moderation operation. Do not start another action.": "ამ ანგარიშზე არის გადაუჭრელი მოდერაციის ოპერაცია. სხვა მოქმედებას ნუ დაიწყებთ.",
+  "Status:": "სტატუსი:"
+});
+Object.assign(words.RU, {
+  "Cannot verify moderation locks. Refresh the dashboard before trying again.": "Не удалось проверить блокировки модерации. Перед повторной попыткой обновите панель.",
+  "This account has an unresolved moderation operation. Do not start another action.": "Для этой учётной записи есть незавершённая операция модерации. Не запускайте другое действие.",
+  "Status:": "Статус:"
+});
