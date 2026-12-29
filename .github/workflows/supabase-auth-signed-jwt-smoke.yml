@@ -115,6 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
+            supabase/migrations/20261227190000_restrict_profile_client_insert.sql \\
             supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql \
             supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql \
             supabase/migrations/20261227250000_require_unread_message_insert.sql \
