@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 test("admin report evidence ignores stale requests and account switches", async () => {
   const source = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
   assert.match(source, /const evidenceRequestRef = useRef\(0\)/);
-  assert.match(source, /useEffect\(\(\) => \{\\s*evidenceRequestRef\\.current \\+= 1;\\s*setEvidenceByReport\\(\\{\\}\\);\\s*setExpandedEvidence\\(""\\);\\s*setEvidenceLoading\\(""\\);\\s*\\}, \\[user\\.id\\]\\);/);
+  assert.ok(source.includes('useEffect(() => {\n    evidenceRequestRef.current += 1;\n    setEvidenceByReport({});\n    setExpandedEvidence("");\n    setEvidenceLoading("");\n  }, [user.id]);'));
   const start = source.indexOf("async function viewReportEvidence");
   const end = source.indexOf("\n  async function moderateListing", start);
   assert.ok(start >= 0 && end > start);
