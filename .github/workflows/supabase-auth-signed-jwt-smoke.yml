@@ -67,7 +67,7 @@ jobs:
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client jq
+          sudo apt-get install -y postgresql-client jq 7zip
 
       - name: Install pinned Supabase CLI
         run: |
