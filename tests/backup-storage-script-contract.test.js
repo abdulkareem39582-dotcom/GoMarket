@@ -80,7 +80,7 @@ test("database backup manifest identifies sensitive Auth and Storage data correc
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: NOT INCLUDED in data\.sql; separately exported to storage-metadata\.json via read-only query/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, Auth records, custom policies\/triggers, and project settings: NOT INCLUDED/);
-  assert.match(databaseBackupScript, /Storage metadata may contain object names, owner identifiers and custom metadata; restrict archive access\\. Auth user data is absent from this archive\\./);
+  assert.match(databaseBackupScript, /Storage metadata may contain object names, owner identifiers and custom metadata; restrict archive access\. Auth user data is absent from this archive\./);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
