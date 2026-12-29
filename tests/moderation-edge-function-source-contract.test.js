@@ -134,3 +134,13 @@ test("moderation Edge Function reads current state but performs all state writes
     "finish_user_moderation_reconciliation",
   ]) assert.ok(moderation.includes(name), "missing service moderation RPC " + name);
 });
+
+test("moderation and listing-photo cleanup allow the same known GoMarket Vercel alias", async () => {
+  const cleanup = await readFile(
+    new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url),
+    "utf8",
+  );
+  const knownAlias = "https://go-market-91a0xdhgl-go-market2.vercel.app";
+  assert.ok(moderation.includes(knownAlias), "moderation must allow the known app alias");
+  assert.ok(cleanup.includes(knownAlias), "photo cleanup must allow the same app alias");
+});
