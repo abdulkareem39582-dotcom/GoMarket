@@ -58,6 +58,7 @@ Do not mark photo lifecycle PASS until the shared-reference guard migration and 
 | SRCH-04 | Buyer A | Sort newest/price and paginate or load more | Stable ordering; no duplicate/missing rows across pages |
 | SRCH-05 | Buyer A | Search with Georgian, Russian and English terms | Correct language input works; no crash or encoding corruption |
 | SRCH-06 | Buyer A | Search with empty, punctuation-only and very long input | Safe bounded response; no server error |
+| SRCH-07 | Buyer A | Filter Jobs by salary currency/range, sort low-to-high and high-to-low, then load more | SalaryMin is used with SalaryMax fallback; GEL/USD results stay separated and ordering remains stable across pages |
 
 ## 5. P0 — favourites and My Ads
 
