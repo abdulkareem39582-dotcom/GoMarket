@@ -155,7 +155,7 @@ try {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
             Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) } |
             Sort-Object LastWriteTime -Descending |
-            Select-Object -Skip $KeepLatestBackups |
+            Select-Object -Skip ($KeepLatestBackups - 1) |
             ForEach-Object {
                 Remove-Item $_.FullName -Force
                 if (Test-Path "$($_.FullName).sha256") {
