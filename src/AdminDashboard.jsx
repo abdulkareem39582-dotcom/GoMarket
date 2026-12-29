@@ -29,6 +29,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
   const dialogRef = useRef(null);
   const dashboardRequestRef = useRef(0);
+  const evidenceRequestRef = useRef(0);
   const currentAdminUserIdRef = useRef(user.id);
   currentAdminUserIdRef.current = user.id;
   useDialogFocus(dialogRef, true);
@@ -366,7 +367,17 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function viewReportEvidence(report) {
-    if (expandedEvidence === report.id) { setExpandedEvidence(""); return; }
+    if (expandedEvidence === report.id) {
+      evidenceRequestRef.current += 1;
+      setExpandedEvidence("");
+      setEvidenceLoading("");
+      return;
+    }
+    const requestedUserId = user.id;
+    const requestId = ++evidenceRequestRef.current;
+    const isCurrentRequest = () =>
+      evidenceRequestRef.current === requestId &&
+      currentAdminUserIdRef.current === requestedUserId;
     setExpandedEvidence(report.id);
     if (evidenceByReport[report.id]) return;
     if (!report.conversation_id) {
@@ -379,11 +390,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const { error: auditError } = await supabase.rpc("admin_record_report_evidence_view", {
       p_report_id: report.id,
     });
+    if (!isCurrentRequest()) return;
     if (auditError) {
-      setEvidenceByReport(prev => ({
-        ...prev,
-        [report.id]: { error: t("Could not record access to chat evidence. The evidence was not displayed.") },
-      }));
+      setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not record access to chat evidence. The evidence was not displayed.") } }));
       setEvidenceLoading("");
       return;
     }
@@ -391,6 +400,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations").select("id,listing_id,buyer_id,seller_id,created_at")
       .eq("id", report.conversation_id).maybeSingle();
+    if (!isCurrentRequest()) return;
     if (conversationError || !conversation) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load the reported conversation.") } }));
       setEvidenceLoading("");
@@ -399,6 +409,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const { data: messages, error: messagesError } = await supabase
       .from("messages").select("id,sender_id,body,image_url,audio_url,created_at")
       .eq("conversation_id", report.conversation_id).order("created_at", { ascending: true }).limit(200);
+    if (!isCurrentRequest()) return;
     if (messagesError) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("Could not load chat evidence.") } }));
     } else {
@@ -408,6 +419,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         const { data: reportedMessage, error: reportedMessageFetchError } = await supabase
           .from("messages").select("id,sender_id,body,image_url,audio_url,created_at")
           .eq("id", report.message_id).maybeSingle();
+        if (!isCurrentRequest()) return;
         if (reportedMessageFetchError) reportedMessageError = t("Could not load the reported message.");
         else if (reportedMessage) {
           evidenceMessages = [...evidenceMessages, reportedMessage].sort((a, b) =>
@@ -415,9 +427,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
           );
         }
       }
+      if (!isCurrentRequest()) return;
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { conversation, messages: evidenceMessages, reportedMessageError } }));
     }
-    setEvidenceLoading("");
+    if (isCurrentRequest()) setEvidenceLoading("");
   }
 
   async function moderateListing(listing, status) {
