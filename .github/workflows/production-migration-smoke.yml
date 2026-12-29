@@ -40,6 +40,11 @@ on:
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
+      - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
+      - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
+      - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   workflow_dispatch:
 
