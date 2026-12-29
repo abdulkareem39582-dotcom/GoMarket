@@ -696,6 +696,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       });
     } catch (invokeError) {
       moderationOperationIdsRef.current.set(operationKey, { ...operationState, inFlight: false });
+      await refreshModerationLocks();
       setError(`${invokeError?.message || t("Could not update this account.")} ${t("Operation ID:")} ${operationId}`);
       return;
     }
@@ -703,6 +704,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const { data, error: invokeError } = invokeResult;
     if (invokeError || data?.error) {
       moderationOperationIdsRef.current.set(operationKey, { ...operationState, inFlight: false });
+      await refreshModerationLocks();
       setError(`${data?.error || invokeError?.message || t("Could not update this account.")} ${t("Operation ID:")} ${operationId}`);
       return;
     }
