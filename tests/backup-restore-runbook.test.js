@@ -64,6 +64,9 @@ test("backup runbook states exactly what the pinned CLI Auth smoke verifies", ()
   assert.ok(runbook.includes("synthetic TOTP `auth.mfa_factors` row"));
   assert.ok(runbook.includes("remote CLI export behavior against a hosted source"));
   assert.ok(runbook.includes("Latest PR-head CI run 52427125092 restores `data.sql`"));
-  assert.ok(runbook.includes("SQL-level clean-target restore"));
+  assert.ok(runbook.includes("two-stack local restore rehearsal"));
+  assert.ok(runbook.includes("CI run 52428246863"));
+  assert.ok(runbook.includes("pre-backup refresh-token exchange"));
+  assert.ok(runbook.includes("Storage object binaries"));
   assert.ok(!runbook.includes("`data.sql` does **not** contain Auth users"));
 });
