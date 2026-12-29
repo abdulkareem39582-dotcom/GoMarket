@@ -192,7 +192,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: data.sql includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke, and one synthetic TOTP MFA-factor row and SQL-level clean-target restore are verified locally; GoTrue/PostgREST runtime and hosted restore remain unverified. Managed schema definitions/settings and Storage binaries require separate recovery."
+    Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one synthetic TOTP factor and a SQL-level clean-target restore also passed. GoTrue/PostgREST runtime and hosted restore remain unverified. Managed schema definitions/settings and Storage binaries require separate recovery."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
