@@ -15,6 +15,10 @@ on:
       - "scripts/ci/production-baseline-auth-trigger.sql"
       - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
       - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
+      - "scripts/ci/supabase-cli-data-dump-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
       - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
   pull_request:
     branches: [main]
@@ -30,6 +34,10 @@ on:
       - "scripts/ci/production-baseline-auth-trigger.sql"
       - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
       - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
+      - "scripts/ci/supabase-cli-data-dump-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
       - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
   workflow_dispatch:
 
@@ -133,6 +141,10 @@ jobs:
           node scripts/ci/admin-rpc-signed-jwt-smoke.mjs
           node --check scripts/ci/chat-rls-signed-jwt-smoke.mjs
           node scripts/ci/chat-rls-signed-jwt-smoke.mjs
+
+      - name: Verify Supabase CLI schema and data dump boundaries
+        working-directory: ${{ runner.temp }}/gomarket-authz-supabase
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/supabase-cli-data-dump-smoke.sh"
 
       - name: Stop disposable local Supabase services
         if: always()
