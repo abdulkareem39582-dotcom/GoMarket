@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 #   2. Supply the exact target project ref with -ProjectRef (no implicit linked-project target).
 #   3. 7-Zip installed and available as 7z.exe
 #   4. Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
-#      of exported database records and Storage metadata; Auth user records are not exported.
+#      of exported database records, Auth data and Storage metadata; all are highly sensitive.
 #
 # IMPORTANT: The schema dump excludes managed Auth/Storage table definitions.
 # The data-only dump includes managed-schema rows: the pinned Supabase CLI 3.6.0
