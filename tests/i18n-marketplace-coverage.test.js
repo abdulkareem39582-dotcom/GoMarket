@@ -11,12 +11,12 @@ const componentPaths = [
 ];
 
 function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^\u0024{}()|[\]\\]/g, "\\$&");
 }
 
 function localeSections(dictionary) {
   const markers = [...dictionary.matchAll(
-    /Object\\.assign\\(words\\.(EN|KA|RU),\\s*\\{|^\\s*(EN|KA|RU):\\s*\\{/gm
+    /Object\.assign\(words\.(EN|KA|RU),\s*\{|^\s*(EN|KA|RU):\s*\{/gm
   )].map(match => ({
     index: match.index,
     locale: match[1] || match[2]
@@ -29,7 +29,7 @@ function localeSections(dictionary) {
     sections[marker.locale].push(dictionary.slice(marker.index, end));
   }
   return Object.fromEntries(
-    Object.entries(sections).map(([locale, parts]) => [locale, parts.join("\\n")])
+    Object.entries(sections).map(([locale, parts]) => [locale, parts.join("\n")])
   );
 }
 
@@ -40,7 +40,7 @@ test("core marketplace, chat, seller and moderation UI has Georgian and Russian 
   for (const file of componentPaths) {
     const source = await readFile(new URL("../src/" + file, import.meta.url), "utf8");
     const keys = new Set(
-      [...source.matchAll(/\\b(?:t|ui|tr)\\("((?:[^"\\\\]|\\\\.)*)"\\)/g)]
+      [...source.matchAll(/\b(?:t|ui|tr)\("((?:[^"\\]|\\.)*)"\)/g)]
         .map(match => match[1])
     );
 
