@@ -1127,6 +1127,11 @@ export default function App() {
         .eq("category", form.category)
         .eq("status", "active")
         .limit(100);
+      if (!isCurrentOwner()) {
+        listingSubmitInFlight.current = false;
+        setSavingListing(false);
+        return;
+      }
       if (duplicateLookupError) throw duplicateLookupError;
       const newTitle = normalizeSearchText(form.title);
       const newWords = new Set(newTitle.split(" ").filter((word) => word.length > 2));
@@ -1148,8 +1153,10 @@ export default function App() {
       }
     } catch (duplicateError) {
       console.warn("Duplicate listing check could not be completed:", duplicateError.message);
-      setNotice(ui("We could not check for duplicate ads. You can still continue."));
-      window.setTimeout(() => setNotice(""), 3500);
+      if (isCurrentOwner()) {
+        setNotice(ui("We could not check for duplicate ads. You can still continue."));
+        window.setTimeout(() => setNotice(""), 3500);
+      }
     }
 
     if (!isCurrentOwner()) {
