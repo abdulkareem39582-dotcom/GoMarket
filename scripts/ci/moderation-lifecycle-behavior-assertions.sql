@@ -91,7 +91,7 @@ begin
 end;
 $service_role_write$;
 
-do $
+do $moderation_behavior$
 declare
   v_admin uuid := 'a1000000-0000-4000-8000-000000000001';
   v_target uuid := 'a2000000-0000-4000-8000-000000000002';
@@ -145,7 +145,7 @@ begin
     raise exception 'Suspend operation lock was not released';
   end if;
 end;
-$$;
+$moderation_behavior$;
 
 commit;
 
