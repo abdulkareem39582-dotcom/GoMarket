@@ -14,6 +14,10 @@ const ciWorkflow = await readFile(
   new URL("../.github/workflows/ci.yml", import.meta.url),
   "utf8",
 );
+const cliDumpSmoke = await readFile(
+  new URL("../scripts/ci/supabase-cli-data-dump-smoke.sh", import.meta.url),
+  "utf8",
+);
 
 test("database backup preflights Docker before remote exports", () => {
   assert.match(databaseBackupScript, /Assert-Command "docker"/);
@@ -156,4 +160,19 @@ test("backup scripts never reuse stale temporary plaintext workspaces", () => {
     assert.match(script, /New-Item -ItemType Directory -Path \$WorkDir/);
     assert.doesNotMatch(script, /New-Item -ItemType Directory -Force -Path \$WorkDir/);
   }
+});
+
+test("pinned Supabase CLI data-dump smoke verifies Auth identity, session, refresh token and password hash rows", () => {
+  for (const token of [
+    "auth.users",
+    "encrypted_password",
+    "auth.identities",
+    "auth.sessions",
+    "auth.refresh_tokens",
+    "AUTH_PASSWORD_HASH",
+    "AUTH_IDENTITY_ID",
+    "AUTH_SESSION_ID",
+    "AUTH_REFRESH_TOKEN_ID",
+  ]) assert.ok(cliDumpSmoke.includes(token), "missing Auth dump coverage assertion: " + token);
+  assert.match(cliDumpSmoke, /PASS: Supabase CLI data-only dump includes synthetic auth\.users/);
 });
