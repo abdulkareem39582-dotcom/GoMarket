@@ -144,3 +144,24 @@ Use disposable users and test documents in an isolated environment; never upload
 **Do not enable seller identity verification for the Batumi MVP yet.** The private bucket and upload-rate limit are positive controls, but the missing production RPCs and failed owner cleanup path are concrete functional/lifecycle defects. The current zero-object state reduces immediate exposure but does not make the workflow safe once users begin uploading documents.
 
 Next implementation should be a draft-only forward-port plan with tests, not a hosted migration. Any production change requires separate explicit approval. No change was made during this audit.
+
+
+## 10. Migration-history reconciliation evidence
+
+A read-only comparison of hosted migration history returned 57 production versions and 73 staging versions. Staging-only migrations relevant to this feature include:
+
+- `20261213212450 atomic_admin_seller_verification`
+- `20261213212505 seller_verification_access_hardening`
+- `20261214204718 rate_limit_seller_verification_uploads`
+- `20261219030131 require_reviewed_seller_document_before_delete`
+
+Production has differently named/numbered migrations for parts of the same feature, including:
+
+- `20261201231904 create_private_seller_verification`
+- `20261201232036 allow_admin_cleanup_of_reviewed_identity_docs`
+- `20261213092414 restrict_seller_verification_document_deletion`
+- `20261213092658 rate_limit_seller_verification_uploads`
+
+The release-candidate branch contains the production-side deletion and rate-limit migration files but no corresponding migration file for staging's `atomic_admin_seller_verification` or `seller_verification_access_hardening`. This aligns with the live catalog result that production lacks the two RPCs while staging has them.
+
+This is not permission to replay staging migrations or copy their names into production. The histories have different lineages and production contains versions not present in staging. Before a forward-port, recover and review the exact SQL and dependencies, compare the live function bodies and grants, and produce a production-derived migration rehearsal. Do not blindly replay the 16-version count difference.
