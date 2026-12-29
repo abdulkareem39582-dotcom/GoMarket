@@ -1527,3 +1527,13 @@ Object.assign(words.RU, {
   "This browser cannot verify the original moderation reason. Do not retry this operation from this device.": "Этот браузер не может проверить исходную причину модерации. Не повторяйте эту операцию с этого устройства.",
   "The reason does not match the original pending operation. Use the original reason; do not create a new operation.": "Причина не совпадает с исходной ожидающей операцией. Используйте первоначальную причину; не создавайте новую операцию."
 });
+
+
+Object.assign(words.KA, {
+  "This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it.": "ეს მიმდინარე ოპერაცია მიზეზის გადამოწმების ფუნქციის დამატებამდე შეიქმნა. შეამოწმეთ მოდერაციის გადაუჭრელი ოპერაციების პანელი; ხელახლა ნუ სცდით.",
+  "Could not safely save this moderation operation for retry. Enable session storage before trying again.": "მოდერაციის ოპერაციის ხელახლა ცდისთვის უსაფრთხოდ შენახვა ვერ მოხერხდა. ცდამდე ჩართეთ სესიის საცავი."
+});
+Object.assign(words.RU, {
+  "This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it.": "Эта ожидающая операция создана до появления проверки причины. Проверьте панель незавершённых операций модерации; не повторяйте её.",
+  "Could not safely save this moderation operation for retry. Enable session storage before trying again.": "Не удалось безопасно сохранить операцию модерации для повтора. Включите хранилище сеанса перед повторной попыткой."
+});
