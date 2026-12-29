@@ -45,7 +45,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 
 const rootElement = document.getElementById("root");
 if (rootElement) {
-  const isPublicSupportRoute = window.location.pathname.replace(/\\/+$/, "") === "/support";
+  const isPublicSupportRoute = window.location.pathname === "/support" || window.location.pathname === "/support/";
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <AppErrorBoundary>{isPublicSupportRoute ? <SupportPage /> : <App />}</AppErrorBoundary>
