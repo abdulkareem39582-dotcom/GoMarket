@@ -234,6 +234,9 @@ test("disposable CLI export restores into a second Supabase stack and verifies G
     "7z t -t7z",
     "7z x -t7z",
     "sha256sum -c OBJECTS-SHA256.txt",
+    "STORAGE-BACKUP-MANIFEST.txt",
+    "sha256sum \"$ARCHIVE\" > \"$ARCHIVE.sha256\"",
+    "sha256sum -c \"$ARCHIVE.sha256\"",
     "ARCHIVE_PASSWORD",
     "cmp \"$WORK_DIR/object.txt\" \"$WORK_DIR/target-object-restored.txt\"",
   ]) assert.ok(cliDumpSmoke.includes(token), "missing isolated runtime restore contract: " + token);
