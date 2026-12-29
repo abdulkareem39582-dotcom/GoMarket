@@ -139,3 +139,27 @@ Identity verification remains **out of the Batumi MVP** until:
 - No hosted SQL, migration, Storage object, Auth setting, Edge Function, secret, or project configuration was changed.
 - This document is a proposal, not proof that the proposed design has been implemented or tested.
 - PR #267 must remain draft and unmerged.
+
+
+## 7. Migration provenance gap — verified 30 Dec 2026
+
+A fresh read of the live migration ledgers shows production has 57 recorded migrations and staging has 73. Staging records the seller-verification-related migrations:
+
+- `20261213212450 atomic_admin_seller_verification`
+- `20261213212505 seller_verification_access_hardening`
+- `20261219030131 require_reviewed_seller_document_before_delete`
+- `20261225233828 sync_admin_audit_action_constraint`
+
+The current PR branch's `supabase/migrations/` directory does not contain files with those migration versions/names. Its seller-verification files are earlier migrations for private bucket setup, reviewed-document deletion policy, and upload rate limiting. This means the live staging migration ledger alone is not a reproducible source artifact for a production forward-port.
+
+**Consequence:** do not reconstruct and ship a production migration from guessed names, partial function definitions, or a staging ledger entry. Before implementation, recover the exact SQL bodies for the four staging migrations from an authoritative source (repository history/commit, Supabase migration artifact, or a separately exported reviewed SQL bundle), compare them to live definitions, then produce a newly numbered forward-only production migration with an explicit diff. If exact migration SQL cannot be recovered, use the fetched live function definitions only as input to a newly authored, independently reviewed migration; do not claim it is a replay of staging.
+
+### Latest live ledger and data observations
+
+- Production ledger: 57 migrations; staging ledger: 73 migrations.
+- Production `seller_verification_requests`: 0 rows at audit time.
+- Production `storage.objects` objects in `seller-verification`: 0 at audit time.
+- Production `admin_audit_logs` rows with `action LIKE 'seller_%'`: 0 at audit time.
+- Production request table has `id`, `user_id`, nullable `document_path`, `document_type`, `status`, `submitted_at`, `reviewed_at`, `reviewed_by`, and `admin_note`. No upload-intent, cleanup-operation, assignment, or retention columns were present in the inspected table definition.
+
+These zero counts reduce immediate exposure but do not prove that backup copies, Storage versions, logs, or external exports contain no identity documents. No such broader inventory was performed.
