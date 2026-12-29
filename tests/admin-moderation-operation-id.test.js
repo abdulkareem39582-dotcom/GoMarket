@@ -44,6 +44,6 @@ test("ambiguous moderation operation identity survives dashboard remounts in the
 });
 
 test("pending moderation operation IDs are scoped to the signed-in admin", () => {
-  assert.match(dashboard, /const operationKey = `\\$\\{user\\.id\\}:\\$\\{target\\.id\\}:\\$\\{action\\}`/);
-  assert.match(dashboard, /const storageKey = `gomarket:moderation-operation:\\$\\{user\\.id\\}:\\$\\{target\\.id\\}:\\$\\{action\\}`/);
+  assert.ok(dashboard.includes("const operationKey = `\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
+  assert.ok(dashboard.includes("const storageKey = `gomarket:moderation-operation:\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
 });
