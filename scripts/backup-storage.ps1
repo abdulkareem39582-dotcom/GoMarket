@@ -91,7 +91,7 @@ try {
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data.sql per local CLI smoke and separately inventoried in storage-metadata.json")
-    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; synthetic auth.users row was verified in data.sql with pinned CLI 3.6.0. Local CLI smoke verified identities, sessions, refresh_tokens, encrypted_password and one synthetic TOTP MFA-factor row and SQL-level clean-target restore are verified; GoTrue/PostgREST runtime and hosted restore remain unverified. Auth provider configuration and project secrets are not included.")
+    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; synthetic auth.users row was verified in data.sql with pinned CLI 3.6.0. Local CLI smoke verified identities, sessions, refresh_tokens, encrypted_password and one synthetic TOTP MFA-factor row is included and a SQL-level clean-target restore passed; GoTrue/PostgREST runtime and hosted restore remain unverified. Auth provider configuration and project secrets are not included.")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
 
