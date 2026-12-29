@@ -19,7 +19,7 @@ Staging aggregate-only integrity check:
 - Message reports without a conversation: 0
 - Orphaned message references: 0
 
-Production currently has no `message_id` column, so there are no pre-existing production message references or duplicate pairs to reconcile. The migration adds the nullable UUID column, FK with `ON DELETE SET NULL`, and partial unique index. Staging already has the target schema and the aggregate checks passed.
+**Superseded by fresh live catalog inspection later on 29 Dec 2026:** production does have `user_reports.message_id`, the validated `ON DELETE SET NULL` foreign key, and both message-report indexes. The earlier statement that production lacked this column is stale. The current blocker is not the presence of the message reference; it is the remaining broad authenticated table/column write privileges and missing evidence-access audit gate, documented in `live-chat-security-comparison-2026-12-29.md`.
 
 ## Report rate-limit migration
 
