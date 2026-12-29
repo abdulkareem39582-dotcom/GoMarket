@@ -35,10 +35,12 @@ curl --fail-with-body --silent --show-error \
   --data-binary "@$WORK_DIR/object.txt" \
   -o /dev/null
 
+# This temporary project is deliberately not linked to any hosted Supabase project.
+# With no project ref, Supabase CLI targets the running local stack by default.
 echo "Exporting local Supabase CLI roles, schema, and data dumps..."
-supabase db dump --local --file="$WORK_DIR/roles.sql" --role-only
-supabase db dump --local --file="$WORK_DIR/schema.sql"
-supabase db dump --local --file="$WORK_DIR/data.sql" --data-only --use-copy \
+supabase db dump --file="$WORK_DIR/roles.sql" --role-only
+supabase db dump --file="$WORK_DIR/schema.sql"
+supabase db dump --file="$WORK_DIR/data.sql" --data-only --use-copy \
   -x storage.buckets_vectors -x storage.vector_indexes
 
 test -s "$WORK_DIR/schema.sql"
