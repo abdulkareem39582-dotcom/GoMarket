@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 # The pinned CLI 3.6.0 two-stack local restore verifies synthetic auth.users/encrypted_password,
 # identities, sessions, refresh_tokens and Storage metadata in the data-only dump.
 # The database backup also writes a separate storage-metadata.json inventory.
-# A synthetic verified TOTP factor and two-stack local GoTrue/PostgREST restore are verified; hosted/production-derived restore and Storage binary recovery remain unverified.
+# A synthetic verified TOTP factor, two-stack local GoTrue/PostgREST restore and separate Storage API binary transfer are verified; encrypted archive restore and hosted/production-derived restore remain unverified.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -140,7 +140,7 @@ try {
 
     Write-Host "Encrypted Storage archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify Storage binary transfer and hosted/production-derived restore before claiming full recovery."
+    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify encrypted Storage archive extraction/restore and hosted/production-derived restore before claiming full recovery; a separate local Storage API binary transfer passed."
 
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
