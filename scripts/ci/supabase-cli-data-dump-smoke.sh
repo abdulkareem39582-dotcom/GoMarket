@@ -8,6 +8,7 @@ set -euo pipefail
 
 WORK_DIR="$(mktemp -d "$RUNNER_TEMP/gomarket-cli-dump-smoke.XXXXXX")"
 RESTORE_DB_NAME="gomarket_cli_restore_smoke_${RANDOM}"
+RESTORE_DB_URL="${DB_URL%/*}/$RESTORE_DB_NAME"
 cleanup() {
   if [[ -n "${RESTORE_DB_NAME:-}" ]]; then
     psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "DROP DATABASE IF EXISTS $RESTORE_DB_NAME WITH (FORCE)" >/dev/null 2>&1 || true
