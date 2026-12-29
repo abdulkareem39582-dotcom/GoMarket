@@ -2,11 +2,11 @@
 
 ## Result
 
-**PASS** on RC source head `dab29d743b7c0a6fc6b0b64868ec0dab03b9a064`.
+**PASS** on RC source head `cf63ab5a16549463112a19fa0a87615afe01e6db`.
 
-- Supabase signed-JWT authorization workflow: [52418905309](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905309)
-- GoMarket CI, including Playwright browser smoke: [52418905217](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905217)
-- Standalone production build: [52418905111](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905111)
+- Supabase signed-JWT + local CLI dump workflow: [52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)
+- GoMarket CI, including Playwright browser smoke: [52420619074](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619074)
+- Standalone production build: [52420619166](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619166)
 
 ## Test environment
 
@@ -52,16 +52,35 @@ The harness creates two synthetic seller/buyer pairs and an outsider, obtains re
 
 These checks exercise actual Auth-issued JWTs through the local API gateway and PostgREST, rather than simulated request claims.
 
+## Supabase CLI backup export contract
+
+The same disposable local project then ran the pinned Supabase CLI 3.6.0 dump commands used by the backup workflow:
+
+- Role-only export.
+- Schema export.
+- Data-only export with COPY format and the configured Storage vector-table exclusions.
+
+Verified:
+- The schema dump excludes managed Auth/Storage table definitions.
+- The data-only dump contains a synthetic `auth.users` row.
+- The data-only dump contains synthetic Storage bucket/object metadata.
+- The uploaded synthetic Storage object binary is not present in the SQL data dump.
+- The temporary dump files are removed after assertions.
+
+This confirms the intended local CLI export boundary, not a remote production export. The local project is deliberately unlinked from any hosted Supabase project.
+
 ## Isolation and cleanup
 
-The workflow stops the entire disposable local Supabase stack after the tests. Synthetic Auth users and rows are intentionally left only inside that temporary runner database; audit rows are append-only and are not deleted. No production or staging database, Auth, Storage, customer data, secrets, or deployment was touched.
+The workflow stops the entire disposable local Supabase stack after the tests. Synthetic Auth users and rows are intentionally left only inside that temporary runner database; audit rows are append-only and are not deleted. Dump files are removed before the job ends. No production or staging database, Auth, Storage, customer data, secrets, or deployment was touched.
 
 ## Remaining release gates
 
-This local signed-JWT runtime coverage does not replace:
+This local signed-JWT and CLI export coverage does not replace:
 
 - Hosted staging buyer/seller/admin acceptance journeys.
 - A full production-backup-derived restore rehearsal in an approved isolated environment.
 - Production-specific migration reconciliation and explicit rollout approval.
+
+See also [DISASTER_RECOVERY_CHECKLIST.md](../ops/DISASTER_RECOVERY_CHECKLIST.md) for the corrected Auth/Storage archive inventory and remaining recovery gates.
 
 PR #267 remains draft and unmerged. No deployment or hosted project mutation was performed.
