@@ -48,7 +48,7 @@ test("contact privacy fetches only the selected unblocked participant", () => {
   assert.ok(source.includes("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);"));
   assert.ok(source.includes("setShowContactDetails(false);"));
   assert.ok(source.includes("setShowContactEditor(false);"));
-  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
+  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== accountId"));
 });
 
 test("inbox loading never bulk-fetches other users' private contact records", () => {
@@ -100,9 +100,11 @@ test("block relationships refresh in realtime when either participant changes a 
 
 
 test("private contact responses cannot cross an account or conversation switch", () => {
-  const start = source.indexOf("const accountId = user.id;", source.indexOf("setOtherContact(null);"));
+  const contactStart = source.indexOf("async function loadOtherContact");
+  const start = source.lastIndexOf("useEffect(() => {", contactStart);
   const end = source.indexOf("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);", start);
   const effect = source.slice(start, end);
+  assert.ok(effect.includes("const accountId = user.id;"));
   assert.ok(effect.includes("const conversationId = selectedId;"));
   assert.ok(effect.includes("currentUserIdRef.current === accountId"));
   assert.ok(effect.includes("selectedIdRef.current === conversationId"));
