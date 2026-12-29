@@ -45,6 +45,19 @@ function writePendingModerationOperation(storageKey, value) {
   }
 }
 
+async function hashModerationReason(reason) {
+  if (!globalThis.crypto?.subtle || typeof TextEncoder === "undefined") return null;
+  try {
+    const digest = await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(reason),
+    );
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
 function clearPendingModerationOperation(storageKey) {
   if (typeof sessionStorage === "undefined") return;
   try {
@@ -643,6 +656,15 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setError(t("A moderation reason is required."));
       return;
     }
+    const reasonHash = action === "restore" ? "" : await hashModerationReason(reason);
+    if (action !== "restore" && !reasonHash) {
+      setError(t("This browser cannot verify the original moderation reason. Do not retry this operation from this device."));
+      return;
+    }
+    if (action !== "restore" && pendingOperation && !pendingOperation.reason && pendingOperation.reasonHash !== reasonHash) {
+      setError(t("The reason does not match the original pending operation. Use the original reason; do not create a new operation."));
+      return;
+    }
     const operationId = pendingOperation?.operationId || createModerationOperationId();
     const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
     const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };
@@ -650,6 +672,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     writePendingModerationOperation(storageKey, {
       operationId,
       durationHours: requestDurationHours,
+      reasonHash,
     });
 
     setError("");
