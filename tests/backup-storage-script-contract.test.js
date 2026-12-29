@@ -197,3 +197,19 @@ test("local Auth smoke explicitly enables TOTP enrollment and verification", () 
   assert.match(cliDumpSmoke, /auth\.mfa_factors/);
   assert.match(cliDumpSmoke, /AUTH_MFA_FACTOR_ID/);
 });
+
+test("disposable CLI export smoke restores Auth and Storage rows into a clean database", () => {
+  for (const token of [
+    "CREATE DATABASE $RESTORE_DB_NAME",
+    "pg_dump --schema-only --no-owner --no-acl",
+    ' -f "$WORK_DIR/data.sql"',
+    "auth.users",
+    "auth.identities",
+    "auth.sessions",
+    "auth.refresh_tokens",
+    "auth.mfa_factors",
+    "storage.objects",
+    "DROP DATABASE IF EXISTS $RESTORE_DB_NAME WITH (FORCE)",
+  ]) assert.ok(cliDumpSmoke.includes(token), "missing clean-target restore contract: " + token);
+  assert.match(cliDumpSmoke, /Clean-target logical restore preserved auth\.users/);
+});
