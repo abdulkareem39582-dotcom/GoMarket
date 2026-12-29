@@ -109,6 +109,16 @@ ids.target = target.id;
 const adminToken = await login(admin);
 const reporterToken = await login(reporter);
 
+const mfaEnrollment = await request('/auth/v1/factors', {
+  method: 'POST',
+  bearer: adminToken,
+  body: { factor_type: 'totp', friendly_name: 'GoMarket CLI dump smoke' },
+});
+if (!mfaEnrollment.response.ok || !mfaEnrollment.data?.id || !mfaEnrollment.data?.totp?.secret) {
+  throw new Error(`Local Auth could not enroll a disposable TOTP factor for the CLI dump smoke (HTTP ${mfaEnrollment.response.status}).`);
+}
+process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled for the local Auth data-dump contract smoke.\\n');
+
 psql(`
   begin;
   insert into public.admin_users(user_id) values ('${ids.admin}'::uuid);
