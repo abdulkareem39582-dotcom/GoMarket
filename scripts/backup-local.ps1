@@ -34,6 +34,7 @@ $Stamp = $BackupSetId
 $WorkDir = Join-Path $env:TEMP "gomarket-backup-$ProjectRef-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$ProjectRef-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
+$BackupCompleted = $false
 if ((Test-Path $Archive) -or (Test-Path $ChecksumFile)) {
     throw "Backup set '$BackupSetId' already exists. Choose a new BackupSetId; existing archives will not be overwritten."
 }
@@ -173,7 +174,9 @@ select jsonb_build_object(
 
     $Hash = Get-FileHash -Path $Archive -Algorithm SHA256
     "$($Hash.Hash)  $(Split-Path $Archive -Leaf)" | Set-Content -Path $ChecksumFile -Encoding ASCII
+    $BackupCompleted = $true
 
+    try {
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-db-$ProjectRef-*.7z" -File |
             Sort-Object LastWriteTime -Descending |
@@ -187,6 +190,9 @@ select jsonb_build_object(
     } else {
         Write-Host "Retention cleanup skipped. Pass -PruneOlderBackups to remove older archives."
     }
+    } catch {
+        Write-Warning "Backup archive and checksum are complete; retention cleanup failed and was not allowed to remove the new backup: $_"
+    }
 
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
@@ -194,8 +200,12 @@ select jsonb_build_object(
     Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one verified synthetic TOTP factor and a two-stack local GoTrue/PostgREST restore also passed. Hosted/production-derived recovery remains unverified. Managed schema definitions/settings, custom auth/storage policies/triggers and encrypted Storage archive extraction/restore require separate recovery; a synthetic encrypted 7z archive extraction, per-object hash and Storage API restore passed locally."
 }
 catch {
-    if (Test-Path $Archive) { Remove-Item $Archive -Force }
-    if (Test-Path $ChecksumFile) { Remove-Item $ChecksumFile -Force }
+    if (-not $BackupCompleted) {
+        if (Test-Path $Archive) { Remove-Item $Archive -Force }
+        if (Test-Path $ChecksumFile) { Remove-Item $ChecksumFile -Force }
+    } else {
+        Write-Warning "A verified backup exists at $Archive; it was preserved despite a later reporting error."
+    }
     throw
 }
 finally {
