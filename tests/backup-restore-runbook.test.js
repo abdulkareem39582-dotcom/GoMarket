@@ -62,6 +62,6 @@ test("backup runbook explicitly identifies Auth records as missing from the CLI 
   assert.match(runbook, /db dump` excludes the managed `auth` and `storage` schemas/);
   assert.match(runbook, /`data.sql` does **not** contain Auth users/);
   assert.match(runbook, /No Auth-record export or recovery mechanism is implemented/);
-  assert.match(runbook, /supported Supabase-managed backup/PITR/);
-  assert.doesNotMatch(runbook, /Auth user/identity/MFA/session records and Storage bucket/object metadata in `data.sql`/);
+  assert.ok(runbook.includes("supported Supabase-managed backup/PITR"));
+  assert.ok(!runbook.includes("Auth user/identity/MFA/session records and Storage bucket/object metadata in `data.sql`"));
 });
