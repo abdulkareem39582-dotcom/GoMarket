@@ -53,7 +53,6 @@ jobs:
     env:
       SUPABASE_TELEMETRY_DISABLED: "1"
       SUPABASE_NO_UPDATE_NOTIFIER: "1"
-      AUTH_RESTORE_FIXTURE_FILE: ${{ runner.temp }}/gomarket-auth-restore-fixture.json
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,6 +143,8 @@ jobs:
             -c "NOTIFY pgrst, 'reload schema'; SELECT pg_sleep(2);"
 
       - name: Exercise signed JWT authorization through GoTrue and PostgREST
+        env:
+          AUTH_RESTORE_FIXTURE_FILE: ${{ runner.temp }}/gomarket-auth-restore-fixture.json
         run: |
           node --check scripts/ci/admin-rpc-signed-jwt-smoke.mjs
           node scripts/ci/admin-rpc-signed-jwt-smoke.mjs
@@ -151,6 +152,8 @@ jobs:
           node scripts/ci/chat-rls-signed-jwt-smoke.mjs
 
       - name: Verify Supabase CLI schema and data dump boundaries
+        env:
+          AUTH_RESTORE_FIXTURE_FILE: ${{ runner.temp }}/gomarket-auth-restore-fixture.json
         working-directory: ${{ runner.temp }}/gomarket-authz-supabase
         run: bash "$GITHUB_WORKSPACE/scripts/ci/supabase-cli-data-dump-smoke.sh"
 
