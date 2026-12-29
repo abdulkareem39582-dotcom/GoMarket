@@ -201,6 +201,7 @@ test("local Auth smoke explicitly enables TOTP enrollment and verification", () 
 test("disposable CLI export smoke restores Auth and Storage rows into a clean database", () => {
   for (const token of [
     "CREATE DATABASE $RESTORE_DB_NAME",
+    "RESTORE_DB_URL=",
     "pg_dump --schema-only --no-owner --no-acl",
     "postgres:17.12",
     '-f /backup/data.sql',
