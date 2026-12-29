@@ -22,13 +22,13 @@ $ErrorActionPreference = "Stop"
 #   4. Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
 #      of exported database records and Storage metadata; Auth user records are not exported.
 #
-# IMPORTANT: Supabase CLI db dump excludes managed auth/storage schemas from
-# both schema and data exports. Auth users, identities, MFA factors, sessions,
-# password hashes and refresh tokens are NOT included in data.sql. Storage
-# bucket/object metadata is exported separately to storage-metadata.json via a
-# read-only query; Storage object binaries are handled by backup-storage.ps1.
-# Auth/Storage managed schema definitions, custom policies/triggers and project
-# settings require a separate, supported recovery path.
+# IMPORTANT: The schema dump excludes managed Auth/Storage table definitions.
+# The data-only dump includes managed-schema rows: the pinned Supabase CLI 3.6.0
+# local smoke verified a synthetic auth.users row and Storage bucket/object rows.
+# storage-metadata.json is a separate read-only inventory; Storage binaries are
+# handled by backup-storage.ps1. Identity/MFA/session table coverage has not yet
+# been independently asserted, and managed schema definitions, custom
+# policies/triggers and project settings require separate recovery.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
@@ -42,7 +42,7 @@ if (Test-Path $WorkDir) {
     throw "Temporary backup workspace already exists: $WorkDir. Inspect and securely remove it manually before retrying; stale plaintext will never be reused."
 }
 if (-not $AcknowledgeSensitiveDataExport) {
-    throw "This export contains sensitive database records and Storage metadata; Auth user records are excluded. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
+    throw "This export contains sensitive database records, Auth data and Storage metadata. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
 }
 
 function Assert-Command($Name) {
@@ -110,9 +110,9 @@ try {
         }
     }
 
-    # Supabase db dump excludes both managed auth and storage schemas, including
-    # its data-only export. Inventory Storage metadata separately through a
-    # read-only query; this does not export Auth records.
+    # The schema dump omits managed Auth/Storage table definitions; the pinned
+    # CLI 3.6.0 local smoke verified auth.users and Storage rows in data-only
+    # output. Inventory Storage metadata separately as a second read-only check.
     $StorageMetadataQuery = @"
 select jsonb_build_object(
     'buckets', coalesce(
@@ -141,11 +141,11 @@ select jsonb_build_object(
         "Backup set ID: $BackupSetId",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
-        "Auth users, identities, MFA factors, sessions, password hashes and refresh tokens: NOT INCLUDED; Supabase CLI excludes managed auth schema from db dump",
-        "Storage bucket/object metadata: NOT INCLUDED in data.sql; separately exported to storage-metadata.json via read-only query",
+        "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 local smoke verified synthetic auth.users. Identity/MFA/session subtable coverage still requires explicit assertions; highly sensitive",
+        "Storage bucket/object metadata: INCLUDED in data.sql (verified by local CLI smoke) and separately inventoried in storage-metadata.json",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
-        "Auth/Storage managed schema definitions, Auth records, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Storage metadata may contain object names, owner identifiers and custom metadata; restrict archive access. Auth user data is absent from this archive.",
+        "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
+        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Verify Auth subtable coverage before claiming full recoverability.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
@@ -183,7 +183,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: data.sql excludes managed Auth/Storage schemas. Auth records require a separate supported recovery path; Storage metadata is in storage-metadata.json and object binaries are in the separate Storage archive."
+    Write-Host "Reminder: data.sql includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke, but Auth subtable coverage is not fully verified. Managed schema definitions/settings and Storage binaries require separate recovery."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
