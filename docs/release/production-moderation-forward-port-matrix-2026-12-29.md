@@ -81,3 +81,10 @@ The disposable SQL behavior test creates synthetic Auth/admin/listing fixtures a
 **Scope limitation:** this is a schema-only baseline rehearsal, not a full restore of a current production backup. It contains no production account rows and does not test the live Edge Function against production Auth. It does not replace the required full production-derived backup restore, real non-admin/admin JWT negative tests, concurrent listing/moderation tests, or live buyer/seller/admin acceptance. The candidate must remain outside active migrations until those gates and a separate reviewed rollout plan are complete.
 
 No live production or staging database, Storage, Auth, Edge Function, secrets, configuration, or deployment changes were made. PR #267 remains draft and unmerged.
+
+
+### Concurrent listing/moderation lock-order regression
+
+A two-session shell regression was added at `scripts/ci/moderation-lock-order-concurrency.sh`. Session A acquires the exact seller advisory-lock key used by the moderation/listing guard, then waits before touching the listing row. Session B attempts to activate the hidden listing and must receive SQLSTATE `40001` immediately from the `pg_try_advisory_xact_lock` guard. If the trigger regresses to a blocking advisory lock, the test fails rather than silently accepting the deadlock/serialization path.
+
+The test ran successfully as step 13 in production schema migration smoke **52414542532** (commit `5b13a0c7809bba43331720aa61f5ea0955d6e872`). Full GoMarket CI including Playwright also passed on that commit (**52414542297**); latest-head regression tests passed on `e7f28d51a0fbd2102e0c8fa36cdcb675a04b1daa`. The latest-head CI was still running its repeated Chromium/browser stage when this note was written; the preceding full browser run was successful.
