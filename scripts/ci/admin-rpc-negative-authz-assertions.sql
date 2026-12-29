@@ -16,6 +16,18 @@ values
 insert into public.admin_users(user_id)
 values ('a9100000-0000-4000-8000-000000000010');
 
+-- The report rate-limit trigger requires an authenticated actor even
+-- though the fixture itself is inserted by the disposable database owner.
+select set_config(
+  'request.jwt.claim.sub',
+  'a9200000-0000-4000-8000-000000000020',
+  true
+);
+select set_config('request.jwt.claims',
+  '{"sub":"a9200000-0000-4000-8000-000000000020","role":"authenticated"}',
+  true
+);
+
 insert into public.user_reports(id,reporter_id,reported_user_id,reason,status)
 values (
   'b9100000-0000-4000-8000-000000000010',
