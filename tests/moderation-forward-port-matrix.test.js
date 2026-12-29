@@ -113,3 +113,68 @@ test("production moderation preflight checks every lifecycle and recovery RPC na
   assert.match(moderationPreflight, /all moderation lifecycle and recovery RPC names are absent/);
   assert.match(moderationPreflight, /from pg_proc p/);
 });
+
+
+const lifecycleCandidate = await readFile(
+  new URL("../supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql", import.meta.url),
+  "utf8",
+);
+const lifecycleBehavior = await readFile(
+  new URL("../scripts/ci/moderation-lifecycle-behavior-assertions.sql", import.meta.url),
+  "utf8",
+);
+
+test("production moderation lifecycle remains a disposable rehearsal candidate", () => {
+  assert.match(lifecycleCandidate, /PRODUCTION-SPECIFIC MODERATION LIFECYCLE REHEARSAL CANDIDATE ONLY/);
+  assert.match(lifecycleCandidate, /NOT AN ACTIVE SUPABASE MIGRATION/);
+  assert.match(lifecycleCandidate, /do not recreate its trigger/i);
+  assert.doesNotMatch(
+    lifecycleCandidate,
+    /create(?: or replace)? function private\.prevent_suspended_listing_activation\s*\(/i,
+    "candidate must reuse the RC non-blocking listing guard",
+  );
+  assert.doesNotMatch(
+    lifecycleCandidate,
+    /create trigger listings_block_suspended_activation/i,
+    "candidate must not install a duplicate listing activation trigger",
+  );
+});
+
+test("production moderation lifecycle candidate contains all ten required service RPCs", () => {
+  for (const name of [
+    "acquire_user_moderation_lock",
+    "apply_user_moderation",
+    "apply_user_moderation_unlocked",
+    "begin_user_moderation_reconciliation",
+    "finish_user_moderation_reconciliation",
+    "list_user_moderation_operation_locks",
+    "mark_user_moderation_reconciliation",
+    "record_user_moderation_failure",
+    "release_user_moderation_lock",
+    "service_record_moderation_reconciliation_audit",
+  ]) {
+    assert.match(
+      lifecycleCandidate,
+      new RegExp("create(?: or replace)? function public\\." + name + "\\s*\\(", "i"),
+      "candidate must define " + name,
+    );
+  }
+  assert.match(lifecycleCandidate, /p_database_status not in \('active','suspended','permanently_banned'\)/);
+  assert.match(lifecycleCandidate, /from public, anon, authenticated, service_role/);
+  assert.match(lifecycleCandidate, /to service_role/);
+  assert.match(lifecycleCandidate, /acquired_at <= pg_catalog\.now\(\) - interval '180 seconds'/);
+  assert.match(lifecycleCandidate, /updated_at <= pg_catalog\.now\(\) - interval '180 seconds'/);
+});
+
+test("moderation lifecycle behavior suite rolls back synthetic fixtures", () => {
+  assert.match(lifecycleBehavior, /^begin;/i);
+  assert.match(lifecycleBehavior.trimEnd(), /rollback;$/i);
+  for (const contract of [
+    "Duplicate moderation operation was not idempotent",
+    "modified-listing skip",
+    "activation guard allowed a permanently banned seller",
+    "Stale original operation was not claimed",
+    "Stale interrupted recovery was not reclaimed",
+    "recent moderation operation was incorrectly claimable",
+  ]) assert.ok(lifecycleBehavior.includes(contract), contract);
+});
