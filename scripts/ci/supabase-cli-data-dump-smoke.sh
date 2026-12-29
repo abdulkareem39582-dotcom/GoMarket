@@ -120,10 +120,12 @@ supabase status --stack restore --output-format json > "$WORK_DIR/restore-status
 RESTORE_DB_URL="$(jq -r '.env.DB_URL // empty' "$WORK_DIR/restore-status.json")"
 RESTORE_API_URL="$(jq -r '.env.API_URL // empty' "$WORK_DIR/restore-status.json")"
 RESTORE_ANON_KEY="$(jq -r '.env.ANON_KEY // empty' "$WORK_DIR/restore-status.json")"
-if [[ -z "$RESTORE_DB_URL" || -z "$RESTORE_API_URL" || -z "$RESTORE_ANON_KEY" || "$RESTORE_DB_URL" == "$DB_URL" ]]; then
+RESTORE_SERVICE_ROLE_KEY="$(jq -r '.env.SERVICE_ROLE_KEY // empty' "$WORK_DIR/restore-status.json")"
+if [[ -z "$RESTORE_DB_URL" || -z "$RESTORE_API_URL" || -z "$RESTORE_ANON_KEY" || -z "$RESTORE_SERVICE_ROLE_KEY" || "$RESTORE_DB_URL" == "$DB_URL" ]]; then
   echo "::error::The isolated restore stack did not expose independent database and API endpoints."
   exit 1
 fi
+echo "::add-mask::$RESTORE_SERVICE_ROLE_KEY"
 export RESTORE_API_URL RESTORE_ANON_KEY
 
 if [[ ! -s "$AUTH_RESTORE_FIXTURE_FILE" ]]; then
@@ -182,4 +184,28 @@ echo "PASS: Clean Supabase target contains the restored Auth user/hash, identity
 node --check "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
 node "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
 echo "PASS: GoTrue password sign-in, refresh-token exchange, MFA challenge/verify, and PostgREST authorization succeeded after restore."
+
+# Database dumps carry Storage object metadata, not the binary payload. Re-fetch
+# the source object and upload it to the restored target's existing object row.
+curl --fail-with-body --silent --show-error \
+  "$API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
+  -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -o "$WORK_DIR/source-object-restored.txt"
+cmp "$WORK_DIR/object.txt" "$WORK_DIR/source-object-restored.txt"
+curl --fail-with-body --silent --show-error \
+  -X POST "$RESTORE_API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
+  -H "apikey: $RESTORE_SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $RESTORE_SERVICE_ROLE_KEY" \
+  -H "Content-Type: text/plain" \
+  -H "x-upsert: true" \
+  --data-binary "@$WORK_DIR/source-object-restored.txt" \
+  -o /dev/null
+curl --fail-with-body --silent --show-error \
+  "$RESTORE_API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
+  -H "apikey: $RESTORE_SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $RESTORE_SERVICE_ROLE_KEY" \
+  -o "$WORK_DIR/target-object-restored.txt"
+cmp "$WORK_DIR/object.txt" "$WORK_DIR/target-object-restored.txt"
+echo "PASS: Storage object binary was transferred separately and retrieved byte-for-byte from the restored target."
 echo "PASS: The isolated restore stack, synthetic credentials, SQL dumps, and fixture were stopped or removed after verification."
