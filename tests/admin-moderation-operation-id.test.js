@@ -164,3 +164,12 @@ test("moderation fails closed when retry identity cannot be persisted or is from
   assert.match(dashboard, /if \(!pendingOperationSaved\) \{[\s\S]*Could not safely save this moderation operation for retry/);
   assert.match(dashboard, /!pendingOperation\.reasonHash[\s\S]*This pending operation predates reason verification/);
 });
+
+test("dashboard-wide warning exposes unresolved moderation locks and links directly to lock details", () => {
+  assert.match(dashboard, /!loading && \(!moderationLocksReady \|\| moderationOperationLocks\.length > 0\)/);
+  assert.match(dashboard, /role="alert"/);
+  assert.match(dashboard, /moderationOperationLocks\.length/);
+  assert.match(dashboard, /Moderation lock status could not be loaded\. Refresh the dashboard; do not assume there are no pending operations\./);
+  assert.match(dashboard, /setTab\("users"\);[\s\S]*refreshModerationLocks\(\)/);
+  assert.match(dashboard, /disabled=\{refreshingModerationLocks\}/);
+});
