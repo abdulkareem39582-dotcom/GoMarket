@@ -90,3 +90,15 @@ test("admin moderation fails closed when lock status is unavailable or the targe
     "lock state must be checked before prompting or issuing a moderation request",
   );
 });
+
+test("moderation lock refreshes cannot overwrite state after an admin switch or newer refresh", () => {
+  assert.match(dashboard, /const moderationLockRequestRef = useRef\(0\)/);
+  assert.match(dashboard, /moderationLockRequestRef\.current \+= 1/);
+  assert.match(dashboard, /const requestedUserId = user\.id/);
+  assert.match(dashboard, /moderationLockRequestRef\.current === requestId/);
+  assert.match(dashboard, /currentAdminUserIdRef\.current === requestedUserId/);
+  assert.match(dashboard, /if \(!isCurrentRequest\(\)\) return/);
+  assert.match(dashboard, /if \(isCurrentRequest\(\)\) setRefreshingModerationLocks\(false\)/);
+  assert.match(dashboard, /setModerationOperationLocks\(\[\]\)/);
+  assert.match(dashboard, /setModerationLocksReady\(false\)/);
+});
