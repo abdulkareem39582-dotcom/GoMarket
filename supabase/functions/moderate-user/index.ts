@@ -349,6 +349,39 @@ Deno.serve(async (req: Request) => {
       if (priorOperation.target_user_id !== targetUserId || priorOperation.action !== action) {
         return reply(409, { error: "This operation ID was already used for a different moderation action." });
       }
+
+      // A committed event does not prove that its durable operation lock was
+      // released. Do not report full completion while the exact lock remains.
+      const { data: operationLocks, error: operationLocksError } = await adminClient.rpc(
+        "list_user_moderation_operation_locks",
+        { p_admin_id: adminId },
+      );
+      if (operationLocksError || !Array.isArray(operationLocks)) {
+        console.error("Could not verify the committed moderation operation lock:", operationLocksError?.code || "invalid_lock_list");
+        return reply(500, {
+          error: "The moderation event was committed, but its operation-lock state could not be verified. Do not retry with a new operation ID.",
+          committed: true,
+          idempotent: true,
+          event_id: priorOperation.id,
+          operation_id: operationId,
+          operation_lock_state: "unknown",
+        });
+      }
+
+      const matchingLock = operationLocks.find((lock: Record<string, unknown>) =>
+        lock.target_user_id === targetUserId && lock.operation_id === operationId
+      );
+      if (matchingLock) {
+        return reply(409, {
+          error: "This moderation action is already committed, but its operation lock remains. Do not retry with a new operation ID; refresh the moderation queue and resolve the existing operation.",
+          committed: true,
+          idempotent: true,
+          event_id: priorOperation.id,
+          operation_id: operationId,
+          operation_lock_state: matchingLock.state,
+        });
+      }
+
       return reply(200, {
         ...(priorOperation.details || {}),
         ok: true,
