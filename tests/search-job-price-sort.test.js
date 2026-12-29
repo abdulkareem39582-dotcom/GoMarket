@@ -10,6 +10,10 @@ const sqlAssertions = await readFile(
   new URL("../scripts/ci/search-public-listings-assertions.sql", import.meta.url),
   "utf8",
 );
+const listingPayload = await readFile(
+  new URL("../src/lib/my-ads-utils.js", import.meta.url),
+  "utf8",
+);
 const categoryMarketplace = await readFile(
   new URL("../src/lib/category-marketplace.js", import.meta.url),
   "utf8",
@@ -40,4 +44,8 @@ test("disposable PostgreSQL smoke exercises salary sort, max fallback, currency,
   assert.match(sqlAssertions, /array\[/);
   assert.match(sqlAssertions, /Job salary overlapping min\/max range filter failed/);
   assert.match(sqlAssertions, /rollback;/i);
+});
+
+test("job salary currency is mirrored into the listing currency used by server filters", () => {
+  assert.match(listingPayload, /form\.category === "Jobs" \? \(categoryDetails\.salaryCurrency === "USD" \? "USD" : "GEL"\)/);
 });
