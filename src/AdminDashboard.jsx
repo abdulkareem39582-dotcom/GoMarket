@@ -379,7 +379,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       evidenceRequestRef.current === requestId &&
       currentAdminUserIdRef.current === requestedUserId;
     setExpandedEvidence(report.id);
-    if (evidenceByReport[report.id]) return;
+    if (evidenceByReport[report.id]) {
+      setEvidenceLoading("");
+      return;
+    }
     if (!report.conversation_id) {
       setEvidenceByReport(prev => ({ ...prev, [report.id]: { error: t("No linked conversation is available for this report.") } }));
       return;
