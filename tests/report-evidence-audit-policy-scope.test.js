@@ -6,7 +6,7 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
   "utf8",
 );
-const normalized = migration.replace(/\\s+/g, " ").toLowerCase();
+const normalized = migration.replace(/\s+/g, " ").toLowerCase();
 
 function policyBody(name, table) {
   const marker = 'create policy "' + name.toLowerCase() + '" on public.' + table;
@@ -17,9 +17,9 @@ function policyBody(name, table) {
   return normalized.slice(start, end);
 }
 
-for (const [table, policy, row] of [
-  ["conversations", "Admins can investigate audited reported conversations", "conversations.id"],
-  ["messages", "Admins can review audited reported chat evidence", "messages.conversation_id"],
+for (const [table, policy, rowPredicate] of [
+  ["conversations", "Admins can investigate audited reported conversations", "r.conversation_id = conversations.id"],
+  ["messages", "Admins can review audited reported chat evidence", "r.conversation_id = messages.conversation_id"],
 ]) {
   test(table + " evidence access requires same-admin recent audit for a linked report", () => {
     const body = policyBody(policy, table);
@@ -28,7 +28,7 @@ for (const [table, policy, row] of [
     assert.match(body, /a.user_id = \(select auth.uid\(\)\)/);
     assert.match(body, /public.user_reports r/);
     assert.match(body, /public.admin_audit_logs audit/);
-    assert.match(body, new RegExp(row.replace(".", "\\\\.") + " = " + (table === "conversations" ? "r.conversation_id" : "r.conversation_id")));
+    assert.ok(body.includes(rowPredicate), "policy must bind the report to this " + table + " row");
     assert.match(body, /audit.report_id = r.id/);
     assert.match(body, /audit.admin_id = \(select auth.uid\(\)\)/);
     assert.match(body, /audit.action = 'report_evidence_viewed'/);
@@ -36,8 +36,8 @@ for (const [table, policy, row] of [
   });
 }
 
-test("the evidence policies are explicitly conversation-scoped, not message-scoped", () => {
+test("the messages evidence policy is conversation-scoped rather than message-scoped", () => {
   const messages = policyBody("Admins can review audited reported chat evidence", "messages");
   assert.match(messages, /r.conversation_id = messages.conversation_id/);
-  assert.doesNotMatch(messages, /r.message_id = messages.id/);
+  assert.doesNotMatch(messages, /r\.message_id = messages\.id/);
 });
