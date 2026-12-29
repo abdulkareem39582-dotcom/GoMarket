@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]{7,63}$')]
     [string]$BackupSetId,
+    [Parameter(Mandatory = $true)]
+    [switch]$AcknowledgeSensitiveDataExport,
     [switch]$PruneOlderBackups,
     [ValidateRange(1, 365)]
     [int]$KeepLatestBackups = 14
@@ -15,6 +17,8 @@ $ErrorActionPreference = "Stop"
 # GoMarket Supabase Storage object backup.
 # Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp -BackupSetId gomarket-20261228-preflight-01
 # Requires an authenticated Supabase CLI and 7-Zip.
+# Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
+# of private chat attachments, seller-verification documents, and listing photos.
 #
 # The schema portion of the Supabase CLI database dump excludes managed auth
 # and storage schema definitions; its data-only dump includes Auth records and
@@ -26,11 +30,17 @@ $ErrorActionPreference = "Stop"
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
-$WorkDir = Join-Path $env:TEMP "gomarket-storage-backup-$Stamp"
+$WorkDir = Join-Path $env:TEMP "gomarket-storage-backup-$ProjectRef-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-storage-$ProjectRef-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
 if ((Test-Path $Archive) -or (Test-Path $ChecksumFile)) {
     throw "Backup set '$BackupSetId' already exists. Choose a new BackupSetId; existing archives will not be overwritten."
+}
+if (Test-Path $WorkDir) {
+    throw "Temporary Storage workspace already exists: $WorkDir. Inspect and securely remove it manually before retrying; stale plaintext will never be reused."
+}
+if (-not $AcknowledgeSensitiveDataExport) {
+    throw "This export downloads private marketplace files. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
 }
 $Buckets = @("chat-audio", "chat-photos", "listing-photos", "seller-verification")
 
@@ -62,7 +72,7 @@ if (-not $SevenZipPath) {
 }
 
 New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+New-Item -ItemType Directory -Path $WorkDir | Out-Null
 try {
     $Manifest = [System.Collections.Generic.List[string]]::new()
     $Manifest.Add("GoMarket Supabase Storage object backup")
