@@ -80,7 +80,7 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 });
 
 test("database backup manifest identifies sensitive Auth and Storage data correctly", () => {
-  assert.match(databaseBackupScript, /Auth data: INCLUDED in data\.sql; pinned CLI 3\.6\.0 local smoke verified synthetic auth\.users\. MFA-factor rows and full restore remain unverified; highly sensitive/);
+  assert.match(databaseBackupScript, /Auth data: INCLUDED in data\.sql; pinned CLI 3\.6\.0 local smoke verified synthetic auth\.users\/encrypted_password, identities, sessions and refresh_tokens; MFA-factor rows and full restore remain unverified; highly sensitive/);
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql \(verified by local CLI smoke\) and separately inventoried in storage-metadata\.json/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
