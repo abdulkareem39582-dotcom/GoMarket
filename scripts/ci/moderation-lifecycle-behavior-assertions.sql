@@ -59,7 +59,39 @@ insert into public.user_moderation_operation_locks(
 
 set local role service_role;
 
-do $$
+-- service_role retains SELECT for the trusted Edge Function, but direct
+-- INSERT/UPDATE/DELETE on current moderation state and history must be denied.
+do $service_role_write$
+declare
+  v_statement text;
+  v_statements text[] := array[
+    'insert into public.user_moderation(user_id,status) values (''a2000000-0000-4000-8000-000000000002'',''active'')',
+    'update public.user_moderation set reason=''direct write attempt'' where user_id=''a2000000-0000-4000-8000-000000000002''',
+    'delete from public.user_moderation_events where target_user_id=''a2000000-0000-4000-8000-000000000002''',
+    'insert into public.user_moderation_events(operation_id,target_user_id,admin_id,action) values (''d2000000-0000-4000-8000-000000000002'',''a2000000-0000-4000-8000-000000000002'',''a1000000-0000-4000-8000-000000000001'',''operation_failed'')',
+    'insert into public.user_moderation_listing_snapshots(suspension_event_id,listing_id,seller_id,previous_status) values (''d3000000-0000-4000-8000-000000000003'',''b2000000-0000-4000-8000-000000000002'',''a2000000-0000-4000-8000-000000000002'',''active'')'
+  ];
+  v_denied boolean;
+begin
+  perform count(*) from public.user_moderation;
+  perform count(*) from public.user_moderation_events;
+  perform count(*) from public.user_moderation_listing_snapshots;
+
+  foreach v_statement in array v_statements loop
+    v_denied := false;
+    begin
+      execute v_statement;
+    exception when insufficient_privilege then
+      v_denied := true;
+    end;
+    if not v_denied then
+      raise exception 'service_role unexpectedly performed a direct moderation-table write: %',v_statement;
+    end if;
+  end loop;
+end;
+$service_role_write$;
+
+do $
 declare
   v_admin uuid := 'a1000000-0000-4000-8000-000000000001';
   v_target uuid := 'a2000000-0000-4000-8000-000000000002';
