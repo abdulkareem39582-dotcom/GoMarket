@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { translate as tr } from "./i18n";
@@ -25,6 +25,11 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   const currentUserIdRef = useRef(user?.id || null);
   currentUserIdRef.current = user?.id || null;
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    setLoading(false);
+    setMessage("");
+  }, [user?.id]);
 
   async function submit(event) {
     event.preventDefault();
