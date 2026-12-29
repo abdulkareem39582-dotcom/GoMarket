@@ -19,7 +19,8 @@ if [[ -z "$AUTH_EMAIL" ]]; then
   exit 1
 fi
 
-printf 'synthetic storage binary for local CLI dump test' > "$WORK_DIR/object.txt"
+OBJECT_CONTENT='synthetic storage binary for local CLI dump test'
+printf '%s' "$OBJECT_CONTENT" > "$WORK_DIR/object.txt"
 curl --fail-with-body --silent --show-error \
   -X POST "$API_URL/storage/v1/bucket" \
   -H "apikey: $SERVICE_ROLE_KEY" \
@@ -63,7 +64,11 @@ if ! grep -Fq 'gomarket-cli-dump-smoke' "$WORK_DIR/data.sql" \
   echo "::error::Synthetic Storage bucket/object metadata was missing from the Supabase CLI data-only dump."
   exit 1
 fi
+if grep -Fq "$OBJECT_CONTENT" "$WORK_DIR/data.sql"; then
+  echo "::error::Storage object binary content unexpectedly appeared in the database data dump."
+  exit 1
+fi
 
 echo "PASS: Supabase CLI schema dump excludes managed Auth/Storage table definitions."
-echo "PASS: Supabase CLI data-only dump includes synthetic Auth user records and Storage metadata."
+echo "PASS: Supabase CLI data-only dump includes synthetic Auth user records and Storage metadata, but not Storage object binaries."
 echo "PASS: The local CLI export contract matches the backup manifest; dump files were removed after verification."
