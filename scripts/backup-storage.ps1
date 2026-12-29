@@ -97,12 +97,18 @@ try {
 
     foreach ($Bucket in $Buckets) {
         $Destination = Join-Path $WorkDir $Bucket
-        New-Item -ItemType Directory -Force -Path $Destination | Out-Null
         Write-Host "Downloading Storage bucket '$Bucket' from project $ProjectRef..."
+        # Keep the destination absent: Supabase CLI nests a bucket directory
+        # under an existing destination directory during recursive downloads.
+        # The trailing slash scopes the source to this exact bucket root.
         Invoke-Checked "supabase" @(
             "storage", "cp", "ss:///$Bucket/", $Destination,
             "--recursive", "--remote=$ProjectRef", "--experimental", "--yes"
         )
+        # Preserve an empty bucket directory in the archive when it has no objects.
+        if (-not (Test-Path $Destination)) {
+            New-Item -ItemType Directory -Path $Destination | Out-Null
+        }
         $Files = @(Get-ChildItem -Path $Destination -File -Recurse -Force)
         $Bytes = ($Files | Measure-Object -Property Length -Sum).Sum
         if ($null -eq $Bytes) { $Bytes = 0 }
