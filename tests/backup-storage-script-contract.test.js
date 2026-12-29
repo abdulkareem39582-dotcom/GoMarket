@@ -86,7 +86,8 @@ test("Storage backup covers every configured GoMarket bucket", () => {
   for (const bucket of ["chat-audio", "chat-photos", "listing-photos", "seller-verification"]) {
     assert.ok(backupScript.includes('"' + bucket + '"'));
   }
-  assert.ok(backupScript.includes('"storage", "cp", "ss:///$Bucket", $Destination'));
+  assert.ok(backupScript.includes('"storage", "cp", "ss:///$Bucket/", $Destination'));
+  assert.doesNotMatch(backupScript, /"storage", "cp", "ss:\/\/\$Bucket", \$Destination/);
   assert.match(backupScript, /"--recursive", "--remote=\$ProjectRef", "--experimental", "--yes"/);
 });
 
