@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 # of private chat attachments, seller-verification documents, and listing photos.
 #
 # The Supabase CLI schema dump excludes managed Auth/Storage table definitions.
-# The pinned CLI 3.6.0 local smoke verifies synthetic auth.users/encrypted_password,
+# The pinned CLI 3.6.0 two-stack local restore verifies synthetic auth.users/encrypted_password,
 # identities, sessions, refresh_tokens and Storage metadata in the data-only dump.
 # The database backup also writes a separate storage-metadata.json inventory.
 # A synthetic verified TOTP factor and two-stack local GoTrue/PostgREST restore are verified; hosted/production-derived restore and Storage binary recovery remain unverified.
