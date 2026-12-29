@@ -96,7 +96,7 @@ test("database backup manifest identifies sensitive Auth and Storage data correc
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql \(verified by local CLI smoke\) and separately inventoried in storage-metadata\.json/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
-  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Verify MFA-factor rows and a full Auth restore before claiming full recoverability\./);
+  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Verify a full Auth restore before claiming full recoverability\./);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
@@ -105,7 +105,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data\.sql per local CLI smoke and separately inventoried in storage-metadata\.json/);
   assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
-  assert.match(backupScript, /MFA-factor rows and a full Auth restore remain unverified/);
+  assert.match(backupScript, /Synthetic TOTP MFA-factor row is verified; full Auth restore remains unverified/);
 });
 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
