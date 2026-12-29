@@ -43,3 +43,18 @@ test("read receipt completion cannot overwrite a different account's chat state"
   assert.match(handler, /if \(!isCurrentAccount\(\)\) return;/);
   assert.match(handler, /if \(selectedIdRef\.current === conversationId\)/);
 });
+
+
+test("conversation inbox hydration stops immediately when the signed-in account changes", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function loadConversations");
+  const end = messages.indexOf("\n  useEffect(() => { loadConversations();", start);
+  const handler = messages.slice(start, end);
+  assert.match(handler, /const ownerId = user\.id/);
+  assert.match(handler, /currentUserIdRef\.current === ownerId/);
+  assert.match(handler, /buyer_id\.eq\.\$\{ownerId\},seller_id\.eq\.\$\{ownerId\}/);
+  assert.match(handler, /\.eq\("user_id", ownerId\)/);
+  assert.match(handler, /\.neq\("sender_id", ownerId\)/);
+  assert.ok((handler.match(/if \(!isCurrentLoad\(\)\) return;/g) || []).length >= 6);
+  assert.match(handler, /if \(!isCurrentLoad\(\)\) return;[\s\S]*?setConversations\(enriched\)/);
+});
