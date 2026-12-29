@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("chat contact details are fetched only for the other participant", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    setOtherContact(null);");
+  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    const accountId = user.id;\n    const conversationId = selectedId;");
   const end = messages.indexOf("\n\n  async function sendMessage", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
