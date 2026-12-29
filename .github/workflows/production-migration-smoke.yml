@@ -19,6 +19,10 @@ on:
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
+      - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
+      - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
+      - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
       - ".github/workflows/production-migration-smoke.yml"
   pull_request:
     branches: [main]
@@ -120,6 +124,22 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
             echo "::endgroup::"
           done
+
+      - name: Apply production-specific moderation lifecycle candidate (disposable database only)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql
+
+      - name: Assert production moderation lifecycle postflight
+        run: |
+          set -euo pipefail
+          psql -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql | tee /tmp/moderation-postflight.txt
+          if grep -Eq '^[^|]+[|]f[|]' /tmp/moderation-postflight.txt; then
+            echo "::error::Production moderation lifecycle postflight detected schema drift."
+            cat /tmp/moderation-postflight.txt
+            exit 1
+          fi
+
+      - name: Exercise moderation lifecycle and recovery behavior
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/moderation-lifecycle-behavior-assertions.sql
 
       - name: Assert conversation/listing RLS recursion contract
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/conversation-listing-rls-recursion-assertions.sql
