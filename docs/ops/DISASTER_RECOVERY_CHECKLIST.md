@@ -18,6 +18,8 @@ Important Supabase CLI behavior:
 - Treat `data.sql` and the encrypted database archive as highly sensitive credentials. Restrict access, retention, and transfer accordingly.
 - The script separately exports bucket/object metadata to `storage-metadata.json` as an inventory; this is not a substitute for the data dump.
 
+A local Supabase CLI export-contract smoke passed on 2026-12-29 ([run 52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)): the schema dump omitted managed Auth/Storage table definitions, while the data-only dump contained a synthetic Auth user and Storage bucket/object metadata, but not the uploaded Storage object binary. The temporary project was not linked to a hosted Supabase project.
+
 ### Storage binary archive — `scripts/backup-storage.ps1`
 
 The script downloads object binaries from the configured GoMarket buckets:
@@ -69,10 +71,12 @@ Follow the current Supabase guide for exact CLI export/restore commands and vers
 | Database backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
 | Storage binary backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
 | Synthetic PostgreSQL archive/restore | PostgreSQL 17 custom archive restored into a clean disposable database; RLS, helpers, grants and synthetic data checked | PASS |
-| Supabase CLI remote export | Not executed | Not verified |
+| Supabase CLI local export contract | Local CLI smoke confirmed managed schema definitions are omitted while synthetic Auth records and Storage metadata are included in data-only output; Storage object binary content is excluded | PASS (local only) |
+| Supabase CLI remote export | Not executed against a hosted project | Not verified |
 | Production-derived restore | Not executed | Release gate |
-| Auth-user/session recovery | Included in the intended CLI data dump per current Supabase documentation; not verified from a real archive | Not verified |
-| Storage object binary recovery | Separate archive workflow exists; no restore test | Not verified |
+| Auth-user/session recovery | Synthetic `auth.users` row appeared in local data-only dump; no production-derived archive restore | Not verified |
+| Storage bucket/object metadata | Synthetic bucket/object rows appeared in local data-only dump and metadata inventory | PASS (local only) |
+| Storage object binary recovery | Separate archive workflow exists; no binary restore test | Not verified |
 | Auth/Storage custom policies and triggers | Separate reviewed extraction/recovery still required | Not verified |
 | Off-site backup | Not uploaded | Not configured |
 | Retention | Local retention is opt-in; off-site retention not configured | Incomplete |
