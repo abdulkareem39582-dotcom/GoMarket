@@ -126,3 +126,12 @@ This finding is metadata/grant evidence only; no privilege or policy changes wer
 A later read-only production table-grant query supersedes the earlier `user_moderation` grant statement above: authenticated currently has SELECT only on `public.user_moderation`. The same later query found authenticated table-level writes still present on `admin_audit_logs`, `conversations` (INSERT only), `listing_reports`, `listings`, `messages`, `seller_verification_requests`, `user_notifications`, and `user_reports`. `profiles` returned no matching anon/authenticated table-level grants; `support_tickets` and `user_moderation` returned SELECT only. Anon returned SELECT on `listings` only among the queried tables.
 
 This is table-level metadata only. It does not replace the separate column-grant, RLS, function ACL, ownership, and runtime checks. The correction is documentation-only; no database privilege was changed.
+
+
+## Trusted server-role grant correction — 29 Dec 2026
+
+A fresh production-only catalog query including `service_role` found broad direct privileges on `public.user_moderation`: table-level SELECT/INSERT/UPDATE/DELETE/REFERENCES/TRIGGER/TRUNCATE and column-level SELECT/INSERT/UPDATE/REFERENCES on all six legacy columns. The earlier browser-only grant snapshot did not include this role.
+
+The RC migration `20261227200000_restrict_user_moderation_browser_writes.sql` now revokes direct writes and maintenance privileges from `service_role` as well as `PUBLIC`, `anon`, and `authenticated`, and dynamically removes existing column-level INSERT/UPDATE/REFERENCES grants. It intentionally retains service_role SELECT because the trusted `moderate-user` Edge Function reads the current moderation state before it reconciles Auth. The lifecycle write path is the service-role-only SECURITY DEFINER RPC layer; service_role does not need direct table writes.
+
+The production-schema rehearsal postflight now checks both halves of this contract: service_role SELECT remains, and service_role INSERT/UPDATE/DELETE are absent. This is a source change only; no production or staging grants were modified.
