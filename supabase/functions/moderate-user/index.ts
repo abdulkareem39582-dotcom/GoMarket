@@ -11,6 +11,8 @@ function allowedOrigin(origin: string | null): string | null {
   const primaryOrigin = (Deno.env.get("APP_ORIGIN") || "https://go-market-one.vercel.app").trim();
   const appOrigins = [
     primaryOrigin,
+    // Keep the known production alias allowed when APP_ORIGIN is customized.
+    "https://go-market-one.vercel.app",
     // Keep the known GoMarket Vercel alias available to the moderation UI,
     // matching the listing-photo cleanup function.
     "https://go-market-91a0xdhgl-go-market2.vercel.app",
