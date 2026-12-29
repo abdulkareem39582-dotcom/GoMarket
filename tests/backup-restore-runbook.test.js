@@ -65,7 +65,7 @@ test("backup runbook states exactly what the pinned CLI Auth smoke verifies", ()
   assert.ok(runbook.includes("remote CLI export behavior against a hosted source"));
   assert.ok(runbook.includes("Latest PR-head CI run [52428733318]"));
   assert.ok(runbook.includes("two-stack local restore rehearsal"));
-  assert.ok(runbook.includes("52428246863"));
+  assert.ok(runbook.includes("52428733318"));
   assert.ok(runbook.includes("pre-backup refresh-token exchange"));
   assert.ok(runbook.includes("Storage object binaries"));
   assert.ok(runbook.includes("Storage API binary transfer"));
