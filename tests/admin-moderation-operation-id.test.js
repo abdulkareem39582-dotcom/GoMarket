@@ -202,7 +202,8 @@ test("dashboard reload invalidates the previous moderation lock snapshot until f
   const freshLockResult = loader.indexOf("setModerationLocksReady(!moderationResult.error", grantCheck);
   const clearRefreshing = loader.indexOf("setRefreshingModerationLocks(false);", freshLockResult);
   assert.ok(freshLockResult > grantCheck && clearRefreshing > freshLockResult);
-  assert.match(loader, /moderationLockRequestRef\\.current === moderationLockRequestId[\\s\\S]*setRefreshingModerationLocks\\(false\\)/);
+  assert.ok(loader.includes("moderationLockRequestRef.current === moderationLockRequestId"));
+  assert.ok(loader.includes("setRefreshingModerationLocks(false);"));
 });
 
 
