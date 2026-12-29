@@ -477,7 +477,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function openVerificationDocument(request) {
+    const requestedUserId = user.id;
     const { data, error: signedError } = await supabase.storage.from("seller-verification").createSignedUrl(request.document_path, 60);
+    if (currentAdminUserIdRef.current !== requestedUserId) return;
     if (signedError || !data?.signedUrl) { setError(t("Could not securely open this document.")); return; }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
