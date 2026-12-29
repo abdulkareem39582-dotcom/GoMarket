@@ -28,7 +28,7 @@ $ErrorActionPreference = "Stop"
 # storage-metadata.json is a separate read-only inventory; Storage binaries are
 # handled by backup-storage.ps1. The expanded local smoke verifies a synthetic TOTP MFA-factor row; full Auth restore remains unproven. Managed
 # schema definitions, custom policies/triggers and project settings require
-# separate recovery; SQL-level local data restore passed, but hosted/runtime restore has not been proven.
+# separate recovery; local GoTrue/PostgREST password, refresh-token and MFA recovery passed, but hosted/production-derived recovery remains unproven.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
@@ -150,11 +150,11 @@ select jsonb_build_object(
         "Supabase CLI version: $SupabaseVersion",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
-        "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 local smoke verified synthetic auth.users/encrypted_password, identities, sessions, refresh_tokens and mfa_factors; SQL-level local restore verified; GoTrue/PostgREST runtime and hosted restore remain unverified; highly sensitive",
+        "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 two-stack local restore verified auth.users/encrypted_password, identities, sessions, refresh_tokens and verified mfa_factors; GoTrue password sign-in, refresh-token exchange, TOTP challenge/verify and PostgREST authorization passed locally; hosted/production-derived restore remains unverified; highly sensitive",
         "Storage bucket/object metadata: INCLUDED in data.sql (verified by local CLI smoke) and separately inventoried in storage-metadata.json",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
         "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Verify GoTrue/PostgREST runtime recovery and hosted-source restore before claiming full recoverability.",
+        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Local GoTrue/PostgREST recovery passed; verify Storage binaries and hosted/production-derived recovery before claiming full recoverability.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
@@ -192,7 +192,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one synthetic TOTP factor and a SQL-level clean-target restore also passed. GoTrue/PostgREST runtime and hosted restore remain unverified. Managed schema definitions/settings and Storage binaries require separate recovery."
+    Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one verified synthetic TOTP factor and a two-stack local GoTrue/PostgREST restore also passed. Hosted/production-derived recovery remains unverified. Managed schema definitions/settings, custom auth/storage policies/triggers and Storage binaries require separate recovery."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
