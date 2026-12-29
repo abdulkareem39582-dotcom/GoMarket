@@ -117,6 +117,22 @@ test("listing photo cleanup does not claim zero deletions after an ambiguous Sto
 });
 
 
+test("idempotent moderation retry verifies the exact operation lock before reporting success", () => {
+  const retryStart = moderation.indexOf("if (priorOperation) {");
+  const retryEnd = moderation.indexOf("// Acquire a durable per-target lock", retryStart);
+  const retry = moderation.slice(retryStart, retryEnd);
+  assert.ok(retryStart >= 0 && retryEnd > retryStart);
+  assert.match(retry, /list_user_moderation_operation_locks/);
+  assert.match(retry, /Array\.isArray\(operationLocks\)/);
+  assert.match(retry, /lock\.target_user_id === targetUserId && lock\.operation_id === operationId/);
+  assert.match(retry, /if \(matchingLock\) \{[\s\S]*return reply\(409,[\s\S]*committed: true[\s\S]*operation_lock_state: matchingLock\.state/);
+  assert.match(retry, /return reply\(200,[\s\S]*idempotent: true/);
+  assert.ok(
+    retry.indexOf("list_user_moderation_operation_locks") < retry.indexOf("return reply(200,"),
+    "lock verification must happen before an idempotent success response",
+  );
+});
+
 test("moderation Edge Function reads current state but performs all state writes through RPCs", () => {
   assert.match(moderation, /\.from\(["']user_moderation["']\)[\s\S]*?\.select\(["']status,suspended_until,current_event_id["']\)/);
   assert.doesNotMatch(
