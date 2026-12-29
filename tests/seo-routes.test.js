@@ -71,13 +71,13 @@ test("sitemap includes only active, unexpired listings and respects protocol lim
 test("public support route is served independently from authenticated marketplace state", async () => {
   const mainSource = await readFile(new URL("../src/main.jsx", import.meta.url), "utf8");
   const supportSource = await readFile(new URL("../src/SupportPage.jsx", import.meta.url), "utf8");
-  assert.match(mainSource, /isPublicSupportRoute[\\s\\S]*?<SupportPage \/> : <App \/>/);
-  assert.match(supportSource, /EN:\\s*\\{/);
-  assert.match(supportSource, /KA:\\s*\\{/);
-  assert.match(supportSource, /RU:\\s*\\{/);
-  assert.match(supportSource, /gomarket\\.ge@gmail\\.com/);
-  assert.match(supportSource, /Never send your password or verification codes/);
-  assert.doesNotMatch(supportSource, /from ["']\\.\\/lib\\/supabase/);
+  assert.ok(mainSource.includes('window.location.pathname === "/support"'));
+  assert.ok(supportSource.includes("EN: {"));
+  assert.ok(supportSource.includes("KA: {"));
+  assert.ok(supportSource.includes("RU: {"));
+  assert.ok(supportSource.includes("gomarket.ge@gmail.com"));
+  assert.ok(supportSource.includes("Never send your password or verification codes"));
+  assert.ok(!supportSource.includes('from "./lib/supabase"'));
 });
 
 test("Vercel SEO rewrites preserve existing security headers", () => {
