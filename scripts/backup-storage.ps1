@@ -23,8 +23,8 @@ $ErrorActionPreference = "Stop"
 # The Supabase CLI schema dump excludes managed Auth/Storage table definitions.
 # The pinned CLI 3.6.0 local smoke verified a synthetic auth.users row and
 # Storage metadata rows in the data-only dump. The database backup also writes
-# a separate storage-metadata.json inventory; Auth subtable coverage is not yet
-# independently asserted.
+# a separate storage-metadata.json inventory; the local smoke verifies auth.users/encrypted_password, identities, sessions and
+# refresh_tokens; MFA-factor rows and a full Auth restore remain unverified.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -82,7 +82,7 @@ try {
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data.sql per local CLI smoke and separately inventoried in storage-metadata.json")
-    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; synthetic auth.users row was verified in data.sql with pinned CLI 3.6.0. Identity/MFA/session subtable coverage remains unverified. Auth provider configuration and project secrets are not included.")
+    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; synthetic auth.users row was verified in data.sql with pinned CLI 3.6.0. Local CLI smoke verified identities, sessions, refresh_tokens and encrypted_password; MFA-factor rows and full Auth restore remain unverified. Auth provider configuration and project secrets are not included.")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
 
