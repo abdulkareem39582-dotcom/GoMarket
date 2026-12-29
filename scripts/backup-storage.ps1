@@ -15,7 +15,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 # GoMarket Supabase Storage object backup.
-# Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp -BackupSetId gomarket-20261228-preflight-01
+# Usage: .\scripts\backup-storage.ps1 -ProjectRef rxfqmhcgdzcyqnaezxfp -BackupSetId gomarket-20261228-preflight-01 -AcknowledgeSensitiveDataExport
 # Requires an authenticated Supabase CLI and 7-Zip.
 # Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
 # of private chat attachments, seller-verification documents, and listing photos.
