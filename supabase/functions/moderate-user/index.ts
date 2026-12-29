@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (!["suspend", "ban", "restore", "reconcile"].includes(action)) {
+    if (!["suspend", "ban", "restore"].includes(action)) {
       return reply(400, { error: "Unsupported moderation action." });
     }
 
@@ -223,112 +223,9 @@ Deno.serve(async (req: Request) => {
       return reply(403, { error: "Administrator accounts cannot be moderated from this screen." });
     }
 
-    if (action === "reconcile") {
-      if (body.confirm_no_active_request !== true) {
-        return reply(400, {
-          error: "Confirm that the original moderation request has stopped before starting recovery.",
-        });
-      }
-
-      const { data: recoveryLock, error: beginError } = await adminClient.rpc(
-        "begin_user_moderation_reconciliation",
-        {
-          p_admin_id: adminId,
-          p_target_user_id: targetUserId,
-          p_operation_id: operationId,
-          p_confirm_no_active_request: true,
-        },
-      );
-      if (beginError || !recoveryLock) {
-        console.error("Could not begin moderation lock recovery:", beginError?.code || "lock_not_available");
-        return reply(409, { error: "This moderation lock could not be claimed for recovery. Refresh and try again." });
-      }
-
-      // Track the claimed recovery lock so the outer catch can move it back
-      // to needs_reconciliation if any unexpected exception interrupts recovery.
-      lockHeld = true;
-      activeTargetUserId = targetUserId;
-      activeOperationId = operationId;
-
-      const { data: moderationState, error: stateError } = await adminClient
-        .from("user_moderation")
-        .select("status,suspended_until,current_event_id")
-        .eq("user_id", targetUserId)
-        .maybeSingle();
-      if (stateError) {
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_database_state_read_failed");
-        return reply(500, { error: "Could not read the database moderation state. The lock remains held." });
-      }
-
-      const now = Date.now();
-      const suspensionExpiry = moderationState?.status === "suspended" && moderationState.suspended_until
-        ? Date.parse(moderationState.suspended_until)
-        : 0;
-      const desiredAuthDuration = moderationState?.status === "permanently_banned"
-        ? PERMANENT_BAN_DURATION
-        : moderationState?.status === "suspended" && suspensionExpiry > now
-          ? `${Math.max(1, Math.ceil((suspensionExpiry - now) / 1000))}s`
-          : "none";
-
-      const { error: authRecoveryError } = await adminClient.auth.admin.updateUserById(
-        targetUserId,
-        { ban_duration: desiredAuthDuration },
-      );
-      if (authRecoveryError) {
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_auth_update_failed");
-        return reply(502, { error: "Supabase Auth could not be reconciled. The lock remains held for another review." });
-      }
-
-      const { data: verifiedAuth, error: verifyError } =
-        await adminClient.auth.admin.getUserById(targetUserId);
-      const actualExpiry = verifiedAuth?.user?.banned_until ? Date.parse(verifiedAuth.user.banned_until) : 0;
-      const isPermanentBan = desiredAuthDuration === PERMANENT_BAN_DURATION;
-      const authMatchesDatabase = !verifyError && !!verifiedAuth?.user && (
-        desiredAuthDuration === "none"
-          ? actualExpiry === 0 || actualExpiry <= Date.now()
-          : isPermanentBan
-            ? actualExpiry > Date.now() + 90 * 365 * 24 * 60 * 60 * 1000
-            : actualExpiry > Date.now() && Math.abs(actualExpiry - suspensionExpiry) <= 120000
-      );
-      if (!authMatchesDatabase) {
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_auth_state_verification_failed");
-        return reply(502, { error: "Auth was updated but its resulting state did not match the database. The lock remains held." });
-      }
-
-      const { error: auditError } = await adminClient.rpc(
-        "service_record_moderation_reconciliation_audit",
-        {
-          p_admin_id: adminId,
-          p_target_user_id: targetUserId,
-          p_operation_id: operationId,
-          p_database_status: moderationState?.status || "active",
-        },
-      );
-      if (auditError) {
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_audit_log_failed");
-        return reply(500, { error: "Auth matches the database, but the audit log failed. The lock remains held." });
-      }
-
-      const { data: released, error: finishError } = await adminClient.rpc(
-        "finish_user_moderation_reconciliation",
-        {
-          p_admin_id: adminId,
-          p_target_user_id: targetUserId,
-          p_operation_id: operationId,
-        },
-      );
-      if (finishError || released !== true) {
-        await retainForReconciliation(adminId, targetUserId, operationId, "recovery_lock_release_failed");
-        return reply(500, { error: "Auth was reconciled, but the lock could not be cleared. Refresh and review again." });
-      }
-
-      lockHeld = false;
-      return reply(200, {
-        ok: true,
-        message: "The moderation lock was reconciled and cleared. Auth now matches the database moderation state.",
-        database_status: moderationState?.status || "active",
-      });
-    }
+    // Automatic reconciliation is intentionally disabled. A caller-supplied
+    // confirmation boolean cannot prove that an earlier Auth HTTP request has
+    // stopped; issuing another Auth write could race the original request.
 
     // A retry after a committed moderation event must not touch Auth again.
     // In particular, repeating a temporary suspension must not extend the Auth
