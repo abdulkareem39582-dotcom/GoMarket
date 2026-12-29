@@ -49,8 +49,8 @@ test("ambiguous moderation operation identity survives dashboard remounts in the
 });
 
 test("pending moderation operation IDs are scoped to the signed-in admin", () => {
-  assert.ok(dashboard.includes("const operationKey = `\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
-  assert.ok(dashboard.includes("const storageKey = `gomarket:moderation-operation:\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
+  assert.ok(dashboard.includes("const operationKey = `\u0024{requestedAdminId}:\u0024{target.id}:\u0024{action}`;"));
+  assert.ok(dashboard.includes("const storageKey = `gomarket:moderation-operation:\u0024{requestedAdminId}:\u0024{target.id}:\u0024{action}`;"));
 });
 
 test("admin dashboard exposes durable moderation locks and fails closed when their status is unavailable", () => {
@@ -224,4 +224,17 @@ test("moderation lock queue displays only metadata returned by the live lock-lis
     assert.ok(queue.includes(field), `lock queue should expose ${field}`);
   }
   assert.ok(!queue.includes("lock.reconciliation_admin_id"));
+});
+
+test("moderation request is cancelled if the administrator changes during reason hashing", () => {
+  const start = dashboard.indexOf("async function moderateAccount(");
+  const end = dashboard.indexOf("async function updateSupportTicket", start);
+  const handler = dashboard.slice(start, end);
+  const hash = handler.indexOf("await hashModerationReason(reason)");
+  const guard = handler.indexOf("currentAdminUserIdRef.current !== requestedAdminId");
+  const invoke = handler.indexOf('supabase.functions.invoke("moderate-user"');
+  assert.ok(hash >= 0 && guard > hash && invoke > guard);
+  assert.ok(handler.slice(guard, invoke).includes("moderationOperationIdsRef.current.delete(operationKey)"));
+  assert.ok(!handler.slice(guard, invoke).includes("await "));
+  assert.ok(handler.includes("const requestedAdminId = user.id;"));
 });
