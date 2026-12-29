@@ -1,6 +1,6 @@
 -- User moderation is readable by admins only; all writes go through trusted server-side paths.
 revoke insert, update, delete, truncate, references, trigger, maintain
-  on table public.user_moderation from public, anon, authenticated;
+  on table public.user_moderation from public, anon, authenticated, service_role;
 
 do $block$
 declare
@@ -11,7 +11,7 @@ begin
     from information_schema.column_privileges
     where table_schema = 'public'
       and table_name = 'user_moderation'
-      and grantee in ('PUBLIC', 'anon', 'authenticated')
+      and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role')
       and privilege_type in ('INSERT', 'UPDATE', 'REFERENCES')
   loop
     if v_grant.grantee = 'PUBLIC' then
