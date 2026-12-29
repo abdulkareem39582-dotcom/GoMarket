@@ -128,3 +128,17 @@ Exact source head `a26d4ef65b9471c34fabd141290a63bb65b8e440` passed:
 - Push-triggered CI **52416242682** and build **52416242554** also passed.
 
 No production or staging mutations were made. This remains a schema-only disposable rehearsal, not a full backup restore or signed-JWT test through the Supabase Auth gateway.
+
+
+### Admin unresolved-lock queue: live dependency verification — 30 Dec 2026
+
+The release-candidate admin Users view now exposes unresolved moderation operation locks. The panel calls the `moderate-user` Edge Function with `action: "list"`; the Edge Function must verify the caller JWT and current `admin_users` membership before using its service-role client to call `list_user_moderation_operation_locks(p_admin_id)`. The UI fails closed when this response is unavailable and does not expose an automatic recovery action.
+
+Read-only catalog verification on 30 Dec 2026:
+
+- **Staging** (`xrkcbyohxnhbafqgrkfa`): `public.list_user_moderation_operation_locks(uuid)` exists. It is `SECURITY DEFINER`, uses an empty `search_path`, and its ACL is limited to `postgres` and `service_role`. Runtime privilege checks returned `anon=false`, `authenticated=false`, `service_role=true`. The function checks that the supplied admin ID exists in `public.admin_users` and returns only target/operation/admin/action/state/timestamp/error metadata.
+- **Production** (`rxfqmhcgdzcyqnaezxfp`): a read-only catalog query found none of the following RPCs: `list_user_moderation_operation_locks`, `acquire_user_moderation_lock`, `apply_user_moderation`, `release_user_moderation_lock`, or `mark_user_moderation_reconciliation`.
+
+**Release gate:** do not deploy the new admin UI or matching Edge Function to production independently of the complete, production-derived and rehearsed moderation schema/RPC forward-port. Otherwise the lock-list call will fail; the frontend must continue to block moderation actions rather than treating the missing endpoint as an empty queue. The staging RPC's restricted ACL is a required invariant to preserve in the production migration.
+
+This was catalog inspection only. No SQL writes, migrations, Edge Function deployments, Auth changes, Storage changes, or production/staging mutations were performed.
