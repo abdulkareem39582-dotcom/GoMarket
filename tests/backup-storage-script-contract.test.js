@@ -230,10 +230,16 @@ test("disposable CLI export restores into a second Supabase stack and verifies G
     "auth-restore-runtime-smoke.mjs",
     "supabase stop --stack restore",
     "x-upsert: true",
+    "7z a -t7z -mhe=on",
+    "7z t -t7z",
+    "7z x -t7z",
+    "sha256sum -c OBJECTS-SHA256.txt",
+    "ARCHIVE_PASSWORD",
     "cmp \"$WORK_DIR/object.txt\" \"$WORK_DIR/target-object-restored.txt\"",
   ]) assert.ok(cliDumpSmoke.includes(token), "missing isolated runtime restore contract: " + token);
   assert.match(cliDumpSmoke, /Clean Supabase target contains the restored Auth user/);
-  assert.match(cliDumpSmoke, /Storage object binary was transferred separately and retrieved byte-for-byte/);
+  assert.match(cliDumpSmoke, /Synthetic encrypted 7z Storage archive rejected passwordless listing/);
+  assert.match(authSmokeWorkflow, /postgresql-client jq 7zip/);
   assert.match(authSmokeWorkflow, /AUTH_RESTORE_FIXTURE_FILE:/);
   assert.match(authSmokeWorkflow, /scripts\/ci\/auth-restore-runtime-smoke\.mjs/);
 });
