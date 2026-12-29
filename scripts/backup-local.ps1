@@ -154,7 +154,7 @@ select jsonb_build_object(
         "Storage bucket/object metadata: INCLUDED in data.sql (verified by local CLI smoke) and separately inventoried in storage-metadata.json",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
         "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Local GoTrue/PostgREST recovery passed; verify Storage binaries and hosted/production-derived recovery before claiming full recoverability.",
+        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Local GoTrue/PostgREST password, refresh-token and MFA recovery passed; verify Storage binary archive restoration and hosted/production-derived recovery before claiming full recoverability.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
