@@ -305,7 +305,7 @@ Until Supabase Auth provides a verifiable completion/cancellation boundary for a
 The admin dashboard exposes the durable operation-lock list as a **read-only** operational view:
 
 - A dashboard-wide alert appears when lock status cannot be loaded or one or more unresolved locks exist. It links administrators to the Users tab and offers a read-only refresh.
-- The Users tab shows each lock's action, state, target user ID, operation ID, original administrator, optional recovery administrator, acquisition/update timestamps, and last recorded error.
+- The Users tab shows each lock's action, state, target user ID, operation ID, original administrator, acquisition/update timestamps, and last recorded error. The current lock-list response does not expose a recovery-administrator field, so the UI does not infer or display one.
 - A failed lock-list request leaves the lock snapshot untrusted and blocks new suspend/ban/restore actions. A visible lock for the target also blocks a new action before the confirmation prompt.
 - Ambiguous Edge Function failures refresh the lock list, retain the original operation identity, and show the operation ID. The browser does not offer a reconciliation button or dispatch a second Auth write.
 - The list endpoint verifies administrator membership before returning lock records. It does not mutate locks or moderation state.
