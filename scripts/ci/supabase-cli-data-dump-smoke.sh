@@ -5,14 +5,15 @@ set -euo pipefail
 : "${API_URL:?API_URL must point to the disposable local Supabase API}"
 : "${SERVICE_ROLE_KEY:?SERVICE_ROLE_KEY must be set for the disposable local Storage API}"
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
+: "${AUTH_RESTORE_FIXTURE_FILE:?AUTH_RESTORE_FIXTURE_FILE must point to the ephemeral synthetic Auth fixture}"
 
 WORK_DIR="$(mktemp -d "$RUNNER_TEMP/gomarket-cli-dump-smoke.XXXXXX")"
-RESTORE_DB_NAME="gomarket_cli_restore_smoke_${RANDOM}"
-RESTORE_DB_URL="${DB_URL%/*}/$RESTORE_DB_NAME"
+RESTORE_STACK_STARTED=0
 cleanup() {
-  if [[ -n "${RESTORE_DB_NAME:-}" ]]; then
-    psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "DROP DATABASE IF EXISTS $RESTORE_DB_NAME WITH (FORCE)" >/dev/null 2>&1 || true
+  if [[ "$RESTORE_STACK_STARTED" == "1" ]]; then
+    supabase stop --stack restore >/dev/null 2>&1 || true
   fi
+  rm -f "$AUTH_RESTORE_FIXTURE_FILE"
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -109,23 +110,54 @@ fi
 echo "PASS: Supabase CLI schema dump excludes managed Auth/Storage table definitions."
 echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including encrypted_password), auth.identities, auth.sessions, auth.refresh_tokens, auth.mfa_factors, and Storage bucket/object metadata; Storage object binaries are excluded."
 
-# Rehearse a clean logical restore inside the disposable local PostgreSQL cluster.
-# The CLI schema dump intentionally omits managed Auth/Storage table definitions,
-# so this fixture supplies the source stack's complete schema-only pg_dump to
-# model the managed schema already present on a clean Supabase target.
-# The host runner's bundled pg_dump may lag the Supabase Postgres server major.
-# Use a matching Postgres 17.12 client image for both dump and restore operations.
-docker run --rm --network host \
-  -e DB_URL="$DB_URL" \
-  -e RESTORE_DB_NAME="$RESTORE_DB_NAME" \
-  -e RESTORE_DB_URL="$RESTORE_DB_URL" \
-  -v "$WORK_DIR:/backup" \
-  postgres:17.12 bash -ceu '
-    pg_dump --schema-only --no-owner --no-acl "$DB_URL" --file=/backup/complete-schema.sql
-    psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "CREATE DATABASE $RESTORE_DB_NAME"
-    psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -X -q -f /backup/complete-schema.sql
-    psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -X -q -f /backup/data.sql
-  '
+# Start a second, isolated Supabase stack as a clean restore target. The named
+# stack provisions its own managed Auth/Storage schemas and independent services.
+supabase stack --help >/dev/null
+echo "Starting a second isolated Supabase stack for Auth/PostgREST restore testing..."
+supabase start --stack restore --runtime native --exclude realtime,functions,studio,mail,analytics,pooler
+RESTORE_STACK_STARTED=1
+supabase status --stack restore --output-format json > "$WORK_DIR/restore-status.json"
+RESTORE_DB_URL="$(jq -r '.env.DB_URL // empty' "$WORK_DIR/restore-status.json")"
+RESTORE_API_URL="$(jq -r '.env.API_URL // empty' "$WORK_DIR/restore-status.json")"
+RESTORE_ANON_KEY="$(jq -r '.env.ANON_KEY // empty' "$WORK_DIR/restore-status.json")"
+if [[ -z "$RESTORE_DB_URL" || -z "$RESTORE_API_URL" || -z "$RESTORE_ANON_KEY" || "$RESTORE_DB_URL" == "$DB_URL" ]]; then
+  echo "::error::The isolated restore stack did not expose independent database and API endpoints."
+  exit 1
+fi
+export RESTORE_API_URL RESTORE_ANON_KEY
+
+if [[ ! -s "$AUTH_RESTORE_FIXTURE_FILE" ]]; then
+  echo "::error::The synthetic Auth restore fixture is missing or empty."
+  exit 1
+fi
+FIXTURE_EMAIL="$(jq -r '.email // empty' "$AUTH_RESTORE_FIXTURE_FILE")"
+if [[ "$FIXTURE_EMAIL" != "$AUTH_EMAIL" ]]; then
+  echo "::error::The Auth restore fixture does not match the synthetic user selected from the source database."
+  exit 1
+fi
+
+# Supabase's platform dump intentionally omits managed auth/storage definitions.
+# The target stack supplies those schemas; restore platform roles, app schema and
+# data in the documented order, with the target's default public grants reset.
+cat > "$WORK_DIR/privileges.sql" <<'SQL'
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
+SQL
+
+echo "Restoring CLI roles, application schema, and Auth/Storage data into the isolated Supabase target..."
+psql "$RESTORE_DB_URL" \
+  --single-transaction \
+  --variable ON_ERROR_STOP=1 \
+  -X -q \
+  --file "$WORK_DIR/privileges.sql" \
+  --file "$WORK_DIR/roles.sql" \
+  --file "$WORK_DIR/schema.sql" \
+  --command 'SET session_replication_role = replica' \
+  --file "$WORK_DIR/data.sql"
 
 RESTORE_AUTH_USER_COUNT="$(psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select count(*) from auth.users where id = '$AUTH_USER_ID'::uuid and encrypted_password = '$AUTH_PASSWORD_HASH'")"
@@ -136,15 +168,18 @@ RESTORE_SESSION_COUNT="$(psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
 RESTORE_REFRESH_COUNT="$(psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select count(*) from auth.refresh_tokens where id::text = '$AUTH_REFRESH_TOKEN_ID' and user_id::text = '$AUTH_USER_ID'")"
 RESTORE_MFA_COUNT="$(psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
-  "select count(*) from auth.mfa_factors where id::text = '$AUTH_MFA_FACTOR_ID' and user_id::text = '$AUTH_USER_ID'")"
+  "select count(*) from auth.mfa_factors where id::text = '$AUTH_MFA_FACTOR_ID' and user_id::text = '$AUTH_USER_ID' and status = 'verified'")"
 RESTORE_STORAGE_COUNT="$(psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select count(*) from storage.objects where bucket_id = 'gomarket-cli-dump-smoke' and name = 'synthetic/cli-dump-smoke.txt'")"
 for value in "$RESTORE_AUTH_USER_COUNT" "$RESTORE_IDENTITY_COUNT" "$RESTORE_SESSION_COUNT" "$RESTORE_REFRESH_COUNT" "$RESTORE_MFA_COUNT" "$RESTORE_STORAGE_COUNT"; do
   if [[ "$value" != "1" ]]; then
-    echo "::error::Clean-target restore did not preserve one of the synthetic Auth/Storage records."
+    echo "::error::Clean Supabase target restore did not preserve one of the synthetic Auth/Storage records."
     exit 1
   fi
 done
 
-echo "PASS: Clean-target logical restore preserved auth.users/password hash, identities, sessions, refresh tokens, TOTP MFA factor and Storage object metadata."
-echo "PASS: The local CLI export contract matches the backup manifest; dump files and restore database were removed after verification."
+echo "PASS: Clean Supabase target contains the restored Auth user/hash, identity, session, refresh token, verified TOTP factor, and Storage object metadata."
+node --check "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
+node "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
+echo "PASS: GoTrue password sign-in, refresh-token exchange, MFA challenge/verify, and PostgREST authorization succeeded after restore."
+echo "PASS: The isolated restore stack, synthetic credentials, SQL dumps, and fixture were stopped or removed after verification."
