@@ -73,6 +73,9 @@ test("listing photo path helper sorts paths for deterministic advisory-lock acqu
   const listingGuardStart = migration.indexOf("create or replace function listing_photo_guard.guard_listing_photo_reference_changes");
   const listingGuardEnd = migration.indexOf("$function$;", listingGuardStart);
   const listingGuard = migration.slice(listingGuardStart, listingGuardEnd);
+  assert.match(listingGuard, /array_agg\(paths\.path order by paths\.path\)/);
+  assert.match(listingGuard, /unnest\(v_old_paths \|\| v_new_paths\)/);
+  assert.match(listingGuard, /foreach v_path in array v_lock_paths loop/);
   assert.match(listingGuard, /foreach v_path in array v_new_paths loop/);
   assert.match(listingGuard, /pg_advisory_xact_lock/);
 });
