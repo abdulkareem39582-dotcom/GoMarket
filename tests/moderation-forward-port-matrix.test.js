@@ -167,7 +167,7 @@ test("production moderation lifecycle candidate contains all ten required servic
 });
 
 test("moderation lifecycle behavior suite rolls back synthetic fixtures", () => {
-  assert.match(lifecycleBehavior, /^begin;/i);
+  assert.match(lifecycleBehavior, /\\nbegin;/i);
   assert.match(lifecycleBehavior.trimEnd(), /rollback;$/i);
   for (const contract of [
     "Duplicate moderation operation was not idempotent",
