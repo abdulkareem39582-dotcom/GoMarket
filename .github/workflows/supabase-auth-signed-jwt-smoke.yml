@@ -5,7 +5,7 @@ on:
     branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
     paths:
       - "supabase/production-schema-baseline.sql"
-      - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"
+      - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"\n      - "supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql"\n      - "supabase/migrations/20261227250000_require_unread_message_insert.sql"\n      - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"\n      - "supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql"\n      - "supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql"\n      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
       - "scripts/ci/production-baseline-auth-trigger.sql"
       - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
       - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
@@ -97,7 +97,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -X -f supabase/production-schema-baseline.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -X -f scripts/ci/production-baseline-auth-trigger.sql
 
-      - name: Apply audited admin RPC migration to disposable local database
+      - name: Apply chat and admin hardening migrations to disposable local database
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -X \
