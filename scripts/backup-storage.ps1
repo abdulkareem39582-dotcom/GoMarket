@@ -21,10 +21,10 @@ $ErrorActionPreference = "Stop"
 # of private chat attachments, seller-verification documents, and listing photos.
 #
 # The Supabase CLI schema dump excludes managed Auth/Storage table definitions.
-# The pinned CLI 3.6.0 local smoke verified a synthetic auth.users row and
-# Storage metadata rows in the data-only dump. The database backup also writes
-# a separate storage-metadata.json inventory; the local smoke verifies auth.users/encrypted_password, identities, sessions and
-# refresh_tokens; MFA-factor rows and a full Auth restore remain unverified.
+# The pinned CLI 3.6.0 local smoke verifies synthetic auth.users/encrypted_password,
+# identities, sessions, refresh_tokens and Storage metadata in the data-only dump.
+# The database backup also writes a separate storage-metadata.json inventory.
+# MFA-factor rows and a full Auth restore remain unverified.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -131,7 +131,7 @@ try {
 
     Write-Host "Encrypted Storage archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify Auth subtable coverage before claiming full recovery."
+    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify MFA-factor rows and a full Auth restore before claiming full recovery."
 
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
