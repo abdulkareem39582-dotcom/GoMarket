@@ -86,4 +86,4 @@ The synthetic PostgreSQL smoke is documented in [synthetic-backup-restore-smoke-
 - Do not restore into production or staging during a rehearsal.
 - Do not apply migrations, change Auth/Storage settings, rotate secrets, or modify project configuration as part of a restore test without explicit approval.
 - Keep PR #267 draft and unmerged until release gates are reviewed.
-- No restore or hosted project mutation was performed while preparing this checklist.
+- No production-derived restore or hosted project mutation was performed while preparing this checklist.
