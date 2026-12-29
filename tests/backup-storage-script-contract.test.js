@@ -276,6 +276,11 @@ test("restored Auth runtime smoke proves refresh, password, MFA and PostgREST fl
 });
 
 test("retention cleanup failures never delete a newly verified database or Storage backup", () => {
+  assert.equal(
+    (backupScript.match(/Backup archive and checksum are complete; retention cleanup failed/g) || []).length,
+    1,
+    "Storage retention cleanup should have one isolated warning handler, not nested duplicate catches",
+  );
   for (const script of [databaseBackupScript, backupScript]) {
     assert.match(script, /\$BackupCompleted = \$false/);
     assert.match(script, /\$BackupCompleted = \$true/);
