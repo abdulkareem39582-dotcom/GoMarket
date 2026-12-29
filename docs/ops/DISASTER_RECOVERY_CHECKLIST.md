@@ -1,7 +1,7 @@
 # GoMarket Disaster Recovery Checklist
 
 **Last reviewed:** 2026-12-29  
-**Status:** Production-derived restore NOT TESTED. Synthetic PostgreSQL restore smoke PASS. No remote backup or restore was executed during this review.
+**Status:** Production-derived restore NOT TESTED. Disposable local PostgreSQL/Auth/Storage restore mechanics PASS in CI. No hosted backup or restore was executed during this review.
 
 This checklist describes the current backup artifacts and the steps that must be completed before GoMarket can claim recoverability. It is not authorization to restore, overwrite, export, or mutate a hosted project.
 
@@ -91,3 +91,8 @@ The synthetic PostgreSQL smoke is documented in [synthetic-backup-restore-smoke-
 - Do not apply migrations, change Auth/Storage settings, rotate secrets, or modify project configuration as part of a restore test without explicit approval.
 - Keep PR #267 draft and unmerged until release gates are reviewed.
 - No production-derived restore or hosted project mutation was performed while preparing this checklist.
+
+
+## 5. Backup retention failure protection
+
+Both `scripts/backup-local.ps1` and `scripts/backup-storage.ps1` now preserve a newly verified archive and its SHA-256 sidecar if optional older-backup pruning fails. The scripts mark completion only after archive integrity verification and checksum creation, isolate retention cleanup errors as warnings, and restrict outer failure cleanup to incomplete archives. The contract regression test and PowerShell syntax validation passed in the current RC PR CI on 29 Dec 2026. This does not establish hosted backup/restore success; no hosted export was performed.
