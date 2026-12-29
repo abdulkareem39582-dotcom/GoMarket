@@ -208,6 +208,8 @@ MANIFEST
   sha256sum gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt > OBJECTS-SHA256.txt
   7z a -t7z -mhe=on -p"$ARCHIVE_PASSWORD" "$ARCHIVE" ./* >/dev/null
 )
+sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+sha256sum -c "$ARCHIVE.sha256"
 if 7z l "$ARCHIVE" >/dev/null 2>&1; then
   echo "::error::Synthetic Storage archive headers were readable without the encryption password."
   exit 1
