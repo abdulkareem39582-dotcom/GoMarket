@@ -280,6 +280,7 @@ test("retention cleanup failures never delete a newly verified database or Stora
     assert.match(script, /\$BackupCompleted = \$false/);
     assert.match(script, /\$BackupCompleted = \$true/);
     assert.match(script, /Where-Object \{ -not \[string\]::Equals\(\$_.FullName, \$Archive, \[System\.StringComparison\]::OrdinalIgnoreCase\) \}/);
+    assert.match(script, /Get-ChildItem \$BackupRoot -Filter "gomarket-[^"]+" -File\s*\|\s*Where-Object \{ -not \[string\]::Equals\(\$_.FullName, \$Archive, \[System\.StringComparison\]::OrdinalIgnoreCase\) \}\s*\|\s*Sort-Object LastWriteTime -Descending\s*\|\s*Select-Object -Skip \$KeepLatestBackups/);
     assert.match(script, /try \{[\s\S]*if \(\$PruneOlderBackups\)[\s\S]*catch \{[\s\S]*retention cleanup failed/);
     assert.match(script, /catch \{[\s\S]*if \(-not \$BackupCompleted\)[\s\S]*Remove-Item \$Archive -Force[\s\S]*Remove-Item \$ChecksumFile -Force/);
     assert.match(script, /A verified backup exists at \$Archive/);
