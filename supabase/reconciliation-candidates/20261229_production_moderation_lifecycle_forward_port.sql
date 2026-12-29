@@ -1147,7 +1147,6 @@ begin
         'target_user_id',l.target_user_id,
         'operation_id',l.operation_id,
         'admin_id',l.admin_id,
-        'reconciliation_admin_id',l.reconciliation_admin_id,
         'action',l.action,
         'state',l.state,
         'acquired_at',l.acquired_at,
