@@ -177,10 +177,13 @@ test("pinned Supabase CLI data-dump smoke verifies Auth identity, session, refre
     "auth.identities",
     "auth.sessions",
     "auth.refresh_tokens",
+    "auth.mfa_factors",
+    "AUTH_MFA_FACTOR_ID",
     "AUTH_PASSWORD_HASH",
     "AUTH_IDENTITY_ID",
     "AUTH_SESSION_ID",
     "AUTH_REFRESH_TOKEN_ID",
   ]) assert.ok(cliDumpSmoke.includes(token), "missing Auth dump coverage assertion: " + token);
   assert.match(cliDumpSmoke, /PASS: Supabase CLI data-only dump includes synthetic auth\.users/);
+  assert.match(cliDumpSmoke, /auth\.mfa_factors/);
 });
