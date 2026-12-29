@@ -298,3 +298,18 @@ The client-supplied confirmation is not independent proof that the original work
 The `moderate-user` Edge Function no longer accepts an `action: "reconcile"` request. The previous recovery path treated a caller-supplied `confirm_no_active_request: true` value as sufficient to begin a second Supabase Auth write. That value is only an assertion by the caller; it cannot establish that an earlier Auth HTTP request was cancelled or can no longer complete.
 
 Until Supabase Auth provides a verifiable completion/cancellation boundary for a potentially dispatched request, an unresolved operation lock must remain in place and be escalated for manual/provider-assisted investigation. The Edge Function now accepts only `suspend`, `ban`, and `restore` actions. The lock-list endpoint remains read-only. This is an intentional availability trade-off to prevent a second conflicting Auth write; it does not resolve existing locks automatically.
+
+
+## Admin UI: unresolved operation visibility and operator handling — 30 Dec 2026
+
+The admin dashboard exposes the durable operation-lock list as a **read-only** operational view:
+
+- A dashboard-wide alert appears when lock status cannot be loaded or one or more unresolved locks exist. It links administrators to the Users tab and offers a read-only refresh.
+- The Users tab shows each lock's action, state, target user ID, operation ID, original administrator, optional recovery administrator, acquisition/update timestamps, and last recorded error.
+- A failed lock-list request leaves the lock snapshot untrusted and blocks new suspend/ban/restore actions. A visible lock for the target also blocks a new action before the confirmation prompt.
+- Ambiguous Edge Function failures refresh the lock list, retain the original operation identity, and show the operation ID. The browser does not offer a reconciliation button or dispatch a second Auth write.
+- The list endpoint verifies administrator membership before returning lock records. It does not mutate locks or moderation state.
+
+**Operator rule:** treat every displayed lock as unresolved, including an old in_progress lock or a committed event whose lock cleanup remains pending. Record the target ID, operation ID, action, state, timestamps, and last error for investigation. Do not start another action, generate a new operation ID, or infer that an Auth request stopped from the lock age or a matching current Auth read. Keep the lock in place until the original request's completion/cancellation can be established through an authoritative mechanism; otherwise escalate for manual/provider-assisted resolution.
+
+**Evidence boundary:** this section documents source-level UI and Edge Function behavior plus regression contracts. It does not claim an authenticated browser session was used to exercise the dashboard against a live project, nor that any unresolved live lock has been resolved. No hosted database, Auth, Storage, or deployment change is authorized by this UI.
