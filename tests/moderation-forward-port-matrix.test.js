@@ -188,9 +188,9 @@ test("moderation lifecycle behavior suite cleans its synthetic fixtures", () => 
 
 test("service role can read moderation state but cannot write tables directly", () => {
   assert.match(lifecycleBehavior, /set local role service_role/i);
-  assert.match(lifecycleBehavior, /perform count\(\) from public\.user_moderation/i);
-  assert.match(lifecycleBehavior, /perform count\(\) from public\.user_moderation_events/i);
-  assert.match(lifecycleBehavior, /perform count\(\) from public\.user_moderation_listing_snapshots/i);
+  assert.match(lifecycleBehavior, /perform count\\(\\*\\) from public\.user_moderation/i);
+  assert.match(lifecycleBehavior, /perform count\\(\\*\\) from public\.user_moderation_events/i);
+  assert.match(lifecycleBehavior, /perform count\\(\\*\\) from public\.user_moderation_listing_snapshots/i);
   assert.match(lifecycleBehavior, /do \$service_role_write\$/);
   assert.match(lifecycleBehavior, /exception when insufficient_privilege/i);
   assert.match(lifecycleBehavior, /service_role unexpectedly performed a direct moderation-table write/i);
