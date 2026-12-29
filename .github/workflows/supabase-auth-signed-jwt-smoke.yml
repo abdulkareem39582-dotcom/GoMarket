@@ -28,7 +28,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SUPABASE_HOME: ${{ runner.temp }}/supabase-home
       SUPABASE_TELEMETRY_DISABLED: "1"
       SUPABASE_NO_UPDATE_NOTIFIER: "1"
     steps:
