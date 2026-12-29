@@ -88,6 +88,12 @@ test("route synchronization reruns after listing state changes so cancelled requ
   assert.ok(appSource.includes("void syncRoute(true)"));
 });
 
+test("client listing routes reject malformed UUIDs before querying Supabase", () => {
+  const validation = appSource.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))');
+  const query = appSource.indexOf('.eq("id", id)');
+  assert.ok(validation >= 0 && query > validation, "malformed route IDs must be rejected before the database lookup");
+});
+
 test("listing SEO rejects malformed UUIDs as not found before querying Supabase", () => {
   assert.match(seoApi, /if \(!\/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}\$\/i\.test\(id\)\)/);
   const validation = seoApi.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))");
