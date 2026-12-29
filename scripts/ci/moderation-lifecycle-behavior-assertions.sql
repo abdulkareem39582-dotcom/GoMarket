@@ -203,6 +203,7 @@ begin
   );
 
   -- A recent needs_reconciliation lock is rejected.
+  v_blocked := false;
   begin
     perform public.begin_user_moderation_reconciliation(
       v_admin,
