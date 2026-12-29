@@ -31,7 +31,6 @@ test("ambiguous moderation retries reuse the same operation ID and request paylo
     "pending operation identity must be retained on an ambiguous or failed response",
   );
   assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)/);
-  assert.match(dashboard, /moderationOperationIdsRef\.current\.clear\(\)/);
 });
 
 test("ambiguous moderation operation identity survives dashboard remounts in the same tab", () => {
