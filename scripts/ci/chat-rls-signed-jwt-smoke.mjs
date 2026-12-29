@@ -252,6 +252,97 @@ if (listingAfterAttacks.length !== 1 || listingAfterAttacks[0].title !== 'Seller
 }
 process.stdout.write('PASS: Seller listing update/delete is owner-scoped; the legitimate owner path still works.\n');
 
+const ownerProfileUpdate = await request(`/rest/v1/profiles?id=eq.${sellerA.id}&select=id,bio`, {
+  method: 'PATCH',
+  user: sellerA,
+  body: { bio: 'Seller A updated their own profile through a signed JWT.' },
+  prefer: 'return=representation',
+});
+if (!ownerProfileUpdate.response.ok || !Array.isArray(ownerProfileUpdate.data)
+    || ownerProfileUpdate.data.length !== 1
+    || ownerProfileUpdate.data[0].bio !== 'Seller A updated their own profile through a signed JWT.') {
+  throw new Error(`A user could not update their own profile (HTTP ${ownerProfileUpdate.response.status}).`);
+}
+
+const crossProfileUpdate = await request(`/rest/v1/profiles?id=eq.${sellerA.id}&select=id,bio`, {
+  method: 'PATCH',
+  user: sellerB,
+  body: { bio: 'Cross-account profile takeover' },
+  prefer: 'return=representation',
+});
+assertNoRowsOrDenied(crossProfileUpdate, 'Seller B attempted to update Seller A profile');
+
+const profileAfterAttack = await rows(`/rest/v1/profiles?id=eq.${sellerA.id}&select=id,bio,identity_verified`, sellerA, 'Seller A profile verification');
+if (profileAfterAttack.length !== 1
+    || profileAfterAttack[0].bio !== 'Seller A updated their own profile through a signed JWT.'
+    || profileAfterAttack[0].identity_verified !== false) {
+  throw new Error('Cross-account profile update changed profile data or the trust flag.');
+}
+
+const spoofTrustFlag = await request(`/rest/v1/profiles?id=eq.${sellerA.id}`, {
+  method: 'PATCH',
+  user: sellerA,
+  body: { identity_verified: true },
+});
+assertDenied(spoofTrustFlag, 'Client attempted to set identity_verified');
+
+const forgedProfileInsert = await request('/rest/v1/profiles', {
+  method: 'POST',
+  user: sellerA,
+  body: {
+    id: outsider.id,
+    display_name: 'Forged profile',
+    email_verified: true,
+    identity_verified: true,
+  },
+});
+assertDenied(forgedProfileInsert, 'Client attempted direct profile INSERT');
+
+const profileDelete = await request(`/rest/v1/profiles?id=eq.${sellerA.id}`, {
+  method: 'DELETE',
+  user: sellerA,
+});
+assertDenied(profileDelete, 'Client attempted direct profile DELETE');
+process.stdout.write('PASS: Profile ownership is enforced; clients cannot create/delete profiles or forge verification flags.\n');
+
+const favorite = await request('/rest/v1/favorites?select=id,user_id,listing_id', {
+  method: 'POST',
+  user: buyerA,
+  body: { user_id: buyerA.id, listing_id: listingB },
+  prefer: 'return=representation',
+});
+if (!favorite.response.ok || !Array.isArray(favorite.data) || favorite.data.length !== 1 || !favorite.data[0].id) {
+  throw new Error(`A buyer could not save a favorite (HTTP ${favorite.response.status}).`);
+}
+const favoriteId = favorite.data[0].id;
+assertIds(await rows(`/rest/v1/favorites?id=eq.${favoriteId}&select=id`, buyerA, 'Favorite owner read'), [favoriteId], 'Favorite owner visibility');
+assertIds(await rows(`/rest/v1/favorites?id=eq.${favoriteId}&select=id`, buyerB, 'Other buyer favorite read'), [], 'Favorite privacy');
+
+const forgedFavorite = await request('/rest/v1/favorites', {
+  method: 'POST',
+  user: buyerB,
+  body: { user_id: buyerA.id, listing_id: listingA },
+});
+assertDenied(forgedFavorite, 'Buyer B attempted to create Buyer A favorite');
+
+const crossFavoriteDelete = await request(`/rest/v1/favorites?id=eq.${favoriteId}`, {
+  method: 'DELETE',
+  user: buyerB,
+  prefer: 'return=representation',
+});
+assertNoRowsOrDenied(crossFavoriteDelete, 'Buyer B attempted to delete Buyer A favorite');
+
+const ownerFavoriteDelete = await request(`/rest/v1/favorites?id=eq.${favoriteId}`, {
+  method: 'DELETE',
+  user: buyerA,
+  prefer: 'return=representation',
+});
+if (!ownerFavoriteDelete.response.ok) {
+  throw new Error(`Favorite owner could not remove their favorite (HTTP ${ownerFavoriteDelete.response.status}).`);
+}
+assertIds(await rows(`/rest/v1/favorites?id=eq.${favoriteId}&select=id`, buyerA, 'Deleted favorite verification'), [], 'Favorite owner deletion');
+process.stdout.write('PASS: Favorites are private and owner-scoped for create, read, and delete.\n');
+
 const report = await request('/rest/v1/user_reports?select=id,reporter_id,reported_user_id,conversation_id,message_id', {
   method: 'POST',
   user: buyerA,
