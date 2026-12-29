@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 #   2. Supply the exact target project ref with -ProjectRef (no implicit linked-project target).
 #   3. 7-Zip installed and available as 7z.exe
 #   4. Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
-#      of Auth records, password hashes, MFA/session data, and Storage metadata.
+#      of exported database records and Storage metadata; Auth user records are not exported.
 #
 # IMPORTANT: Supabase CLI db dump excludes managed auth/storage schemas from
 # both schema and data exports. Auth users, identities, MFA factors, sessions,
@@ -42,7 +42,7 @@ if (Test-Path $WorkDir) {
     throw "Temporary backup workspace already exists: $WorkDir. Inspect and securely remove it manually before retrying; stale plaintext will never be reused."
 }
 if (-not $AcknowledgeSensitiveDataExport) {
-    throw "This export contains highly sensitive Auth records and Storage metadata. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
+    throw "This export contains sensitive database records and Storage metadata; Auth user records are excluded. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
 }
 
 function Assert-Command($Name) {
