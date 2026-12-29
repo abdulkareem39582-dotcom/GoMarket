@@ -9,8 +9,12 @@ begin
 
   if v_definition is null
      or position('search_rank' in v_definition) = 0
-     or position('l.title' in v_definition) = 0 then
-    raise exception 'Title-relevance search definition is missing expected ranking logic';
+     or position('l.title' in v_definition) = 0
+     or position('comparable_price' in v_definition) = 0
+     or position('f.comparable_price' in v_definition) = 0
+     or position('job_salary.salary_min' in v_definition) = 0
+     or position('to_jsonb(f) - ''search_rank'' - ''comparable_price''' in v_definition) = 0 then
+    raise exception 'Search definition is missing title ranking or job salary sort logic';
   end if;
 
   if not has_function_privilege(
