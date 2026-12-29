@@ -154,7 +154,7 @@ select jsonb_build_object(
         "Storage bucket/object metadata: INCLUDED in data.sql (verified by local CLI smoke) and separately inventoried in storage-metadata.json",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
         "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Local GoTrue/PostgREST password, refresh-token and MFA recovery passed; verify Storage binary archive restoration and hosted/production-derived recovery before claiming full recoverability.",
+        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Local GoTrue/PostgREST password, refresh-token and MFA recovery passed; verify encrypted Storage archive extraction/restore and hosted/production-derived recovery before claiming full recoverability; a separate local Storage API binary transfer passed.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
@@ -192,7 +192,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one verified synthetic TOTP factor and a two-stack local GoTrue/PostgREST restore also passed. Hosted/production-derived recovery remains unverified. Managed schema definitions/settings, custom auth/storage policies/triggers and Storage binaries require separate recovery."
+    Write-Host "Reminder: The CLI data-only dump includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke; one verified synthetic TOTP factor and a two-stack local GoTrue/PostgREST restore also passed. Hosted/production-derived recovery remains unverified. Managed schema definitions/settings, custom auth/storage policies/triggers and encrypted Storage archive extraction/restore require separate recovery; a synthetic Storage API binary transfer passed locally."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
