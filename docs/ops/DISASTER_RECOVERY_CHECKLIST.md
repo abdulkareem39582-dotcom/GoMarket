@@ -14,11 +14,11 @@ The script exports roles, schema, and data using the Supabase CLI, and separatel
 Important Supabase CLI behavior:
 
 - The schema dump excludes definitions of Supabase-managed schemas such as `auth`, `storage`, `cron`, and `vault`.
-- The pinned Supabase CLI 3.6.0 local data-only smoke verified a synthetic `auth.users` row and Storage bucket/object metadata in `data.sql`. This proves those tested rows are included; it does not yet independently assert all Auth sub-tables/fields (identities, MFA factors, sessions, password hashes, refresh-token state).
+- The pinned Supabase CLI 3.6.0 local data-only smoke verified a synthetic `auth.users` row and Storage bucket/object metadata in `data.sql`. The expanded CLI smoke now also verifies a synthetic identity, session, refresh-token row, and the user's encrypted password field. MFA-factor rows and a clean-target Auth restore are still not verified.
 - Treat `data.sql` and the encrypted database archive as highly sensitive. The synthetic Auth row confirms Auth data can be present; restrict access, retention, and transfer accordingly.
 - The script separately exports bucket/object metadata to `storage-metadata.json` as an inventory; this is not a substitute for the data dump.
 
-A local Supabase CLI export-contract smoke passed on 2026-12-29 ([run 52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)): the schema dump omitted managed Auth/Storage table definitions, while the data-only dump contained a synthetic `auth.users` row and Storage bucket/object metadata, but not the uploaded Storage object binary. The temporary project was not linked to a hosted Supabase project. This is limited evidence for those rows only; other Auth sub-tables and remote behavior still need explicit validation.
+A local Supabase CLI export-contract smoke passed on 2026-12-29 ([run 52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)): the schema dump omitted managed Auth/Storage table definitions, while the data-only dump contained a synthetic `auth.users` row and Storage bucket/object metadata, but not the uploaded Storage object binary. The temporary project was not linked to a hosted Supabase project. This is limited local evidence for the asserted Auth rows only; MFA-factor coverage, a clean-target Auth restore, and remote behavior still need explicit validation.
 
 ### Storage binary archive — `scripts/backup-storage.ps1`
 
@@ -71,10 +71,10 @@ Follow the current Supabase guide for exact CLI export/restore commands and vers
 | Database backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
 | Storage binary backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
 | Synthetic PostgreSQL archive/restore | PostgreSQL 17 custom archive restored into a clean disposable database; RLS, helpers, grants and synthetic data checked | PASS |
-| Supabase CLI local export contract | Local CLI 3.6.0 smoke confirmed managed table definitions are omitted while a synthetic `auth.users` row and Storage metadata are included in data-only output; Storage object binary content is excluded. Other Auth sub-tables/fields not asserted. | PASS (limited local evidence) |
+| Supabase CLI local export contract | Local CLI 3.6.0 smoke confirmed managed table definitions are omitted while a synthetic `auth.users` row and Storage metadata are included in data-only output; Storage object binary content is excluded. Auth MFA-factor rows and clean-target restore not asserted. | PASS (limited local evidence) |
 | Supabase CLI remote export | Not executed against a hosted project | Not verified |
 | Production-derived restore | Not executed | Release gate |
-| Auth-user/session recovery | Synthetic `auth.users` row appeared in local data-only dump; identity/MFA/session subtable coverage and production-derived restore not tested | Incomplete |
+| Auth-user/session recovery | Synthetic `auth.users` row appeared in local data-only dump; MFA-factor coverage and production-derived restore not tested; identity/session/refresh-token/hash rows verified in expanded local smoke | Incomplete |
 | Storage bucket/object metadata | Synthetic bucket/object rows appeared in local data-only dump and metadata inventory | PASS (local only) |
 | Storage object binary recovery | Separate archive workflow exists; no binary restore test | Not verified |
 | Auth/Storage custom policies and triggers | Separate reviewed extraction/recovery still required | Not verified |
