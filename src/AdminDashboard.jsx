@@ -763,7 +763,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "listingReports" ? "active" : ""} onClick={() => { setTab("listingReports"); setReportStatusFilter("all"); }}>{t("Listing reports")} ({listingReports.length})</button>
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
-        <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length}){moderationOperationLocks.length ? ` · ${moderationOperationLocks.length}` : ""}</button>
+        <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
         <button className={tab === "verification" ? "active" : ""} onClick={() => setTab("verification")}>{t("Identity checks")} ({verificationRequests.filter(r => r.status === "pending").length})</button>
         <button className={tab === "risk" ? "active" : ""} onClick={() => setTab("risk")}>{t("Risk flags")} ({riskFlags.filter(r => r.status === "open").length})</button>
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
