@@ -185,21 +185,49 @@ node --check "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
 node "$GITHUB_WORKSPACE/scripts/ci/auth-restore-runtime-smoke.mjs"
 echo "PASS: GoTrue password sign-in, refresh-token exchange, MFA challenge/verify, and PostgREST authorization succeeded after restore."
 
-# Database dumps carry Storage object metadata, not the binary payload. Re-fetch
-# the source object and upload it to the restored target's existing object row.
+# Database dumps carry Storage object metadata, not the binary payload. Build a
+# synthetic encrypted 7z archive in the same bucket/object layout as backup-storage.ps1.
+ARCHIVE_INPUT="$WORK_DIR/storage-archive-input"
+EXTRACT_DIR="$WORK_DIR/storage-archive-extracted"
+ARCHIVE="$WORK_DIR/gomarket-storage-restore-smoke.7z"
+ARCHIVE_PASSWORD="$(openssl rand -hex 24)"
+mkdir -p "$ARCHIVE_INPUT/gomarket-cli-dump-smoke/synthetic"
 curl --fail-with-body --silent --show-error \
   "$API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
   -H "apikey: $SERVICE_ROLE_KEY" \
   -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-  -o "$WORK_DIR/source-object-restored.txt"
-cmp "$WORK_DIR/object.txt" "$WORK_DIR/source-object-restored.txt"
+  -o "$ARCHIVE_INPUT/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt"
+cmp "$WORK_DIR/object.txt" "$ARCHIVE_INPUT/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt"
+cat > "$ARCHIVE_INPUT/STORAGE-BACKUP-MANIFEST.txt" <<'MANIFEST'
+Synthetic local Storage archive restore rehearsal
+Bucket: gomarket-cli-dump-smoke
+Object: synthetic/cli-dump-smoke.txt
+MANIFEST
+(
+  cd "$ARCHIVE_INPUT"
+  sha256sum gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt > OBJECTS-SHA256.txt
+  7z a -t7z -mhe=on -p"$ARCHIVE_PASSWORD" "$ARCHIVE" ./* >/dev/null
+)
+if 7z l "$ARCHIVE" >/dev/null 2>&1; then
+  echo "::error::Synthetic Storage archive headers were readable without the encryption password."
+  exit 1
+fi
+7z t -t7z -p"$ARCHIVE_PASSWORD" "$ARCHIVE" >/dev/null
+mkdir -p "$EXTRACT_DIR"
+7z x -t7z -p"$ARCHIVE_PASSWORD" "$ARCHIVE" "-o$EXTRACT_DIR" -y >/dev/null
+(
+  cd "$EXTRACT_DIR"
+  sha256sum -c OBJECTS-SHA256.txt
+)
+EXTRACTED_OBJECT="$EXTRACT_DIR/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt"
+test -s "$EXTRACTED_OBJECT"
 curl --fail-with-body --silent --show-error \
   -X POST "$RESTORE_API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
   -H "apikey: $RESTORE_SERVICE_ROLE_KEY" \
   -H "Authorization: Bearer $RESTORE_SERVICE_ROLE_KEY" \
   -H "Content-Type: text/plain" \
   -H "x-upsert: true" \
-  --data-binary "@$WORK_DIR/source-object-restored.txt" \
+  --data-binary "@$EXTRACTED_OBJECT" \
   -o /dev/null
 curl --fail-with-body --silent --show-error \
   "$RESTORE_API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
@@ -207,5 +235,5 @@ curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer $RESTORE_SERVICE_ROLE_KEY" \
   -o "$WORK_DIR/target-object-restored.txt"
 cmp "$WORK_DIR/object.txt" "$WORK_DIR/target-object-restored.txt"
-echo "PASS: Storage object binary was transferred separately and retrieved byte-for-byte from the restored target."
+echo "PASS: Synthetic encrypted 7z Storage archive rejected passwordless listing, passed integrity and per-object SHA-256 checks, and restored byte-for-byte through the target Storage API."
 echo "PASS: The isolated restore stack, synthetic credentials, SQL dumps, and fixture were stopped or removed after verification."
