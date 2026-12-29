@@ -88,6 +88,12 @@ function assertDenied(result, label) {
   }
 }
 
+function assertPrivilegeDenied(result, label) {
+  if (![400, 401, 403].includes(result.response.status)) {
+    throw new Error(`${label}: expected a denied/hidden-column response, received HTTP ${result.response.status}.`);
+  }
+}
+
 function assertNoRowsOrDenied(result, label) {
   if (!result.response.ok) {
     assertDenied(result, label);
@@ -284,7 +290,13 @@ const spoofTrustFlag = await request(`/rest/v1/profiles?id=eq.${sellerA.id}`, {
   user: sellerA,
   body: { identity_verified: true },
 });
-assertDenied(spoofTrustFlag, 'Client attempted to set identity_verified');
+assertPrivilegeDenied(spoofTrustFlag, 'Client attempted to set identity_verified');
+const profileAfterSpoof = await rows(`/rest/v1/profiles?id=eq.${sellerA.id}&select=id,identity_verified`, sellerA, 'Profile trust flag verification');
+if (profileAfterSpoof.length !== 1 || profileAfterSpoof[0].identity_verified !== false) {
+  throw new Error('A client was able to change the identity_verified trust flag.');
+}
+
+const outsiderProfileBefore = await rows(`/rest/v1/profiles?id=eq.${outsider.id}&select=id,display_name,email_verified,identity_verified`, sellerA, 'Outsider profile before insert attempt');
 
 const forgedProfileInsert = await request('/rest/v1/profiles', {
   method: 'POST',
@@ -296,13 +308,21 @@ const forgedProfileInsert = await request('/rest/v1/profiles', {
     identity_verified: true,
   },
 });
-assertDenied(forgedProfileInsert, 'Client attempted direct profile INSERT');
+assertPrivilegeDenied(forgedProfileInsert, 'Client attempted direct profile INSERT');
+const outsiderProfileAfter = await rows(`/rest/v1/profiles?id=eq.${outsider.id}&select=id,display_name,email_verified,identity_verified`, sellerA, 'Outsider profile after insert attempt');
+if (JSON.stringify(outsiderProfileAfter) !== JSON.stringify(outsiderProfileBefore)) {
+  throw new Error('A client was able to overwrite a profile through direct INSERT.');
+}
 
 const profileDelete = await request(`/rest/v1/profiles?id=eq.${sellerA.id}`, {
   method: 'DELETE',
   user: sellerA,
 });
-assertDenied(profileDelete, 'Client attempted direct profile DELETE');
+assertPrivilegeDenied(profileDelete, 'Client attempted direct profile DELETE');
+const profileAfterDelete = await rows(`/rest/v1/profiles?id=eq.${sellerA.id}&select=id`, sellerA, 'Profile after delete attempt');
+if (profileAfterDelete.length !== 1) {
+  throw new Error('A client was able to delete a profile.');
+}
 process.stdout.write('PASS: Profile ownership is enforced; clients cannot create/delete profiles or forge verification flags.\n');
 
 const favorite = await request('/rest/v1/favorites?select=id,user_id,listing_id', {
