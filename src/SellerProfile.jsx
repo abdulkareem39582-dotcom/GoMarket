@@ -13,6 +13,9 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   useDialogFocus(dialogRef, true);
   const isOwn = Boolean(user?.id && user.id === sellerId);
   const profileRequestId = useRef(0);
+  const profileSaveRequestId = useRef(0);
+  const currentProfileContextRef = useRef({ sellerId, userId: user?.id || null });
+  currentProfileContextRef.current = { sellerId, userId: user?.id || null };
   const sellerListingsRequestId = useRef(0);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -400,6 +403,10 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
       eligibleChatsRequestId.current += 1;
     };
   }, [sellerId, user?.id]);
+  useEffect(() => {
+    profileSaveRequestId.current += 1;
+    setSaving(false);
+  }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
   useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
@@ -409,12 +416,18 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function saveProfile(event) {
     event.preventDefault();
-    if (!isOwn || saving) return;
+    if (!isOwn || saving || !user?.id) return;
+    const ownerId = user.id;
+    const requestedSellerId = sellerId;
+    const requestId = ++profileSaveRequestId.current;
+    const contextIsCurrent = () =>
+      requestId === profileSaveRequestId.current &&
+      currentProfileContextRef.current.userId === ownerId &&
+      currentProfileContextRef.current.sellerId === requestedSellerId;
     setSaving(true);
     setMessage("");
     let avatarUrl = form.avatar_url.trim() || null;
     try {
-
       if (avatarFile && (
         !["image/jpeg", "image/png", "image/webp"].includes(avatarFile.type) ||
         avatarFile.size <= 0 || avatarFile.size > 5 * 1024 * 1024
@@ -423,10 +436,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
       }
       if (avatarFile) {
         const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
-        const path = `${user.id}/profile-avatar-${Date.now()}.${extension}`;
+        const path = `${ownerId}/profile-avatar-${Date.now()}-${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await supabase.storage.from("listing-photos")
           .upload(path, avatarFile, { cacheControl: "3600", upsert: false, contentType: avatarFile.type });
         if (uploadError) throw uploadError;
+        if (!contextIsCurrent()) return;
         avatarUrl = supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl;
       }
       const { data, error } = await supabase.from("profiles")
@@ -436,19 +450,21 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           bio: form.bio.trim(),
           location: form.location.trim()
         })
-        .eq("id", user.id)
+        .eq("id", ownerId)
         .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
         .single();
+      if (!contextIsCurrent()) return;
       if (error) throw error;
       setProfile(data);
       setForm(current => ({ ...current, avatar_url: data.avatar_url || "" }));
       setAvatarFile(null);
       setMessage(t("Your seller profile has been saved."));
       onUpdated?.(data);
-    } catch (error) {
-      setMessage(t("Could not save your seller profile. Please try again."));
+    } catch {
+      if (contextIsCurrent()) setMessage(t("Could not save your seller profile. Please try again."));
+    } finally {
+      if (contextIsCurrent()) setSaving(false);
     }
-    setSaving(false);
   }
 
   const profileCompletionItems = [
