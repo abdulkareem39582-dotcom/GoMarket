@@ -179,6 +179,7 @@ select jsonb_build_object(
     try {
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-db-$ProjectRef-*.7z" -File |
+            Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) }
             Sort-Object LastWriteTime -Descending |
             Select-Object -Skip $KeepLatestBackups |
             ForEach-Object {
