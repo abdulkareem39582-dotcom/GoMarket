@@ -17,3 +17,21 @@ test("listing publish locks before duplicate lookup and releases on every exit",
   assert.match(handler, /if \(possibleDuplicate && !window\.confirm[\s\S]*?listingSubmitInFlight\.current = false;[\s\S]*?setSavingListing\(false\)/);
   assert.match(handler, /finally \{[\s\S]*listingSubmitInFlight\.current = false;[\s\S]*setSavingListing\(false\)/);
 });
+
+test("listing publish binds uploads and writes to the initiating account and ignores stale completion", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function publishListing(event)");
+  const end = source.indexOf("\n  async function startConversation", start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /const ownerId = user\.id/);
+  assert.match(handler, /const isCurrentOwner = \(\) => currentUserIdRef\.current === ownerId/);
+  assert.match(handler, /\.eq\("user_id", ownerId\)/);
+  assert.match(handler, /const path = `\$\{ownerId\}\//);
+  assert.match(handler, /user_id: ownerId/);
+  assert.match(handler, /if \(!isCurrentOwner\(\)\) throw staleAccountError\(\)/);
+  const committed = handler.indexOf("if (!isCurrentOwner()) return;");
+  const uiCommit = handler.indexOf("setListings((current)");
+  assert.ok(committed >= 0 && uiCommit > committed);
+  assert.match(handler, /if \(currentUserIdRef\.current === ownerId\) setNotice/);
+  assert.match(handler, /if \(currentUserIdRef\.current === ownerId\) window\.setTimeout/);
+});
