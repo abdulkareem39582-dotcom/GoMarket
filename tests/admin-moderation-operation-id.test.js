@@ -61,3 +61,18 @@ test("admin dashboard exposes durable moderation locks and fails closed when the
   assert.match(dashboard, /Do not start another action or retry with a new operation ID while a lock is present/);
   assert.doesNotMatch(dashboard, /moderationOperationLocks\.map\([\s\S]{0,2500}functions\.invoke\("moderate-user", \{ body: \{ action: "reconcile"/);
 });
+
+test("admin moderation lock queue has a read-only refresh action with fail-closed errors", () => {
+  assert.match(dashboard, /async function refreshModerationLocks\(\)/);
+  const start = dashboard.indexOf("async function refreshModerationLocks()");
+  const end = dashboard.indexOf("async function moderateAccount", start);
+  const refresh = dashboard.slice(start, end);
+  assert.match(refresh, /body: \{ action: "list" \}/);
+  assert.match(refresh, /Array\.isArray\(data\?\.operation_locks\)/);
+  assert.match(refresh, /setModerationOperationLocks\(data\.operation_locks\)/);
+  assert.match(refresh, /setModerationLocksReady\(false\)/);
+  assert.match(refresh, /finally \{[\s\S]*setRefreshingModerationLocks\(false\)/);
+  assert.match(dashboard, /onClick=\{refreshModerationLocks\}/);
+  assert.match(dashboard, /disabled=\{refreshingModerationLocks\}/);
+  assert.doesNotMatch(refresh, /action: "reconcile"/);
+});
