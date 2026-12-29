@@ -51,3 +51,9 @@ test("backup restore runbook requires one shared non-overwriting backup-set ID",
   assert.match(runbook, /refuse to overwrite an existing set ID/);
   assert.match(runbook, /sequential rather than transactionally snapshot-consistent/);
 });
+
+test("backup runbook documents the explicit sensitive-export acknowledgement", () => {
+  assert.equal((runbook.match(/-AcknowledgeSensitiveDataExport/g) || []).length, 2);
+  assert.match(runbook, /Both scripts require the explicit \`-AcknowledgeSensitiveDataExport\` switch/);
+  assert.match(runbook, /pre-existing temporary plaintext workspace/);
+});
