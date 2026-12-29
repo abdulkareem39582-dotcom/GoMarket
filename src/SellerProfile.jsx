@@ -7,7 +7,7 @@ function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
 }
 
-export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
+export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect, onRequireLogin }) {
   const t = (value) => tr(language, value);
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
