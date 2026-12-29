@@ -202,6 +202,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const requestedUserId = user.id;
     const requestId = ++dashboardRequestRef.current;
     const moderationLockRequestId = ++moderationLockRequestRef.current;
+    // A dashboard reload invalidates the previous lock snapshot immediately.
+    // Account actions remain blocked until this request supplies a fresh result.
+    setModerationLocksReady(false);
+    setRefreshingModerationLocks(true);
     if (!quiet) setLoading(true);
     setError("");
     const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", requestedUserId).maybeSingle();
@@ -219,8 +223,14 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setRiskFlags([]);
       setAdminIds([]);
       setModeration([]);
-      setModerationOperationLocks([]);
-      setModerationLocksReady(false);
+      if (
+        moderationLockRequestRef.current === moderationLockRequestId
+        && currentAdminUserIdRef.current === requestedUserId
+      ) {
+        setModerationOperationLocks([]);
+        setModerationLocksReady(false);
+        setRefreshingModerationLocks(false);
+      }
       setEvidenceByReport({});
       setLogs([]);
       setTransactions([]);
@@ -278,6 +288,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     ) {
       setModerationOperationLocks(Array.isArray(moderationResult.data?.operation_locks) ? moderationResult.data.operation_locks : []);
       setModerationLocksReady(!moderationResult.error && !moderationResult.data?.error && Array.isArray(moderationResult.data?.operation_locks));
+      setRefreshingModerationLocks(false);
     }
     setVerificationRequests(verificationResult.data || []);
     setRiskFlags(riskResult.data || []);
