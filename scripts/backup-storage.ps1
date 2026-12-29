@@ -153,7 +153,7 @@ try {
     try {
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
-            Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) }
+            Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) } |
             Sort-Object LastWriteTime -Descending |
             Select-Object -Skip $KeepLatestBackups |
             ForEach-Object {
