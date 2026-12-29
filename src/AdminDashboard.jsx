@@ -769,6 +769,19 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   return <div className="modal-backdrop admin-backdrop"><section ref={dialogRef} tabIndex={-1} className="modal admin-modal" role="dialog" aria-modal="true" aria-label={t("Admin moderation dashboard")}>
     <div className="modal-heading"><div><span className="eyebrow">{t("GOMARKET CONTROL CENTER")}</span><h2>{t("Admin moderation")}</h2></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
     {loading ? <p>{t("Loading moderation data…")}</p> : error && reports.length === 0 && blocks.length === 0 ? <div className="admin-error" role="alert">{error}</div> : <>
+      {!loading && (!moderationLocksReady || moderationOperationLocks.length > 0) && <section className="admin-error" role="alert">
+        <div className="admin-row-top">
+          <strong>{moderationLocksReady
+            ? `${moderationOperationLocks.length} ${t("Unresolved moderation operations")}`
+            : t("Moderation lock status could not be loaded. Refresh the dashboard; do not assume there are no pending operations.")}</strong>
+          <button type="button" className="secondary-button" onClick={() => {
+            setTab("users");
+            refreshModerationLocks();
+          }} disabled={refreshingModerationLocks}>
+            {refreshingModerationLocks ? t("Refreshing…") : t("Refresh lock status")}
+          </button>
+        </div>
+      </section>}
       <section className="admin-analytics" aria-label={t("Marketplace growth overview")}>
         <div className="admin-analytics-heading"><div><h3>{t("Marketplace growth")}</h3><p>{t("Last 7 days, including today")}</p></div><div className="admin-analytics-actions"><span>{t("Live data")}</span><button type="button" className="admin-export-button" onClick={exportAdminReport}>{t("Export CSV")}</button></div></div>
         <div className="admin-stats admin-growth-stats">
