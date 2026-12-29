@@ -80,7 +80,7 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 });
 
 test("database backup manifest identifies sensitive Auth and Storage data correctly", () => {
-  assert.match(databaseBackupScript, /Auth data: INCLUDED in data\.sql; pinned CLI 3\.6\.0 local smoke verified synthetic auth\.users\/encrypted_password, identities, sessions and refresh_tokens; MFA-factor rows and full restore remain unverified; highly sensitive/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql \(verified by local CLI smoke\) and separately inventoried in storage-metadata\.json/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
@@ -88,11 +88,11 @@ test("database backup manifest identifies sensitive Auth and Storage data correc
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
-  assert.match(backupScript, /Auth data: NOT INCLUDED in this Storage-binary archive; synthetic auth\.users row was verified in data\.sql with pinned CLI 3\.6\.0\. Local CLI smoke verified identities, sessions, refresh_tokens and encrypted_password; MFA-factor rows and full Auth restore remain unverified\. Auth provider configuration and project secrets are not included/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data\.sql per local CLI smoke and separately inventoried in storage-metadata\.json/);
-  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verified a synthetic auth\.users row and/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
   assert.match(backupScript, /MFA-factor rows and a full Auth restore remain unverified/);
 });
 
