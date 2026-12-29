@@ -11,6 +11,10 @@ const adminDashboard = await readFile(
   new URL("../src/AdminDashboard.jsx", import.meta.url),
   "utf8",
 );
+const negativeAuthz = await readFile(
+  new URL("../scripts/ci/admin-rpc-negative-authz-assertions.sql", import.meta.url),
+  "utf8",
+);
 
 test("admin audit logs are read-only to browser roles and remain append-only", () => {
   assert.match(normalized, /revoke insert, update, delete on table public\.admin_audit_logs from public, anon, authenticated/);
@@ -149,4 +153,28 @@ test("admin dashboard performs moderation writes only through the reviewed RPC p
       "admin dashboard must call " + name,
     );
   }
+});
+
+
+test("disposable database smoke exercises anonymous and non-admin denial for every admin RPC", () => {
+  const rpcNames = [
+    "admin_update_user_report",
+    "admin_update_listing_report",
+    "admin_review_listing_risk_flag",
+    "admin_review_seller_verification",
+    "admin_clear_seller_verification_document",
+    "admin_record_report_evidence_view",
+    "admin_moderate_listing",
+    "admin_update_support_ticket",
+    "admin_record_user_warning",
+    "admin_record_service_payment_review_note",
+  ];
+  for (const name of rpcNames) {
+    assert.ok(negativeAuthz.includes("public." + name + "("), "missing negative authorization call for " + name);
+  }
+  assert.match(negativeAuthz, /set local role authenticated/i);
+  assert.match(negativeAuthz, /request\.jwt\.claim\.sub/);
+  assert.match(negativeAuthz, /set local role anon/i);
+  assert.match(negativeAuthz, /exception when insufficient_privilege/i);
+  assert.match(negativeAuthz, /rollback;/i);
 });
