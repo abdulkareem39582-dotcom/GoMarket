@@ -2,6 +2,8 @@
 set -euo pipefail
 
 : "${DB_URL:?DB_URL must point to the disposable local Supabase database}"
+: "${API_URL:?API_URL must point to the disposable local Supabase API}"
+: "${SERVICE_ROLE_KEY:?SERVICE_ROLE_KEY must be set for the disposable local Storage API}"
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
 
 WORK_DIR="$(mktemp -d "$RUNNER_TEMP/gomarket-cli-dump-smoke.XXXXXX")"
@@ -17,28 +19,21 @@ if [[ -z "$AUTH_EMAIL" ]]; then
   exit 1
 fi
 
-psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
-create schema if not exists storage;
-create table if not exists storage.buckets (
-  id text primary key,
-  name text not null,
-  public boolean not null default false
-);
-create table if not exists storage.objects (
-  id uuid primary key default gen_random_uuid(),
-  bucket_id text not null,
-  name text not null,
-  metadata jsonb not null default '{}'::jsonb
-);
-insert into storage.buckets(id, name, public)
-values ('gomarket-cli-dump-smoke', 'gomarket-cli-dump-smoke', false)
-on conflict (id) do nothing;
-delete from storage.objects
-where bucket_id = 'gomarket-cli-dump-smoke'
-  and name = 'synthetic/cli-dump-smoke.txt';
-insert into storage.objects(bucket_id, name, metadata)
-values ('gomarket-cli-dump-smoke', 'synthetic/cli-dump-smoke.txt', '{"source":"ci-smoke"}'::jsonb);
-SQL
+printf 'synthetic storage binary for local CLI dump test' > "$WORK_DIR/object.txt"
+curl --fail-with-body --silent --show-error \
+  -X POST "$API_URL/storage/v1/bucket" \
+  -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"id":"gomarket-cli-dump-smoke","name":"gomarket-cli-dump-smoke","public":false}' \
+  -o /dev/null
+curl --fail-with-body --silent --show-error \
+  -X POST "$API_URL/storage/v1/object/gomarket-cli-dump-smoke/synthetic/cli-dump-smoke.txt" \
+  -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: text/plain" \
+  --data-binary "@$WORK_DIR/object.txt" \
+  -o /dev/null
 
 echo "Exporting local Supabase CLI roles, schema, and data dumps..."
 supabase db dump --file="$WORK_DIR/roles.sql" --role-only
