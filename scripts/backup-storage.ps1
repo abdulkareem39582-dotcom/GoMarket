@@ -100,7 +100,7 @@ try {
         New-Item -ItemType Directory -Force -Path $Destination | Out-Null
         Write-Host "Downloading Storage bucket '$Bucket' from project $ProjectRef..."
         Invoke-Checked "supabase" @(
-            "storage", "cp", "ss:///$Bucket", $Destination,
+            "storage", "cp", "ss:///$Bucket/", $Destination,
             "--recursive", "--remote=$ProjectRef", "--experimental", "--yes"
         )
         $Files = @(Get-ChildItem -Path $Destination -File -Recurse -Force)
