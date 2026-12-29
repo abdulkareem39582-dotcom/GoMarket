@@ -204,3 +204,24 @@ test("dashboard reload invalidates the previous moderation lock snapshot until f
   assert.ok(freshLockResult > grantCheck && clearRefreshing > freshLockResult);
   assert.match(loader, /moderationLockRequestRef\\.current === moderationLockRequestId[\\s\\S]*setRefreshingModerationLocks\\(false\\)/);
 });
+
+
+test("moderation lock queue displays only metadata returned by the live lock-list RPC", () => {
+  const start = dashboard.indexOf('moderationOperationLocks.map(lock => {');
+  const end = dashboard.indexOf('</section>', start);
+  const queue = dashboard.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const field of [
+    "lock.target_user_id",
+    "lock.operation_id",
+    "lock.admin_id",
+    "lock.action",
+    "lock.state",
+    "lock.acquired_at",
+    "lock.updated_at",
+    "lock.last_error",
+  ]) {
+    assert.ok(queue.includes(field), `lock queue should expose ${field}`);
+  }
+  assert.ok(!queue.includes("lock.reconciliation_admin_id"));
+});
