@@ -141,11 +141,11 @@ select jsonb_build_object(
         "Backup set ID: $BackupSetId",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
-        "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 local smoke verified synthetic auth.users. pinned CLI 3.6.0 smoke verified synthetic auth.users/encrypted_password, identities, sessions and refresh_tokens; MFA-factor rows and full restore remain unverified; highly sensitive",
+        "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 local smoke verified synthetic auth.users/encrypted_password, identities, sessions and refresh_tokens; MFA-factor rows and full restore remain unverified; highly sensitive",
         "Storage bucket/object metadata: INCLUDED in data.sql (verified by local CLI smoke) and separately inventoried in storage-metadata.json",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
         "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Verify MFA-factor rows and full Auth restore before claiming full recoverability.",
+        "Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access. Verify MFA-factor rows and a full Auth restore before claiming full recoverability.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
