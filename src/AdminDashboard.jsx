@@ -64,6 +64,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [search, setSearch] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   useEffect(() => {
+    moderationOperationIdsRef.current.clear();
     evidenceRequestRef.current += 1;
     setEvidenceByReport({});
     setExpandedEvidence("");
@@ -547,7 +548,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   async function moderateAccount(target, action, durationHours = null) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
-    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\\n\\n${target.display_name || target.id}`)) return;
+    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
 
     // Reuse the exact operation ID and payload after an ambiguous response.
     // A new ID could otherwise turn a retry into a second moderation action.
