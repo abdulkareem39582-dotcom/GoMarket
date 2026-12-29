@@ -1493,3 +1493,15 @@ Object.assign(words.RU, { "Unknown": "Неизвестно" });
 
 Object.assign(words.KA, { "Suspend": "შეჩერება" });
 Object.assign(words.RU, { "Suspend": "Приостановить" });
+
+
+Object.assign(words.KA, {
+  "Refresh lock status": "ბლოკირების სტატუსის განახლება",
+  "Refreshing…": "მიმდინარეობს განახლება…",
+  "Could not refresh moderation lock status.": "მოდერაციის ბლოკირების სტატუსის განახლება ვერ მოხერხდა."
+});
+Object.assign(words.RU, {
+  "Refresh lock status": "Обновить статус блокировки",
+  "Refreshing…": "Обновление…",
+  "Could not refresh moderation lock status.": "Не удалось обновить статус блокировки модерации."
+});
