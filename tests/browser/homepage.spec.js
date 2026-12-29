@@ -156,7 +156,7 @@ test("authentication dialog traps keyboard focus and restores the opener on clos
 
   // Programmatic focus outside the active dialog is redirected back inside.
   await page.locator("#main-content").evaluate(element => element.focus());
-  await expect(dialog).toContainElement(page.locator(":focus"));
+  await expect(dialog.locator(":focus")).toHaveCount(1);
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
