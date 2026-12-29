@@ -12,6 +12,18 @@ const csvCell = value => {
   return `"${text.replaceAll('"', '""')}"`;
 };
 
+function createModerationOperationId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function downloadAdminCsv(filename, rows) {
   const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -30,6 +42,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const dialogRef = useRef(null);
   const dashboardRequestRef = useRef(0);
   const evidenceRequestRef = useRef(0);
+  const moderationOperationIdsRef = useRef(new Map());
   const currentAdminUserIdRef = useRef(user.id);
   currentAdminUserIdRef.current = user.id;
   useDialogFocus(dialogRef, true);
@@ -534,21 +547,43 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
   async function moderateAccount(target, action, durationHours = null) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
-    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
-    const reason = action === "restore" ? "" : (window.prompt(t("Enter the reason for this moderation action:")) || "").trim();
+    if (!window.confirm(`${t("Are you sure you want to")} ${label}?\\n\\n${target.display_name || target.id}`)) return;
+
+    // Reuse the exact operation ID and payload after an ambiguous response.
+    // A new ID could otherwise turn a retry into a second moderation action.
+    const operationKey = `${target.id}:${action}`;
+    const pendingOperation = moderationOperationIdsRef.current.get(operationKey);
+    const reason = action === "restore"
+      ? ""
+      : pendingOperation?.reason ?? (window.prompt(t("Enter the reason for this moderation action:")) || "").trim();
     if (action !== "restore" && !reason) {
       setError(t("A moderation reason is required."));
       return;
     }
+    const operationId = pendingOperation?.operationId || createModerationOperationId();
+    const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
+    moderationOperationIdsRef.current.set(operationKey, {
+      operationId,
+      reason,
+      durationHours: requestDurationHours,
+    });
+
     setError("");
     setNotice("");
     const { data, error: invokeError } = await supabase.functions.invoke("moderate-user", {
-      body: { target_user_id: target.id, action, duration_hours: durationHours, reason }
+      body: {
+        target_user_id: target.id,
+        action,
+        duration_hours: requestDurationHours,
+        reason,
+        operation_id: operationId,
+      }
     });
     if (invokeError || data?.error) {
-      setError(data?.error || invokeError?.message || t("Could not update this account."));
+      setError(`${data?.error || invokeError?.message || t("Could not update this account.")} ${t("Operation ID:")} ${operationId}`);
       return;
     }
+    moderationOperationIdsRef.current.delete(operationKey);
     setNotice(data?.message || t("Account moderation action completed."));
     await loadDashboard();
   }
