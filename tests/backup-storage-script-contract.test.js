@@ -108,11 +108,11 @@ test("database backup manifest identifies sensitive Auth and Storage data correc
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
-  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 two-stack local restore verifies synthetic auth\.users\/encrypted_password/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data\.sql per local CLI smoke and separately inventoried in storage-metadata\.json/);
-  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 two-stack local restore verifies synthetic auth\.users\/encrypted_password/);
   assert.ok(backupScript.includes("the database data.sql contains synthetic auth.users/encrypted_password, identities, sessions, refresh_tokens and one TOTP MFA-factor row verified by the pinned CLI 3.6.0 local smoke."));
 });
 
