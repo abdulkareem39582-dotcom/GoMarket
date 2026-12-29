@@ -95,7 +95,8 @@ Deno.serve(async (req: Request) => {
       return respond(400, { error: "Provide between 1 and 100 photo paths." }, origin);
     }
 
-    const paths = [...new Set(suppliedPaths)];
+    // Keep multi-object delete requests in the same stable path order used by listing-reference locks.
+    const paths = [...new Set(suppliedPaths)].sort();
     if (paths.length !== suppliedPaths.length || paths.some((path) =>
       typeof path !== "string"
       || path.length > 512
