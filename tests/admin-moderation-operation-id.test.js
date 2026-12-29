@@ -142,7 +142,7 @@ test("ambiguous moderation failures immediately refresh the read-only lock queue
   const handler = dashboard.slice(start, end);
   const catchStart = handler.indexOf("} catch (invokeError)");
   const responseErrorStart = handler.indexOf("if (invokeError || data?.error)");
-  const successStart = handler.indexOf("moderationOperationIdsRef.current.delete(operationKey)");
+  const successStart = handler.lastIndexOf("moderationOperationIdsRef.current.delete(operationKey)");
   assert.ok(catchStart >= 0 && responseErrorStart > catchStart && successStart > responseErrorStart);
   const catchBlock = handler.slice(catchStart, responseErrorStart);
   const responseErrorBlock = handler.slice(responseErrorStart, successStart);
