@@ -11,15 +11,9 @@ on:
       - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"
       - "supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql"
       - "supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql"
-      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
-      - "supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql"
-      - "supabase/migrations/20261227250000_require_unread_message_insert.sql"
-      - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"
-      - "supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql"
-      - "supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql"
-      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
       - "scripts/ci/production-baseline-auth-trigger.sql"
       - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
+      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
       - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
   pull_request:
     branches: [main]
@@ -31,9 +25,9 @@ on:
       - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"
       - "supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql"
       - "supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql"
-      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
       - "scripts/ci/production-baseline-auth-trigger.sql"
       - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
+      - "scripts/ci/chat-rls-signed-jwt-smoke.mjs"
       - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
   workflow_dispatch:
 
@@ -41,8 +35,8 @@ permissions:
   contents: read
 
 jobs:
-  signed-jwt-admin-rpc:
-    name: Real Auth JWTs through GoTrue and PostgREST
+  signed-jwt-authorization:
+    name: Real Auth JWTs through GoTrue, PostgREST and chat RLS
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
