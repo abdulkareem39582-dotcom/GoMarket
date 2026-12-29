@@ -1,6 +1,11 @@
 -- Behavioral tests for the production-specific moderation lifecycle candidate.
 -- Runs only in the disposable schema-only PostgreSQL CI database.
--- All synthetic Auth, listing, lock, event and audit rows are rolled back.
+-- Synthetic fixtures are removed before the smoke workflow continues.
+--
+-- The fixture modification is deliberately committed between transactions:
+-- the listings updated_at trigger uses transaction time, so a same-transaction
+-- edit would not model a later seller edit after the moderation pause.
+
 begin;
 
 insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at)
@@ -60,11 +65,7 @@ declare
   v_target uuid := 'a2000000-0000-4000-8000-000000000002';
   v_ban_target uuid := 'a3000000-0000-4000-8000-000000000003';
   v_operation uuid := 'c2000000-0000-4000-8000-000000000002';
-  v_restore_operation uuid := 'c2000000-0000-4000-8000-000000000003';
-  v_ban_operation uuid := 'c3000000-0000-4000-8000-000000000003';
   v_result jsonb;
-  v_blocked boolean := false;
-  v_count integer;
 begin
   -- A non-admin actor and an administrator target are both rejected.
   begin
@@ -111,13 +112,33 @@ begin
   if public.release_user_moderation_lock(v_admin,v_target,v_operation) is not true then
     raise exception 'Suspend operation lock was not released';
   end if;
+end;
+$$;
 
+commit;
+
+-- Model a seller edit in a later transaction. The normal updated_at trigger
+-- now records a timestamp newer than the snapshot's pause timestamp.
+begin;
+update public.listings
+set description='Changed while the account was suspended'
+where id='b2000000-0000-4000-8000-000000000003';
+commit;
+
+begin;
+set local role service_role;
+
+do $$
+declare
+  v_admin uuid := 'a1000000-0000-4000-8000-000000000001';
+  v_target uuid := 'a2000000-0000-4000-8000-000000000002';
+  v_ban_target uuid := 'a3000000-0000-4000-8000-000000000003';
+  v_restore_operation uuid := 'c2000000-0000-4000-8000-000000000003';
+  v_ban_operation uuid := 'c3000000-0000-4000-8000-000000000003';
+  v_result jsonb;
+  v_blocked boolean := false;
+begin
   -- A listing edited after pause must not be reactivated by restore.
-  update public.listings
-  set description='Changed while the account was suspended',
-      updated_at=now()+interval '5 seconds'
-  where id='b2000000-0000-4000-8000-000000000003';
-
   v_result := public.acquire_user_moderation_lock(v_admin,v_target,'restore',v_restore_operation);
   if coalesce((v_result->>'acquired')::boolean,false) is not true then
     raise exception 'Restore lock was not acquired: %',v_result;
@@ -220,4 +241,63 @@ begin
 end;
 $$;
 
-rollback;
+reset role;
+
+-- Remove only the synthetic fixtures. Disable immutable audit/history triggers
+-- in this disposable CI database so the fixture teardown does not test a
+-- production-facing deletion path.
+set local session_replication_role = replica;
+delete from public.admin_audit_logs
+where admin_id='a1000000-0000-4000-8000-000000000001'
+   or target_user_id in (
+     'a2000000-0000-4000-8000-000000000002',
+     'a3000000-0000-4000-8000-000000000003'
+   );
+delete from public.user_moderation
+where user_id in (
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003'
+);
+delete from public.user_moderation_listing_snapshots
+where seller_id in (
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003'
+);
+delete from public.user_moderation_events
+where target_user_id in (
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003'
+);
+delete from public.user_moderation_operation_locks
+where target_user_id in (
+  'a4000000-0000-4000-8000-000000000004',
+  'a5000000-0000-4000-8000-000000000005',
+  'a6000000-0000-4000-8000-000000000006'
+);
+delete from public.listings
+where id in (
+  'b2000000-0000-4000-8000-000000000002',
+  'b2000000-0000-4000-8000-000000000003',
+  'b3000000-0000-4000-8000-000000000003'
+);
+delete from public.profiles
+where id in (
+  'a1000000-0000-4000-8000-000000000001',
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003',
+  'a4000000-0000-4000-8000-000000000004',
+  'a5000000-0000-4000-8000-000000000005',
+  'a6000000-0000-4000-8000-000000000006'
+);
+delete from public.admin_users where user_id='a1000000-0000-4000-8000-000000000001';
+delete from auth.users where id in (
+  'a1000000-0000-4000-8000-000000000001',
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003',
+  'a4000000-0000-4000-8000-000000000004',
+  'a5000000-0000-4000-8000-000000000005',
+  'a6000000-0000-4000-8000-000000000006'
+);
+set local session_replication_role = origin;
+
+commit;
