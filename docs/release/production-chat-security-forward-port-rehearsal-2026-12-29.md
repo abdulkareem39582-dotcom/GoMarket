@@ -90,4 +90,6 @@ After that, prepare a separate deployment change and request explicit user appro
 
 ## 7. Evidence boundary
 
-The current RC push and PR CI have passed 551 Node regression tests and 7 Playwright browser smoke tests. The disposable production-schema smoke and real Auth-issued Supabase JWT authorization smoke also passed. These tests run against isolated local environments. They do not establish production-derived backup recovery, hosted staging acceptance, production deployment readiness, or successful real buyer/seller/admin workflows.
+The current RC push and PR CI logs record **592 Node regression tests passed, 0 failed, and 7 Playwright browser smoke tests passed**. The disposable production-schema smoke and real Auth-issued Supabase JWT authorization smoke also passed. These tests run against isolated local environments. The Android debug workflow is intentionally skipped for pull-request events; it is configured to run on `main` pushes or manual dispatch, and no Android APK build is evidenced for this RC head.
+
+These results do not establish production-derived backup recovery, hosted staging acceptance, production deployment readiness, or successful real buyer/seller/admin workflows.
