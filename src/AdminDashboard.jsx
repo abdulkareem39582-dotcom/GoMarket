@@ -24,6 +24,34 @@ function createModerationOperationId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+function readPendingModerationOperation(storageKey) {
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const value = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    return value && typeof value.operationId === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingModerationOperation(storageKey, value) {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(value));
+  } catch {
+    // The in-memory operation map still protects retries in this component.
+  }
+}
+
+function clearPendingModerationOperation(storageKey) {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.removeItem(storageKey);
+  } catch {
+    // A stale session entry is harmless after the operation succeeds.
+  }
+}
+
 function downloadAdminCsv(filename, rows) {
   const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -550,10 +578,14 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
     if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
 
-    // Reuse the exact operation ID and payload after an ambiguous response.
-    // A new ID could otherwise turn a retry into a second moderation action.
+    // Reuse the exact operation ID after an ambiguous response, including
+    // after the admin dashboard is remounted in the same browser tab.
     const operationKey = `${target.id}:${action}`;
-    const pendingOperation = moderationOperationIdsRef.current.get(operationKey);
+    const storageKey = `gomarket:moderation-operation:${user.id}:${target.id}:${action}`;
+    const pendingOperation = moderationOperationIdsRef.current.get(operationKey)
+      || readPendingModerationOperation(storageKey);
+    if (pendingOperation?.inFlight) return;
+
     const reason = action === "restore"
       ? ""
       : pendingOperation?.reason ?? (window.prompt(t("Enter the reason for this moderation action:")) || "").trim();
@@ -563,28 +595,40 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     }
     const operationId = pendingOperation?.operationId || createModerationOperationId();
     const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
-    moderationOperationIdsRef.current.set(operationKey, {
+    const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };
+    moderationOperationIdsRef.current.set(operationKey, operationState);
+    writePendingModerationOperation(storageKey, {
       operationId,
-      reason,
       durationHours: requestDurationHours,
     });
 
     setError("");
     setNotice("");
-    const { data, error: invokeError } = await supabase.functions.invoke("moderate-user", {
-      body: {
-        target_user_id: target.id,
-        action,
-        duration_hours: requestDurationHours,
-        reason,
-        operation_id: operationId,
-      }
-    });
+    let invokeResult;
+    try {
+      invokeResult = await supabase.functions.invoke("moderate-user", {
+        body: {
+          target_user_id: target.id,
+          action,
+          duration_hours: requestDurationHours,
+          reason,
+          operation_id: operationId,
+        }
+      });
+    } catch (invokeError) {
+      moderationOperationIdsRef.current.set(operationKey, { ...operationState, inFlight: false });
+      setError(`${invokeError?.message || t("Could not update this account.")} ${t("Operation ID:")} ${operationId}`);
+      return;
+    }
+
+    const { data, error: invokeError } = invokeResult;
     if (invokeError || data?.error) {
+      moderationOperationIdsRef.current.set(operationKey, { ...operationState, inFlight: false });
       setError(`${data?.error || invokeError?.message || t("Could not update this account.")} ${t("Operation ID:")} ${operationId}`);
       return;
     }
     moderationOperationIdsRef.current.delete(operationKey);
+    clearPendingModerationOperation(storageKey);
     setNotice(data?.message || t("Account moderation action completed."));
     await loadDashboard();
   }
