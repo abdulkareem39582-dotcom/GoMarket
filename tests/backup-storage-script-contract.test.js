@@ -202,7 +202,8 @@ test("disposable CLI export smoke restores Auth and Storage rows into a clean da
   for (const token of [
     "CREATE DATABASE $RESTORE_DB_NAME",
     "pg_dump --schema-only --no-owner --no-acl",
-    ' -f "$WORK_DIR/data.sql"',
+    "postgres:17.12",
+    '-f /backup/data.sql',
     "auth.users",
     "auth.identities",
     "auth.sessions",
