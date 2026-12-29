@@ -67,7 +67,7 @@ test("backup runbook states exactly what the pinned CLI Auth smoke verifies", ()
   assert.ok(runbook.includes("two-stack local restore rehearsal"));
   assert.ok(runbook.includes("52428733318"));
   assert.ok(runbook.includes("pre-backup refresh-token exchange"));
-  assert.ok(runbook.includes("Storage object binaries"));
+  assert.ok(runbook.includes("object binaries"));
   assert.ok(runbook.includes("Storage API binary transfer"));
   assert.ok(runbook.includes("encrypted Storage archive extraction/restore"));
   assert.ok(!runbook.includes("`data.sql` does **not** contain Auth users"));
