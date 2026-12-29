@@ -59,7 +59,7 @@ test("backup runbook documents the explicit sensitive-export acknowledgement", (
 });
 
 test("backup runbook distinguishes exported Auth records from excluded Auth project settings", () => {
-  assert.match(runbook, /Auth user\/identity\/MFA\/session records.*included in .*data\.sql/i);
+  assert.ok(runbook.includes("includes Auth user/identity/MFA/session records") && runbook.includes("in `data.sql`"));
   assert.match(runbook, /does not include Auth provider\/project settings/);
   assert.doesNotMatch(runbook, /database dump does not include Auth users/i);
 });
