@@ -24,11 +24,11 @@ AUTH_USER_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
 AUTH_PASSWORD_HASH="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select encrypted_password from auth.users where id = '$AUTH_USER_ID'::uuid")"
 AUTH_IDENTITY_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
-  "select id from auth.identities where user_id = '$AUTH_USER_ID'::uuid order by created_at desc limit 1")"
+  "select id from auth.identities where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
 AUTH_SESSION_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
-  "select id from auth.sessions where user_id = '$AUTH_USER_ID'::uuid order by created_at desc limit 1")"
+  "select id from auth.sessions where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
 AUTH_REFRESH_TOKEN_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
-  "select id from auth.refresh_tokens where user_id = '$AUTH_USER_ID'::uuid order by created_at desc limit 1")"
+  "select id from auth.refresh_tokens where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
 for value in "$AUTH_USER_ID" "$AUTH_PASSWORD_HASH" "$AUTH_IDENTITY_ID" "$AUTH_SESSION_ID" "$AUTH_REFRESH_TOKEN_ID"; do
   if [[ -z "$value" ]]; then
     echo "::error::Synthetic Auth fixture is missing a user hash, identity, session, or refresh-token row."
