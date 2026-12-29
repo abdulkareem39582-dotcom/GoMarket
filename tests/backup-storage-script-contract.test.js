@@ -214,6 +214,7 @@ test("disposable CLI export restores into a second Supabase stack and verifies G
     "RESTORE_DB_URL",
     "RESTORE_API_URL",
     "RESTORE_ANON_KEY",
+    "RESTORE_SERVICE_ROLE_KEY",
     "privileges.sql",
     "--file \"$WORK_DIR/roles.sql\"",
     "--file \"$WORK_DIR/schema.sql\"",
@@ -228,8 +229,11 @@ test("disposable CLI export restores into a second Supabase stack and verifies G
     "storage.objects",
     "auth-restore-runtime-smoke.mjs",
     "supabase stop --stack restore",
+    "x-upsert: true",
+    "cmp \"$WORK_DIR/object.txt\" \"$WORK_DIR/target-object-restored.txt\"",
   ]) assert.ok(cliDumpSmoke.includes(token), "missing isolated runtime restore contract: " + token);
   assert.match(cliDumpSmoke, /Clean Supabase target contains the restored Auth user/);
+  assert.match(cliDumpSmoke, /Storage object binary was transferred separately and retrieved byte-for-byte/);
   assert.match(authSmokeWorkflow, /AUTH_RESTORE_FIXTURE_FILE:/);
   assert.match(authSmokeWorkflow, /scripts\/ci\/auth-restore-runtime-smoke\.mjs/);
 });
