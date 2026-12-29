@@ -1167,6 +1167,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
+    const accountId = user.id;
+    const conversationId = selectedId;
+    const isCurrentContactRequest = () =>
+      active && currentUserIdRef.current === accountId && selectedIdRef.current === conversationId;
     setOtherContact(null);
     setShowContactDetails(false);
     setShowContactEditor(false);
@@ -1179,9 +1183,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .select("user_id,phone,whatsapp,contact_email")
         .eq("user_id", otherParticipantId)
         .maybeSingle();
-      if (!active) return;
+      if (!isCurrentContactRequest()) return;
       if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
+      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== accountId ? data : null);
     }
     loadOtherContact();
     return () => { active = false; };
