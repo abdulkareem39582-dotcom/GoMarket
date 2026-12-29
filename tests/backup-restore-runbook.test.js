@@ -21,7 +21,7 @@ test("backup restore runbook documents split database and Storage backup content
     "data.sql",
     "storage-metadata.json",
     "OBJECTS-SHA256.txt",
-    "Auth users, identities, MFA factors, sessions, password hashes",
+    "synthetic `auth.users` row",
     "Edge Functions",
     "Realtime",
   ]) assert.ok(runbook.includes(token), "missing recovery scope: " + token);
@@ -58,10 +58,10 @@ test("backup runbook documents the explicit sensitive-export acknowledgement", (
   assert.match(runbook, /pre-existing temporary plaintext workspace/);
 });
 
-test("backup runbook explicitly identifies Auth records as missing from the CLI dump", () => {
-  assert.ok(runbook.includes("Supabase CLI `db dump` excludes the managed `auth` and `storage` schemas"));
-  assert.ok(runbook.includes("`data.sql` does **not** contain Auth users"));
-  assert.ok(runbook.includes("No Auth-record export or recovery mechanism is implemented"));
-  assert.ok(runbook.includes("supported Supabase-managed backup/PITR"));
-  assert.ok(!runbook.includes("Auth user/identity/MFA/session records and Storage bucket/object metadata in `data.sql`"));
+test("backup runbook states exactly what the pinned CLI Auth smoke verifies", () => {
+  assert.ok(runbook.includes("pinned GoMarket Supabase CLI 3.6.0 local export-contract smoke"));
+  assert.ok(runbook.includes("contains a synthetic `auth.users` row and Storage bucket/object metadata"));
+  assert.ok(runbook.includes("does **not** independently verify all Auth sub-tables/fields"));
+  assert.ok(runbook.includes("remote CLI export behavior"));
+  assert.ok(!runbook.includes("`data.sql` does **not** contain Auth users"));
 });
