@@ -19,6 +19,14 @@ const cliDumpSmoke = await readFile(
   "utf8",
 );
 
+test("both backup scripts fail closed unless the CLI version matches the verified dump contract", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /supabase --version/);
+    assert.match(script, /notmatch '\\(\^\|\[\^0-9\]\\)3\\\\\.6\\\\\.0/);
+    assert.match(script, /Supabase CLI version: \\$SupabaseVersion/);
+  }
+});
+
 test("database backup preflights Docker before remote exports", () => {
   assert.match(databaseBackupScript, /Assert-Command "docker"/);
   assert.match(databaseBackupScript, /Invoke-Checked "docker" @\("info", "--format", "\{\{\.ServerVersion\}\}"\)/);
