@@ -88,6 +88,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [moderation, setModeration] = useState([]);
   const [moderationOperationLocks, setModerationOperationLocks] = useState([]);
   const [moderationLocksReady, setModerationLocksReady] = useState(false);
+  const [refreshingModerationLocks, setRefreshingModerationLocks] = useState(false);
   const [evidenceByReport, setEvidenceByReport] = useState({});
   const [expandedEvidence, setExpandedEvidence] = useState("");
   const [evidenceLoading, setEvidenceLoading] = useState("");
@@ -581,6 +582,28 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     else setNotice(t(approved ? "Seller identity verification approved." : "Verification request rejected and seller notified."));
   }
 
+  async function refreshModerationLocks() {
+    if (refreshingModerationLocks) return;
+    setRefreshingModerationLocks(true);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("moderate-user", {
+        body: { action: "list" },
+      });
+      if (invokeError || data?.error || !Array.isArray(data?.operation_locks)) {
+        setModerationLocksReady(false);
+        setError(data?.error || invokeError?.message || t("Could not refresh moderation lock status."));
+        return;
+      }
+      setModerationOperationLocks(data.operation_locks);
+      setModerationLocksReady(true);
+    } catch (refreshError) {
+      setModerationLocksReady(false);
+      setError(refreshError?.message || t("Could not refresh moderation lock status."));
+    } finally {
+      setRefreshingModerationLocks(false);
+    }
+  }
+
   async function moderateAccount(target, action, durationHours = null) {
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
     if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
@@ -835,7 +858,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <section className="admin-moderation-locks" aria-labelledby="admin-moderation-locks-title">
           <div className="admin-row-top">
             <strong id="admin-moderation-locks-title">{t("Unresolved moderation operations")}</strong>
-            <span className={`admin-status ${moderationOperationLocks.length ? "pending" : "resolved"}`}>{moderationLocksReady ? moderationOperationLocks.length : "—"}</span>
+            <div className="admin-row-actions">
+              <span className={`admin-status ${moderationOperationLocks.length ? "pending" : "resolved"}`}>{moderationLocksReady ? moderationOperationLocks.length : "—"}</span>
+              <button className="secondary-button" type="button" onClick={refreshModerationLocks} disabled={refreshingModerationLocks}>
+                {refreshingModerationLocks ? t("Refreshing…") : t("Refresh lock status")}
+              </button>
+            </div>
           </div>
           <p className="admin-footnote">{t("These are durable operation locks, not proof that an Auth request has stopped. Do not start another action or retry with a new operation ID while a lock is present.")}</p>
           {!moderationLocksReady
