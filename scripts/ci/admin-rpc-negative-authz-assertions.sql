@@ -177,7 +177,7 @@ set local role service_role;
 
 -- The service role is used by the trusted Edge Function through dedicated
 -- server-only RPCs, not the browser-facing administrator RPC set.
-do $
+do $service_role$
 declare
   v_call text;
   v_calls text[] := array[
@@ -206,7 +206,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$service_role$;
 
 reset role;
 rollback;
