@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import SupportPage from "./SupportPage.jsx";
 import "./index.css";
 import "./mobile-app.css";
 
@@ -44,9 +45,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 
 const rootElement = document.getElementById("root");
 if (rootElement) {
+  const isPublicSupportRoute = window.location.pathname.replace(/\\/+$/, "") === "/support";
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
-      <AppErrorBoundary><App /></AppErrorBoundary>
+      <AppErrorBoundary>{isPublicSupportRoute ? <SupportPage /> : <App />}</AppErrorBoundary>
     </React.StrictMode>
   );
 }
