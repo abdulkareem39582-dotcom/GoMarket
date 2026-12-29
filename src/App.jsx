@@ -1114,12 +1114,16 @@ export default function App() {
     listingSubmitInFlight.current = true;
     setSavingListing(true);
 
+    const ownerId = user.id;
+    const isCurrentOwner = () => currentUserIdRef.current === ownerId;
+    const staleAccountError = () => Object.assign(new Error("Listing submission cancelled after account change."), { code: "STALE_LISTING_SUBMISSION" });
+
     // Warn about likely duplicate active ads from this seller before uploading photos.
     try {
       const { data: existingAds, error: duplicateLookupError } = await supabase
         .from("listings")
         .select("id,title,price,category,city,status")
-        .eq("user_id", user.id)
+        .eq("user_id", ownerId)
         .eq("category", form.category)
         .eq("status", "active")
         .limit(100);
@@ -1148,6 +1152,12 @@ export default function App() {
       window.setTimeout(() => setNotice(""), 3500);
     }
 
+    if (!isCurrentOwner()) {
+      listingSubmitInFlight.current = false;
+      setSavingListing(false);
+      return;
+    }
+
     const photoUrls = [];
     const uploadedPaths = [];
 
@@ -1155,13 +1165,14 @@ export default function App() {
       for (let index = 0; index < selectedPhotos.length; index += 1) {
         const file = selectedPhotos[index];
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
+        const path = `${ownerId}/${Date.now()}-${index}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("listing-photos")
           .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
 
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
+        if (!isCurrentOwner()) throw staleAccountError();
 
         const { data: publicData } = supabase.storage.from("listing-photos").getPublicUrl(path);
         photoUrls.push(publicData.publicUrl);
@@ -1169,15 +1180,15 @@ export default function App() {
 
       const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
-        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
-        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id });
+        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", ownerId)
+        : supabase.from("listings").insert({ ...listingPayload, user_id: ownerId });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
 
       // Clean up removed objects only after the listing update has succeeded.
       if (editingListing) {
-        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, user.id);
+        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, ownerId);
         if (removedPaths.length) {
           const cleanupResult = await cleanupRemovedListingPhotos({
             supabase, listingId: editingListing.id, updatedDetails: data.details, removedPaths
@@ -1185,6 +1196,8 @@ export default function App() {
           if (cleanupResult.error) console.warn("Listing updated, but photo cleanup was skipped or incomplete:", cleanupResult.error.message);
         }
       }
+
+      if (!isCurrentOwner()) return;
 
       const newListing = {
         ...data,
@@ -1212,10 +1225,10 @@ export default function App() {
       if (cleanupResult.error) {
         console.warn("GoMarket could not safely clean up photos after a failed listing save:", cleanupResult.error);
       }
-      setNotice(ui(cleanupResult.error
+      if (currentUserIdRef.current === ownerId) setNotice(ui(cleanupResult.error
         ? "Your ad could not be saved. Some uploaded photos may remain temporarily; please contact support if this continues."
         : "Could not save your ad. Please try again."));
-      window.setTimeout(() => setNotice(""), 5000);
+      if (currentUserIdRef.current === ownerId) window.setTimeout(() => setNotice(""), 5000);
     } finally {
       listingSubmitInFlight.current = false;
       setSavingListing(false);
