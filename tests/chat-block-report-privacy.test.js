@@ -97,3 +97,15 @@ test("block relationships refresh in realtime when either participant changes a 
   assert.ok(channel.includes("changed?.blocker_id === user.id || changed?.blocked_id === user.id"));
   assert.ok(channel.includes("void loadBlockRelationships()"));
 });
+
+
+test("private contact responses cannot cross an account or conversation switch", () => {
+  const start = source.indexOf("const accountId = user.id;", source.indexOf("setOtherContact(null);"));
+  const end = source.indexOf("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);", start);
+  const effect = source.slice(start, end);
+  assert.ok(effect.includes("const conversationId = selectedId;"));
+  assert.ok(effect.includes("currentUserIdRef.current === accountId"));
+  assert.ok(effect.includes("selectedIdRef.current === conversationId"));
+  assert.ok(effect.includes("if (!isCurrentContactRequest()) return;"));
+  assert.ok(effect.includes("data.user_id !== accountId"));
+});
