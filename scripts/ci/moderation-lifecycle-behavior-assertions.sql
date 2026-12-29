@@ -267,6 +267,11 @@ delete from public.user_moderation_events
 where target_user_id in (
   'a2000000-0000-4000-8000-000000000002',
   'a3000000-0000-4000-8000-000000000003'
+) and action='restore';
+delete from public.user_moderation_events
+where target_user_id in (
+  'a2000000-0000-4000-8000-000000000002',
+  'a3000000-0000-4000-8000-000000000003'
 );
 delete from public.user_moderation_operation_locks
 where target_user_id in (
