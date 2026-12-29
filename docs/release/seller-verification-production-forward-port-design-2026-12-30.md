@@ -163,3 +163,19 @@ The current PR branch's `supabase/migrations/` directory does not contain files 
 - Production request table has `id`, `user_id`, nullable `document_path`, `document_type`, `status`, `submitted_at`, `reviewed_at`, `reviewed_by`, and `admin_note`. No upload-intent, cleanup-operation, assignment, or retention columns were present in the inspected table definition.
 
 These zero counts reduce immediate exposure but do not prove that backup copies, Storage versions, logs, or external exports contain no identity documents. No such broader inventory was performed.
+
+
+## 8. Authoritative migration-source recovery attempt — 30 Dec 2026
+
+A targeted repository-history search was performed for each of the four missing migration paths:
+
+- `supabase/migrations/20261213212450_atomic_admin_seller_verification.sql`
+- `supabase/migrations/20261213212505_seller_verification_access_hardening.sql`
+- `supabase/migrations/20261219030131_require_reviewed_seller_document_before_delete.sql`
+- `supabase/migrations/20261225233828_sync_admin_audit_action_constraint.sql`
+
+The GitHub commits-by-path API returned an empty history for all four exact paths. Targeted commit search for their migration names and function/action identifiers also returned no matching commits. The repository code-search connector returned no indexed matches for the two RPC names or seller-verification audit action. These negative results do not prove no copy exists in a fork, deleted branch, private artifact, or Supabase backup; they mean no authoritative SQL source was recovered through the connected repository.
+
+**Decision:** stop trying to replay these migration identifiers. Do not create files with those historical timestamps or claim migration provenance. If implementation proceeds, it must be a new, independently authored forward-only migration with a new timestamp and a complete production-derived diff. The live staging function definitions remain reference material only and require independent review against production columns, triggers, constraints, RLS, and grants. The upload-intent protocol is a separate design and must not be conflated with the recovered RPCs.
+
+No SQL was applied, no migration file was fabricated, and no hosted project was modified.
