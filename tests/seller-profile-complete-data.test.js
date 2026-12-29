@@ -75,3 +75,21 @@ test("secondary seller profile loaders ignore stale responses after seller or ac
   }
   assert.ok(source.includes("eligibleChatsRequestId.current += 1"));
 });
+
+
+test("seller profile saves ignore stale account or seller responses", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  assert.match(source, /profileSaveRequestId = useRef\(0\)/);
+  assert.match(source, /currentProfileContextRef\.current = \{ sellerId, userId: user\?\.id \|\| null \}/);
+  const start = source.indexOf("async function saveProfile(event)");
+  const end = source.indexOf("const profileCompletionItems", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /const ownerId = user\.id/);
+  assert.match(handler, /\.eq\("id", ownerId\)/);
+  assert.match(handler, /const contextIsCurrent = \(\) =>/);
+  assert.match(handler, /if \(!contextIsCurrent\(\)\) return/);
+  assert.match(handler, /if \(contextIsCurrent\(\)\) setMessage/);
+  assert.match(handler, /if \(contextIsCurrent\(\)\) setSaving\(false\)/);
+  assert.match(source, /profileSaveRequestId\.current \+= 1;\s*setSaving\(false\);\s*\}, \[sellerId, user\?\.id\]\)/);
+});
