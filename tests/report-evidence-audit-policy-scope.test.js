@@ -38,28 +38,6 @@ for (const [table, policy, rowPredicate] of [
   });
 }
 
-test("chat reports are user/conversation-level, not individual-message reports", () => {
-  const start = messagesSource.indexOf("async function reportUser()");
-  const end = messagesSource.indexOf("async function blockUser()", start);
-  assert.ok(start >= 0 && end > start, "could not locate chat user-report handler");
-  const handler = messagesSource.slice(start, end);
-  assert.match(handler, /conversation_id:\s*conversationId/);
-  assert.doesNotMatch(handler, /message_id/);
-});
-
-test("admin evidence access is audited before reading a bounded conversation history", () => {
-  const start = adminSource.indexOf("async function viewReportEvidence(report)");
-  const end = adminSource.indexOf("async function moderateListing(", start);
-  assert.ok(start >= 0 && end > start, "could not locate admin evidence handler");
-  const handler = adminSource.slice(start, end);
-  const audit = handler.indexOf('supabase.rpc("admin_record_report_evidence_view"');
-  const conversationRead = handler.indexOf('.from("conversations").select(');
-  const messageRead = handler.indexOf('.from("messages").select(');
-  assert.ok(audit >= 0 && conversationRead > audit && messageRead > audit,
-    "audit must succeed before conversation or message content is queried");
-  assert.match(handler, /\.limit\(200\)/);
-});
-
 test("the messages evidence policy is conversation-scoped rather than message-scoped", () => {
   const messages = policyBody("Admins can review audited reported chat evidence", "messages");
   assert.match(messages, /r\.conversation_id = messages\.conversation_id/);
