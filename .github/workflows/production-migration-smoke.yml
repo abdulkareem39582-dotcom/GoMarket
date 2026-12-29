@@ -18,6 +18,7 @@ on:
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
       - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
@@ -41,6 +42,7 @@ on:
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
       - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
@@ -159,6 +161,9 @@ jobs:
 
       - name: Assert administrator writes use audited RPCs only
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-moderation-policy-assertions.sql
+
+      - name: Exercise non-admin and anonymous denial for every admin RPC
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-rpc-negative-authz-assertions.sql
 
       - name: Assert message INSERT unread-state policy
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/message-insert-unread-assertions.sql
