@@ -58,6 +58,14 @@ function Invoke-Checked($Exe, [string[]]$Arguments) {
 }
 
 Assert-Command "supabase"
+$SupabaseVersionOutput = & supabase --version
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not determine the Supabase CLI version; no Storage backup will be started."
+}
+$SupabaseVersion = ($SupabaseVersionOutput -join " ").Trim()
+if ($SupabaseVersion -notmatch '(^|[^0-9])3\.6\.0([^0-9]|$)') {
+    throw "Storage transfer contract is verified against Supabase CLI 3.6.0 only. Found '$SupabaseVersion'. Run the disposable CLI export/Storage smoke and update the contract before using another version."
+}
 $SevenZip = Get-Command "7z.exe" -ErrorAction SilentlyContinue
 if ($SevenZip) {
     $SevenZipPath = $SevenZip.Source
@@ -79,6 +87,7 @@ try {
     $Manifest.Add("GoMarket Supabase Storage object backup")
     $Manifest.Add("Project ref: $ProjectRef")
     $Manifest.Add("Backup set ID: $BackupSetId")
+    $Manifest.Add("Supabase CLI version: $SupabaseVersion")
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data.sql per local CLI smoke and separately inventoried in storage-metadata.json")
