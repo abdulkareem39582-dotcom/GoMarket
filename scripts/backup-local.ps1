@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]{7,63}$')]
     [string]$BackupSetId,
+    [Parameter(Mandatory = $true)]
+    [switch]$AcknowledgeSensitiveDataExport,
     [switch]$PruneOlderBackups,
     [ValidateRange(1, 365)]
     [int]$KeepLatestBackups = 14
@@ -17,6 +19,8 @@ $ErrorActionPreference = "Stop"
 #   1. Supabase CLI installed and authenticated (supabase login)
 #   2. Supply the exact target project ref with -ProjectRef (no implicit linked-project target).
 #   3. 7-Zip installed and available as 7z.exe
+#   4. Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
+#      of Auth records, password hashes, MFA/session data, and Storage metadata.
 #
 # IMPORTANT: The schema dump excludes managed auth/storage schema definitions,
 # but the data-only dump includes Auth records (users, identities, MFA factors,
@@ -26,11 +30,17 @@ $ErrorActionPreference = "Stop"
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
-$WorkDir = Join-Path $env:TEMP "gomarket-backup-$Stamp"
+$WorkDir = Join-Path $env:TEMP "gomarket-backup-$ProjectRef-$Stamp"
 $Archive = Join-Path $BackupRoot "gomarket-db-$ProjectRef-$Stamp.7z"
 $ChecksumFile = "$Archive.sha256"
 if ((Test-Path $Archive) -or (Test-Path $ChecksumFile)) {
     throw "Backup set '$BackupSetId' already exists. Choose a new BackupSetId; existing archives will not be overwritten."
+}
+if (Test-Path $WorkDir) {
+    throw "Temporary backup workspace already exists: $WorkDir. Inspect and securely remove it manually before retrying; stale plaintext will never be reused."
+}
+if (-not $AcknowledgeSensitiveDataExport) {
+    throw "This export contains highly sensitive Auth records and Storage metadata. Rerun with -AcknowledgeSensitiveDataExport only after approving secure local handling."
 }
 
 function Assert-Command($Name) {
@@ -80,7 +90,7 @@ if (-not $SevenZipPath) {
 }
 
 New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+New-Item -ItemType Directory -Path $WorkDir | Out-Null
 try {
     Write-Host "Exporting database roles..."
     Invoke-Checked "supabase" @("db", "dump", "--remote=$ProjectRef", "--file", (Join-Path $WorkDir "roles.sql"), "--role-only")
