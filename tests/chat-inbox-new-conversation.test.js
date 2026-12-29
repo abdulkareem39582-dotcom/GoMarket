@@ -16,5 +16,7 @@ test("inbox realtime refresh is limited to messages visible to the signed-in par
   const source = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
   assert.match(source, /table: "messages"/);
   assert.match(source, /gomarket-inbox-updates-/);
-  assert.match(source, /\.or\(\x60buyer_id\.eq\.\$\{ownerId\},seller_id\.eq\.\$\{ownerId\}\x60\)/);\n  assert.match(source, /const ownerId = user\.id/);\n  assert.match(source, /currentUserIdRef\.current === ownerId/);
+  assert.match(source, /\.or\(\x60buyer_id\.eq\.\$\{ownerId\},seller_id\.eq\.\$\{ownerId\}\x60\)/);
+  assert.match(source, /const ownerId = user\.id/);
+  assert.match(source, /currentUserIdRef\.current === ownerId/);
 });
