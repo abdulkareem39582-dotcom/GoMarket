@@ -44,7 +44,7 @@ test("the messages evidence policy is conversation-scoped rather than message-sc
 });
 
 
-const adminSource = await readFile(new URL("../src/AdminDashboard.jsx", import.meta.url), "utf8");
+
 test("admin evidence is audited before reads and history is bounded", () => {
   const start = adminSource.indexOf("async function viewReportEvidence(report)");
   const end = adminSource.indexOf("async function moderateListing(", start);
