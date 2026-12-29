@@ -117,12 +117,13 @@ echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including
 docker run --rm --network host \
   -e DB_URL="$DB_URL" \
   -e RESTORE_DB_NAME="$RESTORE_DB_NAME" \
+  -e RESTORE_DB_URL="$RESTORE_DB_URL" \
   -v "$WORK_DIR:/backup" \
   postgres:17.12 bash -ceu '
     pg_dump --schema-only --no-owner --no-acl "$DB_URL" --file=/backup/complete-schema.sql
     psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "CREATE DATABASE $RESTORE_DB_NAME"
-    psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f /backup/complete-schema.sql
-    psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f /backup/data.sql
+    psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -X -q -f /backup/complete-schema.sql
+    psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -X -q -f /backup/data.sql
   '
 
 RESTORE_AUTH_USER_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
