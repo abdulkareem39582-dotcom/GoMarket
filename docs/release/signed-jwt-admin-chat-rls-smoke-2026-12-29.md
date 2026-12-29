@@ -1,12 +1,12 @@
-# Signed-JWT admin, listing, and chat RLS smoke — 2026-12-29
+# Signed-JWT admin, listing, profile, favorites, and chat RLS smoke — 2026-12-29
 
 ## Result
 
-**PASS** on RC source head `abb6e5cf334bae934c2fd84be3bb9145665fd4f4`.
+**PASS** on RC source head `dab29d743b7c0a6fc6b0b64868ec0dab03b9a064`.
 
-- Supabase signed-JWT authorization workflow: [52418454366](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418454366)
-- GoMarket CI, including Playwright browser smoke: [52418454343](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418454343)
-- Standalone production build: [52418454427](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418454427)
+- Supabase signed-JWT authorization workflow: [52418905309](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905309)
+- GoMarket CI, including Playwright browser smoke: [52418905217](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905217)
+- Standalone production build: [52418905111](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52418905111)
 
 ## Test environment
 
@@ -17,7 +17,7 @@ The workflow starts a disposable Supabase local stack on a GitHub-hosted Ubuntu 
 - Supabase API gateway
 - PostgREST
 
-It loads the schema-only production baseline and trusted Auth profile trigger, then applies the relevant RC migrations for conversation/message grants, unread-message enforcement, conversation/listing RLS recursion, chat-report message integrity, chat-report recursion, and audited admin RPC hardening.
+It loads the schema-only production baseline and trusted Auth profile trigger, then applies the relevant RC migrations for trusted profile creation, conversation/message grants, unread-message enforcement, conversation/listing RLS recursion, chat-report message integrity, chat-report recursion, and audited admin RPC hardening.
 
 All identities and application rows are synthetic. The workflow does not link to a hosted Supabase project and uses no hosted project secrets.
 
@@ -32,7 +32,7 @@ The harness creates users through the local Auth Admin API and signs in through 
 - A forged JWT claiming the administrator's identity is rejected by the API boundary.
 - A valid administrator JWT changes a disposable report from `open` to `reviewing` and writes exactly one matching `report_marked_reviewing` audit event.
 
-## Buyer/seller, listing, and chat RLS results
+## Buyer/seller, listing, profile, favorites, and chat RLS results
 
 The harness creates two synthetic seller/buyer pairs and an outsider, obtains real signed JWTs, and exercises PostgREST:
 
@@ -41,9 +41,12 @@ The harness creates two synthetic seller/buyer pairs and an outsider, obtains re
 - A nonparticipant sees no conversations or messages.
 - A buyer cannot send a message into another pair's conversation.
 - A caller cannot forge the buyer identity when creating a conversation.
-- Clients cannot set message `read_at` or message `id` during INSERT.
+- Clients cannot set message IDs or `read_at` on insert.
 - The recipient can mark the other participant's message as read; the sender cannot mark their own message as read.
 - Seller B cannot update or delete Seller A's listing; Seller A can update their own listing.
+- A user can update their own profile; another user cannot update it.
+- Browser callers cannot directly insert or delete profiles, and cannot change the `identity_verified` trust flag.
+- A buyer can create, read, and delete their own favorite; another buyer cannot read or delete it or forge its owner ID.
 - A participant can report the other participant's message as evidence.
 - A reporter cannot use their own message as evidence, and the reported user cannot read the reporter's private report.
 
