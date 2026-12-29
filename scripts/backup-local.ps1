@@ -18,8 +18,11 @@ $ErrorActionPreference = "Stop"
 #   2. Supply the exact target project ref with -ProjectRef (no implicit linked-project target).
 #   3. 7-Zip installed and available as 7z.exe
 #
-# IMPORTANT: Supabase CLI excludes the managed auth and storage schemas.
-# Auth users and Storage objects are NOT included in this database archive.
+# IMPORTANT: The schema dump excludes managed auth/storage schema definitions,
+# but the data-only dump includes Auth records (users, identities, MFA factors,
+# sessions) and Storage bucket/object metadata. These records are highly sensitive.
+# Storage object binaries are NOT included. Custom policies/triggers on managed
+# schemas and project settings require separate recovery.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
@@ -125,10 +128,11 @@ select jsonb_build_object(
         "Backup set ID: $BackupSetId",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
-        "Storage bucket/object metadata and per-object custom metadata: INCLUDED in storage-metadata.json",
-        "Storage metadata may contain object names, owner IDs and custom metadata; restrict archive access",
-        "Auth users and Storage object binaries: NOT INCLUDED in this database archive",
-        "Auth/Storage managed policies, triggers and project settings: NOT INCLUDED",
+        "Auth records (users, identities, MFA factors, sessions, password hashes and refresh tokens): INCLUDED in data.sql; highly sensitive",
+        "Storage bucket/object metadata: INCLUDED in data.sql and independently inventoried in storage-metadata.json",
+        "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
+        "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
+        "Auth and Storage metadata may contain identifiers, hashes, MFA secrets, refresh tokens and custom metadata; restrict archive access",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
@@ -166,7 +170,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: Auth users and Storage object binaries are not included; Storage metadata is in storage-metadata.json."
+    Write-Host "Reminder: data.sql includes sensitive Auth records and Storage metadata; Storage object binaries and managed-schema custom policies/triggers require separate recovery."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
