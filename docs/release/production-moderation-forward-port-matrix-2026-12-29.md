@@ -109,3 +109,22 @@ Exact source commit `d63c4002dc3a8fe4f11563ef904dc67db602830e`, production schem
 
 
 **Full RC validation update:** GoMarket CI run **52415778073** on source commit `d63c4002dc3a8fe4f11563ef904dc67db602830e` completed successfully, including regression tests, PowerShell backup-script parsing, dependency audit, production build and Playwright browser smoke. Standalone GoMarket build **52415778112** passed. Production schema smoke **52415778046** also completed successfully on the same source commit. Current branch head `44e0cbad4d8b1f7e8d7b1aac6d1eac93384b7c38` adds only this documentation record. Vercel remains failed due the Hobby build-rate limit; no deployment or plan upgrade was performed.
+
+
+### Service-role direct-write boundary runtime rehearsal — 29 Dec 2026
+
+Extended `scripts/ci/moderation-lifecycle-behavior-assertions.sql` to execute as `service_role` and verify:
+- SELECT succeeds against `user_moderation`, `user_moderation_events`, and `user_moderation_listing_snapshots`, preserving the trusted Edge Function's read path.
+- Direct INSERT and UPDATE on current moderation state are rejected.
+- Direct INSERT and DELETE on append-only moderation events are rejected.
+- Direct INSERT on moderation listing snapshots is rejected.
+
+The synthetic database fixtures are rolled back/cleaned within the disposable workflow. This tests the actual PostgreSQL role grants, not only catalog snapshots.
+
+Exact source head `a26d4ef65b9471c34fabd141290a63bb65b8e440` passed:
+- Production schema migration smoke **52416249200**.
+- GoMarket CI **52416249133**, including Playwright browser smoke.
+- Standalone build **52416249066**.
+- Push-triggered CI **52416242682** and build **52416242554** also passed.
+
+No production or staging mutations were made. This remains a schema-only disposable rehearsal, not a full backup restore or signed-JWT test through the Supabase Auth gateway.
