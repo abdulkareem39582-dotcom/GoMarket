@@ -165,3 +165,15 @@ test("moderation and listing-photo cleanup allow the same known GoMarket Vercel 
     assert.ok(cleanup.includes(alias), "photo cleanup must allow " + alias);
   }
 });
+
+test("moderation list endpoint returns durable operation locks only after admin verification", () => {
+  const listStart = moderation.indexOf('if (action === "list") {');
+  const listEnd = moderation.indexOf('if (!["suspend", "ban", "restore", "reconcile"].includes(action))', listStart);
+  const listHandler = moderation.slice(listStart, listEnd);
+  assert.ok(listStart >= 0 && listEnd > listStart);
+  assert.match(listHandler, /\.from\("user_moderation"\)/);
+  assert.match(listHandler, /list_user_moderation_operation_locks/);
+  assert.match(listHandler, /if \(lockListError\)/);
+  assert.match(listHandler, /operation_locks: operationLocks \|\| \[\]/);
+  assert.match(moderation.slice(0, listStart), /if \(grantError \|\| !adminGrant\)[\s\S]*return reply\(403/);
+});
