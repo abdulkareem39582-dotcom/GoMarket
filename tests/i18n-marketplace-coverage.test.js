@@ -9,7 +9,8 @@ const componentPaths = [
   "SellerProfile.jsx",
   "AdminDashboard.jsx",
   "MyAdRow.js",
-  "SupportCenter.jsx"
+  "SupportCenter.jsx",
+  "Auth.jsx"
 ];
 
 function escapeRegExp(value) {
@@ -51,5 +52,23 @@ test("core marketplace, chat, seller and moderation UI has Georgian and Russian 
       assert.match(locales.KA, mapping, `Missing Georgian translation in ${file}: ${key}`);
       assert.match(locales.RU, mapping, `Missing Russian translation in ${file}: ${key}`);
     }
+  }
+});
+
+
+test("authentication copy keeps aligned English, Georgian and Russian entries", async () => {
+  const source = await readFile(new URL("../src/Auth.jsx", import.meta.url), "utf8");
+  const arrays = {};
+  for (const locale of ["EN", "KA", "RU"]) {
+    const match = source.match(new RegExp(`^${locale}: \\[(.*?)\\]`, "m"));
+    assert.ok(match, `Missing ${locale} authentication translations`);
+    arrays[locale] = [...match[1].matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)]
+      .map(entry => entry[1]);
+  }
+
+  assert.equal(arrays.KA.length, arrays.EN.length, "Georgian authentication copy must align with English");
+  assert.equal(arrays.RU.length, arrays.EN.length, "Russian authentication copy must align with English");
+  for (const locale of ["KA", "RU"]) {
+    assert.ok(arrays[locale].every(value => value.trim().length > 0), `${locale} authentication entries must not be empty`);
   }
 });
