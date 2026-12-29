@@ -48,39 +48,39 @@ test("core marketplace, chat, seller and moderation UI has Georgian and Russian 
     );
 
     for (const key of keys) {
-      const mapping = new RegExp(`"${escapeRegExp(key)}"\\s*:`);
-      assert.match(locales.KA, mapping, `Missing Georgian translation in ${file}: ${key}`);
-      assert.match(locales.RU, mapping, `Missing Russian translation in ${file}: ${key}`);
+      const mapping = new RegExp(\`"\${escapeRegExp(key)}"\\s*:\`);
+      assert.match(locales.KA, mapping, \`Missing Georgian translation in \${file}: \${key}\`);
+      assert.match(locales.RU, mapping, \`Missing Russian translation in \${file}: \${key}\`);
     }
   }
 });
-
 
 test("authentication copy keeps aligned English, Georgian and Russian entries", async () => {
   const source = await readFile(new URL("../src/Auth.jsx", import.meta.url), "utf8");
   const dictionary = await readFile(new URL("../src/i18n.js", import.meta.url), "utf8");
   const locales = localeSections(dictionary);
   const arrays = {};
+
   for (const locale of ["EN", "KA", "RU"]) {
-    const match = source.match(new RegExp(`^${locale}: \\[(.*?)\\]`, "m"));
-    assert.ok(match, `Missing ${locale} authentication translations`);
-    arrays[locale] = [...match[1].matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)]
+    const match = source.match(new RegExp(\`^\${locale}: \\\\[(.*?)\\\\]\`, "m"));
+    assert.ok(match, \`Missing \${locale} authentication translations\`);
+    arrays[locale] = [...match[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
       .map(entry => entry[1]);
   }
 
   assert.equal(arrays.KA.length, arrays.EN.length, "Georgian authentication copy must align with English");
   assert.equal(arrays.RU.length, arrays.EN.length, "Russian authentication copy must align with English");
   for (const locale of ["KA", "RU"]) {
-    assert.ok(arrays[locale].every(value => value.trim().length > 0), `${locale} authentication entries must not be empty`);
+    assert.ok(arrays[locale].every(value => value.trim().length > 0), \`\${locale} authentication entries must not be empty\`);
   }
 
   const authTextKeys = new Set(
-    [...source.matchAll(/authText\\("((?:[^"\\\\]|\\\\.)*)"\\)/g)]
+    [...source.matchAll(/authText\("((?:[^"\\]|\\.)*)"\)/g)]
       .map(entry => entry[1])
   );
   for (const key of authTextKeys) {
-    const mapping = new RegExp(`"${escapeRegExp(key)}"\\\\s*:`);
-    assert.match(locales.KA, mapping, `Missing Georgian authentication message: ${key}`);
-    assert.match(locales.RU, mapping, `Missing Russian authentication message: ${key}`);
+    const mapping = new RegExp(\`"\${escapeRegExp(key)}"\\s*:\`);
+    assert.match(locales.KA, mapping, \`Missing Georgian authentication message: \${key}\`);
+    assert.match(locales.RU, mapping, \`Missing Russian authentication message: \${key}\`);
   }
 });
