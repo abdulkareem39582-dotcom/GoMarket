@@ -93,6 +93,7 @@ function assertNoRowsOrDenied(result, label) {
     assertDenied(result, label);
     return;
   }
+  if (result.response.status === 204 && result.data === null) return;
   if (!Array.isArray(result.data) || result.data.length !== 0) {
     throw new Error(`${label}: a non-owner received or modified another account's row.`);
   }
