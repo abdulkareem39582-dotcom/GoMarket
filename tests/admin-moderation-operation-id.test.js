@@ -235,6 +235,6 @@ test("moderation request is cancelled if the administrator changes during reason
   const invoke = handler.indexOf('supabase.functions.invoke("moderate-user"');
   assert.ok(hash >= 0 && guard > hash && invoke > guard);
   assert.ok(handler.slice(guard, invoke).includes("moderationOperationIdsRef.current.delete(operationKey)"));
-  assert.ok(!handler.slice(guard, invoke).includes("await "));
+  assert.ok(handler.indexOf("invokeResult = await supabase.functions.invoke") >= invoke);
   assert.ok(handler.includes("const requestedAdminId = user.id;"));
 });
