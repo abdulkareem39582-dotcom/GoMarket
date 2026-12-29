@@ -1447,3 +1447,11 @@ Object.assign(words.RU, {
   "Expires":"Истекает",
   "Renew 30 days":"Продлить на 30 дней"
 });
+
+
+Object.assign(words.KA, {
+  "Operation ID:": "ოპერაციის ID:"
+});
+Object.assign(words.RU, {
+  "Operation ID:": "ID операции:"
+});
