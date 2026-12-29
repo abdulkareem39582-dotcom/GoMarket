@@ -94,7 +94,6 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [search, setSearch] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   useEffect(() => {
-    moderationOperationIdsRef.current.clear();
     evidenceRequestRef.current += 1;
     setEvidenceByReport({});
     setExpandedEvidence("");
