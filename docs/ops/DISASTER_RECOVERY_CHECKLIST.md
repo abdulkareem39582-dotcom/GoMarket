@@ -1,0 +1,89 @@
+# GoMarket Disaster Recovery Checklist
+
+**Last reviewed:** 2026-12-29  
+**Status:** Production-derived restore NOT TESTED. Synthetic PostgreSQL restore smoke PASS. No remote backup or restore was executed during this review.
+
+This checklist describes the current backup artifacts and the steps that must be completed before GoMarket can claim recoverability. It is not authorization to restore, overwrite, export, or mutate a hosted project.
+
+## 1. What the current backup set contains
+
+### Database archive — `scripts/backup-local.ps1`
+
+The script exports roles, schema, and data using the Supabase CLI, and separately writes a `storage-metadata.json` inventory. It encrypts the resulting archive with 7-Zip and writes a SHA-256 sidecar.
+
+Important Supabase CLI behavior:
+
+- The schema dump excludes definitions of Supabase-managed schemas such as `auth`, `storage`, `cron`, and `vault`.
+- The data-only dump includes data from the Auth and Storage schemas, including `auth.users`, password hashes, MFA factor secrets, active refresh tokens, and Storage bucket/object metadata.
+- Treat `data.sql` and the encrypted database archive as highly sensitive credentials. Restrict access, retention, and transfer accordingly.
+- The script separately exports bucket/object metadata to `storage-metadata.json` as an inventory; this is not a substitute for the data dump.
+
+### Storage binary archive — `scripts/backup-storage.ps1`
+
+The script downloads object binaries from the configured GoMarket buckets:
+
+- `listing-photos`
+- `chat-photos`
+- `chat-audio`
+- `seller-verification`
+
+It hashes downloaded objects, encrypts the archive, verifies the archive, and writes a SHA-256 sidecar.
+
+This Storage-only archive does not contain Auth records, Auth provider configuration, project secrets, or bucket/object metadata. The metadata is included in the database data dump and separately inventoried in `storage-metadata.json`.
+
+## 2. What still needs separate recovery
+
+The standard database dump does not restore the managed schema definitions or all platform configuration. A complete recovery also needs reviewed procedures for:
+
+- Custom policies and triggers attached to `auth` and `storage` tables. Do not restore the full managed schema dump over the Supabase-provisioned schemas; extract and review only the custom policies/triggers and their dependencies.
+- Supabase Auth provider settings, OAuth credentials, redirect URLs, SMTP/email configuration, and other Auth service settings.
+- JWT signing secrets and API keys. Generate/configure these separately; do not assume source access tokens remain valid after a restore.
+- Storage object binaries, transferred separately and checked against object hashes/counts.
+- Cron jobs. The managed `cron` schema and scheduled jobs are not restored by the standard dump; recreate and verify schedules separately.
+- Vault secrets, Edge Functions and their environment variables, custom domains/DNS, Cloudflare configuration, Vercel project configuration, and external service credentials.
+- Any custom database roles with LOGIN passwords; role passwords are not included in the standard dump and must be reissued securely.
+
+## 3. Restore rehearsal procedure — approval required
+
+Never rehearse a restore against production or the live staging project. Use a newly created, isolated Supabase environment with compatible Postgres, Auth, Storage, and extension versions.
+
+Before a production-derived rehearsal:
+
+1. Obtain explicit approval for the source backup export and isolated restore target. Confirm that the archive may contain password hashes, MFA secrets, refresh tokens, object names, and custom metadata.
+2. Record source Postgres version, Supabase CLI version, enabled extensions, project configuration, and the exact backup-set ID.
+3. Verify both archive SHA-256 sidecars and test the encrypted 7-Zip archives before extracting them.
+4. Prepare the isolated target and reset default privileges before restoring, so broader target defaults do not silently widen Data API access.
+5. Restore roles, schema, and data in the order and transaction mode documented by Supabase. Review version mismatches and extension availability before the final restore.
+6. Restore only reviewed custom Auth/Storage policies and triggers. Recreate cron jobs, Vault secrets, Auth provider settings, SMTP, Edge Functions, domains, and project secrets separately.
+7. Transfer Storage binaries separately. Verify expected bucket/object counts, per-object hashes, and private/public bucket behavior.
+8. Verify Auth users, sessions, password sign-in, MFA, profile creation trigger, RLS policies, grants, SECURITY DEFINER functions, triggers, cron schedules, and buyer/seller/admin journeys.
+9. If the recovery policy requires users to sign in again, plan session invalidation explicitly and only after approval.
+10. Record recovery time, missing objects/rows, failures, operator actions, and final sign-off. Do not expose the restored service to users until the acceptance checks pass.
+
+Follow the current Supabase guide for exact CLI export/restore commands and version-specific caveats: https://supabase.com/docs/guides/self-hosting/restore-from-platform
+
+## 4. Current evidence and gaps
+
+| Area | Current evidence | Status |
+|---|---|---|
+| Database backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
+| Storage binary backup script | Source-reviewed; not run against a hosted project | Not operationally verified |
+| Synthetic PostgreSQL archive/restore | PostgreSQL 17 custom archive restored into a clean disposable database; RLS, helpers, grants and synthetic data checked | PASS |
+| Supabase CLI remote export | Not executed | Not verified |
+| Production-derived restore | Not executed | Release gate |
+| Auth-user/session recovery | Included in the intended CLI data dump per current Supabase documentation; not verified from a real archive | Not verified |
+| Storage object binary recovery | Separate archive workflow exists; no restore test | Not verified |
+| Auth/Storage custom policies and triggers | Separate reviewed extraction/recovery still required | Not verified |
+| Off-site backup | Not uploaded | Not configured |
+| Retention | Local retention is opt-in; off-site retention not configured | Incomplete |
+| RPO/RTO | Not established | Open |
+
+The synthetic PostgreSQL smoke is documented in [synthetic-backup-restore-smoke-2026-12-29.md](synthetic-backup-restore-smoke-2026-12-29.md). It is deliberately not described as a production restore or as proof that the PowerShell remote backup scripts work.
+
+## 5. Safety boundaries
+
+- Do not download or extract production customer data without explicit approval.
+- Do not restore into production or staging during a rehearsal.
+- Do not apply migrations, change Auth/Storage settings, rotate secrets, or modify project configuration as part of a restore test without explicit approval.
+- Keep PR #267 draft and unmerged until release gates are reviewed.
+- No restore or hosted project mutation was performed while preparing this checklist.
