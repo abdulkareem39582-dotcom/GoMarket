@@ -87,3 +87,11 @@ test("route synchronization ignores stale listing fetches after navigation chang
 test("route synchronization reruns after listing state changes so cancelled requests are retried", () => {
   assert.ok(appSource.includes("void syncRoute(true)"));
 });
+
+test("listing SEO rejects malformed UUIDs as not found before querying Supabase", () => {
+  assert.match(seoApi, /if \(!\/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}\$\/i\.test\(id\)\)/);
+  const validation = seoApi.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))");
+  const query = seoApi.indexOf("const item = (await queryListings(params))?.[0]");
+  assert.ok(validation >= 0 && query > validation, "malformed IDs must be rejected before any database query");
+  assert.match(seoApi, /Listing not found \| GoMarket/);
+});
