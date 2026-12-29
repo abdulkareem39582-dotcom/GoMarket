@@ -1436,3 +1436,14 @@ Object.assign(words.RU, {
   "Seller":"Продавец",
   "Reject":"Отклонить"
 });
+
+
+// My Ads lifecycle labels.
+Object.assign(words.KA, {
+  "Expires":"ვადა იწურება",
+  "Renew 30 days":"ვადის გაგრძელება 30 დღით"
+});
+Object.assign(words.RU, {
+  "Expires":"Истекает",
+  "Renew 30 days":"Продлить на 30 дней"
+});
