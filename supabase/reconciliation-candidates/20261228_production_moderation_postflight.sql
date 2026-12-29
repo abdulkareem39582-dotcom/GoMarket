@@ -139,7 +139,11 @@ checks as (
     and not coalesce(has_table_privilege('anon',to_regclass('public.user_moderation'),'DELETE'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)
     and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)
-    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false),
+    and not coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false)
+    and coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'SELECT'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'INSERT'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'UPDATE'),false)
+    and not coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'DELETE'),false),
     'admin SELECT policy=' || exists (
       select 1 from pg_policies p
       where p.schemaname='public' and p.tablename='user_moderation'
@@ -150,6 +154,11 @@ checks as (
     coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'INSERT'),false)::text
     || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'UPDATE'),false)::text
     || '/' || coalesce(has_table_privilege('authenticated',to_regclass('public.user_moderation'),'DELETE'),false)::text
+    || ', service_role SELECT/writes='
+    || coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'SELECT'),false)::text
+    || '/' || coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'INSERT'),false)::text
+    || '/' || coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'UPDATE'),false)::text
+    || '/' || coalesce(has_table_privilege('service_role',to_regclass('public.user_moderation'),'DELETE'),false)::text
 
   union all
   select
