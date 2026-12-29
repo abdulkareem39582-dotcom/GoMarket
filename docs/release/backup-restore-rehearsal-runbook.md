@@ -10,8 +10,8 @@ Run the existing scripts separately with the exact source project ref and **the 
 
 ```powershell
 $BackupSetId = "gomarket-20261228-preflight-01"
-.\scripts\backup-local.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId
-.\scripts\backup-storage.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId
+.\scripts\backup-local.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId -AcknowledgeSensitiveDataExport
+.\scripts\backup-storage.ps1 -ProjectRef "<exact-project-ref>" -BackupSetId $BackupSetId -AcknowledgeSensitiveDataExport
 ```
 
 - `scripts/backup-local.ps1`: encrypted 7-Zip archive containing `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and a manifest.
