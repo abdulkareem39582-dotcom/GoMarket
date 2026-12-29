@@ -133,3 +133,24 @@ test("authentication panel exposes login, signup, and password-reset states with
   await panel.getByRole("button", { name: "Back to login" }).click();
   await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
+
+test("malformed listing query IDs never trigger a Supabase listing lookup", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const malformedLookups = [];
+  await page.route("**/rest/v1/listings**", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.searchParams.get("id") === "eq.not-a-uuid") {
+      malformedLookups.push(requestUrl.toString());
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("http://127.0.0.1:4173/?listing=not-a-uuid", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#root")).not.toBeEmpty();
+  await expect(page.locator(".welcome-guest-button")).toBeVisible();
+  await page.waitForTimeout(300);
+
+  expect(malformedLookups, "invalid listing IDs must be rejected before a Supabase request").toHaveLength(0);
+});
