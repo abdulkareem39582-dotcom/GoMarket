@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 # The pinned CLI 3.6.0 local smoke verifies synthetic auth.users/encrypted_password,
 # identities, sessions, refresh_tokens and Storage metadata in the data-only dump.
 # The database backup also writes a separate storage-metadata.json inventory.
-# A synthetic TOTP MFA-factor row and SQL-level clean-target restore are verified; GoTrue/PostgREST runtime and hosted restore remain unverified.
+# A synthetic verified TOTP factor and two-stack local GoTrue/PostgREST restore are verified; hosted/production-derived restore and Storage binary recovery remain unverified.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -91,7 +91,7 @@ try {
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data.sql per local CLI smoke and separately inventoried in storage-metadata.json")
-    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; the database data.sql contains synthetic auth.users/encrypted_password, identities, sessions, refresh_tokens and one TOTP MFA-factor row verified by the pinned CLI 3.6.0 local smoke. A SQL-level clean-target restore passed; GoTrue/PostgREST runtime and hosted restore remain unverified. Auth provider configuration and project secrets are not included.")
+    $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; the database data.sql contains synthetic auth.users/encrypted_password, identities, sessions, refresh_tokens and one verified TOTP MFA-factor row verified by the pinned CLI 3.6.0 two-stack local restore. GoTrue password sign-in, refresh-token exchange, MFA challenge/verify and PostgREST authorization passed locally; hosted/production-derived restore remains unverified. Auth provider configuration and project secrets are not included.")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
 
@@ -140,7 +140,7 @@ try {
 
     Write-Host "Encrypted Storage archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify GoTrue/PostgREST runtime recovery and hosted-source restore before claiming full recovery."
+    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify Storage binary transfer and hosted/production-derived restore before claiming full recovery."
 
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
