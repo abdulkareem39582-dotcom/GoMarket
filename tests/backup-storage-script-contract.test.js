@@ -89,6 +89,11 @@ test("Storage backup covers every configured GoMarket bucket", () => {
   assert.ok(backupScript.includes('"storage", "cp", "ss:///$Bucket/", $Destination'));
   assert.doesNotMatch(backupScript, /"storage", "cp", "ss:\/\/\$Bucket", \$Destination/);
   assert.match(backupScript, /"--recursive", "--remote=\$ProjectRef", "--experimental", "--yes"/);
+  const copyIndex = backupScript.indexOf('"storage", "cp"');
+  const emptyBucketDirectoryIndex = backupScript.indexOf('New-Item -ItemType Directory -Path $Destination');
+  assert.ok(copyIndex >= 0 && emptyBucketDirectoryIndex > copyIndex,
+    "create an empty bucket directory only after download; pre-creating the destination nests the bucket twice");
+  assert.match(backupScript, /Keep the destination absent: Supabase CLI nests a bucket directory/);
 });
 
 test("Storage backup hashes every object and the encrypted archive", () => {
