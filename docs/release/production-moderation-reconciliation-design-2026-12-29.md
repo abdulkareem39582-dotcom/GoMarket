@@ -242,3 +242,52 @@ For an indeterminate external request, keep the target locked and require an exp
 - **Not established:** downstream Auth request cancellation/completion bound after worker termination.
 - **Design conclusion:** neither 180 seconds nor a guessed 450-second timeout is sufficient evidence for safe automatic takeover of every stale operation.
 - **NOT RUN:** delayed/late Auth completion fault-injection and concurrent recovery tests.
+
+
+
+## RC Edge Function call-order review — 30 Dec 2026
+
+A direct source read of `supabase/functions/moderate-user/index.ts` at RC head `757a3dc3da219ccbbfa71fdd467ec53576e1d7b0` confirms the following order. This is source inspection, not an executed fault-injection test.
+
+### Normal moderation request
+
+1. Verify the caller JWT with `auth.getUser(token)`, then check the caller's `admin_users` membership.
+2. Query `user_moderation_events` for the operation ID before acquiring a lock. If a matching target/action event exists, return its details as `ok: true, idempotent: true` immediately. The branch does not query the matching operation-lock row.
+3. Acquire the durable per-target lock through `acquire_user_moderation_lock`.
+4. Read the target Auth user and capture the previous `banned_until`.
+5. Dispatch `auth.admin.updateUserById(...)` to apply the requested Auth ban state.
+6. If Auth reports success, call `apply_user_moderation(...)` to commit the database transition/event.
+7. Release the lock. If release fails, attempt to mark the operation for reconciliation.
+
+The Auth request is therefore an external side effect before the database event commits. A crash or lost response after step 5 can leave the Auth result uncertain while the database event is absent. A crash after step 6 can leave a committed event and surviving lock; the current early idempotent return can conceal that surviving lock on retry.
+
+### Recovery request
+
+1. Verify the admin and require `confirm_no_active_request === true` from the request body.
+2. Call `begin_user_moderation_reconciliation` to claim the lock.
+3. Read the current database moderation state.
+4. Dispatch another `auth.admin.updateUserById(...)` to set Auth to the state derived from the database.
+5. Read Auth with `getUserById` and compare the observed ban expiry with the desired state.
+6. Write the reconciliation audit record, then call `finish_user_moderation_reconciliation` to delete the lock.
+
+The client-supplied confirmation is not independent proof that the original worker or its already-dispatched Auth request has stopped. The recovery path currently issues a new Auth write after claiming the database lock. Database fencing would prevent a stale original worker from committing a later database transition, but would not cancel or order an Auth request already dispatched by that worker. Consequently, even a recovery read-after-write match cannot prove that a delayed earlier Auth write will not subsequently overwrite it.
+
+### Required source and fault-injection assertions before implementation
+
+- An idempotent retry with a committed matching event must also inspect the exact target/operation lock. If the lock remains, return an explicit committed-but-cleanup-pending result and expose the operation ID; do not report unqualified full completion.
+- A recovery claim must not authorize a second Auth write while the original request's external outcome is indeterminate. The state machine must represent this indeterminate phase explicitly and preserve the lock.
+- A normal worker that resumes after recovery takeover must fail every database state mutation using its stale generation, including mark, release, and apply.
+- A recovery worker from an earlier generation must fail audit and finish after a later recovery claim.
+- Inject termination/lost responses immediately before dispatch, after dispatch but before Auth response, after Auth response but before durable phase update, after DB commit but before response, and after audit but before lock finalization.
+- Delay the original Auth request until after the recovery path's read-after-write verification; verify that the system does not release the lock or claim convergence while the late write can still apply.
+- Exercise duplicate operation ID with same target/action, conflicting target/action, and a different operation lock for the same target.
+- Test both a normal HTTP error response and a transport-level ambiguous outcome; do not treat them as equivalent.
+
+**Implementation gate:** do not add a timeout-only recovery path or allow automatic competing Auth writes unless a documented Auth-side completion/cancellation guarantee or an independently enforceable serialization mechanism is demonstrated. If no such guarantee exists, manual/provider-assisted resolution is the safe fallback. This is a design constraint, not a claim that the current Auth API provides such a mechanism.
+
+### Evidence status
+
+- **Source-verified:** normal and recovery call ordering above, including Auth-before-DB for normal actions and a new Auth write during recovery.
+- **Source-verified:** matching committed-event retry returns before checking operation locks.
+- **NOT RUN:** no delayed-Auth fault injection, worker-crash simulation, or concurrent recovery test was executed.
+- **Not implemented:** no Edge Function, migration, RPC, hosted project, Auth state, or deployment was changed by this review.
