@@ -11,7 +11,7 @@ test("listing creation does not submit a client-controlled expiry timestamp", ()
   assert.ok(insertEnd > insertStart, "listing insert object is complete");
   const insertSource = appSource.slice(insertStart, insertEnd);
   assert.match(insertSource, /\.\.\.listingPayload/);
-  assert.match(insertSource, /user_id:\s*user\.id/);
+  assert.match(insertSource, /user_id:\s*ownerId/);
   assert.doesNotMatch(insertSource, /expires_at/);
 });
 
