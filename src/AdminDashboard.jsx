@@ -37,11 +37,12 @@ function readPendingModerationOperation(storageKey) {
 }
 
 function writePendingModerationOperation(storageKey, value) {
-  if (typeof sessionStorage === "undefined") return;
+  if (typeof sessionStorage === "undefined") return false;
   try {
     sessionStorage.setItem(storageKey, JSON.stringify(value));
+    return true;
   } catch {
-    // The in-memory operation map still protects retries in this component.
+    return false;
   }
 }
 
@@ -667,6 +668,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setError(t("This browser cannot verify the original moderation reason. Do not retry this operation from this device."));
       return;
     }
+    if (action !== "restore" && pendingOperation && !pendingOperation.reason && !pendingOperation.reasonHash) {
+      setError(t("This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it."));
+      return;
+    }
     if (action !== "restore" && pendingOperation && !pendingOperation.reason && pendingOperation.reasonHash !== reasonHash) {
       setError(t("The reason does not match the original pending operation. Use the original reason; do not create a new operation."));
       return;
@@ -675,11 +680,16 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
     const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };
     moderationOperationIdsRef.current.set(operationKey, operationState);
-    writePendingModerationOperation(storageKey, {
+    const pendingOperationSaved = writePendingModerationOperation(storageKey, {
       operationId,
       durationHours: requestDurationHours,
       reasonHash,
     });
+    if (!pendingOperationSaved) {
+      moderationOperationIdsRef.current.delete(operationKey);
+      setError(t("Could not safely save this moderation operation for retry. Enable session storage before trying again."));
+      return;
+    }
 
     setError("");
     setNotice("");
