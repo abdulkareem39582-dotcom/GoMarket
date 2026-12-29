@@ -629,7 +629,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function moderateAccount(target, action, durationHours = null) {
-    if (!moderationLocksReady) {
+    if (refreshingModerationLocks || !moderationLocksReady) {
       setError(t("Cannot verify moderation locks. Refresh the dashboard before trying again."));
       return;
     }
