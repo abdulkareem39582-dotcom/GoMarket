@@ -100,11 +100,11 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 });
 
 test("database backup manifest identifies sensitive Auth and Storage data correctly", () => {
-  assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
+  assert.match(backupScript, /pinned CLI 3\.6\.0 two-stack local restore verifies synthetic auth\.users\/encrypted_password/);
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql \(verified by local CLI smoke\) and separately inventoried in storage-metadata\.json/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
-  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Verify GoTrue\/PostgREST runtime recovery and hosted-source restore before claiming full recoverability\./);
+  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Local GoTrue\/PostgREST password, refresh-token and MFA recovery passed; verify Storage binary archive restoration and hosted\/production-derived recovery before claiming full recoverability\./);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
