@@ -28,6 +28,18 @@ test("read receipt updates cannot mark the current user's own messages as read",
   const start = messages.indexOf("async function markConversationSeen");
   const end = messages.indexOf("\n  useEffect", start);
   const handler = messages.slice(start, end);
-  assert.match(handler, /\.neq\("sender_id", user\.id\)/);
-  assert.ok(handler.indexOf('.neq("sender_id", user.id)') < handler.indexOf('.is("read_at", null)'));
+  assert.match(handler, /\.neq\("sender_id", readerId\)/);
+  assert.ok(handler.indexOf('.neq("sender_id", readerId)') < handler.indexOf('.is("read_at", null)'));
+});
+
+test("read receipt completion cannot overwrite a different account's chat state", async () => {
+  const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
+  const start = messages.indexOf("async function markConversationSeen");
+  const end = messages.indexOf("\\n  useEffect", start);
+  const handler = messages.slice(start, end);
+  assert.match(messages, /const currentUserIdRef = useRef\\(user\\.id\\);/);
+  assert.match(handler, /const readerId = user\\.id/);
+  assert.match(handler, /const isCurrentAccount = \\(\\) => currentUserIdRef\\.current === readerId/);
+  assert.match(handler, /if \\(!isCurrentAccount\\(\\)\\) return;/);
+  assert.match(handler, /if \\(selectedIdRef\\.current === conversationId\\)/);
 });
