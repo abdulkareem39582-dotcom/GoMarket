@@ -210,3 +210,35 @@ Source-contract tests alone are insufficient for the concurrency and external-re
 - **No commit SHA or PR was created by this addendum.**
 
 The RC PR remains draft and unmerged. Production and staging were inspected read-only only.
+
+
+## Supabase Edge Function runtime bound and external Auth uncertainty — 30 Dec 2026
+
+Official Supabase Edge Function limits documentation was checked on 2026-12-30:
+
+- Maximum worker wall-clock duration: 150 seconds on Free; 400 seconds on Pro and above.
+- Request idle timeout: 150 seconds.
+- The worker wall-clock duration includes time waiting for I/O and external API calls.
+
+Source: https://supabase.com/docs/guides/functions/limits (updated 2026-12-04).
+
+### Consequence for the 180-second recovery candidate
+
+The candidate's 180-second stale threshold is **not a universal worker-expiry guarantee**: it exceeds the documented Free worker wall-clock limit, but not the 400-second Pro-and-above limit. It is therefore unsafe to describe 180 seconds as proof that the original worker cannot resume.
+
+A threshold greater than 400 seconds would exceed the documented hosted Edge worker wall-clock limit, but it still would not, by itself, prove that an already-dispatched external Auth HTTP request cannot finish after the Edge worker is terminated or its client connection is interrupted. The reviewed limits documentation specifies Edge worker limits, not a hard maximum execution time or cancellation guarantee for the downstream Auth service.
+
+### Stronger safety rule
+
+Do not automatically perform a second, potentially conflicting Auth write solely because a lock is old.
+
+The lock protocol should persist the external-call phase (at minimum: acquired / Auth request may have been dispatched / Auth response observed / DB transition committed). If a process dies after an Auth request may have been dispatched but before its result is durably recorded, classify the Auth outcome as **indeterminate**. Read-after-write verification is necessary but not sufficient to prove that an earlier request cannot still complete later.
+
+For an indeterminate external request, keep the target locked and require an explicit reconciliation procedure that does not issue a competing Auth write until the prior request's completion/cancellation is established by evidence. If the Auth API provides no way to establish that fact, do not claim automatic recovery is safe; preserve the lock and escalate for manual/provider-assisted resolution. A database generation token fences stale database mutations, not already-dispatched Auth requests.
+
+### Updated evidence status
+
+- **Official platform limit checked:** maximum Edge worker wall-clock is plan-dependent (150s Free / 400s Pro+); request idle timeout 150s.
+- **Not established:** downstream Auth request cancellation/completion bound after worker termination.
+- **Design conclusion:** neither 180 seconds nor a guessed 450-second timeout is sufficient evidence for safe automatic takeover of every stale operation.
+- **NOT RUN:** delayed/late Auth completion fault-injection and concurrent recovery tests.
