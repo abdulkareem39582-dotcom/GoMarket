@@ -28,7 +28,7 @@ The archives contain sensitive marketplace data, including database records and 
 3. Record its project ref and database connection string in a secure local secret store; never commit them or paste them into chat.
 4. Confirm the target contains no valuable data. The restore procedure replaces database objects/data and is not a merge.
 5. Keep production and existing staging credentials out of the restore terminal session. Use only the isolated target credentials.
-6. Install the Supabase CLI, Docker, PostgreSQL client tools (`psql`), and 7-Zip. Check each installed command's `--help` and version before use.
+6. Install the Supabase CLI, Docker, PostgreSQL client tools (`psql`), and 7-Zip. Both backup scripts fail closed unless `supabase --version` reports the currently verified CLI `3.6.0`; each archive manifest records the CLI version. To move to another CLI version, first update and pass the disposable export/Storage contract smoke, then update the script guard and tests.
 
 ## 3. Verify and extract the backup pair
 
