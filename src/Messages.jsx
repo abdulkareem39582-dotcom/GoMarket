@@ -349,6 +349,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
   const conversationLoadSequenceRef = useRef(0);
+  const blockRelationshipsRequestIdRef = useRef(0);
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
   const dialogRef = useRef(null);
@@ -482,9 +483,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
+    const ownerId = user.id;
+    const requestId = ++blockRelationshipsRequestIdRef.current;
+    const isCurrentRequest = () => requestId === blockRelationshipsRequestIdRef.current;
     const { data, error: blockError } = await supabase.from("user_blocks")
       .select("blocker_id,blocked_id")
-      .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+      .or(`blocker_id.eq.${ownerId},blocked_id.eq.${ownerId}`);
+    if (!isCurrentRequest()) return;
     if (blockError) {
       setError(t("Could not load your blocked users. Please try again."));
       return;
@@ -492,7 +497,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const rows = data || [];
     setBlockedPairs(rows);
     setBlockRelationshipsLoaded(true);
-    const blockedIds = rows.filter(row => row.blocker_id === user.id).map(row => row.blocked_id);
+    const blockedIds = rows.filter(row => row.blocker_id === ownerId).map(row => row.blocked_id);
     if (!blockedIds.length) {
       setBlockedUsers([]);
       return;
@@ -500,6 +505,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const { data: profiles, error: profileError } = await supabase.from("profiles")
       .select("id,display_name,avatar_url")
       .in("id", blockedIds);
+    if (!isCurrentRequest()) return;
     if (profileError) {
       setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
       return;
@@ -512,7 +518,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
     })));
   }
 
-  useEffect(() => { loadBlockRelationships(); }, [user.id]);
+  useEffect(() => {
+    blockRelationshipsRequestIdRef.current += 1;
+    setBlockedPairs([]);
+    setBlockedUsers([]);
+    setBlockRelationshipsLoaded(false);
+    loadBlockRelationships();
+    return () => { blockRelationshipsRequestIdRef.current += 1; };
+  }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
     if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
