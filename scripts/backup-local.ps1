@@ -192,7 +192,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: data.sql includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke, but A synthetic MFA-factor row is verified in the local smoke; full Auth restore is not verified. Managed schema definitions/settings and Storage binaries require separate recovery."
+    Write-Host "Reminder: data.sql includes managed Auth/Storage rows as verified by the pinned CLI 3.6.0 local smoke, and one synthetic TOTP MFA-factor row is verified in the local smoke; full Auth restore remains unverified. Managed schema definitions/settings and Storage binaries require separate recovery."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
