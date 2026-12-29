@@ -24,7 +24,7 @@ $ErrorActionPreference = "Stop"
 # The pinned CLI 3.6.0 two-stack local restore verifies synthetic auth.users/encrypted_password,
 # identities, sessions, refresh_tokens and Storage metadata in the data-only dump.
 # The database backup also writes a separate storage-metadata.json inventory.
-# A synthetic verified TOTP factor, two-stack local GoTrue/PostgREST restore and separate Storage API binary transfer are verified; encrypted archive restore and hosted/production-derived restore remain unverified.
+# A synthetic verified TOTP factor, two-stack local GoTrue/PostgREST restore, and encrypted 7z archive extraction/per-object hash/Storage API restore are verified; the actual hosted archive and production-derived restore remain unverified.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -93,7 +93,7 @@ try {
     $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data.sql per local CLI smoke and separately inventoried in storage-metadata.json")
     $Manifest.Add("Auth data: NOT INCLUDED in this Storage-binary archive; the database data.sql contains synthetic auth.users/encrypted_password, identities, sessions, refresh_tokens and one verified TOTP MFA-factor row verified by the pinned CLI 3.6.0 two-stack local restore. GoTrue password sign-in, refresh-token exchange, MFA challenge/verify and PostgREST authorization passed locally; hosted/production-derived restore remains unverified. Auth provider configuration and project secrets are not included.")
     $Manifest.Add("Off-site status: NOT UPLOADED")
-    $Manifest.Add("Restore status: NOT RESTORE-TESTED")
+    $Manifest.Add("Restore status: NOT RESTORE-TESTED for this hosted archive; synthetic local encrypted 7z extraction, per-object SHA-256 and Storage API restore smoke: PASS")
 
     foreach ($Bucket in $Buckets) {
         $Destination = Join-Path $WorkDir $Bucket
@@ -140,7 +140,7 @@ try {
 
     Write-Host "Encrypted Storage archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: not off-site and not restore-tested. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify encrypted Storage archive extraction/restore and hosted/production-derived restore before claiming full recovery; a separate local Storage API binary transfer passed."
+    Write-Host "Reminder: not off-site; this hosted archive has not been restore-tested. A synthetic local encrypted 7z archive extraction, per-object SHA-256 and Storage API restore smoke passed. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify this archive against an approved hosted-derived target before claiming full recovery."
 
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
