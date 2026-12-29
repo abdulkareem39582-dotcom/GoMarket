@@ -220,6 +220,7 @@ export default function App() {
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
   const listingSubmitInFlight = useRef(false);
+  const conversationStartInFlightRef = useRef(new Set());
   const [selectedListing, setSelectedListing] = useState(null);
   const lastSyncedRouteRef = useRef("");
   const routeSyncRequestRef = useRef(0);
@@ -1251,60 +1252,93 @@ export default function App() {
       return;
     }
 
-    if (!listing.user_id || listing.user_id === user.id) {
-      setNotice(listing.user_id === user?.id ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
+    const ownerId = user.id;
+    if (!listing.user_id || listing.user_id === ownerId) {
+      setNotice(listing.user_id === ownerId ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
       window.setTimeout(() => setNotice(""), 3500);
       return;
     }
 
-    const { data: existing, error: lookupError } = await supabase
-      .from("conversations")
-      .select("id")
-      .eq("listing_id", listing.id)
-      .eq("buyer_id", user.id)
-      .maybeSingle();
-
-    if (lookupError) {
+    const requestKey = `${ownerId}:${listing.id}`;
+    if (conversationStartInFlightRef.current.has(requestKey)) return;
+    conversationStartInFlightRef.current.add(requestKey);
+    const isCurrentOwner = () => currentUserIdRef.current === ownerId;
+    const showStartError = () => {
+      if (!isCurrentOwner()) return;
       setNotice(ui("Could not start this conversation. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
-      return;
-    }
+    };
 
-    let conversationId = existing?.id;
-    if (!conversationId) {
-      const { data: created, error: createError } = await supabase
+    try {
+      const { data: existing, error: lookupError } = await supabase
         .from("conversations")
-        .insert({
-          listing_id: listing.id,
-          buyer_id: user.id,
-          seller_id: listing.user_id
-        })
         .select("id")
-        .single();
+        .eq("listing_id", listing.id)
+        .eq("buyer_id", ownerId)
+        .maybeSingle();
 
-      if (createError) {
-        setNotice(ui("Could not start this conversation. Please try again."));
-        window.setTimeout(() => setNotice(""), 5000);
+      if (!isCurrentOwner()) return;
+      if (lookupError) {
+        showStartError();
         return;
       }
-      conversationId = created.id;
-    }
 
-    if (starterMessage) {
-      const { error: messageError } = await supabase.from("messages").insert({
-        conversation_id: conversationId,
-        sender_id: user.id,
-        body: starterMessage
-      });
-      if (messageError) {
-        setNotice(ui("Chat opened, but your starter message could not be sent. Please try again."));
-        window.setTimeout(() => setNotice(""), 5000);
+      let conversationId = existing?.id;
+      if (!conversationId) {
+        const { data: created, error: createError } = await supabase
+          .from("conversations")
+          .insert({
+            listing_id: listing.id,
+            buyer_id: ownerId,
+            seller_id: listing.user_id
+          })
+          .select("id")
+          .single();
+
+        if (!isCurrentOwner()) return;
+        if (createError || !created?.id) {
+          // A concurrent tab/request may have created the unique conversation first.
+          const { data: recovered, error: recoveryError } = await supabase
+            .from("conversations")
+            .select("id")
+            .eq("listing_id", listing.id)
+            .eq("buyer_id", ownerId)
+            .maybeSingle();
+
+          if (!isCurrentOwner()) return;
+          if (recoveryError || !recovered?.id) {
+            showStartError();
+            return;
+          }
+          conversationId = recovered.id;
+        } else {
+          conversationId = created.id;
+        }
       }
-    }
 
-    closeListingDetails();
-    setActiveConversationId(conversationId);
-    setShowMessages(true);
+      if (starterMessage) {
+        const { error: messageError } = await supabase.from("messages").insert({
+          conversation_id: conversationId,
+          sender_id: ownerId,
+          body: starterMessage
+        });
+        if (!isCurrentOwner()) return;
+        if (messageError) {
+          setNotice(ui("Chat opened, but your starter message could not be sent. Please try again."));
+          window.setTimeout(() => setNotice(""), 5000);
+        }
+      }
+
+      if (!isCurrentOwner()) return;
+      closeListingDetails();
+      setActiveConversationId(conversationId);
+      setShowMessages(true);
+    } catch (error) {
+      console.warn("Could not start GoMarket conversation:", error?.message || error);
+      showStartError();
+    } finally {
+      conversationStartInFlightRef.current.delete(requestKey);
+    }
   }
 
   function openListingDetails(item) {
