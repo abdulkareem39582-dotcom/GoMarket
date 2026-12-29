@@ -134,6 +134,35 @@ test("authentication panel exposes login, signup, and password-reset states with
   await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 
+test("authentication dialog traps keyboard focus and restores the opener on close", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+
+  const opener = page.getByRole("button", { name: /log in \/ sign up/i });
+  await opener.click();
+
+  const dialog = page.getByRole("dialog", { name: /account/i });
+  const close = dialog.locator(".welcome-auth-close");
+  const guest = dialog.locator(".welcome-guest-button");
+  await expect(dialog).toBeVisible();
+
+  // Tab from the last control wraps to the first; Shift+Tab wraps in reverse.
+  await guest.focus();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(guest).toBeFocused();
+
+  // Programmatic focus outside the active dialog is redirected back inside.
+  await page.locator("#main-content").evaluate(element => element.focus());
+  await expect(dialog).toContainElement(page.locator(":focus"));
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
 test("malformed listing query IDs never trigger a Supabase listing lookup", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const malformedLookups = [];
