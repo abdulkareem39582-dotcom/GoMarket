@@ -1510,6 +1510,10 @@ export default function App() {
       if (adMatch || queryListingId) {
         let id = adMatch ? adMatch[1] : queryListingId;
         try { id = decodeURIComponent(id); } catch {}
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+          setSelectedListing(null);
+          return;
+        }
         let item = listings.find(listing => String(listing.id) === id);
         if (!item) {
           const { data, error } = await supabase.from("listings").select("*")
