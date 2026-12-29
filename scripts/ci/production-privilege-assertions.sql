@@ -48,6 +48,54 @@ begin
     raise exception 'User-report INSERT allowlist is incorrect';
   end if;
 
+  if has_table_privilege('authenticated', 'public.conversations', 'INSERT')
+     or has_table_privilege('authenticated', 'public.conversations', 'UPDATE')
+     or not has_column_privilege('authenticated', 'public.conversations', 'buyer_id', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.conversations', 'listing_id', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.conversations', 'seller_id', 'INSERT')
+     or has_column_privilege('authenticated', 'public.conversations', 'id', 'INSERT')
+     or has_column_privilege('authenticated', 'public.conversations', 'created_at', 'INSERT') then
+    raise exception 'Conversation INSERT allowlist is incorrect';
+  end if;
+
+  if has_table_privilege('authenticated', 'public.messages', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.messages', 'conversation_id', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.messages', 'sender_id', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.messages', 'body', 'INSERT')
+     or has_column_privilege('authenticated', 'public.messages', 'id', 'INSERT')
+     or has_column_privilege('authenticated', 'public.messages', 'created_at', 'INSERT')
+     or has_column_privilege('authenticated', 'public.messages', 'read_at', 'INSERT')
+     or not has_column_privilege('authenticated', 'public.messages', 'read_at', 'UPDATE')
+     or has_column_privilege('authenticated', 'public.messages', 'body', 'UPDATE') then
+    raise exception 'Message INSERT/read-receipt column allowlists are incorrect';
+  end if;
+
+  if has_table_privilege('authenticated', 'public.user_reports', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.user_reports', 'DELETE')
+     or has_column_privilege('authenticated', 'public.user_reports', 'status', 'UPDATE') then
+    raise exception 'User reports must be immutable to direct browser UPDATE/DELETE';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'conversations'
+      and policyname = 'Admins can investigate audited reported conversations'
+      and cmd = 'SELECT'
+      and qual ilike '%report_evidence_viewed%'
+      and qual ilike '%00:10:00%'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'messages'
+      and policyname = 'Admins can review audited reported chat evidence'
+      and cmd = 'SELECT'
+      and qual ilike '%report_evidence_viewed%'
+      and qual ilike '%00:10:00%'
+  ) then
+    raise exception 'Admin chat evidence reads must require a recent report_evidence_viewed audit event';
+  end if;
+
   if to_regclass(v_probe) is not null then
     raise exception 'Default ACL probe table unexpectedly exists';
   end if;
