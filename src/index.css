@@ -5179,3 +5179,8 @@ body { background: #F5F8F9; color: var(--ink); }
 .skip-to-content:focus, .skip-to-content:focus-visible { transform:translateY(0); outline:3px solid #FFAD4D; outline-offset:3px; }
 #main-content:focus-visible { outline:2px solid #0E7C7B; outline-offset:4px; }
 :where(a,button,input,select,textarea,[tabindex]):focus-visible { outline:2px solid #0E7C7B; outline-offset:2px; }
+
+
+.admin-moderation-locks{border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:14px;margin-bottom:16px}
+.admin-moderation-locks>.admin-row-top{margin-bottom:8px}
+.admin-moderation-locks .admin-list{max-height:36vh}
