@@ -25,6 +25,10 @@ on:
       - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
       - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
       - "scripts/ci/moderation-lock-order-concurrency.sh"
+      - "scripts/ci/postgres-backup-restore-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
       - ".github/workflows/production-migration-smoke.yml"
   pull_request:
     branches: [main]
@@ -49,6 +53,10 @@ on:
       - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
       - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
       - "scripts/ci/moderation-lock-order-concurrency.sh"
+      - "scripts/ci/postgres-backup-restore-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
       - ".github/workflows/production-migration-smoke.yml"
   workflow_dispatch:
 
@@ -191,3 +199,6 @@ jobs:
 
       - name: Assert report rate-limit cleanup schedule
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-cron-assertions.sql
+
+      - name: Rehearse disposable PostgreSQL backup and restore
+        run: bash scripts/ci/postgres-backup-restore-smoke.sh
