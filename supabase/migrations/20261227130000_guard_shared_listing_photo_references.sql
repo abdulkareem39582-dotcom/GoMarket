@@ -86,6 +86,7 @@ declare
   v_new_paths text[];
   v_old_paths text[] := array[]::text[];
   v_path text;
+  v_lock_paths text[];
 begin
   v_new_paths := listing_photo_guard.listing_photo_storage_paths(new.photo_urls, new.details);
 
@@ -93,11 +94,24 @@ begin
     v_old_paths := listing_photo_guard.listing_photo_storage_paths(old.photo_urls, old.details);
   end if;
 
-  foreach v_path in array v_new_paths loop
+  -- Serialize both attachment and detachment of each object with Storage
+  -- deletion. Stable ordering prevents deadlocks when a write changes several
+  -- paths or swaps references between listings.
+  select coalesce(pg_catalog.array_agg(paths.path order by paths.path), array[]::text[])
+    into v_lock_paths
+  from (
+    select distinct path
+    from pg_catalog.unnest(v_old_paths || v_new_paths) as candidates(path)
+    where path is not null and path <> ''
+  ) as paths;
+
+  foreach v_path in array v_lock_paths loop
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended('listing-photos:' || v_path, 0)
     );
+  end loop;
 
+  foreach v_path in array v_new_paths loop
     -- Preserve legacy references, but validate every newly attached path.
     if not (v_path = any(v_old_paths)) then
       if coalesce((storage.foldername(v_path))[1], '') <> new.user_id::text
