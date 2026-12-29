@@ -170,6 +170,25 @@ test("production moderation lifecycle candidate contains all ten required servic
   assert.match(lifecycleCandidate, /updated_at <= pg_catalog\.now\(\) - interval '180 seconds'/);
 });
 
+test("final effective recovery RPC gates original and interrupted recovery locks by age", () => {
+  const start = lifecycleCandidate.lastIndexOf(
+    "create or replace function public.begin_user_moderation_reconciliation(",
+  );
+  const end = lifecycleCandidate.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start, "final recovery RPC definition must exist");
+  const recoveryRpc = lifecycleCandidate.slice(start, end);
+  assert.match(
+    recoveryRpc,
+    /state in \('in_progress','needs_reconciliation'\)[\s\S]*acquired_at <= pg_catalog\.now\(\) - interval '180 seconds'/,
+    "original operations must be inactive for at least 180 seconds",
+  );
+  assert.match(
+    recoveryRpc,
+    /state='reconciling'[\s\S]*updated_at <= pg_catalog\.now\(\) - interval '180 seconds'/,
+    "interrupted recovery attempts must be inactive for at least 180 seconds",
+  );
+});
+
 test("moderation lifecycle behavior suite cleans its synthetic fixtures", () => {
   assert.match(lifecycleBehavior, /\nbegin;/i);
   assert.match(lifecycleBehavior.trimEnd(), /commit;$/i);
