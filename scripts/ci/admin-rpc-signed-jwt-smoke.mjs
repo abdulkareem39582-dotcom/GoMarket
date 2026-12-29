@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 const apiUrl = process.env.API_URL;
@@ -78,7 +79,31 @@ async function login(user) {
   if (!response.ok || !data?.access_token || data.user?.id !== user.id) {
     throw new Error(`Local Supabase Auth password login failed for the disposable test user (HTTP ${response.status}).`);
   }
+  user.refreshToken = data.refresh_token;
   return data.access_token;
+}
+
+function decodeBase32(value) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const normalized = value.toUpperCase().replace(/=+$/g, '');
+  let bits = '';
+  for (const character of normalized) {
+    const index = alphabet.indexOf(character);
+    if (index < 0) throw new Error('The synthetic TOTP secret is not valid Base32.');
+    bits += index.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let offset = 0; offset + 8 <= bits.length; offset += 8) bytes.push(parseInt(bits.slice(offset, offset + 8), 2));
+  return Buffer.from(bytes);
+}
+
+function totpCode(secret) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', decodeBase32(secret)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24) | ((digest[offset + 1] & 0xff) << 16) | ((digest[offset + 2] & 0xff) << 8) | (digest[offset + 3] & 0xff);
+  return String(binary % 1000000).padStart(6, '0');
 }
 
 async function rpc(name, args, { key = anonKey, bearer } = {}) {
@@ -117,7 +142,16 @@ const mfaEnrollment = await request('/auth/v1/factors', {
 if (!mfaEnrollment.response.ok || !mfaEnrollment.data?.id || !mfaEnrollment.data?.totp?.secret) {
   throw new Error(`Local Auth could not enroll a disposable TOTP factor for the CLI dump smoke (HTTP ${mfaEnrollment.response.status}).`);
 }
-process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled for the local Auth data-dump contract smoke.\n');
+const factorId = mfaEnrollment.data.id;
+const factorChallenge = await request('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', bearer: adminToken, body: {} });
+if (!factorChallenge.response.ok || !factorChallenge.data?.id) throw new Error('Local Auth could not challenge the synthetic TOTP factor (HTTP ' + factorChallenge.response.status + ').');
+const factorVerify = await request('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', bearer: adminToken, body: { challenge_id: factorChallenge.data.id, code: totpCode(mfaEnrollment.data.totp.secret) } });
+if (!factorVerify.response.ok || !factorVerify.data?.refresh_token) throw new Error('Local Auth could not verify the synthetic TOTP factor and issue a refreshed session (HTTP ' + factorVerify.response.status + ').');
+admin.refreshToken = factorVerify.data.refresh_token;
+const fixturePath = process.env.AUTH_RESTORE_FIXTURE_FILE;
+if (!fixturePath) throw new Error('Missing AUTH_RESTORE_FIXTURE_FILE for the disposable Auth restore test.');
+writeFileSync(fixturePath, JSON.stringify({ userId: admin.id, email: admin.email, password: admin.password, refreshToken: admin.refreshToken, factorId, totpSecret: mfaEnrollment.data.totp.secret }), { mode: 0o600 });
+process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled, verified, and prepared for restore-runtime testing.\\n');
 
 psql(`
   begin;
