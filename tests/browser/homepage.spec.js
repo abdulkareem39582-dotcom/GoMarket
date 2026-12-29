@@ -168,7 +168,7 @@ test("public support page loads without authentication and switches language", a
   await page.goto("http://127.0.0.1:4173/support", { waitUntil: "domcontentloaded" });
 
   await expect(page.getByRole("heading", { name: "GoMarket Support" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Email customer support/ })).toHaveAttribute("href", /^mailto:gomarket\\.ge@gmail\\.com/);
+  await expect(page.getByRole("link", { name: /Email customer support/ })).toHaveAttribute("href", /^mailto:gomarket\.ge@gmail\.com/);
   await page.getByRole("combobox", { name: "Language" }).selectOption("KA");
   await expect(page.getByRole("heading", { name: "GoMarket მხარდაჭერა" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ka");
