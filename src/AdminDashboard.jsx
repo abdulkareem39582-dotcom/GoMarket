@@ -28,6 +28,9 @@ function downloadAdminCsv(filename, rows) {
 export default function AdminDashboard({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
   const dialogRef = useRef(null);
+  const dashboardRequestRef = useRef(0);
+  const currentAdminUserIdRef = useRef(user.id);
+  currentAdminUserIdRef.current = user.id;
   useDialogFocus(dialogRef, true);
   const [reports, setReports] = useState([]);
   const [listingReports, setListingReports] = useState([]);
@@ -123,9 +126,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function loadDashboard({ quiet = false } = {}) {
+    const requestedUserId = user.id;
+    const requestId = ++dashboardRequestRef.current;
     if (!quiet) setLoading(true);
     setError("");
-    const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", user.id).maybeSingle();
+    const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", requestedUserId).maybeSingle();
+    if (dashboardRequestRef.current !== requestId || currentAdminUserIdRef.current !== requestedUserId) return;
     if (grantError || !grant) {
       // Fail closed: never leave previously loaded admin data visible after
       // the grant check fails or administrator access has been revoked.
@@ -178,6 +184,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000),
       supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
     ]);
+    if (dashboardRequestRef.current !== requestId || currentAdminUserIdRef.current !== requestedUserId) return;
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
     if (failure) setError(t("Could not load moderation data. Please try again."));
     setReports(reportResult.data || []);
