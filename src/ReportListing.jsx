@@ -21,32 +21,38 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
   const reasonLabels = { scam: "Scam or suspicious activity", counterfeit: "Counterfeit or fake item", prohibited_item: "Prohibited item", misleading: "Misleading information", duplicate: "Duplicate listing", wrong_category: "Wrong category", other: "Other" };
   const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
-  const submitInFlight = useRef(false);
+  const submitInFlight = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
   const [message, setMessage] = useState("");
 
   async function submit(event) {
     event.preventDefault();
-    if (!user?.id || !listing?.id || listing.user_id === user.id || submitInFlight.current) return;
-    submitInFlight.current = true;
+    const submittedBy = user?.id;
+    const listingId = listing?.id;
+    const lockKey = submittedBy && listingId ? `${submittedBy}:${listingId}` : "";
+    if (!submittedBy || !listingId || listing.user_id === submittedBy || submitInFlight.current.has(lockKey)) return;
+    submitInFlight.current.add(lockKey);
     setLoading(true);
     setMessage("");
     try {
       const { error } = await supabase.from("listing_reports").insert({
-        listing_id: listing.id,
-        reporter_id: user.id,
+        listing_id: listingId,
+        reporter_id: submittedBy,
         reason,
         details: details.trim()
       });
+      if (currentUserIdRef.current !== submittedBy) return;
       if (error) {
         setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
         return;
       }
       onSubmitted?.();
     } catch {
-      setMessage(t("Could not submit your report. Please try again."));
+      if (currentUserIdRef.current === submittedBy) setMessage(t("Could not submit your report. Please try again."));
     } finally {
-      submitInFlight.current = false;
-      setLoading(false);
+      submitInFlight.current.delete(lockKey);
+      if (currentUserIdRef.current === submittedBy) setLoading(false);
     }
   }
 
