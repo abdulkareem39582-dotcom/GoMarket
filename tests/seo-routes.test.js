@@ -89,8 +89,12 @@ test("route synchronization reruns after listing state changes so cancelled requ
 });
 
 test("client listing routes reject malformed UUIDs before querying Supabase", () => {
-  const validation = appSource.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))');
-  const query = appSource.indexOf('.eq("id", id)');
+  const routeSync = appSource.indexOf("const syncRoute = async");
+  const routeEnd = appSource.indexOf("const handlePopState", routeSync);
+  assert.ok(routeSync >= 0 && routeEnd > routeSync, "listing route synchronization handler must exist");
+  const routeSource = appSource.slice(routeSync, routeEnd);
+  const validation = routeSource.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))');
+  const query = routeSource.indexOf('.eq("id", id)');
   assert.ok(validation >= 0 && query > validation, "malformed route IDs must be rejected before the database lookup");
 });
 
