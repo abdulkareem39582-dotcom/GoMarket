@@ -84,7 +84,7 @@ test("database backup manifest identifies sensitive Auth and Storage data correc
   assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql \(verified by local CLI smoke\) and separately inventoried in storage-metadata\.json/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
   assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
-  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Verify Auth subtable coverage before claiming full recoverability\./);
+  assert.match(databaseBackupScript, /Auth and Storage data may contain password hashes, MFA secrets, refresh tokens, object names, owner identifiers and custom metadata; restrict archive access\. Verify MFA-factor rows and a full Auth restore before claiming full recoverability\./);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
