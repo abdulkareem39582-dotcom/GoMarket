@@ -102,7 +102,7 @@ jobs:
           set -euo pipefail
           supabase start \
             --runtime native \
-            --exclude storage,realtime,functions,studio,mail,analytics,pooler
+            --exclude realtime,functions,studio,mail,analytics,pooler
           supabase status --output-format json > "${{ runner.temp }}/gomarket-supabase-status.json"
           jq -e '.env.API_URL and .env.DB_URL and .env.ANON_KEY and .env.SERVICE_ROLE_KEY' \
             "${{ runner.temp }}/gomarket-supabase-status.json" > /dev/null
