@@ -61,7 +61,7 @@ test("backup runbook documents the explicit sensitive-export acknowledgement", (
 test("backup runbook states exactly what the pinned CLI Auth smoke verifies", () => {
   assert.ok(runbook.includes("pinned GoMarket Supabase CLI 3.6.0 local export-contract smoke"));
   assert.ok(runbook.includes("contains a synthetic `auth.users` row and Storage bucket/object metadata"));
-  assert.ok(runbook.includes("does **not** independently verify all Auth sub-tables/fields"));
+  assert.ok(runbook.includes("does **not** yet verify MFA-factor rows"));
   assert.ok(runbook.includes("remote CLI export against either hosted project"));
   assert.ok(!runbook.includes("`data.sql` does **not** contain Auth users"));
 });
