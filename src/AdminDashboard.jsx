@@ -605,6 +605,15 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function moderateAccount(target, action, durationHours = null) {
+    if (!moderationLocksReady) {
+      setError(t("Cannot verify moderation locks. Refresh the dashboard before trying again."));
+      return;
+    }
+    const existingLock = moderationOperationLocks.find(lock => lock.target_user_id === target.id);
+    if (existingLock) {
+      setError(`${t("This account has an unresolved moderation operation. Do not start another action.")} ${t("Operation ID:")} ${existingLock.operation_id} · ${t("Status:")} ${existingLock.state}`);
+      return;
+    }
     const label = action === "restore" ? t("restore this account") : action === "ban" ? t("permanently ban this account") : t("suspend this account");
     if (!window.confirm(`${t("Are you sure you want to")} ${label}?\n\n${target.display_name || target.id}`)) return;
 
