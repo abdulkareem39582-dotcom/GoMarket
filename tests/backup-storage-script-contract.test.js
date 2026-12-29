@@ -138,3 +138,22 @@ test("CI parses backup PowerShell scripts with the native PowerShell AST parser"
   assert.match(ciWorkflow, /backup-local\.ps1/);
   assert.match(ciWorkflow, /backup-storage\.ps1/);
 });
+
+test("database and Storage backups require explicit acknowledgement before remote data export", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /\[Parameter\(Mandatory = \$true\)\]\s*\[switch\]\$AcknowledgeSensitiveDataExport/);
+    assert.match(script, /if \(-not \$AcknowledgeSensitiveDataExport\)\s*\{[\s\S]*throw /);
+    const gate = script.indexOf("if (-not $AcknowledgeSensitiveDataExport)");
+    const firstRemote = script.search(/Invoke-Checked "supabase"|storage", "cp"/);
+    assert.ok(gate >= 0 && firstRemote > gate, "sensitive export acknowledgement must precede every remote export");
+  }
+});
+
+test("backup scripts never reuse stale temporary plaintext workspaces", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /\$WorkDir = Join-Path \$env:TEMP "[^"]*\$ProjectRef-\$Stamp"/);
+    assert.match(script, /if \(Test-Path \$WorkDir\)\s*\{\s*throw "[^"]*stale plaintext will never be reused\./);
+    assert.match(script, /New-Item -ItemType Directory -Path \$WorkDir/);
+    assert.doesNotMatch(script, /New-Item -ItemType Directory -Force -Path \$WorkDir/);
+  }
+});
