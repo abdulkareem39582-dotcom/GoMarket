@@ -185,3 +185,21 @@ test("moderation operation ID is reserved synchronously before asynchronous reas
   assert.match(handler, /if \(pendingOperation\?\.inFlight\) return/);
   assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)[\s\S]*This browser cannot verify the original moderation reason/);
 });
+
+
+test("dashboard reload invalidates the previous moderation lock snapshot until fresh locks return", () => {
+  const start = dashboard.indexOf("async function loadDashboard");
+  const end = dashboard.indexOf("\\n  useEffect(() => {", start);
+  const loader = dashboard.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  const request = loader.indexOf("const moderationLockRequestId = ++moderationLockRequestRef.current;");
+  const invalidate = loader.indexOf("setModerationLocksReady(false);", request);
+  const refreshing = loader.indexOf("setRefreshingModerationLocks(true);", request);
+  const grantCheck = loader.indexOf("await supabase.from(\"admin_users\")", request);
+  assert.ok(request >= 0 && invalidate > request && refreshing > request);
+  assert.ok(grantCheck > invalidate && grantCheck > refreshing);
+  const freshLockResult = loader.indexOf("setModerationLocksReady(!moderationResult.error", grantCheck);
+  const clearRefreshing = loader.indexOf("setRefreshingModerationLocks(false);", freshLockResult);
+  assert.ok(freshLockResult > grantCheck && clearRefreshing > freshLockResult);
+  assert.match(loader, /moderationLockRequestRef\\.current === moderationLockRequestId[\\s\\S]*setRefreshingModerationLocks\\(false\\)/);
+});
