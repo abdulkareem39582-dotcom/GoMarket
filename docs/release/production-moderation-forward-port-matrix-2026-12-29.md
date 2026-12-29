@@ -88,3 +88,6 @@ No live production or staging database, Storage, Auth, Edge Function, secrets, c
 A two-session shell regression was added at `scripts/ci/moderation-lock-order-concurrency.sh`. Session A acquires the exact seller advisory-lock key used by the moderation/listing guard, then waits before touching the listing row. Session B attempts to activate the hidden listing and must receive SQLSTATE `40001` immediately from the `pg_try_advisory_xact_lock` guard. If the trigger regresses to a blocking advisory lock, the test fails rather than silently accepting the deadlock/serialization path.
 
 The test ran successfully as step 13 in production schema migration smoke **52414542532** (commit `5b13a0c7809bba43331720aa61f5ea0955d6e872`). Full GoMarket CI including Playwright also passed on that commit (**52414542297**); latest-head regression tests passed on `e7f28d51a0fbd2102e0c8fa36cdcb675a04b1daa`. The latest-head CI was still running its repeated Chromium/browser stage when this note was written; the preceding full browser run was successful.
+
+
+**Latest-head CI correction:** GoMarket CI run **52414556921** on `e7f28d51a0fbd2102e0c8fa36cdcb675a04b1daa` subsequently completed successfully, including Playwright browser smoke. The current branch head `024e961606d4563afe6eb29bda6de7f859afc1e3` differs only by documentation updates after that tested source head.
