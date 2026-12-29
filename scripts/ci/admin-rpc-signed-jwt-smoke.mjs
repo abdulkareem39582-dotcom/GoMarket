@@ -117,7 +117,7 @@ const mfaEnrollment = await request('/auth/v1/factors', {
 if (!mfaEnrollment.response.ok || !mfaEnrollment.data?.id || !mfaEnrollment.data?.totp?.secret) {
   throw new Error(`Local Auth could not enroll a disposable TOTP factor for the CLI dump smoke (HTTP ${mfaEnrollment.response.status}).`);
 }
-process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled for the local Auth data-dump contract smoke.\\n');
+process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled for the local Auth data-dump contract smoke.\n');
 
 psql(`
   begin;
