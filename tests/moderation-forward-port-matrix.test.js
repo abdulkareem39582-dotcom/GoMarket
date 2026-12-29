@@ -166,9 +166,11 @@ test("production moderation lifecycle candidate contains all ten required servic
   assert.match(lifecycleCandidate, /updated_at <= pg_catalog\.now\(\) - interval '180 seconds'/);
 });
 
-test("moderation lifecycle behavior suite rolls back synthetic fixtures", () => {
+test("moderation lifecycle behavior suite cleans its synthetic fixtures", () => {
   assert.match(lifecycleBehavior, /\\nbegin;/i);
-  assert.match(lifecycleBehavior.trimEnd(), /rollback;$/i);
+  assert.match(lifecycleBehavior.trimEnd(), /commit;$/i);
+  assert.match(lifecycleBehavior, /set local session_replication_role = replica/i);
+  assert.match(lifecycleBehavior, /delete from auth\\.users where id in/i);
   for (const contract of [
     "Duplicate moderation operation was not idempotent",
     "modified-listing skip",
