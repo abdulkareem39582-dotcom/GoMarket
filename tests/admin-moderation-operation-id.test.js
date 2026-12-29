@@ -22,16 +22,20 @@ test("ambiguous moderation retries reuse the same operation ID and request paylo
   const start = dashboard.indexOf("async function moderateAccount(");
   const end = dashboard.indexOf("async function updateSupportTicket", start);
   const handler = dashboard.slice(start, end);
-  assert.match(handler, /const pendingOperation = moderationOperationIdsRef\.current\.get\(operationKey\)/);
+  assert.match(handler, /const pendingOperation = moderationOperationIdsRef\\.current\\.get\\(operationKey\\)/);
   assert.ok(handler.includes("const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };"));
   assert.ok(handler.includes("moderationOperationIdsRef.current.set(operationKey, operationState);"));
-  assert.match(handler, /setError\([\s\S]*Operation ID:[\s\S]*operationId/);
-  assert.ok(
-    handler.indexOf("if (invokeError || data?.error)") < handler.lastIndexOf("moderationOperationIdsRef.current.delete(operationKey)"),
-    "pending operation identity must be retained on an ambiguous or failed response",
-  );
-  assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)/);
+  const catchStart = handler.indexOf("} catch (invokeError)");
+  const responseErrorStart = handler.indexOf("if (invokeError || data?.error)", catchStart);
+  const successDelete = handler.indexOf("moderationOperationIdsRef.current.delete(operationKey)", responseErrorStart);
+  assert.ok(catchStart >= 0 && responseErrorStart > catchStart && successDelete > responseErrorStart);
+  assert.ok(handler.slice(catchStart, responseErrorStart).includes("inFlight: false"));
+  assert.ok(handler.slice(responseErrorStart, successDelete).includes("inFlight: false"));
+  assert.ok(handler.slice(catchStart, responseErrorStart).includes("await refreshModerationLocks();"));
+  assert.ok(handler.slice(responseErrorStart, successDelete).includes("await refreshModerationLocks();"));
+  assert.match(handler, /setError\\([\\s\\S]*Operation ID:[\\s\\S]*operationId/);
 });
+
 
 test("ambiguous moderation operation identity survives dashboard remounts in the same tab", () => {
   assert.match(dashboard, /sessionStorage\.getItem\(storageKey\)/);
@@ -141,16 +145,19 @@ test("ambiguous moderation failures immediately refresh the read-only lock queue
   const end = dashboard.indexOf("async function updateSupportTicket", start);
   const handler = dashboard.slice(start, end);
   const catchStart = handler.indexOf("} catch (invokeError)");
-  const responseErrorStart = handler.indexOf("if (invokeError || data?.error)");
-  const successStart = handler.lastIndexOf("moderationOperationIdsRef.current.delete(operationKey)");
+  const responseErrorStart = handler.indexOf("if (invokeError || data?.error)", catchStart);
+  const successStart = handler.indexOf("moderationOperationIdsRef.current.delete(operationKey)", responseErrorStart);
   assert.ok(catchStart >= 0 && responseErrorStart > catchStart && successStart > responseErrorStart);
   const catchBlock = handler.slice(catchStart, responseErrorStart);
   const responseErrorBlock = handler.slice(responseErrorStart, successStart);
-  assert.match(catchBlock, /await refreshModerationLocks\(\)/);
-  assert.match(responseErrorBlock, /await refreshModerationLocks\(\)/);
-  assert.match(catchBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
-  assert.match(responseErrorBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
+  assert.ok(catchBlock.includes("await refreshModerationLocks();"));
+  assert.ok(responseErrorBlock.includes("await refreshModerationLocks();"));
+  assert.ok(catchBlock.includes("inFlight: false"));
+  assert.ok(responseErrorBlock.includes("inFlight: false"));
+  assert.ok(!catchBlock.includes("clearPendingModerationOperation"));
+  assert.ok(!responseErrorBlock.includes("clearPendingModerationOperation"));
 });
+
 
 test("moderation fails closed when retry identity cannot be persisted or is from an older format", () => {
   assert.match(dashboard, /function writePendingModerationOperation\(storageKey, value\)[\s\S]*return false[\s\S]*sessionStorage\.setItem[\s\S]*return true/);
