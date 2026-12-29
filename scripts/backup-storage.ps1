@@ -151,19 +151,23 @@ try {
     Write-Host "Reminder: not off-site; this hosted archive has not been restore-tested. A synthetic local encrypted 7z archive extraction, per-object SHA-256 and Storage API restore smoke passed. Auth provider configuration/project secrets and managed schema definitions require separate recovery; verify this archive against an approved hosted-derived target before claiming full recovery."
 
     try {
-    if ($PruneOlderBackups) {
-        Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
-            Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) } |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -Skip ($KeepLatestBackups - 1) |
-            ForEach-Object {
-                Remove-Item $_.FullName -Force
-                if (Test-Path "$($_.FullName).sha256") {
-                    Remove-Item "$($_.FullName).sha256" -Force
+    try {
+        if ($PruneOlderBackups) {
+            Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
+                Where-Object { -not [string]::Equals($_.FullName, $Archive, [System.StringComparison]::OrdinalIgnoreCase) } |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -Skip ($KeepLatestBackups - 1) |
+                ForEach-Object {
+                    Remove-Item $_.FullName -Force
+                    if (Test-Path "$($_.FullName).sha256") {
+                        Remove-Item "$($_.FullName).sha256" -Force
+                    }
                 }
-            }
-    } else {
-        Write-Host "Retention cleanup skipped. Pass -PruneOlderBackups to remove older archives."
+        } else {
+            Write-Host "Retention cleanup skipped. Pass -PruneOlderBackups to remove older archives."
+        }
+    } catch {
+        Write-Warning "Backup archive and checksum are complete; retention cleanup failed and was not allowed to remove the new backup: $_"
     }
     } catch {
         Write-Warning "Backup archive and checksum are complete; retention cleanup failed and was not allowed to remove the new backup: $_"
