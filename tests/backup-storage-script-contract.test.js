@@ -76,18 +76,18 @@ test("Storage backup hashes every object and the encrypted archive", () => {
 });
 
 test("database backup manifest identifies sensitive Auth and Storage data correctly", () => {
-  assert.match(databaseBackupScript, /Auth records \(users, identities, MFA factors, sessions, password hashes and refresh tokens\): INCLUDED in data\.sql; highly sensitive/);
-  assert.match(databaseBackupScript, /Storage bucket\/object metadata: INCLUDED in data\.sql and independently inventoried in storage-metadata\.json/);
+  assert.match(databaseBackupScript, /Auth users, identities, MFA factors, sessions, password hashes and refresh tokens: NOT INCLUDED; Supabase CLI excludes managed auth schema from db dump/);
+  assert.match(databaseBackupScript, /Storage bucket\/object metadata: NOT INCLUDED in data\.sql; separately exported to storage-metadata\.json via read-only query/);
   assert.match(databaseBackupScript, /Storage object binaries: NOT INCLUDED in this database archive/);
-  assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, custom policies\/triggers, and project settings: NOT INCLUDED/);
+  assert.match(databaseBackupScript, /Auth\/Storage managed schema definitions, Auth records, custom policies\/triggers, and project settings: NOT INCLUDED/);
   assert.match(databaseBackupScript, /Storage metadata may contain object names, owner identifiers and custom metadata; restrict archive access\\. Auth user data is absent from this archive\\./);
 });
 
 test("Storage backup records excluded recovery material and restore status", () => {
-  assert.match(backupScript, /Auth records, Auth provider configuration and project secrets: NOT INCLUDED in this Storage-binary archive; Auth records are in database data\.sql/);
+  assert.match(backupScript, /Auth user records, Auth provider configuration and project secrets: NOT INCLUDED in this Storage-binary archive or Supabase CLI data\.sql dump; separate supported recovery path required/);
   assert.match(backupScript, /Off-site status: NOT UPLOADED/);
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
-  assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in database data\.sql and inventoried in storage-metadata\.json/);
+  assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive or data\.sql; separately inventoried in storage-metadata\.json/);
   assert.match(backupScript, /Supabase CLI db dump excludes managed auth and storage schemas from both/);
   assert.match(backupScript, /Storage bucket\/object metadata/);
 });
