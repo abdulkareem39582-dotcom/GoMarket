@@ -5,6 +5,7 @@ set -euo pipefail
 : "${PGPORT:?PGPORT must point to the disposable CI PostgreSQL service}"
 : "${PGUSER:?PGUSER must be set}"
 : "${PGDATABASE:?PGDATABASE must name the disposable source database}"
+: "${PGPASSWORD:?PGPASSWORD must be set for the disposable PostgreSQL service}"
 
 RESTORE_DB="gomarket_restore_smoke"
 WORK_DIR="$(mktemp -d)"
@@ -41,16 +42,21 @@ values ('gomarket-restore-smoke', 'synthetic/restore-smoke.txt');
 SQL
 
 echo "Creating a custom-format dump from the disposable schema-smoke database..."
-pg_dump --format=custom --no-owner --file="$ARCHIVE" --dbname="$PGDATABASE"
+docker run --rm --network host -v "$WORK_DIR:/backup" -e PGPASSWORD="$PGPASSWORD" postgres:17 \
+  pg_dump -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" --format=custom --no-owner \
+  --file=/backup/gomarket-postgres.dump "$PGDATABASE"
 test -s "$ARCHIVE"
-pg_restore --list "$ARCHIVE" > "$WORK_DIR/archive-toc.txt"
+docker run --rm -v "$WORK_DIR:/backup" postgres:17 \
+  pg_restore --list /backup/gomarket-postgres.dump > "$WORK_DIR/archive-toc.txt"
 test -s "$WORK_DIR/archive-toc.txt"
 sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
 echo "Creating a clean target database and restoring the archive..."
 dropdb --if-exists "$RESTORE_DB" >/dev/null 2>&1 || true
 createdb "$RESTORE_DB"
-pg_restore --exit-on-error --no-owner --dbname="$RESTORE_DB" "$ARCHIVE"
+docker run --rm --network host -v "$WORK_DIR:/backup" -e PGPASSWORD="$PGPASSWORD" postgres:17 \
+  pg_restore -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" --exit-on-error --no-owner \
+  --dbname="$RESTORE_DB" /backup/gomarket-postgres.dump
 
 RESTORED_PAYLOAD="$(psql -X -d "$RESTORE_DB" -v ON_ERROR_STOP=1 -Atqc \
   "select payload from public.restore_smoke_sentinel where id = '$SENTINEL_ID'::uuid")"
