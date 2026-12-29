@@ -36,9 +36,9 @@ curl --fail-with-body --silent --show-error \
   -o /dev/null
 
 echo "Exporting local Supabase CLI roles, schema, and data dumps..."
-supabase db dump --file="$WORK_DIR/roles.sql" --role-only
-supabase db dump --file="$WORK_DIR/schema.sql"
-supabase db dump --file="$WORK_DIR/data.sql" --data-only --use-copy \
+supabase db dump --local --file="$WORK_DIR/roles.sql" --role-only
+supabase db dump --local --file="$WORK_DIR/schema.sql"
+supabase db dump --local --file="$WORK_DIR/data.sql" --data-only --use-copy \
   -x storage.buckets_vectors -x storage.vector_indexes
 
 test -s "$WORK_DIR/schema.sql"
