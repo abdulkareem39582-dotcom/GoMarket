@@ -47,3 +47,17 @@ test("pending moderation operation IDs are scoped to the signed-in admin", () =>
   assert.ok(dashboard.includes("const operationKey = `\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
   assert.ok(dashboard.includes("const storageKey = `gomarket:moderation-operation:\u0024{user.id}:\u0024{target.id}:\u0024{action}`;"));
 });
+
+test("admin dashboard exposes durable moderation locks and fails closed when their status is unavailable", () => {
+  assert.match(dashboard, /moderationOperationLocks, setModerationOperationLocks/);
+  assert.match(dashboard, /setModerationOperationLocks\(Array\.isArray\(moderationResult\.data\?\.operation_locks\)/);
+  assert.match(dashboard, /setModerationLocksReady\(!moderationResult\.error && !moderationResult\.data\?\.error && Array\.isArray/);
+  assert.match(dashboard, /Unresolved moderation operations/);
+  assert.match(dashboard, /lock\.target_user_id/);
+  assert.match(dashboard, /lock\.operation_id/);
+  assert.match(dashboard, /lock\.state/);
+  assert.match(dashboard, /lock\.last_error/);
+  assert.match(dashboard, /Moderation lock status could not be loaded/);
+  assert.match(dashboard, /Do not start another action or retry with a new operation ID while a lock is present/);
+  assert.doesNotMatch(dashboard, /moderationOperationLocks\.map\([\s\S]{0,2500}functions\.invoke\("moderate-user", \{ body: \{ action: "reconcile"/);
+});
