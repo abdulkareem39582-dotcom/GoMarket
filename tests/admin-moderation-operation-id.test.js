@@ -152,3 +152,9 @@ test("ambiguous moderation failures immediately refresh the read-only lock queue
   assert.match(catchBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
   assert.match(responseErrorBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
 });
+
+test("moderation fails closed when retry identity cannot be persisted or is from an older format", () => {
+  assert.match(dashboard, /function writePendingModerationOperation\(storageKey, value\)[\s\S]*return false[\s\S]*sessionStorage\.setItem[\s\S]*return true/);
+  assert.match(dashboard, /if \(!pendingOperationSaved\) \{[\s\S]*Could not safely save this moderation operation for retry/);
+  assert.match(dashboard, /!pendingOperation\.reasonHash[\s\S]*This pending operation predates reason verification/);
+});
