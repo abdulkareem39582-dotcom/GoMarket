@@ -99,4 +99,4 @@ const adminGrant = await request('/rest/v1/admin_users?select=user_id&user_id=eq
 assert(adminGrant.response.ok && Array.isArray(adminGrant.data)
   && adminGrant.data.length === 1 && adminGrant.data[0].user_id === fixture.userId,
   'PostgREST did not authorize the restored administrator row using the newly issued JWT (HTTP ' + adminGrant.response.status + ').');
-process.stdout.write('PASS: PostgREST served the restored administrator membership under the restored user's aal2 JWT.\n');
+process.stdout.write("PASS: PostgREST served the restored administrator membership under the restored user aal2 JWT.\n");
