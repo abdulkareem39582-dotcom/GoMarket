@@ -25,13 +25,11 @@ test("moderation Edge Function restricts browser origins instead of wildcard COR
   assert.doesNotMatch(moderation, /["']Access-Control-Allow-Origin["']\s*:\s*["']\*["']/);
 });
 
-test("moderation recovery tracks a claimed lock for unexpected-error reconciliation", () => {
-  const claim = moderation.indexOf('rpc(\n        "begin_user_moderation_reconciliation"');
-  const tracked = moderation.indexOf("lockHeld = true;", claim);
-  const catchBlock = moderation.indexOf("} catch (error) {", tracked);
-  const retained = moderation.indexOf("if (lockHeld && activeAdminId && activeTargetUserId && activeOperationId)", catchBlock);
-  assert.ok(claim >= 0 && tracked > claim && catchBlock > tracked && retained > catchBlock);
-  assert.match(moderation, /mark_user_moderation_reconciliation/);
+test("moderation Auth reconciliation is disabled until external request completion can be proven", () => {
+  assert.doesNotMatch(moderation, /\["suspend",\s*"ban",\s*"restore",\s*"reconcile"\]/);
+  assert.doesNotMatch(moderation, /if \(action === ["']reconcile["']\)/);
+  assert.doesNotMatch(moderation, /confirm_no_active_request/);
+  assert.match(moderation, /A caller-supplied confirmation boolean cannot prove that an earlier Auth HTTP request has stopped/);
 });
 
 test("listing photo cleanup verifies ownership and deletes with the caller JWT", () => {
@@ -53,11 +51,7 @@ test("moderation lock remains tracked when reconciliation-state persistence fail
   assert.match(helper, /lockHeld = false;\s*return true/);
   assert.match(helper, /const tryRetainForReconciliation = async/);
 
-  const recoveryStart = moderation.indexOf('if (action === "reconcile")');
-  const recoveryEnd = moderation.indexOf("// A retry after a committed moderation event", recoveryStart);
-  const recovery = moderation.slice(recoveryStart, recoveryEnd);
-  assert.doesNotMatch(recovery, /adminClient\.rpc\("mark_user_moderation_reconciliation"/);
-  assert.match(recovery, /await retainForReconciliation\(/);
+  assert.doesNotMatch(moderation, /if (action === "reconcile")/);
 
   const catchStart = moderation.lastIndexOf("} catch (error) {");
   assert.match(moderation.slice(catchStart), /tryRetainForReconciliation/);
@@ -145,9 +139,6 @@ test("moderation Edge Function reads current state but performs all state writes
     "apply_user_moderation",
     "release_user_moderation_lock",
     "mark_user_moderation_reconciliation",
-    "begin_user_moderation_reconciliation",
-    "service_record_moderation_reconciliation_audit",
-    "finish_user_moderation_reconciliation",
   ]) assert.ok(moderation.includes(name), "missing service moderation RPC " + name);
 });
 
@@ -168,7 +159,7 @@ test("moderation and listing-photo cleanup allow the same known GoMarket Vercel 
 
 test("moderation list endpoint returns durable operation locks only after admin verification", () => {
   const listStart = moderation.indexOf('if (action === "list") {');
-  const listEnd = moderation.indexOf('if (!["suspend", "ban", "restore", "reconcile"].includes(action))', listStart);
+  const listEnd = moderation.indexOf('if (!["suspend", "ban", "restore"].includes(action))', listStart);
   const listHandler = moderation.slice(listStart, listEnd);
   assert.ok(listStart >= 0 && listEnd > listStart);
   assert.match(listHandler, /\.from\("user_moderation"\)/);
