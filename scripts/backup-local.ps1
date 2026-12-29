@@ -22,11 +22,13 @@ $ErrorActionPreference = "Stop"
 #   4. Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
 #      of Auth records, password hashes, MFA/session data, and Storage metadata.
 #
-# IMPORTANT: The schema dump excludes managed auth/storage schema definitions,
-# but the data-only dump includes Auth records (users, identities, MFA factors,
-# sessions) and Storage bucket/object metadata. These records are highly sensitive.
-# Storage object binaries are NOT included. Custom policies/triggers on managed
-# schemas and project settings require separate recovery.
+# IMPORTANT: Supabase CLI db dump excludes managed auth/storage schemas from
+# both schema and data exports. Auth users, identities, MFA factors, sessions,
+# password hashes and refresh tokens are NOT included in data.sql. Storage
+# bucket/object metadata is exported separately to storage-metadata.json via a
+# read-only query; Storage object binaries are handled by backup-storage.ps1.
+# Auth/Storage managed schema definitions, custom policies/triggers and project
+# settings require a separate, supported recovery path.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
@@ -108,8 +110,9 @@ try {
         }
     }
 
-    # Supabase db dump intentionally excludes the managed storage schema.
-    # Export bucket and object rows separately through a read-only SQL query.
+    # Supabase db dump excludes both managed auth and storage schemas, including
+    # its data-only export. Inventory Storage metadata separately through a
+    # read-only query; this does not export Auth records.
     $StorageMetadataQuery = @"
 select jsonb_build_object(
     'buckets', coalesce(
@@ -138,11 +141,11 @@ select jsonb_build_object(
         "Backup set ID: $BackupSetId",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
-        "Auth records (users, identities, MFA factors, sessions, password hashes and refresh tokens): INCLUDED in data.sql; highly sensitive",
-        "Storage bucket/object metadata: INCLUDED in data.sql and independently inventoried in storage-metadata.json",
+        "Auth users, identities, MFA factors, sessions, password hashes and refresh tokens: NOT INCLUDED; Supabase CLI excludes managed auth schema from db dump",
+        "Storage bucket/object metadata: NOT INCLUDED in data.sql; separately exported to storage-metadata.json via read-only query",
         "Storage object binaries: NOT INCLUDED in this database archive; use the separate Storage binary archive",
-        "Auth/Storage managed schema definitions, custom policies/triggers, and project settings: NOT INCLUDED",
-        "Auth and Storage metadata may contain identifiers, hashes, MFA secrets, refresh tokens and custom metadata; restrict archive access",
+        "Auth/Storage managed schema definitions, Auth records, custom policies/triggers, and project settings: NOT INCLUDED",
+        "Storage metadata may contain object names, owner identifiers and custom metadata; restrict archive access. Auth user data is absent from this archive.",
         "Off-site status: NOT UPLOADED",
         "Restore status: NOT RESTORE-TESTED"
     )
@@ -180,7 +183,7 @@ select jsonb_build_object(
     Write-Host ""
     Write-Host "Encrypted database backup created: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: data.sql includes sensitive Auth records and Storage metadata; Storage object binaries and managed-schema custom policies/triggers require separate recovery."
+    Write-Host "Reminder: data.sql excludes managed Auth/Storage schemas. Auth records require a separate supported recovery path; Storage metadata is in storage-metadata.json and object binaries are in the separate Storage archive."
 }
 catch {
     if (Test-Path $Archive) { Remove-Item $Archive -Force }
