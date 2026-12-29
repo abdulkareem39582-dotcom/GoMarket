@@ -75,7 +75,7 @@ test("listing photo cleanup rejects duplicate, foreign-owner, traversal, and mal
 });
 
 test("listing photo cleanup sorts multi-object paths before Storage deletion", () => {
-  assert.match(cleanup, /const paths = \.\.\.new Set\(suppliedPaths\)\]\.sort\(\)/);
+  assert.match(cleanup, /const paths = \[\.\.\.new Set\(suppliedPaths\)\]\.sort\(\)/);
   const removeCall = cleanup.indexOf(".remove(paths)");
   assert.ok(removeCall > cleanup.indexOf("const paths = [...new Set(suppliedPaths)].sort()"));
 });
