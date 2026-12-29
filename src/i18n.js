@@ -1487,3 +1487,6 @@ Object.assign(words.RU, {
   "Updated:": "Обновлено:",
   "Last error:": "Последняя ошибка:"
 });
+
+Object.assign(words.KA, { "Unknown": "უცნობი" });
+Object.assign(words.RU, { "Unknown": "Неизвестно" });
