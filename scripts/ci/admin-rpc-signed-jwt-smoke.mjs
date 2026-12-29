@@ -151,7 +151,7 @@ admin.refreshToken = factorVerify.data.refresh_token;
 const fixturePath = process.env.AUTH_RESTORE_FIXTURE_FILE;
 if (!fixturePath) throw new Error('Missing AUTH_RESTORE_FIXTURE_FILE for the disposable Auth restore test.');
 writeFileSync(fixturePath, JSON.stringify({ userId: admin.id, email: admin.email, password: admin.password, refreshToken: admin.refreshToken, factorId, totpSecret: mfaEnrollment.data.totp.secret }), { mode: 0o600 });
-process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled, verified, and prepared for restore-runtime testing.\\n');
+process.stdout.write('PASS: A synthetic TOTP MFA factor was enrolled, verified, and prepared for restore-runtime testing.\n');
 
 psql(`
   begin;
