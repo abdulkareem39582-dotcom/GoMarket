@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/production-schema-baseline.sql"
       - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"
+      - "supabase/migrations/20261227190000_restrict_profile_client_insert.sql"
       - "supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql"
       - "supabase/migrations/20261227250000_require_unread_message_insert.sql"
       - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"
@@ -20,6 +21,7 @@ on:
     paths:
       - "supabase/production-schema-baseline.sql"
       - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"
+      - "supabase/migrations/20261227190000_restrict_profile_client_insert.sql"
       - "supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql"
       - "supabase/migrations/20261227250000_require_unread_message_insert.sql"
       - "supabase/migrations/20261227260000_align_user_report_message_integrity.sql"
