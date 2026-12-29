@@ -21,9 +21,9 @@ const cliDumpSmoke = await readFile(
 
 test("both backup scripts fail closed unless the CLI version matches the verified dump contract", () => {
   for (const script of [databaseBackupScript, backupScript]) {
-    assert.match(script, /supabase --version/);
-    assert.match(script, /notmatch '\\(\^\|\[\^0-9\]\\)3\\\\\.6\\\\\.0/);
-    assert.match(script, /Supabase CLI version: \\$SupabaseVersion/);
+    assert.ok(script.includes("supabase --version"));
+    assert.ok(script.includes("$SupabaseVersion -notmatch '(^|[^0-9])3\\.6\\.0([^0-9]|$)'"));
+    assert.ok(script.includes("Supabase CLI version: $SupabaseVersion"));
   }
 });
 
