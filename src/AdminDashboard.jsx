@@ -73,6 +73,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const dashboardRequestRef = useRef(0);
   const evidenceRequestRef = useRef(0);
   const moderationOperationIdsRef = useRef(new Map());
+  const moderationLockRequestRef = useRef(0);
   const currentAdminUserIdRef = useRef(user.id);
   currentAdminUserIdRef.current = user.id;
   useDialogFocus(dialogRef, true);
@@ -97,6 +98,10 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [search, setSearch] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   useEffect(() => {
+    moderationLockRequestRef.current += 1;
+    setModerationOperationLocks([]);
+    setModerationLocksReady(false);
+    setRefreshingModerationLocks(false);
     evidenceRequestRef.current += 1;
     setEvidenceByReport({});
     setExpandedEvidence("");
@@ -583,12 +588,17 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function refreshModerationLocks() {
-    if (refreshingModerationLocks) return;
+    const requestedUserId = user.id;
+    const requestId = ++moderationLockRequestRef.current;
+    const isCurrentRequest = () =>
+      moderationLockRequestRef.current === requestId &&
+      currentAdminUserIdRef.current === requestedUserId;
     setRefreshingModerationLocks(true);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("moderate-user", {
         body: { action: "list" },
       });
+      if (!isCurrentRequest()) return;
       if (invokeError || data?.error || !Array.isArray(data?.operation_locks)) {
         setModerationLocksReady(false);
         setError(data?.error || invokeError?.message || t("Could not refresh moderation lock status."));
@@ -597,10 +607,11 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setModerationOperationLocks(data.operation_locks);
       setModerationLocksReady(true);
     } catch (refreshError) {
+      if (!isCurrentRequest()) return;
       setModerationLocksReady(false);
       setError(refreshError?.message || t("Could not refresh moderation lock status."));
     } finally {
-      setRefreshingModerationLocks(false);
+      if (isCurrentRequest()) setRefreshingModerationLocks(false);
     }
   }
 
