@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID, createHmac } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 const apiUrl = process.env.API_URL;
 const anonKey = process.env.ANON_KEY;
@@ -25,7 +25,6 @@ const functions = [
 
 const ids = { admin: null, reporter: null, target: null, report: randomUUID() };
 const users = [];
-const baseHeaders = { apikey: anonKey, 'content-type': 'application/json' };
 
 function psql(sql) {
   const result = spawnSync('psql', [dbUrl, '-v', 'ON_ERROR_STOP=1', '-X', '-q'], {
@@ -94,116 +93,96 @@ function assertDenied(result, label, allowNotFound = false) {
   }
 }
 
-async function cleanup() {
-  if (ids.report && ids.reporter && ids.admin) {
-    try {
-      psql(`
-        delete from public.admin_audit_logs where report_id = '${ids.report}'::uuid;
-        delete from public.user_reports where id = '${ids.report}'::uuid;
-        delete from public.admin_users where user_id = '${ids.admin}'::uuid;
-      `);
-    } catch (error) {
-      process.stderr.write(`Fixture row cleanup warning: ${error.message.slice(0, 300)}\\n`);
-    }
-  }
-  for (const user of users) {
-    try {
-      await request(`/auth/v1/admin/users/${user.id}`, {
-        method: 'DELETE',
-        key: serviceRoleKey,
-        bearer: serviceRoleKey,
-      });
-    } catch {
-      // The local stack is disposable; never mask the test failure during cleanup.
-    }
+function assertAdminInputRejected(result, label) {
+  if (result.response.status !== 400 && result.response.status !== 422) {
+    throw new Error(`${label}: expected the authorized RPC to reach argument validation, received HTTP ${result.response.status}.`);
   }
 }
 
-try {
-  const admin = await createUser('admin');
-  const reporter = await createUser('reporter');
-  const target = await createUser('target');
-  ids.admin = admin.id;
-  ids.reporter = reporter.id;
-  ids.target = target.id;
+const admin = await createUser('admin');
+const reporter = await createUser('reporter');
+const target = await createUser('target');
+ids.admin = admin.id;
+ids.reporter = reporter.id;
+ids.target = target.id;
 
-  const adminToken = await login(admin);
-  const reporterToken = await login(reporter);
+const adminToken = await login(admin);
+const reporterToken = await login(reporter);
 
-  for (const [name, args] of functions) {
-    const result = await rpc(name, args, { bearer: adminToken });
-    if (result.response.status === 404) {
-      throw new Error(`Administrator RPC ${name} was not found through PostgREST (HTTP 404).`);
-    }
-  }
-  process.stdout.write('PASS: Auth-issued administrator JWT resolves all 10 admin RPCs through PostgREST.\\n');
+psql(`
+  begin;
+  insert into public.admin_users(user_id) values ('${ids.admin}'::uuid);
+  select set_config('request.jwt.claim.sub', '${ids.reporter}', true);
+  select set_config('request.jwt.claims', '{"sub":"${ids.reporter}","role":"authenticated"}', true);
+  insert into public.user_reports(id, reporter_id, reported_user_id, reason, status)
+  values ('${ids.report}'::uuid, '${ids.reporter}'::uuid, '${ids.target}'::uuid,
+    'Disposable signed-JWT authorization smoke test', 'open');
+  commit;
+  notify pgrst, 'reload schema';
+  select pg_sleep(2);
+`);
 
-  const reporterFixture = `
-    begin;
-    insert into public.admin_users(user_id) values ('${ids.admin}'::uuid);
-    select set_config('request.jwt.claim.sub', '${ids.reporter}', true);
-    select set_config('request.jwt.claims', '{"sub":"${ids.reporter}","role":"authenticated"}', true);
-    insert into public.user_reports(id, reporter_id, reported_user_id, reason, status)
-    values ('${ids.report}'::uuid, '${ids.reporter}'::uuid, '${ids.target}'::uuid,
-      'Disposable signed-JWT authorization smoke test', 'open');
-    commit;
-    notify pgrst, 'reload schema';
-    select pg_sleep(2);
-  `;
-  psql(reporterFixture);
-
-  for (const [name, args] of functions) {
-    const result = await rpc(name, args, { bearer: reporterToken });
-    assertDenied(result, `Authenticated non-admin on ${name}`);
-  }
-  process.stdout.write('PASS: Auth-issued non-admin JWT is denied by all 10 admin RPCs.\\n');
-
-  for (const [name, args] of functions) {
-    const result = await rpc(name, args);
-    assertDenied(result, `Anonymous caller on ${name}`, true);
-  }
-  process.stdout.write('PASS: Anonymous PostgREST requests are denied for all 10 admin RPCs.\\n');
-
-  for (const [name, args] of functions) {
-    const result = await rpc(name, args, { key: serviceRoleKey, bearer: serviceRoleKey });
-    assertDenied(result, `service_role caller on ${name}`, true);
-  }
-  process.stdout.write('PASS: service_role is denied for all 10 browser-facing admin RPCs.\\n');
-
-  const forgedPayload = Buffer.from(JSON.stringify({
-    iss: 'supabase', role: 'authenticated', sub: ids.admin, aud: 'authenticated',
-    iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300,
-  })).toString('base64url');
-  const forgedHeader = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-  const forgedUnsigned = `${forgedHeader}.${forgedPayload}`;
-  const forgedToken = `${forgedUnsigned}.${createHmac('sha256', 'not-the-local-supabase-jwt-secret').update(forgedUnsigned).digest('base64url')}`;
-  const forged = await rpc('admin_update_user_report', { p_report_id: ids.report, p_status: 'reviewing' }, { bearer: forgedToken });
-  assertDenied(forged, 'Forged administrator JWT');
-  process.stdout.write('PASS: A forged JWT claiming the administrator identity is rejected at the API boundary.\\n');
-
-  const positive = await rpc('admin_update_user_report', {
-    p_report_id: ids.report,
-    p_status: 'reviewing',
-  }, { bearer: adminToken });
-  if (!positive.response.ok) {
-    throw new Error(`Administrator RPC write failed with HTTP ${positive.response.status}.`);
-  }
-  psql(`
-    do $verify_admin_rpc$
-    begin
-      if (select status from public.user_reports where id = '${ids.report}'::uuid) <> 'reviewing' then
-        raise exception 'Signed administrator RPC did not update the report';
-      end if;
-      if (select count(*) from public.admin_audit_logs
-          where admin_id = '${ids.admin}'::uuid
-            and report_id = '${ids.report}'::uuid
-            and action = 'report_marked_reviewing') <> 1 then
-        raise exception 'Signed administrator RPC did not create exactly one audit event';
-      end if;
-    end
-    $verify_admin_rpc$;
-  `);
-  process.stdout.write('PASS: Auth-issued administrator JWT completed a real RPC mutation and exactly one audit write.\\n');
-} finally {
-  await cleanup();
+for (const [name, args] of functions) {
+  const result = await rpc(name, args, { bearer: adminToken });
+  assertAdminInputRejected(result, `Administrator JWT on ${name}`);
 }
+process.stdout.write('PASS: Auth-issued administrator JWT reaches all 10 admin RPCs after membership validation.\n');
+
+for (const [name, args] of functions) {
+  const result = await rpc(name, args, { bearer: reporterToken });
+  assertDenied(result, `Authenticated non-admin on ${name}`);
+}
+process.stdout.write('PASS: Auth-issued non-admin JWT is denied by all 10 admin RPCs.\n');
+
+for (const [name, args] of functions) {
+  const result = await rpc(name, args);
+  assertDenied(result, `Anonymous caller on ${name}`, true);
+}
+process.stdout.write('PASS: Anonymous PostgREST requests are denied for all 10 admin RPCs.\n');
+
+for (const [name, args] of functions) {
+  const result = await rpc(name, args, { key: serviceRoleKey, bearer: serviceRoleKey });
+  assertDenied(result, `service_role caller on ${name}`, true);
+}
+process.stdout.write('PASS: service_role is denied for all 10 browser-facing admin RPCs.\n');
+
+const forgedPayload = Buffer.from(JSON.stringify({
+  iss: 'supabase', role: 'authenticated', sub: ids.admin, aud: 'authenticated',
+  iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300,
+})).toString('base64url');
+const forgedHeader = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+const forgedUnsigned = `${forgedHeader}.${forgedPayload}`;
+const forgedToken = `${forgedUnsigned}.${createHmac('sha256', 'not-the-local-supabase-jwt-secret').update(forgedUnsigned).digest('base64url')}`;
+const forged = await rpc('admin_update_user_report', {
+  p_report_id: ids.report,
+  p_status: 'reviewing',
+}, { bearer: forgedToken });
+assertDenied(forged, 'Forged administrator JWT');
+process.stdout.write('PASS: A forged JWT claiming the administrator identity is rejected at the API boundary.\n');
+
+const positive = await rpc('admin_update_user_report', {
+  p_report_id: ids.report,
+  p_status: 'reviewing',
+}, { bearer: adminToken });
+if (!positive.response.ok) {
+  throw new Error(`Administrator RPC write failed with HTTP ${positive.response.status}.`);
+}
+psql(`
+  do $verify_admin_rpc$
+  begin
+    if (select status from public.user_reports where id = '${ids.report}'::uuid) <> 'reviewing' then
+      raise exception 'Signed administrator RPC did not update the report';
+    end if;
+    if (select count(*) from public.admin_audit_logs
+        where admin_id = '${ids.admin}'::uuid
+          and report_id = '${ids.report}'::uuid
+          and action = 'report_marked_reviewing') <> 1 then
+      raise exception 'Signed administrator RPC did not create exactly one audit event';
+    end if;
+  end
+  $verify_admin_rpc$;
+`);
+process.stdout.write('PASS: Auth-issued administrator JWT completed a real RPC mutation and exactly one audit write.\n');
+
+// Test users and rows remain only in this disposable local stack. The workflow
+// stops that stack after the test; audit rows are intentionally never deleted.
