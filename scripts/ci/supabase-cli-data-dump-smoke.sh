@@ -29,7 +29,9 @@ AUTH_SESSION_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select id from auth.sessions where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
 AUTH_REFRESH_TOKEN_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "select id from auth.refresh_tokens where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
-for value in "$AUTH_USER_ID" "$AUTH_PASSWORD_HASH" "$AUTH_IDENTITY_ID" "$AUTH_SESSION_ID" "$AUTH_REFRESH_TOKEN_ID"; do
+AUTH_MFA_FACTOR_ID="$(psql "$DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select id from auth.mfa_factors where user_id::text = '$AUTH_USER_ID' order by created_at desc limit 1")"
+for value in "$AUTH_USER_ID" "$AUTH_PASSWORD_HASH" "$AUTH_IDENTITY_ID" "$AUTH_SESSION_ID" "$AUTH_REFRESH_TOKEN_ID" "$AUTH_MFA_FACTOR_ID"; do
   if [[ -z "$value" ]]; then
     echo "::error::Synthetic Auth fixture is missing a user hash, identity, session, or refresh-token row."
     exit 1
@@ -84,8 +86,9 @@ if ! grep -Fq "$AUTH_USER_ID" "$WORK_DIR/data.sql" \
 fi
 if ! grep -Fq "$AUTH_IDENTITY_ID" "$WORK_DIR/data.sql" \
   || ! grep -Fq "$AUTH_SESSION_ID" "$WORK_DIR/data.sql" \
-  || ! grep -Fq "$AUTH_REFRESH_TOKEN_ID" "$WORK_DIR/data.sql"; then
-  echo "::error::An Auth identity, session, or refresh-token row was missing from the data-only dump."
+  || ! grep -Fq "$AUTH_REFRESH_TOKEN_ID" "$WORK_DIR/data.sql" \
+  || ! grep -Fq "$AUTH_MFA_FACTOR_ID" "$WORK_DIR/data.sql"; then
+  echo "::error::An Auth identity, session, refresh-token, or MFA-factor row was missing from the data-only dump."
   exit 1
 fi
 if ! grep -Fq 'gomarket-cli-dump-smoke' "$WORK_DIR/data.sql" \
@@ -99,5 +102,5 @@ if grep -Fq "$OBJECT_CONTENT" "$WORK_DIR/data.sql"; then
 fi
 
 echo "PASS: Supabase CLI schema dump excludes managed Auth/Storage table definitions."
-echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including encrypted_password), auth.identities, auth.sessions, auth.refresh_tokens, and Storage bucket/object metadata; Storage object binaries are excluded."
+echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including encrypted_password), auth.identities, auth.sessions, auth.refresh_tokens, auth.mfa_factors, and Storage bucket/object metadata; Storage object binaries are excluded."
 echo "PASS: The local CLI export contract matches the backup manifest; dump files were removed after verification."
