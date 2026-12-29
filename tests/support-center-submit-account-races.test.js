@@ -32,7 +32,7 @@ test("support ticket loads discard stale account responses and handle failures",
   const end = source.indexOf("\n  useEffect", start);
   const handler = source.slice(start, end);
   assert.match(handler, /const requestId = \+\+ticketLoadRequest\.current/);
-  assert.match(handler, /requestedUserId !== user\?\.id/);
+  assert.match(handler, /requestedUserId !== currentUserIdRef.current/);
   assert.match(handler, /catch \{/);
   assert.match(handler, /finally \{/);
 });
