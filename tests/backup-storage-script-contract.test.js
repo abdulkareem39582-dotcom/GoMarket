@@ -22,6 +22,14 @@ const authSmokeWorkflow = await readFile(
   new URL("../.github/workflows/supabase-auth-signed-jwt-smoke.yml", import.meta.url),
   "utf8",
 );
+const authSmokeScript = await readFile(
+  new URL("../scripts/ci/admin-rpc-signed-jwt-smoke.mjs", import.meta.url),
+  "utf8",
+);
+const authRestoreRuntimeSmoke = await readFile(
+  new URL("../scripts/ci/auth-restore-runtime-smoke.mjs", import.meta.url),
+  "utf8",
+);
 
 test("both backup scripts fail closed unless the CLI version matches the verified dump contract", () => {
   for (const script of [databaseBackupScript, backupScript]) {
@@ -198,20 +206,52 @@ test("local Auth smoke explicitly enables TOTP enrollment and verification", () 
   assert.match(cliDumpSmoke, /AUTH_MFA_FACTOR_ID/);
 });
 
-test("disposable CLI export smoke restores Auth and Storage rows into a clean database", () => {
+test("disposable CLI export restores into a second Supabase stack and verifies GoTrue/PostgREST runtime", () => {
   for (const token of [
-    "CREATE DATABASE $RESTORE_DB_NAME",
-    "RESTORE_DB_URL=",
-    "pg_dump --schema-only --no-owner --no-acl",
-    "postgres:17.12",
-    '-f /backup/data.sql',
+    "supabase stack --help",
+    "supabase start --stack restore --runtime native",
+    "supabase status --stack restore --output-format json",
+    "RESTORE_DB_URL",
+    "RESTORE_API_URL",
+    "RESTORE_ANON_KEY",
+    "privileges.sql",
+    "--file \"$WORK_DIR/roles.sql\"",
+    "--file \"$WORK_DIR/schema.sql\"",
+    "--file \"$WORK_DIR/data.sql\"",
+    "session_replication_role = replica",
+    "status = 'verified'",
     "auth.users",
     "auth.identities",
     "auth.sessions",
     "auth.refresh_tokens",
     "auth.mfa_factors",
     "storage.objects",
-    "DROP DATABASE IF EXISTS $RESTORE_DB_NAME WITH (FORCE)",
-  ]) assert.ok(cliDumpSmoke.includes(token), "missing clean-target restore contract: " + token);
-  assert.match(cliDumpSmoke, /Clean-target logical restore preserved auth\.users/);
+    "auth-restore-runtime-smoke.mjs",
+    "supabase stop --stack restore",
+  ]) assert.ok(cliDumpSmoke.includes(token), "missing isolated runtime restore contract: " + token);
+  assert.match(cliDumpSmoke, /Clean Supabase target contains the restored Auth user/);
+  assert.match(authSmokeWorkflow, /AUTH_RESTORE_FIXTURE_FILE:/);
+  assert.match(authSmokeWorkflow, /scripts\/ci\/auth-restore-runtime-smoke\.mjs/);
+});
+
+test("source Auth smoke verifies TOTP and writes only an ephemeral restore fixture", () => {
+  assert.match(authSmokeScript, /\/challenge/);
+  assert.match(authSmokeScript, /\/verify/);
+  assert.match(authSmokeScript, /totpCode\(mfaEnrollment\.data\.totp\.secret\)/);
+  assert.match(authSmokeScript, /writeFileSync\(fixturePath/);
+  assert.match(authSmokeScript, /mode: 0o600/);
+  assert.match(cliDumpSmoke, /rm -f "\$AUTH_RESTORE_FIXTURE_FILE"/);
+});
+
+test("restored Auth runtime smoke proves refresh, password, MFA and PostgREST flows", () => {
+  for (const token of [
+    "grant_type=refresh_token",
+    "grant_type=password",
+    "fixture.refreshToken",
+    "fixture.password",
+    "fixture.factorId",
+    "fixture.totpSecret",
+    "claims.aal === 'aal2'",
+    "/rest/v1/admin_users",
+  ]) assert.ok(authRestoreRuntimeSmoke.includes(token), "missing restored Auth runtime assertion: " + token);
 });
