@@ -136,3 +136,19 @@ test("moderation lock snapshots ignore stale dashboard loads and admin-session r
   assert.match(refresh, /moderationLockRequestRef\\.current === requestId/);
   assert.match(refresh, /currentAdminUserIdRef\\.current === requestedUserId/);
 });
+
+test("ambiguous moderation failures immediately refresh the read-only lock queue", () => {
+  const start = dashboard.indexOf("async function moderateAccount(");
+  const end = dashboard.indexOf("async function updateSupportTicket", start);
+  const handler = dashboard.slice(start, end);
+  const catchStart = handler.indexOf("} catch (invokeError)");
+  const responseErrorStart = handler.indexOf("if (invokeError || data?.error)");
+  const successStart = handler.indexOf("moderationOperationIdsRef.current.delete(operationKey)");
+  assert.ok(catchStart >= 0 && responseErrorStart > catchStart && successStart > responseErrorStart);
+  const catchBlock = handler.slice(catchStart, responseErrorStart);
+  const responseErrorBlock = handler.slice(responseErrorStart, successStart);
+  assert.match(catchBlock, /await refreshModerationLocks\(\)/);
+  assert.match(responseErrorBlock, /await refreshModerationLocks\(\)/);
+  assert.match(catchBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
+  assert.match(responseErrorBlock, /refreshModerationLocks\(\)[\s\S]*setError\([\s\S]*Operation ID:/);
+});
