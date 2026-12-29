@@ -7,7 +7,9 @@ const componentPaths = [
   "Messages.jsx",
   "ReportListing.jsx",
   "SellerProfile.jsx",
-  "AdminDashboard.jsx"
+  "AdminDashboard.jsx",
+  "MyAdRow.js",
+  "SupportCenter.jsx"
 ];
 
 function escapeRegExp(value) {
