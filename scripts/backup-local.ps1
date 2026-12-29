@@ -26,9 +26,8 @@ $ErrorActionPreference = "Stop"
 # The data-only dump includes managed-schema rows: the pinned Supabase CLI 3.6.0
 # local smoke verified a synthetic auth.users row and Storage bucket/object rows.
 # storage-metadata.json is a separate read-only inventory; Storage binaries are
-# handled by backup-storage.ps1. The expanded local smoke verifies a synthetic TOTP MFA-factor row; full Auth restore remains unproven. Managed
-# schema definitions, custom policies/triggers and project settings require
-# separate recovery; local GoTrue/PostgREST password, refresh-token and MFA recovery passed, but hosted/production-derived recovery remains unproven.
+# handled by backup-storage.ps1. The two-stack local smoke verifies a synthetic TOTP factor, GoTrue password/refresh/MFA recovery and PostgREST authorization.
+# Hosted/production-derived recovery, managed schema definitions, custom policies/triggers and project settings remain separate recovery items.
 
 $BackupRoot = Join-Path (Get-Location) "backups"
 $Stamp = $BackupSetId
