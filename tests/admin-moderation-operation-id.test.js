@@ -232,7 +232,7 @@ test("moderation request is cancelled if the administrator changes during reason
   const handler = dashboard.slice(start, end);
   const hash = handler.indexOf("await hashModerationReason(reason)");
   const guard = handler.indexOf("currentAdminUserIdRef.current !== requestedAdminId");
-  const invoke = handler.indexOf('supabase.functions.invoke("moderate-user"');
+  const invoke = handler.indexOf('invokeResult = await supabase.functions.invoke("moderate-user"');
   assert.ok(hash >= 0 && guard > hash && invoke > guard);
   assert.ok(handler.slice(guard, invoke).includes("moderationOperationIdsRef.current.delete(operationKey)"));
   assert.ok(handler.indexOf("invokeResult = await supabase.functions.invoke") >= invoke);
