@@ -647,6 +647,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   }
 
   async function moderateAccount(target, action, durationHours = null) {
+    const requestedAdminId = user.id;
     if (refreshingModerationLocks || !moderationLocksReady) {
       setError(t("Cannot verify moderation locks. Refresh the dashboard before trying again."));
       return;
@@ -661,8 +662,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
     // Reuse the exact operation ID after an ambiguous response, including
     // after the admin dashboard is remounted in the same browser tab.
-    const operationKey = `${user.id}:${target.id}:${action}`;
-    const storageKey = `gomarket:moderation-operation:${user.id}:${target.id}:${action}`;
+    const operationKey = `${requestedAdminId}:${target.id}:${action}`;
+    const storageKey = `gomarket:moderation-operation:${requestedAdminId}:${target.id}:${action}`;
     const pendingOperation = moderationOperationIdsRef.current.get(operationKey)
       || readPendingModerationOperation(storageKey);
     if (pendingOperation?.inFlight) return;
@@ -683,6 +684,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     moderationOperationIdsRef.current.set(operationKey, reservation);
 
     const reasonHash = action === "restore" ? "" : await hashModerationReason(reason);
+    if (currentAdminUserIdRef.current !== requestedAdminId) {
+      // The admin session changed while hashing; do not send this action using
+      // the newly active administrator's Supabase session.
+      moderationOperationIdsRef.current.delete(operationKey);
+      return;
+    }
     if (action !== "restore" && !reasonHash) {
       moderationOperationIdsRef.current.delete(operationKey);
       setError(t("This browser cannot verify the original moderation reason. Do not retry this operation from this device."));
