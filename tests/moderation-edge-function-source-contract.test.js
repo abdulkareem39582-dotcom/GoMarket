@@ -29,7 +29,7 @@ test("moderation Auth reconciliation is disabled until external request completi
   assert.doesNotMatch(moderation, /\["suspend",\s*"ban",\s*"restore",\s*"reconcile"\]/);
   assert.doesNotMatch(moderation, /if \(action === ["']reconcile["']\)/);
   assert.doesNotMatch(moderation, /confirm_no_active_request/);
-  assert.ok(moderation.includes("caller-supplied") && moderation.includes("confirmation boolean cannot prove"));
+  assert.match(moderation, /if \(!\["suspend", "ban", "restore"\]\.includes\(action\)\)/);
 });
 
 test("listing photo cleanup verifies ownership and deletes with the caller JWT", () => {
