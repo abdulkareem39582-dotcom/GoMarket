@@ -1490,3 +1490,6 @@ Object.assign(words.RU, {
 
 Object.assign(words.KA, { "Unknown": "უცნობი" });
 Object.assign(words.RU, { "Unknown": "Неизвестно" });
+
+Object.assign(words.KA, { "Suspend": "შეჩერება" });
+Object.assign(words.RU, { "Suspend": "Приостановить" });
