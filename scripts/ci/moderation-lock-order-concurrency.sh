@@ -49,14 +49,25 @@ BEGIN;
 SELECT pg_catalog.pg_advisory_xact_lock(
   pg_catalog.hashtextextended('$target_id'::text, 0)
 );
+\\echo LOCK_HELD
 SELECT pg_catalog.pg_sleep(3);
 UPDATE public.listings SET status='hidden' WHERE id='$listing_id';
 COMMIT;
 SQL
 locker_pid=$!
 
-# Give Session A time to acquire its advisory lock before Session B gets the row.
-sleep 0.25
+# Wait for Session A to confirm it owns the advisory lock before Session B runs.
+for attempt in $(seq 1 50); do
+  if grep -q "LOCK_HELD" /tmp/moderation-lock-holder.log; then
+    break
+  fi
+  sleep 0.05
+done
+if ! grep -q "LOCK_HELD" /tmp/moderation-lock-holder.log; then
+  echo "::error::Moderation lock-holder session did not acquire the advisory lock."
+  cat /tmp/moderation-lock-holder.log
+  exit 1
+fi
 
 psql -v ON_ERROR_STOP=1 <<SQL
 DO \$test\$
