@@ -81,7 +81,7 @@ select set_config('request.jwt.claims',
   true
 );
 
-do $
+do $positive_admin$
 declare
   v_result jsonb;
 begin
@@ -100,7 +100,7 @@ begin
     raise exception 'Administrator RPC positive path did not update and audit the report: %',v_result;
   end if;
 end;
-$;
+$positive_admin$;
 
 -- Missing identity claim: the same authenticated role must be rejected.
 select set_config('request.jwt.claim.sub','',true);
