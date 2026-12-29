@@ -62,6 +62,8 @@ test("backup runbook states exactly what the pinned CLI Auth smoke verifies", ()
   assert.ok(runbook.includes("pinned GoMarket Supabase CLI 3.6.0 local export-contract smoke"));
   assert.ok(runbook.includes("contains a synthetic `auth.users` row and Storage bucket/object metadata"));
   assert.ok(runbook.includes("synthetic TOTP `auth.mfa_factors` row"));
-  assert.ok(runbook.includes("remote CLI export behavior against a hosted source"));\n  assert.ok(runbook.includes("CI run 52426325726 passed"));\n  assert.ok(runbook.includes("SQL-level clean-target restore"));
+  assert.ok(runbook.includes("remote CLI export behavior against a hosted source"));
+  assert.ok(runbook.includes("CI run 52426325726 passed"));
+  assert.ok(runbook.includes("SQL-level clean-target restore"));
   assert.ok(!runbook.includes("`data.sql` does **not** contain Auth users"));
 });
