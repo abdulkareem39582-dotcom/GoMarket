@@ -50,6 +50,13 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   const [tab, setTab] = useState("reports");
   const [search, setSearch] = useState("");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
+  useEffect(() => {
+    evidenceRequestRef.current += 1;
+    setEvidenceByReport({});
+    setExpandedEvidence("");
+    setEvidenceLoading("");
+  }, [user.id]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
