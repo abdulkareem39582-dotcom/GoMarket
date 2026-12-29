@@ -14,7 +14,7 @@ The script exports roles, schema, and data using the Supabase CLI, and separatel
 Important Supabase CLI behavior:
 
 - The schema dump excludes definitions of Supabase-managed schemas such as `auth`, `storage`, `cron`, and `vault`.
-- The pinned Supabase CLI 3.6.0 local data-only smoke verified a synthetic `auth.users` row and Storage bucket/object metadata in `data.sql`. The expanded CLI smoke now also verifies a synthetic identity, session, refresh-token row, and the user's encrypted password field. A synthetic TOTP MFA-factor row is now verified in the expanded CLI smoke; a clean-target Auth restore is still not verified.
+- The pinned Supabase CLI 3.6.0 local data-only smoke verified a synthetic `auth.users` row and Storage bucket/object metadata in `data.sql`. The expanded CLI smoke now also verifies a synthetic identity, session, refresh-token row, and the user's encrypted password field. A synthetic TOTP MFA-factor row is now verified in the expanded CLI smoke ([run 52425328758](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52425328758)); a clean-target Auth restore is still not verified.
 - Treat `data.sql` and the encrypted database archive as highly sensitive. The synthetic Auth row confirms Auth data can be present; restrict access, retention, and transfer accordingly.
 - The script separately exports bucket/object metadata to `storage-metadata.json` as an inventory; this is not a substitute for the data dump.
 
