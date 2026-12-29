@@ -135,3 +135,78 @@ A fresh production-only catalog query including `service_role` found broad direc
 The RC migration `20261227200000_restrict_user_moderation_browser_writes.sql` now revokes direct writes and maintenance privileges from `service_role` as well as `PUBLIC`, `anon`, and `authenticated`, and dynamically removes existing column-level INSERT/UPDATE/REFERENCES grants. It intentionally retains service_role SELECT because the trusted `moderate-user` Edge Function reads the current moderation state before it reconciles Auth. The lifecycle write path is the service-role-only SECURITY DEFINER RPC layer; service_role does not need direct table writes.
 
 The production-schema rehearsal postflight now checks both halves of this contract: service_role SELECT remains, and service_role INSERT/UPDATE/DELETE are absent. This is a source change only; no production or staging grants were modified.
+
+
+## Crash-safe recovery and stale-worker fencing review — 30 Dec 2026
+
+This is a source/catalog review addendum. It is not an executable migration, does not authorize a hosted change, and does not claim behavioral or concurrency tests have run.
+
+### Exact live staging evidence
+
+A fresh read-only inspection of staging project `xrkcbyohxnhbafqgrkfa` returned the following effective function behavior:
+
+1. `begin_user_moderation_reconciliation(p_admin_id, p_target_user_id, p_operation_id, p_confirm_no_active_request)` requires the confirmation boolean and an administrator identity, then atomically changes the exact target/operation row to `reconciling`. Its live predicate accepts only `in_progress` and `needs_reconciliation`; it has no age threshold and does not accept a stale `reconciling` row.
+2. `mark_user_moderation_reconciliation(...)` updates the exact target/operation row to `needs_reconciliation` when either `admin_id=p_admin_id` or `reconciliation_admin_id=p_admin_id`. It has **no state predicate and no lease/fencing token predicate**.
+3. `release_user_moderation_lock(...)` deletes only the exact target/operation/admin row while its state is `in_progress`.
+4. `finish_user_moderation_reconciliation(...)` deletes only the exact target/operation row owned by the matching `reconciliation_admin_id` while its state is `reconciling`.
+5. `apply_user_moderation(...)` locks the operation row and requires exact target, operation, original admin, action, and `state='in_progress'` before applying the database transition. This protects the database transition if a recovery claim has already changed the state.
+6. The live `user_moderation_operation_locks` table has no generation, lease token, fencing epoch, or separate original-worker/recovery-worker ownership token. Its inspected columns are target_user_id, operation_id, admin_id, action, state, acquired_at, updated_at, last_error, and reconciliation_admin_id.
+
+The RC Edge Function's existing-event retry branch checks operation ID, target, and action, then immediately returns the event details with `ok: true` and `idempotent: true`. It does not inspect the operation-lock row first. This confirms that a committed event with a surviving matching lock can be reported as a completed retry without disclosing the outstanding lock.
+
+### Newly confirmed stale-worker race
+
+The candidate 180-second recovery takeover uses a single conditional UPDATE, which is preferable to a read-then-write claim and prevents two recovery claimants from winning the same row update. However, stale takeover alone does not fence the original worker.
+
+Concrete sequence:
+
+1. Original operation owns a lock in `in_progress` under administrator A.
+2. Recovery administrator B claims the stale row and changes it to `reconciling`, setting `reconciliation_admin_id=B`.
+3. The original worker resumes and calls `mark_user_moderation_reconciliation` with administrator A.
+4. The live mark function still matches `admin_id=A`, because it does not restrict state or check a fencing token. It can change B's `reconciling` row back to `needs_reconciliation`.
+5. B's `finish_user_moderation_reconciliation` then cannot delete the row because it requires `state='reconciling'`.
+
+This does not show that the original worker can delete B's lock: the release RPC is restricted to `in_progress`, and the finish RPC is restricted to B's reconciliation ownership. It does show that the original worker can invalidate the recovery state transition and prevent clean completion. Treat this as a confirmed source-level recovery race, not a reproduced runtime exploit.
+
+### Required design correction
+
+Do not ship the 180-second candidate alone. Rehearse a forward-only design with the following properties:
+
+- Add a monotonically increasing lock generation/fencing epoch (or an equivalent unguessable lease token) to the lock row.
+- Initial acquisition returns the generation to the original worker.
+- Every state-mutating RPC used by the original worker requires the exact expected generation and the expected state. In particular, mark/release/apply must not mutate a lock after recovery has taken ownership.
+- Recovery claims the exact stale target/operation row with one conditional UPDATE, increments the generation, records the recovery owner, and returns the new generation.
+- Recovery audit and finish calls require the recovery generation and owner. A stale recovery worker must not finish or mutate a later recovery attempt.
+- The idempotent event path must inspect the exact matching lock. If the event exists and the matching lock remains, report that the database moderation event committed but lock cleanup/reconciliation is still pending. Do not reapply Auth or silently report the whole operation as fully complete.
+- A retry with no committed event but an existing lock for the same operation must be distinguished from a different operation's lock. It must not start a second Auth request or take over automatically.
+- Stale `reconciling` takeover must use a conditional compare-and-set on the exact row and a reviewed inactivity threshold. It must not delete the lock as a shortcut.
+
+**External Auth limitation:** a database fencing epoch prevents stale workers from changing database lock state, but it cannot revoke an Auth HTTP request already sent to Supabase Auth. Before allowing takeover, the design must establish a defensible upper bound for the original Edge Function execution and any in-flight Auth request, then wait beyond that bound. If the external request's completion cannot be bounded, the recovery process must explicitly account for possible late Auth writes and perform a final read-after-write reconciliation before releasing the lock. Do not claim database fencing alone solves the two-system race.
+
+### Required adversarial rehearsal
+
+Use an isolated disposable PostgreSQL environment and a controllable/mock Auth boundary to test:
+
+- Original worker attempts mark after recovery takeover: rejected by stale generation.
+- Original worker attempts release after recovery takeover: no effect.
+- Original worker attempts apply after recovery takeover: rejected.
+- Two recovery claimants race: exactly one generation increment/claim succeeds.
+- Old recovery worker attempts finish after a later recovery takeover: rejected.
+- A committed event with matching surviving lock returns committed-but-reconciliation-pending, not unqualified completion.
+- Same operation ID with a different target/action is rejected.
+- Same target with a different operation lock is never modified by an idempotent retry.
+- Auth request completion is delayed across recovery takeover; final Auth state converges to the database state before lock release.
+- Crash at each boundary between Auth update, database RPC, audit insertion, and lock finalization.
+
+Source-contract tests alone are insufficient for the concurrency and external-request cases. Mark them NOT RUN until executed against the disposable rehearsal environment.
+
+### Evidence status — 30 Dec 2026
+
+- **Discovered / source-verified:** live staging RPC predicates and RC Edge Function idempotent-return ordering.
+- **Discovered / catalog-verified:** no fencing generation/token column exists in the live staging operation-lock table.
+- **Source-verified:** the existing stale-recovery candidate is a single conditional UPDATE, but it does not by itself fence a resumed original worker.
+- **NOT RUN:** adversarial concurrent-worker tests, delayed Auth-response tests, crash-injection tests, and production-derived migration rehearsal.
+- **Not implemented:** no code, migration, function, grant, Auth, Storage, deployment, or hosted setting was changed in this review.
+- **No commit SHA or PR was created by this addendum.**
+
+The RC PR remains draft and unmerged. Production and staging were inspected read-only only.
