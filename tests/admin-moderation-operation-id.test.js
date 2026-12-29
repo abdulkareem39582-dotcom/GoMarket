@@ -126,14 +126,14 @@ test("moderation lock snapshots ignore stale dashboard loads and admin-session r
   const loaderStart = dashboard.indexOf("async function loadDashboard");
   const loaderEnd = dashboard.indexOf("\\n  useEffect(() => {", loaderStart);
   const loader = dashboard.slice(loaderStart, loaderEnd);
-  assert.match(loader, /const moderationLockRequestId = \\+\\+moderationLockRequestRef\\.current/);
-  assert.match(loader, /moderationLockRequestRef\\.current === moderationLockRequestId/);
+  assert.match(loader, /const moderationLockRequestId = \+\+moderationLockRequestRef\.current/);
+  assert.match(loader, /moderationLockRequestRef\.current === moderationLockRequestId/);
   assert.match(loader, /currentAdminUserIdRef\\.current === requestedUserId/);
   const refreshStart = dashboard.indexOf("async function refreshModerationLocks");
   const refreshEnd = dashboard.indexOf("async function moderateAccount", refreshStart);
   const refresh = dashboard.slice(refreshStart, refreshEnd);
-  assert.match(refresh, /const requestId = \\+\\+moderationLockRequestRef\\.current/);
-  assert.match(refresh, /moderationLockRequestRef\\.current === requestId/);
+  assert.match(refresh, /const requestId = \+\+moderationLockRequestRef\.current/);
+  assert.match(refresh, /moderationLockRequestRef\.current === requestId/);
   assert.match(refresh, /currentAdminUserIdRef\\.current === requestedUserId/);
 });
 
