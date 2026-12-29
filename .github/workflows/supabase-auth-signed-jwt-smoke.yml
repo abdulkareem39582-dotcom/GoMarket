@@ -1,0 +1,115 @@
+name: Supabase signed JWT authorization smoke
+
+on:
+  push:
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"
+      - "scripts/ci/production-baseline-auth-trigger.sql"
+      - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
+      - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql"
+      - "scripts/ci/production-baseline-auth-trigger.sql"
+      - "scripts/ci/admin-rpc-signed-jwt-smoke.mjs"
+      - ".github/workflows/supabase-auth-signed-jwt-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-jwt-admin-rpc:
+    name: Real Auth JWTs through GoTrue and PostgREST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_HOME: ${{ runner.temp }}/supabase-home
+      SUPABASE_TELEMETRY_DISABLED: "1"
+      SUPABASE_NO_UPDATE_NOTIFIER: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client jq
+
+      - name: Install pinned Supabase CLI
+        run: |
+          npm install --global supabase@3.6.0
+          supabase --version
+
+      - name: Create isolated local Supabase project
+        run: |
+          mkdir -p "${{ runner.temp }}/gomarket-authz-supabase/supabase"
+          cat > "${{ runner.temp }}/gomarket-authz-supabase/supabase/config.jsonc" <<'JSON'
+          {
+            "project_id": "gomarket-authz-smoke",
+            "experimental": { "stack": true },
+            "db": { "major_version": 17 },
+            "api": {
+              "enabled": true,
+              "schemas": ["public", "graphql_public"],
+              "extra_search_path": ["public", "extensions"],
+              "max_rows": 1000
+            },
+            "auth": {
+              "enabled": true,
+              "site_url": "http://localhost:3000",
+              "enable_signup": true,
+              "enable_anonymous_sign_ins": false
+            }
+          }
+          JSON
+
+      - name: Start isolated Auth and Data API services (native runtime)
+        working-directory: ${{ runner.temp }}/gomarket-authz-supabase
+        run: |
+          set -euo pipefail
+          supabase start \
+            --runtime native \
+            --exclude storage,realtime,functions,studio,mail,analytics,pooler
+          supabase status --output-format json > "${{ runner.temp }}/gomarket-supabase-status.json"
+          jq -e '.env.API_URL and .env.DB_URL and .env.ANON_KEY and .env.SERVICE_ROLE_KEY' \
+            "${{ runner.temp }}/gomarket-supabase-status.json" > /dev/null
+          {
+            echo "API_URL=$(jq -r '.env.API_URL' "${{ runner.temp }}/gomarket-supabase-status.json")"
+            echo "DB_URL=$(jq -r '.env.DB_URL' "${{ runner.temp }}/gomarket-supabase-status.json")"
+            echo "ANON_KEY=$(jq -r '.env.ANON_KEY' "${{ runner.temp }}/gomarket-supabase-status.json")"
+            echo "SERVICE_ROLE_KEY=$(jq -r '.env.SERVICE_ROLE_KEY' "${{ runner.temp }}/gomarket-supabase-status.json")"
+          } >> "$GITHUB_ENV"
+
+      - name: Load schema-only production baseline and trusted Auth trigger
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -X -f supabase/production-schema-baseline.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -X -f scripts/ci/production-baseline-auth-trigger.sql
+
+      - name: Apply audited admin RPC migration to disposable local database
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -X \
+            -f supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -X \
+            -c "NOTIFY pgrst, 'reload schema'; SELECT pg_sleep(2);"
+
+      - name: Exercise signed JWT authorization through GoTrue and PostgREST
+        run: node scripts/ci/admin-rpc-signed-jwt-smoke.mjs
+
+      - name: Stop disposable local Supabase services
+        if: always()
+        working-directory: ${{ runner.temp }}/gomarket-authz-supabase
+        run: supabase stop || true
