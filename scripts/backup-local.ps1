@@ -73,6 +73,14 @@ function Invoke-CheckedToFile($Exe, [string[]]$Arguments, $OutputPath) {
 }
 
 Assert-Command "supabase"
+$SupabaseVersionOutput = & supabase --version
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not determine the Supabase CLI version; no backup will be started."
+}
+$SupabaseVersion = ($SupabaseVersionOutput -join " ").Trim()
+if ($SupabaseVersion -notmatch '(^|[^0-9])3\.6\.0([^0-9]|$)') {
+    throw "Backup export contract is verified against Supabase CLI 3.6.0 only. Found '$SupabaseVersion'. Run the disposable CLI export smoke and update the contract before using another version."
+}
 Assert-Command "docker"
 # Supabase CLI runs pg_dump in a Docker container; fail before creating
 # backup folders or starting remote exports when the Docker daemon is unavailable.
@@ -139,6 +147,7 @@ select jsonb_build_object(
         "GoMarket local encrypted database backup",
         "Project ref: $ProjectRef",
         "Backup set ID: $BackupSetId",
+        "Supabase CLI version: $SupabaseVersion",
         "Created UTC: $([DateTime]::UtcNow.ToString('o'))",
         "Exports: roles.sql, schema.sql, data.sql, storage-metadata.json",
         "Auth data: INCLUDED in data.sql; pinned CLI 3.6.0 local smoke verified synthetic auth.users/encrypted_password, identities, sessions and refresh_tokens; MFA-factor rows and full restore remain unverified; highly sensitive",
