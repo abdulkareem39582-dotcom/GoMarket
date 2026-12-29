@@ -122,6 +122,6 @@ No GoMarket production or staging database, Storage, Auth, migration history, se
 
 - [Supabase: Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
 - [Supabase: Database Backups](https://supabase.com/docs/guides/platform/backups)
-- [Supabase CLI reference: `db dump` excludes managed `auth` and `storage` schemas](https://supabase.com/docs/reference/cli/supabase-config)
+- [Supabase CLI reference: `db dump` excludes managed `auth` and `storage` schemas](https://supabase.com/docs/reference/cli/supabase-db-dump)
 
 The procedure above is an operator runbook, not an automated restore script. It has not been executed. A successful backup archive test is not a restore test.
