@@ -18,6 +18,10 @@ const cliDumpSmoke = await readFile(
   new URL("../scripts/ci/supabase-cli-data-dump-smoke.sh", import.meta.url),
   "utf8",
 );
+const authSmokeWorkflow = await readFile(
+  new URL("../.github/workflows/supabase-auth-signed-jwt-smoke.yml", import.meta.url),
+  "utf8",
+);
 
 test("both backup scripts fail closed unless the CLI version matches the verified dump contract", () => {
   for (const script of [databaseBackupScript, backupScript]) {
@@ -186,4 +190,10 @@ test("pinned Supabase CLI data-dump smoke verifies Auth identity, session, refre
   ]) assert.ok(cliDumpSmoke.includes(token), "missing Auth dump coverage assertion: " + token);
   assert.match(cliDumpSmoke, /PASS: Supabase CLI data-only dump includes synthetic auth\.users/);
   assert.match(cliDumpSmoke, /auth\.mfa_factors/);
+});
+
+test("local Auth smoke explicitly enables TOTP enrollment and verification", () => {
+  assert.match(authSmokeWorkflow, /"mfa":\s*\{\s*"totp":\s*\{\s*"enroll_enabled": true,\s*"verify_enabled": true/);
+  assert.match(cliDumpSmoke, /auth\.mfa_factors/);
+  assert.match(cliDumpSmoke, /AUTH_MFA_FACTOR_ID/);
 });
