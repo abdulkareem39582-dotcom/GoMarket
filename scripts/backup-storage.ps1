@@ -20,10 +20,10 @@ $ErrorActionPreference = "Stop"
 # Explicitly pass -AcknowledgeSensitiveDataExport after approving local handling
 # of private chat attachments, seller-verification documents, and listing photos.
 #
-# The schema portion of the Supabase CLI database dump excludes managed auth
-# and storage schema definitions; its data-only dump includes Auth records and
-# Storage bucket/object metadata. The database backup also writes a separate
-# storage-metadata.json inventory.
+# Supabase CLI db dump excludes managed auth and storage schemas from both
+# schema and data exports. Auth user records are NOT in data.sql. The database
+# backup exports Storage bucket/object metadata separately to
+# storage-metadata.json through a read-only query.
 # This script preserves Storage object binaries only. Auth records/settings
 # and project secrets are NOT INCLUDED in this Storage-binary archive.
 # Never restore these objects over production during a rehearsal.
@@ -80,8 +80,8 @@ try {
     $Manifest.Add("Backup set ID: $BackupSetId")
     $Manifest.Add("Created UTC: $([DateTime]::UtcNow.ToString('o'))")
     $Manifest.Add("Buckets: $($Buckets -join ', ')")
-    $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in database data.sql and inventoried in storage-metadata.json")
-    $Manifest.Add("Auth records, Auth provider configuration and project secrets: NOT INCLUDED in this Storage-binary archive; Auth records are in database data.sql")
+    $Manifest.Add("Bucket/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive or data.sql; separately inventoried in storage-metadata.json")
+    $Manifest.Add("Auth user records, Auth provider configuration and project secrets: NOT INCLUDED in this Storage-binary archive or Supabase CLI data.sql dump; separate supported recovery path required")
     $Manifest.Add("Off-site status: NOT UPLOADED")
     $Manifest.Add("Restore status: NOT RESTORE-TESTED")
 
@@ -130,7 +130,7 @@ try {
 
     Write-Host "Encrypted Storage archive: $Archive"
     Write-Host "SHA-256 sidecar: $ChecksumFile"
-    Write-Host "Reminder: not off-site and not restore-tested. Auth settings/users and project secrets require separate recovery."
+    Write-Host "Reminder: not off-site and not restore-tested. Auth user records/settings and project secrets require separate recovery; Storage metadata is separately inventoried in storage-metadata.json."
 
     if ($PruneOlderBackups) {
         Get-ChildItem $BackupRoot -Filter "gomarket-storage-$ProjectRef-*.7z" -File |
