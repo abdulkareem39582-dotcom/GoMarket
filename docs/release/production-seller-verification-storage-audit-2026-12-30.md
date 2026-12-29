@@ -165,3 +165,20 @@ Production has differently named/numbered migrations for parts of the same featu
 The release-candidate branch contains the production-side deletion and rate-limit migration files but no corresponding migration file for staging's `atomic_admin_seller_verification` or `seller_verification_access_hardening`. This aligns with the live catalog result that production lacks the two RPCs while staging has them.
 
 This is not permission to replay staging migrations or copy their names into production. The histories have different lineages and production contains versions not present in staging. Before a forward-port, recover and review the exact SQL and dependencies, compare the live function bodies and grants, and produce a production-derived migration rehearsal. Do not blindly replay the 16-version count difference.
+
+
+## 11. Additional hidden dependency: audit-action constraint — P1
+
+The two staging RPCs are not safe to forward-port by themselves.
+
+The production `admin_audit_logs_action_check` currently does **not** allow these three actions used by the staging seller-verification workflow:
+
+- `seller_identity_verified`
+- `seller_identity_verification_rejected`
+- `seller_verification_document_deleted`
+
+The staging constraint includes all three. Staging migration history includes `20261225233828 sync_admin_audit_action_constraint`; that version is not present in production's applied migration history.
+
+The staging `admin_review_seller_verification` writes the first or second action. The staging `admin_clear_seller_verification_document` writes the third. If only the functions are copied into production, the audit insert will fail the production CHECK constraint and the transaction will roll back. The seller review workflow would still fail.
+
+The production forward-port therefore needs a deliberately minimal, reviewed constraint update that adds only the required seller-verification actions, not a blind copy of staging's entire action list (which also contains unrelated moderation/risk/service-payment actions). Rehearse the exact function + constraint + grant combination against a production-derived disposable database before proposing any hosted change.
