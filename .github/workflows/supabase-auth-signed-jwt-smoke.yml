@@ -57,7 +57,7 @@ jobs:
           cat > "${{ runner.temp }}/gomarket-authz-supabase/supabase/config.jsonc" <<'JSON'
           {
             "project_id": "gomarket-authz-smoke",
-            "experimental": { "stack": true },
+            "experimental": { "stack": { "enabled": true } },
             "db": { "major_version": 17 },
             "api": {
               "enabled": true,
@@ -106,7 +106,9 @@ jobs:
             -c "NOTIFY pgrst, 'reload schema'; SELECT pg_sleep(2);"
 
       - name: Exercise signed JWT authorization through GoTrue and PostgREST
-        run: node scripts/ci/admin-rpc-signed-jwt-smoke.mjs
+        run: |
+          node --check scripts/ci/admin-rpc-signed-jwt-smoke.mjs
+          node scripts/ci/admin-rpc-signed-jwt-smoke.mjs
 
       - name: Stop disposable local Supabase services
         if: always()
