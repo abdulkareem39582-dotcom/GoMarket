@@ -291,3 +291,10 @@ The client-supplied confirmation is not independent proof that the original work
 - **Source-verified:** matching committed-event retry returns before checking operation locks.
 - **NOT RUN:** no delayed-Auth fault injection, worker-crash simulation, or concurrent recovery test was executed.
 - **Not implemented:** no Edge Function, migration, RPC, hosted project, Auth state, or deployment was changed by this review.
+
+
+## Runtime safeguard update — 30 Dec 2026
+
+The `moderate-user` Edge Function no longer accepts an `action: "reconcile"` request. The previous recovery path treated a caller-supplied `confirm_no_active_request: true` value as sufficient to begin a second Supabase Auth write. That value is only an assertion by the caller; it cannot establish that an earlier Auth HTTP request was cancelled or can no longer complete.
+
+Until Supabase Auth provides a verifiable completion/cancellation boundary for a potentially dispatched request, an unresolved operation lock must remain in place and be escalated for manual/provider-assisted investigation. The Edge Function now accepts only `suspend`, `ban`, and `restore` actions. The lock-list endpoint remains read-only. This is an intentional availability trade-off to prevent a second conflicting Auth write; it does not resolve existing locks automatically.
