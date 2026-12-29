@@ -15,7 +15,9 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const submitInFlight = useRef(false);
+  const submitInFlight = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
   const ticketLoadRequest = useRef(0);
 
   async function loadTickets() {
@@ -57,9 +59,9 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
 
   async function submitTicket(event) {
     event.preventDefault();
-    if (!user?.id || submitInFlight.current) return;
-    const submittedBy = user.id;
-    submitInFlight.current = true;
+    const submittedBy = user?.id;
+    if (!submittedBy || submitInFlight.current.has(submittedBy)) return;
+    submitInFlight.current.add(submittedBy);
     setSending(true);
     setError("");
     setSuccess("");
@@ -71,7 +73,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
         category,
         message: message.trim()
       });
-      if (user?.id !== submittedBy) return;
+      if (currentUserIdRef.current !== submittedBy) return;
       if (submitError) {
         setError(t("Could not send your support request. Please try again."));
         return;
@@ -81,10 +83,10 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       setSuccess(t("Your request has been sent. Our customer care team will review it."));
       await loadTickets();
     } catch {
-      if (user?.id === submittedBy) setError(t("Could not send your support request. Please try again."));
+      if (currentUserIdRef.current === submittedBy) setError(t("Could not send your support request. Please try again."));
     } finally {
-      submitInFlight.current = false;
-      setSending(false);
+      submitInFlight.current.delete(submittedBy);
+      if (currentUserIdRef.current === submittedBy) setSending(false);
     }
   }
 
