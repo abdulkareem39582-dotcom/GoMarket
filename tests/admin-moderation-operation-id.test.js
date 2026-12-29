@@ -102,3 +102,18 @@ test("moderation lock refreshes cannot overwrite state after an admin switch or 
   assert.match(dashboard, /setModerationOperationLocks\(\[\]\)/);
   assert.match(dashboard, /setModerationLocksReady\(false\)/);
 });
+
+test("remounted moderation retries verify the original reason without storing it in sessionStorage", () => {
+  assert.match(dashboard, /async function hashModerationReason\(reason\)/);
+  assert.match(dashboard, /crypto\.subtle\.digest\([\s\S]*SHA-256/);
+  assert.match(dashboard, /reasonHash: reasonHash/);
+  assert.match(dashboard, /pendingOperation\.reasonHash !== reasonHash/);
+  assert.match(dashboard, /The reason does not match the original pending operation/);
+  const writeStart = dashboard.indexOf("writePendingModerationOperation(storageKey, {");
+  const writeEnd = dashboard.indexOf("});", writeStart);
+  const persistedFields = dashboard.slice(writeStart, writeEnd);
+  assert.match(persistedFields, /operationId/);
+  assert.match(persistedFields, /durationHours/);
+  assert.match(persistedFields, /reasonHash/);
+  assert.doesNotMatch(persistedFields, /reason,/);
+});
