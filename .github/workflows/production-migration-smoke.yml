@@ -95,7 +95,7 @@ jobs:
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client jq
 
       - name: Create disposable Supabase Auth compatibility layer
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-bootstrap.sql
