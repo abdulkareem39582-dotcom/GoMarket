@@ -112,10 +112,18 @@ echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including
 # The CLI schema dump intentionally omits managed Auth/Storage table definitions,
 # so this fixture supplies the source stack's complete schema-only pg_dump to
 # model the managed schema already present on a clean Supabase target.
-pg_dump --schema-only --no-owner --no-acl "$DB_URL" --file="$WORK_DIR/complete-schema.sql"
-psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "CREATE DATABASE $RESTORE_DB_NAME"
-psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f "$WORK_DIR/complete-schema.sql"
-psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f "$WORK_DIR/data.sql"
+# The host runner's bundled pg_dump may lag the Supabase Postgres server major.
+# Use a matching Postgres 17.12 client image for both dump and restore operations.
+docker run --rm --network host \
+  -e DB_URL="$DB_URL" \
+  -e RESTORE_DB_NAME="$RESTORE_DB_NAME" \
+  -v "$WORK_DIR:/backup" \
+  postgres:17.12 bash -ceu '
+    pg_dump --schema-only --no-owner --no-acl "$DB_URL" --file=/backup/complete-schema.sql
+    psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "CREATE DATABASE $RESTORE_DB_NAME"
+    psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f /backup/complete-schema.sql
+    psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f /backup/data.sql
+  '
 
 RESTORE_AUTH_USER_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
   "select count(*) from auth.users where id = '$AUTH_USER_ID'::uuid and encrypted_password = '$AUTH_PASSWORD_HASH'")"
