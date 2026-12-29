@@ -167,10 +167,10 @@ test("production moderation lifecycle candidate contains all ten required servic
 });
 
 test("moderation lifecycle behavior suite cleans its synthetic fixtures", () => {
-  assert.match(lifecycleBehavior, /\\nbegin;/i);
+  assert.match(lifecycleBehavior, /\nbegin;/i);
   assert.match(lifecycleBehavior.trimEnd(), /commit;$/i);
   assert.match(lifecycleBehavior, /set local session_replication_role = replica/i);
-  assert.match(lifecycleBehavior, /delete from auth\\.users where id in/i);
+  assert.match(lifecycleBehavior, /delete from auth\.users where id in/i);
   for (const contract of [
     "Duplicate moderation operation was not idempotent",
     "modified-listing skip",
