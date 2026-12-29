@@ -35,7 +35,7 @@ The archives contain sensitive marketplace data, including database records and 
 1. Verify each archive's SHA-256 against its adjacent `.sha256` sidecar before extraction.
 2. Test each encrypted archive with 7-Zip's archive-test command and the separately stored password.
 3. Extract each archive into separate, access-restricted temporary directories.
-4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`. Confirm the manifest records Auth data as included, and compare its stated verification scope with the actual CLI version. The disposable CLI smoke now asserts `auth.users` (including `encrypted_password`), `auth.identities`, `auth.sessions`, and `auth.refresh_tokens`; MFA-factor rows and a full Auth restore remain unverified.
+4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`. Confirm the manifest records Auth data as included, and compare its stated verification scope with the actual CLI version. The disposable CLI smoke asserts `auth.users` (including `encrypted_password`), `auth.identities`, `auth.sessions`, and `auth.refresh_tokens`; MFA-factor rows and a full Auth restore remain unverified.
 5. Check that the Storage archive contains all expected bucket directories and `OBJECTS-SHA256.txt`. Recompute each extracted object's SHA-256 and compare it with that manifest.
 6. Stop if the two archives identify different source project refs or different BackupSetId values. They must be a coordinated pair. The exports are still sequential rather than transactionally snapshot-consistent: a busy project can change between the database metadata export and Storage binary download. Record both manifest timestamps, minimize writes during backup where operationally feasible, and reconcile metadata/object counts and hashes before calling the set restorable.
 
@@ -104,7 +104,7 @@ The rehearsal is complete only when evidence is recorded for all applicable item
 - [ ] Table, column, constraint, index, trigger, function, RLS, and grant inventories match the expected source snapshot.
 - [ ] Row counts for launch-critical tables are reconciled without exposing user content in logs.
 - [ ] Storage bucket settings and object counts reconcile; object hashes match.
-- [ ] Auth recovery is proven by restoring the data-only dump into a clean Supabase-compatible target and validating `auth.users`, identities, password sign-in, sessions, refresh-token behavior and MFA factors. Local CLI dump inclusion alone is not restore proof.
+- [ ] Auth recovery is proven by restoring the data-only dump into a clean Supabase-compatible target and validating `auth.users`, identities, password sign-in, sessions, refresh-token behavior and MFA factors. The current local dump smoke verifies user/hash, identity, session and refresh-token rows, but MFA and restore behavior remain unproven.
 - [ ] Auth provider/settings and Edge Function configuration is deliberately recreated and verified.
 - [ ] Buyer, seller, and admin acceptance tests pass on isolated test identities.
 - [ ] Negative authorization tests prove account isolation and deny non-admin moderation access.
