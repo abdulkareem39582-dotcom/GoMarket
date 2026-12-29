@@ -973,7 +973,6 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
                     <small>{t("Target user ID:")} {lock.target_user_id}</small>
                     <small>{t("Operation ID:")} {lock.operation_id}</small>
                     <small>{t("Original admin:")} {lock.admin_id}</small>
-                    {lock.reconciliation_admin_id && <small>{t("Recovery admin:")} {lock.reconciliation_admin_id}</small>}
                     <small>{t("Started:")} {lock.acquired_at ? new Date(lock.acquired_at).toLocaleString(locale) : "—"} · {t("Updated:")} {lock.updated_at ? new Date(lock.updated_at).toLocaleString(locale) : "—"}</small>
                     {lock.last_error && <p><b>{t("Last error:")}</b> {lock.last_error}</p>}
                   </div>
