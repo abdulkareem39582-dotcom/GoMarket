@@ -582,7 +582,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
 
     // Reuse the exact operation ID after an ambiguous response, including
     // after the admin dashboard is remounted in the same browser tab.
-    const operationKey = `${target.id}:${action}`;
+    const operationKey = `${user.id}:${target.id}:${action}`;
     const storageKey = `gomarket:moderation-operation:${user.id}:${target.id}:${action}`;
     const pendingOperation = moderationOperationIdsRef.current.get(operationKey)
       || readPendingModerationOperation(storageKey);
