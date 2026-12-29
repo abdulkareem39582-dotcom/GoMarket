@@ -173,3 +173,15 @@ test("dashboard-wide warning exposes unresolved moderation locks and links direc
   assert.match(dashboard, /setTab\("users"\);[\s\S]*refreshModerationLocks\(\)/);
   assert.match(dashboard, /disabled=\{refreshingModerationLocks\}/);
 });
+
+test("moderation operation ID is reserved synchronously before asynchronous reason hashing", () => {
+  const start = dashboard.indexOf("async function moderateAccount(");
+  const end = dashboard.indexOf("async function updateSupportTicket", start);
+  const handler = dashboard.slice(start, end);
+  const reserve = handler.indexOf("moderationOperationIdsRef.current.set(operationKey, reservation)");
+  const hash = handler.indexOf("await hashModerationReason(reason)");
+  assert.ok(reserve >= 0 && hash > reserve, "reserve the operation before awaiting the reason hash");
+  assert.match(handler, /const reservation = \{ operationId, reason, durationHours: requestDurationHours, inFlight: true \}/);
+  assert.match(handler, /if \(pendingOperation\?\.inFlight\) return/);
+  assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)[\s\S]*This browser cannot verify the original moderation reason/);
+});
