@@ -348,6 +348,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
+  const currentUserIdRef = useRef(user.id);
+  currentUserIdRef.current = user.id;
   const conversationLoadSequenceRef = useRef(0);
   const blockRelationshipsRequestIdRef = useRef(0);
   const componentMountedRef = useRef(true);
@@ -630,8 +632,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
+    const readerId = user.id;
+    const unseen = list.filter(m => m.sender_id !== readerId && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
+    const isCurrentAccount = () => currentUserIdRef.current === readerId;
 
     // Keep each update bounded and scoped to the conversation, using one
     // timestamp so all receipts in this batch are consistent.
@@ -642,20 +646,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
         .in("id", batch)
-        .neq("sender_id", user.id)
+        .neq("sender_id", readerId)
         .is("read_at", null);
+      if (!isCurrentAccount()) return;
       if (readError) {
         setError(t("Could not update message status. Please try again."));
         return;
       }
     }
+    if (!isCurrentAccount()) return;
 
     const seenIds = new Set(unseen);
-    setMessages(current => current.map(message =>
-      seenIds.has(message.id) && !message.read_at
-        ? { ...message, read_at: readAt }
-        : message
-    ));
+    if (selectedIdRef.current === conversationId) {
+      setMessages(current => current.map(message =>
+        seenIds.has(message.id) && !message.read_at
+          ? { ...message, read_at: readAt }
+          : message
+      ));
+    }
     setConversations(current => current.map(conversation =>
       conversation.id === conversationId
         ? { ...conversation, unreadCount: 0 }
