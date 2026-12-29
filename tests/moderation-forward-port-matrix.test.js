@@ -123,6 +123,10 @@ const lifecycleBehavior = await readFile(
   new URL("../scripts/ci/moderation-lifecycle-behavior-assertions.sql", import.meta.url),
   "utf8",
 );
+const lockOrderConcurrency = await readFile(
+  new URL("../scripts/ci/moderation-lock-order-concurrency.sh", import.meta.url),
+  "utf8",
+);
 
 test("production moderation lifecycle remains a disposable rehearsal candidate", () => {
   assert.match(lifecycleCandidate, /PRODUCTION-SPECIFIC MODERATION LIFECYCLE REHEARSAL CANDIDATE ONLY/);
@@ -179,4 +183,15 @@ test("moderation lifecycle behavior suite cleans its synthetic fixtures", () => 
     "Stale interrupted recovery was not reclaimed",
     "recent moderation operation was incorrectly claimable",
   ]) assert.ok(lifecycleBehavior.includes(contract), contract);
+});
+
+
+test("concurrent listing activation fails fast instead of deadlocking moderation", () => {
+  assert.match(lockOrderConcurrency, /pg_advisory_xact_lock/);
+  assert.match(lockOrderConcurrency, /LOCK_HELD/);
+  assert.match(lockOrderConcurrency, /pg_sleep\(3\)/);
+  assert.match(lockOrderConcurrency, /EXCEPTION WHEN SQLSTATE '40001'/i);
+  assert.match(lockOrderConcurrency, /UPDATE public\.listings SET status='active'/);
+  assert.match(lockOrderConcurrency, /failed fast with SQLSTATE 40001/);
+  assert.match(lockOrderConcurrency, /trap cleanup EXIT/);
 });
