@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261229230000_sort_job_listings_by_salary.sql", import.meta.url),
   "utf8",
 );
+const sqlAssertions = await readFile(
+  new URL("../scripts/ci/search-public-listings-assertions.sql", import.meta.url),
+  "utf8",
+);
 const categoryMarketplace = await readFile(
   new URL("../src/lib/category-marketplace.js", import.meta.url),
   "utf8",
@@ -26,4 +30,14 @@ test("salary sort helper fields are excluded from public listing JSON", () => {
 
 test("salary pagination retains stable timestamp and ID tie breakers", () => {
   assert.match(migration, /f\.created_at desc,\s*f\.id desc/);
+});
+
+test("disposable PostgreSQL smoke exercises salary sort, max fallback, currency, and range filters", () => {
+  assert.match(sqlAssertions, /Salary sort max fallback fixture/);
+  assert.match(sqlAssertions, /price-low/);
+  assert.match(sqlAssertions, /salaryMax/);
+  assert.match(sqlAssertions, /salaryMin/);
+  assert.match(sqlAssertions, /array\[/);
+  assert.match(sqlAssertions, /Job salary overlapping min\/max range filter failed/);
+  assert.match(sqlAssertions, /rollback;/i);
 });
