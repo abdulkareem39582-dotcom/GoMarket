@@ -20,8 +20,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
   currentUserIdRef.current = user?.id || null;
   const ticketLoadRequest = useRef(0);
 
-  async function loadTickets() {
-    const requestedUserId = user?.id;
+  async function loadTickets(requestedUserId = currentUserIdRef.current) {
     const requestId = ++ticketLoadRequest.current;
     if (!requestedUserId) {
       setTickets([]);
@@ -33,15 +32,15 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       const { data, error: loadError } = await supabase.from("support_tickets")
         .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
         .eq("user_id", requestedUserId).order("created_at", { ascending: false }).limit(20);
-      if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== currentUserIdRef.current) return;
       setError(loadError ? t("Could not load your support requests. Please try again.") : "");
       setTickets(data || []);
     } catch {
-      if (requestId !== ticketLoadRequest.current || requestedUserId !== user?.id) return;
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== currentUserIdRef.current) return;
       setError(t("Could not load your support requests. Please try again."));
       setTickets([]);
     } finally {
-      if (requestId === ticketLoadRequest.current && requestedUserId === user?.id) setLoading(false);
+      if (requestId === ticketLoadRequest.current && requestedUserId === currentUserIdRef.current) setLoading(false);
     }
   }
 
@@ -81,7 +80,7 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
       setSubject("");
       setMessage("");
       setSuccess(t("Your request has been sent. Our customer care team will review it."));
-      await loadTickets();
+      await loadTickets(submittedBy);
     } catch {
       if (currentUserIdRef.current === submittedBy) setError(t("Could not send your support request. Please try again."));
     } finally {
