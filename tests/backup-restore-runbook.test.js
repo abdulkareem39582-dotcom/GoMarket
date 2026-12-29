@@ -21,7 +21,7 @@ test("backup restore runbook documents split database and Storage backup content
     "data.sql",
     "storage-metadata.json",
     "OBJECTS-SHA256.txt",
-    "Auth user/identity/MFA/session records",
+    "Auth users, identities, MFA factors, sessions, password hashes",
     "Edge Functions",
     "Realtime",
   ]) assert.ok(runbook.includes(token), "missing recovery scope: " + token);
