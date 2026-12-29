@@ -31,6 +31,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/support", "destination": "/index.html" },
     {
       "source": "/category/:slug",
       "destination": "/api/seo?type=category&slug=:slug"
