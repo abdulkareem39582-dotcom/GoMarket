@@ -25,6 +25,8 @@ test("moderation postflight verifies all four RLS tables and least-privilege gra
   ]) assert.ok(postflight.includes(name));
   assert.match(postflight, /relrowsecurity/);
   assert.match(postflight, /current moderation state is admin-readable and not browser-writable/);
+  assert.match(postflight, /has_table_privilege\('service_role',to_regclass\('public\.user_moderation'\),'SELECT'\)/);
+  assert.match(postflight, /service_role SELECT\/writes=/);
   assert.match(postflight, /current moderation state has only one admin SELECT policy and no write policies/);
   assert.match(postflight, /moderation history SELECT policies are administrator-scoped/);
   assert.match(postflight, /moderation history has exactly one admin SELECT policy and no other policies/);
