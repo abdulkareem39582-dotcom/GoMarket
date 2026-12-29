@@ -1,6 +1,6 @@
 # GoMarket backup restoration rehearsal runbook
 
-**Status:** procedure drafted; no backup has been taken or restored.
+**Status:** procedure drafted; no hosted backup has been taken or restored. Disposable local SQL/Auth/Storage restore mechanics have been exercised in CI; no hosted or production-derived backup/restore has been performed.
 **Scope:** restore only into a newly created, isolated, non-production Supabase project or an isolated local PostgreSQL target.
 **Never use this procedure against production or the existing staging project.** The database restore is destructive to its target and must not be pointed at either live project.
 
@@ -127,4 +127,8 @@ No GoMarket production or staging database, Storage, Auth, migration history, se
 - [Supabase: Database Backups](https://supabase.com/docs/guides/platform/backups)
 - [Supabase CLI reference: `db dump` excludes managed `auth` and `storage` schemas](https://supabase.com/docs/reference/cli/supabase-db-dump)
 
-The procedure above is an operator runbook, not an automated restore script. It has not been executed. A successful backup archive test is not a restore test.
+The procedure above is an operator runbook, not an automated restore script. The hosted procedure has not been executed. Disposable local restore tests are separate evidence and do not prove a hosted backup or production-derived restore. A successful backup archive test alone is not a restore test.
+
+## 9. Backup retention failure handling
+
+Both backup scripts set a completion marker only after the encrypted archive passes 7-Zip integrity testing and a SHA-256 sidecar is written. Optional `-PruneOlderBackups` cleanup is isolated in a separate try/catch. A retention-cleanup failure emits a warning and must not remove the newly verified archive or checksum. Regression coverage is in `tests/backup-storage-script-contract.test.js`; the current RC exact-head PR CI and PowerShell syntax validation passed on 29 Dec 2026. This is source/CI evidence only; the scripts have not been run against a hosted project.
