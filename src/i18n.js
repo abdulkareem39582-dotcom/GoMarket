@@ -1455,3 +1455,35 @@ Object.assign(words.KA, {
 Object.assign(words.RU, {
   "Operation ID:": "ID операции:"
 });
+
+
+Object.assign(words.KA, {
+  "Unresolved moderation operations": "მოუგვარებელი მოდერაციის ოპერაციები",
+  "These are durable operation locks, not proof that an Auth request has stopped. Do not start another action or retry with a new operation ID while a lock is present.": "ეს არის შენახული ოპერაციის ბლოკირებები და არა დასტური, რომ Auth მოთხოვნა შეჩერდა. ბლოკირების არსებობისას არ დაიწყოთ სხვა მოქმედება და არ სცადოთ ხელახლა ახალი ოპერაციის ID-ით.",
+  "Moderation lock status could not be loaded. Refresh the dashboard; do not assume there are no pending operations.": "მოდერაციის ბლოკირების სტატუსის ჩატვირთვა ვერ მოხერხდა. განაახლეთ პანელი; არ ჩათვალოთ, რომ მომლოდინე ოპერაციები არ არსებობს.",
+  "No pending moderation operations.": "მომლოდინე მოდერაციის ოპერაციები არ არის.",
+  "Needs reconciliation": "საჭიროებს შეჯერებას",
+  "Reconciliation in progress": "შეჯერება მიმდინარეობს",
+  "In progress": "მიმდინარეობს",
+  "Target user ID:": "სამიზნე მომხმარებლის ID:",
+  "Original admin:": "თავდაპირველი ადმინისტრატორი:",
+  "Recovery admin:": "აღდგენის ადმინისტრატორი:",
+  "Started:": "დაწყებულია:",
+  "Updated:": "განახლებულია:",
+  "Last error:": "ბოლო შეცდომა:"
+});
+Object.assign(words.RU, {
+  "Unresolved moderation operations": "Незавершённые операции модерации",
+  "These are durable operation locks, not proof that an Auth request has stopped. Do not start another action or retry with a new operation ID while a lock is present.": "Это сохранённые блокировки операций, а не доказательство остановки запроса Auth. Пока блокировка существует, не запускайте другое действие и не повторяйте запрос с новым ID операции.",
+  "Moderation lock status could not be loaded. Refresh the dashboard; do not assume there are no pending operations.": "Не удалось загрузить состояние блокировок модерации. Обновите панель; не считайте, что незавершённых операций нет.",
+  "No pending moderation operations.": "Нет незавершённых операций модерации.",
+  "Needs reconciliation": "Требуется согласование",
+  "Reconciliation in progress": "Согласование выполняется",
+  "In progress": "Выполняется",
+  "Target user ID:": "ID целевого пользователя:",
+  "Original admin:": "Исходный администратор:",
+  "Recovery admin:": "Администратор восстановления:",
+  "Started:": "Начато:",
+  "Updated:": "Обновлено:",
+  "Last error:": "Последняя ошибка:"
+});
