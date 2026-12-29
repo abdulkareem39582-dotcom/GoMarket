@@ -17,7 +17,7 @@ $BackupSetId = "gomarket-20261228-preflight-01"
 - `scripts/backup-local.ps1`: encrypted 7-Zip archive containing `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and a manifest.
 - `scripts/backup-storage.ps1`: encrypted 7-Zip archive containing the four configured Storage bucket object binaries, per-object SHA-256 manifest, and a backup manifest.
 
-The database archive includes Auth user/identity/MFA/session records and Storage bucket/object metadata in `data.sql` (with Storage metadata also independently inventoried in `storage-metadata.json`); these records are highly sensitive. The separate Storage archive contains the object binaries. The database dump does not include Auth provider/project settings, API keys, project secrets, Edge Functions, Realtime publication settings, managed Auth/Storage schema definitions and custom policies/triggers, or Storage object binaries. Do not describe this pair as a complete project image.
+**Critical coverage limitation:** Supabase CLI `db dump` excludes the managed `auth` and `storage` schemas from its dumps, including the data-only export. Therefore `data.sql` does **not** contain Auth users, identities, MFA factors, sessions, password hashes, or refresh tokens, and it does **not** contain Storage bucket/object metadata. The database script separately exports Storage bucket/object metadata to `storage-metadata.json` using a read-only query. The Storage archive contains object binaries. **No Auth-record export or recovery mechanism is implemented by these scripts.** Do not assume Auth accounts or MFA/session state can be restored from this pair. Before calling the recovery plan complete, establish and test a supported Supabase-managed backup/PITR or other documented recovery method for Auth records and settings, including identities, MFA factors, sessions, password hashes and token/session revocation behavior. Do not attempt direct writes to managed `auth` tables or claim API user listing recovers password hashes. The pair also omits Auth provider/project settings, API keys, project secrets, Edge Functions, Realtime publication settings, managed Auth/Storage schema definitions and custom policies/triggers. Do not describe this pair as a complete project image.
 
 The archives contain sensitive marketplace data, including database records and Storage object names/owner metadata. Restrict access, retain the encryption password separately, and do not upload them to public or unapproved storage. Both scripts require the explicit `-AcknowledgeSensitiveDataExport` switch before any remote export/download. They refuse to reuse a pre-existing temporary plaintext workspace; inspect and securely remove an interrupted workspace manually before retrying.
 
@@ -35,7 +35,7 @@ The archives contain sensitive marketplace data, including database records and 
 1. Verify each archive's SHA-256 against its adjacent `.sha256` sidecar before extraction.
 2. Test each encrypted archive with 7-Zip's archive-test command and the separately stored password.
 3. Extract each archive into separate, access-restricted temporary directories.
-4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`.
+4. Check that the database archive contains non-empty `roles.sql`, `schema.sql`, `data.sql`, `storage-metadata.json`, and `BACKUP-MANIFEST.txt`. Confirm the manifest explicitly marks Auth user records as NOT INCLUDED; this archive cannot recover Auth identities, password hashes, MFA factors or sessions.
 5. Check that the Storage archive contains all expected bucket directories and `OBJECTS-SHA256.txt`. Recompute each extracted object's SHA-256 and compare it with that manifest.
 6. Stop if the two archives identify different source project refs or different BackupSetId values. They must be a coordinated pair. The exports are still sequential rather than transactionally snapshot-consistent: a busy project can change between the database metadata export and Storage binary download. Record both manifest timestamps, minimize writes during backup where operationally feasible, and reconcile metadata/object counts and hashes before calling the set restorable.
 
@@ -104,7 +104,8 @@ The rehearsal is complete only when evidence is recorded for all applicable item
 - [ ] Table, column, constraint, index, trigger, function, RLS, and grant inventories match the expected source snapshot.
 - [ ] Row counts for launch-critical tables are reconciled without exposing user content in logs.
 - [ ] Storage bucket settings and object counts reconcile; object hashes match.
-- [ ] Auth and Edge Function configuration is deliberately recreated and verified.
+- [ ] A supported Auth-record recovery mechanism is independently established and tested, or Auth account recovery is explicitly recorded as an unresolved blocker. The current CLI backup pair does not contain Auth records.
+- [ ] Auth provider/settings and Edge Function configuration is deliberately recreated and verified.
 - [ ] Buyer, seller, and admin acceptance tests pass on isolated test identities.
 - [ ] Negative authorization tests prove account isolation and deny non-admin moderation access.
 - [ ] Recovery time and operator steps are recorded; any missing component is listed as a gap.
