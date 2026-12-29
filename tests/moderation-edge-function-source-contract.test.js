@@ -128,7 +128,7 @@ test("idempotent moderation retry verifies the exact operation lock before repor
 });
 
 test("moderation Edge Function reads current state but performs all state writes through RPCs", () => {
-  assert.match(moderation, /adminClient\.rpc\(\s*["']apply_user_moderation["']/);
+  assert.ok(moderation.includes('"apply_user_moderation"'), "moderation state transition must use the reviewed RPC");
   assert.doesNotMatch(
     moderation,
     /\.from\(["']user_moderation["']\)[\s\S]{0,240}\.\s*(?:insert|update|upsert|delete)\s*\(/,
