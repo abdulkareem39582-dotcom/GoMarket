@@ -635,6 +635,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     }
   }
 
+  useEffect(() => {
+    // Load durable operation locks as soon as the admin dashboard opens.
+    // A user must never need to discover a pending lock only after a failed action.
+    refreshModerationLocks();
+  }, [user.id]);
+
   async function moderateAccount(target, action, durationHours = null) {
     if (refreshingModerationLocks || !moderationLocksReady) {
       setError(t("Cannot verify moderation locks. Refresh the dashboard before trying again."));
