@@ -105,7 +105,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive; included in data\.sql per local CLI smoke and separately inventoried in storage-metadata\.json/);
   assert.match(backupScript, /pinned CLI 3\.6\.0 local smoke verifies synthetic auth\.users\/encrypted_password/);
-  assert.match(backupScript, /one synthetic TOTP MFA-factor row is included and a SQL-level clean-target restore passed; GoTrue/PostgREST runtime and hosted restore remain unverified/);
+  assert.ok(backupScript.includes("one synthetic TOTP MFA-factor row is included and a SQL-level clean-target restore passed; GoTrue/PostgREST runtime and hosted restore remain unverified"));
 });
 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
