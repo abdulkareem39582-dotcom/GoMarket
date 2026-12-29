@@ -140,7 +140,12 @@ test("moderation and listing-photo cleanup allow the same known GoMarket Vercel 
     new URL("../supabase/functions/cleanup-listing-photos/index.ts", import.meta.url),
     "utf8",
   );
-  const knownAlias = "https://go-market-91a0xdhgl-go-market2.vercel.app";
-  assert.ok(moderation.includes(knownAlias), "moderation must allow the known app alias");
-  assert.ok(cleanup.includes(knownAlias), "photo cleanup must allow the same app alias");
+  const knownAliases = [
+    "https://go-market-one.vercel.app",
+    "https://go-market-91a0xdhgl-go-market2.vercel.app",
+  ];
+  for (const alias of knownAliases) {
+    assert.ok(moderation.includes(alias), "moderation must allow " + alias);
+    assert.ok(cleanup.includes(alias), "photo cleanup must allow " + alias);
+  }
 });
