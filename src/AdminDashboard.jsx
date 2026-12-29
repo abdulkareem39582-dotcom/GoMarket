@@ -663,22 +663,31 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       setError(t("A moderation reason is required."));
       return;
     }
+
+    // Reserve synchronously before hashing or any other await. A second click
+    // must observe this reservation instead of minting a competing operation ID.
+    const operationId = pendingOperation?.operationId || createModerationOperationId();
+    const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
+    const reservation = { operationId, reason, durationHours: requestDurationHours, inFlight: true };
+    moderationOperationIdsRef.current.set(operationKey, reservation);
+
     const reasonHash = action === "restore" ? "" : await hashModerationReason(reason);
     if (action !== "restore" && !reasonHash) {
+      moderationOperationIdsRef.current.delete(operationKey);
       setError(t("This browser cannot verify the original moderation reason. Do not retry this operation from this device."));
       return;
     }
     if (action !== "restore" && pendingOperation && !pendingOperation.reason && !pendingOperation.reasonHash) {
+      moderationOperationIdsRef.current.delete(operationKey);
       setError(t("This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it."));
       return;
     }
     if (action !== "restore" && pendingOperation && !pendingOperation.reason && pendingOperation.reasonHash !== reasonHash) {
+      moderationOperationIdsRef.current.delete(operationKey);
       setError(t("The reason does not match the original pending operation. Use the original reason; do not create a new operation."));
       return;
     }
-    const operationId = pendingOperation?.operationId || createModerationOperationId();
-    const requestDurationHours = pendingOperation?.durationHours ?? durationHours;
-    const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };
+    const operationState = reservation;
     moderationOperationIdsRef.current.set(operationKey, operationState);
     const pendingOperationSaved = writePendingModerationOperation(storageKey, {
       operationId,
