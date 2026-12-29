@@ -18,7 +18,7 @@ Important Supabase CLI behavior:
 - Treat `data.sql` and the encrypted database archive as highly sensitive. The synthetic Auth row confirms Auth data can be present; restrict access, retention, and transfer accordingly.
 - The script separately exports bucket/object metadata to `storage-metadata.json` as an inventory; this is not a substitute for the data dump.
 
-A local Supabase CLI export-contract smoke passed on 2026-12-29 ([run 52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)): the schema dump omitted managed Auth/Storage table definitions, while the data-only dump contained a synthetic `auth.users` row and Storage bucket/object metadata, but not the uploaded Storage object binary. The temporary project was not linked to a hosted Supabase project. This is limited local evidence for the asserted Auth rows only; MFA-factor coverage, a clean-target Auth restore, and remote behavior still need explicit validation.
+The initial local CLI export-contract smoke passed on 2026-12-29 ([run 52420619041](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52420619041)). The expanded Auth-row assertions then passed in [run 52424215820](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52424215820): synthetic `auth.users` including encrypted password, `auth.identities`, `auth.sessions`, and `auth.refresh_tokens` were present in the data-only dump, alongside Storage bucket/object metadata; Storage object binary content was excluded. Both tests used a disposable local Supabase stack, not a hosted project. MFA-factor coverage, a clean-target Auth restore, and remote behavior still need explicit validation.
 
 ### Storage binary archive — `scripts/backup-storage.ps1`
 
