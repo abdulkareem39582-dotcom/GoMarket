@@ -1517,3 +1517,13 @@ Object.assign(words.RU, {
   "This account has an unresolved moderation operation. Do not start another action.": "Для этой учётной записи есть незавершённая операция модерации. Не запускайте другое действие.",
   "Status:": "Статус:"
 });
+
+
+Object.assign(words.KA, {
+  "This browser cannot verify the original moderation reason. Do not retry this operation from this device.": "ამ ბრაუზერს არ შეუძლია მოდერაციის თავდაპირველი მიზეზის გადამოწმება. ამ მოწყობილობიდან ეს ოპერაცია ხელახლა არ სცადოთ.",
+  "The reason does not match the original pending operation. Use the original reason; do not create a new operation.": "მიზეზი არ ემთხვევა თავდაპირველ მიმდინარე ოპერაციას. გამოიყენეთ თავდაპირველი მიზეზი; ნუ შექმნით ახალ ოპერაციას."
+});
+Object.assign(words.RU, {
+  "This browser cannot verify the original moderation reason. Do not retry this operation from this device.": "Этот браузер не может проверить исходную причину модерации. Не повторяйте эту операцию с этого устройства.",
+  "The reason does not match the original pending operation. Use the original reason; do not create a new operation.": "Причина не совпадает с исходной ожидающей операцией. Используйте первоначальную причину; не создавайте новую операцию."
+});
