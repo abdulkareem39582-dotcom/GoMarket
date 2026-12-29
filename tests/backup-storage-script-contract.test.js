@@ -71,8 +71,8 @@ test("database backup verifies its encrypted archive and writes a SHA-256 sideca
 test("database backup retention is opt-in and keeps a validated number of archives", () => {
   assert.match(databaseBackupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(databaseBackupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
-  assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force/);
-  assert.match(databaseBackupScript, /Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
+  assert.match(databaseBackupScript, /if \(\$PruneOlderBackups\)\s*\{[\s\S]*Select-Object -Skip \(\$KeepLatestBackups - 1\)[\s\S]*Remove-Item \$_.FullName -Force/);
+  assert.match(databaseBackupScript, /Select-Object -Skip \(\$KeepLatestBackups - 1\)[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
   assert.match(databaseBackupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
 
@@ -125,7 +125,7 @@ test("Storage backup records excluded recovery material and restore status", () 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
   assert.match(backupScript, /\[switch\]\$PruneOlderBackups/);
   assert.match(backupScript, /\[ValidateRange\(1, 365\)\]\s*\[int\]\$KeepLatestBackups\s*=\s*14/);
-  assert.match(backupScript, /Select-Object -Skip \$KeepLatestBackups[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
+  assert.match(backupScript, /Select-Object -Skip \(\$KeepLatestBackups - 1\)[\s\S]*Remove-Item \$_.FullName -Force[\s\S]*\.sha256[\s\S]*Remove-Item/);
   assert.match(backupScript, /Retention cleanup skipped\. Pass -PruneOlderBackups/);
 });
 
@@ -280,7 +280,7 @@ test("retention cleanup failures never delete a newly verified database or Stora
     assert.match(script, /\$BackupCompleted = \$false/);
     assert.match(script, /\$BackupCompleted = \$true/);
     assert.match(script, /Where-Object \{ -not \[string\]::Equals\(\$_.FullName, \$Archive, \[System\.StringComparison\]::OrdinalIgnoreCase\) \}/);
-    assert.match(script, /Get-ChildItem \$BackupRoot -Filter "gomarket-[^"]+" -File\s*\|\s*Where-Object \{ -not \[string\]::Equals\(\$_.FullName, \$Archive, \[System\.StringComparison\]::OrdinalIgnoreCase\) \}\s*\|\s*Sort-Object LastWriteTime -Descending\s*\|\s*Select-Object -Skip \$KeepLatestBackups/);
+    assert.match(script, /Get-ChildItem \$BackupRoot -Filter "gomarket-[^"]+" -File\s*\|\s*Where-Object \{ -not \[string\]::Equals\(\$_.FullName, \$Archive, \[System\.StringComparison\]::OrdinalIgnoreCase\) \}\s*\|\s*Sort-Object LastWriteTime -Descending\s*\|\s*Select-Object -Skip \(\$KeepLatestBackups - 1\)/);
     assert.match(script, /try \{[\s\S]*if \(\$PruneOlderBackups\)[\s\S]*catch \{[\s\S]*retention cleanup failed/);
     assert.match(script, /catch \{[\s\S]*if \(-not \$BackupCompleted\)[\s\S]*Remove-Item \$Archive -Force[\s\S]*Remove-Item \$ChecksumFile -Force/);
     assert.match(script, /A verified backup exists at \$Archive/);
