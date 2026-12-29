@@ -163,6 +163,18 @@ test("authentication dialog traps keyboard focus and restores the opener on clos
   await expect(opener).toBeFocused();
 });
 
+test("public support page loads without authentication and switches language", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/support", { waitUntil: "domcontentloaded" });
+
+  await expect(page.getByRole("heading", { name: "GoMarket Support" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Email customer support/ })).toHaveAttribute("href", /^mailto:gomarket\\.ge@gmail\\.com/);
+  await page.getByRole("combobox", { name: "Language" }).selectOption("KA");
+  await expect(page.getByRole("heading", { name: "GoMarket მხარდაჭერა" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ka");
+  await expect(page.getByRole("link", { name: "GoMarket-ზე დაბრუნება" })).toHaveAttribute("href", "/");
+});
+
 test("malformed listing query IDs never trigger a Supabase listing lookup", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const malformedLookups = [];
