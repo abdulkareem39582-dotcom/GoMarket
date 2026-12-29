@@ -175,6 +175,7 @@ test("disposable database smoke exercises anonymous and non-admin denial for eve
   assert.match(negativeAuthz, /set local role authenticated/i);
   assert.match(negativeAuthz, /request\.jwt\.claim\.sub/);
   assert.match(negativeAuthz, /set local role anon/i);
+  assert.match(negativeAuthz, /set local role service_role/i);
   assert.match(negativeAuthz, /exception when insufficient_privilege/i);
   assert.match(negativeAuthz, /rollback;/i);
 });
