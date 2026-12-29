@@ -7,7 +7,11 @@ set -euo pipefail
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
 
 WORK_DIR="$(mktemp -d "$RUNNER_TEMP/gomarket-cli-dump-smoke.XXXXXX")"
+RESTORE_DB_NAME="gomarket_cli_restore_smoke_$"
 cleanup() {
+  if [[ -n "${RESTORE_DB_NAME:-}" ]]; then
+    psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "DROP DATABASE IF EXISTS $RESTORE_DB_NAME WITH (FORCE)" >/dev/null 2>&1 || true
+  fi
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -103,4 +107,34 @@ fi
 
 echo "PASS: Supabase CLI schema dump excludes managed Auth/Storage table definitions."
 echo "PASS: Supabase CLI data-only dump includes synthetic auth.users (including encrypted_password), auth.identities, auth.sessions, auth.refresh_tokens, auth.mfa_factors, and Storage bucket/object metadata; Storage object binaries are excluded."
-echo "PASS: The local CLI export contract matches the backup manifest; dump files were removed after verification."
+
+# Rehearse a clean logical restore inside the disposable local PostgreSQL cluster.
+# The CLI schema dump intentionally omits managed Auth/Storage table definitions,
+# so this fixture supplies the source stack's complete schema-only pg_dump to
+# model the managed schema already present on a clean Supabase target.
+pg_dump --schema-only --no-owner --no-acl "$DB_URL" --file="$WORK_DIR/complete-schema.sql"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -c "CREATE DATABASE $RESTORE_DB_NAME"
+psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f "$WORK_DIR/complete-schema.sql"
+psql "$DB_URL" -d "$RESTORE_DB_NAME" -v ON_ERROR_STOP=1 -X -q -f "$WORK_DIR/data.sql"
+
+RESTORE_AUTH_USER_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from auth.users where id = '$AUTH_USER_ID'::uuid and encrypted_password = '$AUTH_PASSWORD_HASH'")"
+RESTORE_IDENTITY_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from auth.identities where id::text = '$AUTH_IDENTITY_ID' and user_id::text = '$AUTH_USER_ID'")"
+RESTORE_SESSION_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from auth.sessions where id::text = '$AUTH_SESSION_ID' and user_id::text = '$AUTH_USER_ID'")"
+RESTORE_REFRESH_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from auth.refresh_tokens where id::text = '$AUTH_REFRESH_TOKEN_ID' and user_id::text = '$AUTH_USER_ID'")"
+RESTORE_MFA_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from auth.mfa_factors where id::text = '$AUTH_MFA_FACTOR_ID' and user_id::text = '$AUTH_USER_ID'")"
+RESTORE_STORAGE_COUNT="$(psql "$DB_URL" -d "$RESTORE_DB_NAME" -X -v ON_ERROR_STOP=1 -Atqc \
+  "select count(*) from storage.objects where bucket_id = 'gomarket-cli-dump-smoke' and name = 'synthetic/cli-dump-smoke.txt'")"
+for value in "$RESTORE_AUTH_USER_COUNT" "$RESTORE_IDENTITY_COUNT" "$RESTORE_SESSION_COUNT" "$RESTORE_REFRESH_COUNT" "$RESTORE_MFA_COUNT" "$RESTORE_STORAGE_COUNT"; do
+  if [[ "$value" != "1" ]]; then
+    echo "::error::Clean-target restore did not preserve one of the synthetic Auth/Storage records."
+    exit 1
+  fi
+done
+
+echo "PASS: Clean-target logical restore preserved auth.users/password hash, identities, sessions, refresh tokens, TOTP MFA factor and Storage object metadata."
+echo "PASS: The local CLI export contract matches the backup manifest; dump files and restore database were removed after verification."
