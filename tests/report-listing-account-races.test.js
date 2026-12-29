@@ -26,3 +26,9 @@ test("listing report responses cannot update a different signed-in account", asy
   assert.match(handler, /if \(currentUserIdRef\.current === submittedBy\) setMessage/);
   assert.match(handler, /if \(currentUserIdRef\.current === submittedBy\) setLoading\(false\)/);
 });
+
+const authSource = await readFile(new URL("../src/ReportListing.jsx", import.meta.url), "utf8");
+
+test("listing report form resets loading and feedback when the account changes", () => {
+  assert.match(authSource, /useEffect\(\(\) => \{\s*setLoading\(false\);\s*setMessage\(""\);\s*\}, \[user\?\.id\]\)/);
+});
