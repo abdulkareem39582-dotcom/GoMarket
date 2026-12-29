@@ -200,6 +200,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
   async function loadDashboard({ quiet = false } = {}) {
     const requestedUserId = user.id;
     const requestId = ++dashboardRequestRef.current;
+    const moderationLockRequestId = ++moderationLockRequestRef.current;
     if (!quiet) setLoading(true);
     setError("");
     const { data: grant, error: grantError } = await supabase.from("admin_users").select("user_id,role").eq("user_id", requestedUserId).maybeSingle();
@@ -270,8 +271,13 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
     setLogs(logResult.data || []);
     setSupportTickets(supportResult.data || []);
     setModeration(moderationResult.data?.moderation || []);
-    setModerationOperationLocks(Array.isArray(moderationResult.data?.operation_locks) ? moderationResult.data.operation_locks : []);
-    setModerationLocksReady(!moderationResult.error && !moderationResult.data?.error && Array.isArray(moderationResult.data?.operation_locks));
+    if (
+      moderationLockRequestRef.current === moderationLockRequestId
+      && currentAdminUserIdRef.current === requestedUserId
+    ) {
+      setModerationOperationLocks(Array.isArray(moderationResult.data?.operation_locks) ? moderationResult.data.operation_locks : []);
+      setModerationLocksReady(!moderationResult.error && !moderationResult.data?.error && Array.isArray(moderationResult.data?.operation_locks));
+    }
     setVerificationRequests(verificationResult.data || []);
     setRiskFlags(riskResult.data || []);
     setTransactions(transactionResult.error ? [] : (transactionResult.data || []));
