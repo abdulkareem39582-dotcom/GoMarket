@@ -68,6 +68,18 @@ test("sitemap includes only active, unexpired listings and respects protocol lim
   assert.match(sitemapApi, /encodeURIComponent\(String\(item\.id\)\)/);
 });
 
+test("public support route is served independently from authenticated marketplace state", async () => {
+  const mainSource = await readFile(new URL("../src/main.jsx", import.meta.url), "utf8");
+  const supportSource = await readFile(new URL("../src/SupportPage.jsx", import.meta.url), "utf8");
+  assert.match(mainSource, /isPublicSupportRoute[\\s\\S]*?<SupportPage \/> : <App \/>/);
+  assert.match(supportSource, /EN:\\s*\\{/);
+  assert.match(supportSource, /KA:\\s*\\{/);
+  assert.match(supportSource, /RU:\\s*\\{/);
+  assert.match(supportSource, /gomarket\\.ge@gmail\\.com/);
+  assert.match(supportSource, /Never send your password or verification codes/);
+  assert.doesNotMatch(supportSource, /from ["']\\.\\/lib\\/supabase/);
+});
+
 test("Vercel SEO rewrites preserve existing security headers", () => {
   assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "Strict-Transport-Security")));
   assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "X-Frame-Options")));
@@ -76,6 +88,7 @@ test("Vercel SEO rewrites preserve existing security headers", () => {
   assert.equal(rewrites.get("/ad/:id"), "/api/seo?type=ad&id=:id");
   assert.equal(rewrites.get("/category/:slug"), "/api/seo?type=category&slug=:slug");
   assert.equal(rewrites.get("/sitemap.xml"), "/api/sitemap");
+  assert.equal(rewrites.get("/support"), "/index.html");
 });
 
 test("route synchronization ignores stale listing fetches after navigation changes", () => {
