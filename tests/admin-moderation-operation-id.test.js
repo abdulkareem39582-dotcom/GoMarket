@@ -32,3 +32,13 @@ test("ambiguous moderation retries reuse the same operation ID and request paylo
   assert.match(handler, /moderationOperationIdsRef\.current\.delete\(operationKey\)/);
   assert.match(dashboard, /moderationOperationIdsRef\.current\.clear\(\)/);
 });
+
+test("ambiguous moderation operation identity survives dashboard remounts in the same tab", () => {
+  assert.match(dashboard, /sessionStorage\.getItem\(storageKey\)/);
+  assert.match(dashboard, /sessionStorage\.setItem\(storageKey, JSON\.stringify\(value\)\)/);
+  assert.match(dashboard, /sessionStorage\.removeItem\(storageKey\)/);
+  assert.match(dashboard, /validId \? value : null/);
+  assert.match(dashboard, /if \(pendingOperation\?\.inFlight\) return/);
+  assert.match(dashboard, /inFlight: true/);
+  assert.match(dashboard, /inFlight: false/);
+});
