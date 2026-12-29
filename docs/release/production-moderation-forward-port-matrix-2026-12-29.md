@@ -91,3 +91,18 @@ The test ran successfully as step 13 in production schema migration smoke **5241
 
 
 **Latest-head CI correction:** GoMarket CI run **52414556921** on `e7f28d51a0fbd2102e0c8fa36cdcb675a04b1daa` subsequently completed successfully, including Playwright browser smoke. The current branch head `024e961606d4563afe6eb29bda6de7f859afc1e3` differs only by documentation updates after that tested source head.
+
+
+### Runtime administrator RPC authorization rehearsal — 29 Dec 2026
+
+Added `scripts/ci/admin-rpc-negative-authz-assertions.sql` and wired it into the disposable PostgreSQL smoke workflow. It now executes all ten browser-facing administrator RPCs under four caller conditions:
+- authenticated non-admin identity claim — all ten rejected;
+- authenticated role with no identity claim — all ten rejected;
+- anonymous role — EXECUTE denied for all ten;
+- service_role — EXECUTE denied for all ten.
+
+A synthetic administrator identity also successfully called `admin_update_user_report`; the report status changed to `reviewing` and exactly one matching `report_marked_reviewing` audit event was recorded. The synthetic Auth users, admin membership, report, audit row and report-rate-limit event are contained in a single transaction and rolled back.
+
+Exact source commit `d63c4002dc3a8fe4f11563ef904dc67db602830e`, production schema smoke run **52415772303**: **success**. The run also passed the lifecycle, concurrent lock-order, moderation postflight, conversation recursion, privilege, photo, report rate-limit, search and cron checks.
+
+**Scope limitation:** the CI Auth compatibility function maps PostgreSQL request claim settings to `auth.uid()`; these are database-role/claim-path integration tests, not cryptographically signed JWTs issued and validated by the live Supabase Auth gateway. Signed-JWT positive/negative tests and buyer/seller/admin browser acceptance remain blocked on an approved isolated Supabase environment. No production or staging changes were made.
