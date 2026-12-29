@@ -30,6 +30,7 @@ test("seller profile can follow and unfollow without exposing follower identitie
   assert.match(component, /follower_id: requestedUserId, seller_id: requestedSellerId/);
   assert.match(component, /seller-follow-button/);
   assert.match(component, /onRequireLogin/);
+  assert.match(component, /onListingSelect, onRequireLogin \}\)/);
   assert.match(component, /isOwn/);
 });
 
