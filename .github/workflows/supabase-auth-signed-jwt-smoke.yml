@@ -91,7 +91,13 @@ jobs:
               "enabled": true,
               "site_url": "http://localhost:3000",
               "enable_signup": true,
-              "enable_anonymous_sign_ins": false
+              "enable_anonymous_sign_ins": false,
+              "mfa": {
+                "totp": {
+                  "enroll_enabled": true,
+                  "verify_enabled": true
+                }
+              }
             }
           }
           JSON
