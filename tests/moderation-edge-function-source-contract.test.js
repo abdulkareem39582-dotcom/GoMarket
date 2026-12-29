@@ -109,3 +109,22 @@ test("listing photo cleanup does not claim zero deletions after an ambiguous Sto
   assert.match(cleanup, /Refresh the listing before retrying/);
   assert.doesNotMatch(cleanup, /No photos were intentionally deleted/);
 });
+
+
+test("moderation Edge Function reads current state but performs all state writes through RPCs", () => {
+  assert.match(moderation, /\.from\(["']user_moderation["']\)[\s\S]*?\.select\(["']status,suspended_until,current_event_id["']\)/);
+  assert.doesNotMatch(
+    moderation,
+    /\.from\(["']user_moderation["']\)[\s\S]{0,240}\.\s*(?:insert|update|upsert|delete)\s*\(/,
+    "service-role Edge Function must not directly mutate moderation state",
+  );
+  for (const name of [
+    "acquire_user_moderation_lock",
+    "apply_user_moderation",
+    "release_user_moderation_lock",
+    "mark_user_moderation_reconciliation",
+    "begin_user_moderation_reconciliation",
+    "service_record_moderation_reconciliation_audit",
+    "finish_user_moderation_reconciliation",
+  ]) assert.ok(moderation.includes(name), "missing service moderation RPC " + name);
+});
