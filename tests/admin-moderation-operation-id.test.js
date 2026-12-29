@@ -76,3 +76,17 @@ test("admin moderation lock queue has a read-only refresh action with fail-close
   assert.match(dashboard, /disabled=\{refreshingModerationLocks\}/);
   assert.doesNotMatch(refresh, /action: "reconcile"/);
 });
+
+
+test("admin moderation fails closed when lock status is unavailable or the target is locked", () => {
+  const start = dashboard.indexOf("async function moderateAccount(");
+  const end = dashboard.indexOf("async function updateSupportTicket", start);
+  const handler = dashboard.slice(start, end);
+  assert.match(handler, /if \(!moderationLocksReady\) \{[\s\S]*return;/);
+  assert.match(handler, /moderationOperationLocks\.find\(lock => lock\.target_user_id === target\.id\)/);
+  assert.match(handler, /if \(existingLock\) \{[\s\S]*existingLock\.operation_id[\s\S]*existingLock\.state[\s\S]*return;/);
+  assert.ok(
+    handler.indexOf("if (!moderationLocksReady)") < handler.indexOf("window.confirm"),
+    "lock state must be checked before prompting or issuing a moderation request",
+  );
+});
