@@ -89,7 +89,7 @@ test("Storage backup records excluded recovery material and restore status", () 
   assert.match(backupScript, /Restore status: NOT RESTORE-TESTED/);
   assert.match(backupScript, /Bucket\/object metadata and per-object custom metadata: NOT INCLUDED in this binary-only archive or data\.sql; separately inventoried in storage-metadata\.json/);
   assert.match(backupScript, /Supabase CLI db dump excludes managed auth and storage schemas from both/);
-  assert.match(backupScript, /Storage bucket\/object metadata/);
+  assert.match(backupScript, /Auth user records are NOT in data\.sql/);
 });
 
 test("Storage backup retention is opt-in and preserves archive checksums", () => {
