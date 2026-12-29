@@ -190,7 +190,7 @@ test("moderation operation ID is reserved synchronously before asynchronous reas
 
 test("dashboard reload invalidates the previous moderation lock snapshot until fresh locks return", () => {
   const start = dashboard.indexOf("async function loadDashboard");
-  const end = dashboard.indexOf("\n  useEffect(() => {", start);
+  const end = dashboard.indexOf(String.fromCharCode(10) + "  useEffect(() => {", start);
   const loader = dashboard.slice(start, end);
   assert.ok(start >= 0 && end > start);
   const request = loader.indexOf("const moderationLockRequestId = ++moderationLockRequestRef.current;");
