@@ -59,9 +59,9 @@ test("backup runbook documents the explicit sensitive-export acknowledgement", (
 });
 
 test("backup runbook explicitly identifies Auth records as missing from the CLI dump", () => {
-  assert.match(runbook, /db dump` excludes the managed `auth` and `storage` schemas/);
-  assert.match(runbook, /`data.sql` does **not** contain Auth users/);
-  assert.match(runbook, /No Auth-record export or recovery mechanism is implemented/);
+  assert.ok(runbook.includes("Supabase CLI `db dump` excludes the managed `auth` and `storage` schemas"));
+  assert.ok(runbook.includes("`data.sql` does **not** contain Auth users"));
+  assert.ok(runbook.includes("No Auth-record export or recovery mechanism is implemented"));
   assert.ok(runbook.includes("supported Supabase-managed backup/PITR"));
   assert.ok(!runbook.includes("Auth user/identity/MFA/session records and Storage bucket/object metadata in `data.sql`"));
 });
