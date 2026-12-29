@@ -274,3 +274,13 @@ test("restored Auth runtime smoke proves refresh, password, MFA and PostgREST fl
     "/rest/v1/admin_users",
   ]) assert.ok(authRestoreRuntimeSmoke.includes(token), "missing restored Auth runtime assertion: " + token);
 });
+
+test("retention cleanup failures never delete a newly verified database or Storage backup", () => {
+  for (const script of [databaseBackupScript, backupScript]) {
+    assert.match(script, /\$BackupCompleted = \$false/);
+    assert.match(script, /\$BackupCompleted = \$true/);
+    assert.match(script, /try \{[\s\S]*if \(\$PruneOlderBackups\)[\s\S]*catch \{[\s\S]*retention cleanup failed/);
+    assert.match(script, /catch \{[\s\S]*if \(-not \$BackupCompleted\)[\s\S]*Remove-Item \$Archive -Force[\s\S]*Remove-Item \$ChecksumFile -Force/);
+    assert.match(script, /A verified backup exists at \$Archive/);
+  }
+});
