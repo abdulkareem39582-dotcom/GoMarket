@@ -80,7 +80,7 @@ values
     '{"salaryMin":"700","salaryMax":"900","salaryCurrency":"USD"}'::jsonb
   );
 
-do $
+do $salary_sort$
 declare
   v_ids uuid[];
   v_count bigint;
@@ -128,7 +128,7 @@ begin
     raise exception 'Internal search ordering fields leaked into listing JSON';
   end if;
 end;
-$;
+$salary_sort$;
 
 rollback;
 
