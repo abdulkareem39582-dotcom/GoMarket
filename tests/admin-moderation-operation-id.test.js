@@ -22,7 +22,7 @@ test("ambiguous moderation retries reuse the same operation ID and request paylo
   const start = dashboard.indexOf("async function moderateAccount(");
   const end = dashboard.indexOf("async function updateSupportTicket", start);
   const handler = dashboard.slice(start, end);
-  assert.match(handler, /const pendingOperation = moderationOperationIdsRef\\.current\\.get\\(operationKey\\)/);
+  assert.ok(handler.includes("const pendingOperation = moderationOperationIdsRef.current.get(operationKey)"));
   assert.ok(handler.includes("const operationState = { operationId, reason, durationHours: requestDurationHours, inFlight: true };"));
   assert.ok(handler.includes("moderationOperationIdsRef.current.set(operationKey, operationState);"));
   const catchStart = handler.indexOf("} catch (invokeError)");
