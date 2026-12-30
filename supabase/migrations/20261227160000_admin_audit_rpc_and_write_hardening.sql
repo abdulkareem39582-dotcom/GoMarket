@@ -808,9 +808,49 @@ grant execute on function public.admin_update_listing_report(uuid, text)
 create or replace function private.reject_admin_audit_mutation()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $function$
+declare
+  v_report_reference_removed boolean := false;
+  v_target_reference_removed boolean := false;
 begin
+  -- PostgreSQL referential actions for the two ON DELETE SET NULL FKs are
+  -- nested trigger updates. Permit only exact FK nullifications after each
+  -- referenced parent is absent; all other audit mutations remain rejected.
+  if pg_catalog.pg_trigger_depth() > 1
+     and new.id is not distinct from old.id
+     and new.admin_id is not distinct from old.admin_id
+     and new.action is not distinct from old.action
+     and new.notes is not distinct from old.notes
+     and new.created_at is not distinct from old.created_at
+     and (
+       new.report_id is not distinct from old.report_id
+       or (old.report_id is not null and new.report_id is null)
+     )
+     and (
+       new.target_user_id is not distinct from old.target_user_id
+       or (old.target_user_id is not null and new.target_user_id is null)
+     ) then
+    if old.report_id is not null and new.report_id is null then
+      select not exists (
+        select 1 from public.user_reports where id = old.report_id
+      ) into v_report_reference_removed;
+    end if;
+
+    if old.target_user_id is not null and new.target_user_id is null then
+      select not exists (
+        select 1 from auth.users where id = old.target_user_id
+      ) into v_target_reference_removed;
+    end if;
+
+    if (old.report_id is null or new.report_id is not null or v_report_reference_removed)
+       and (old.target_user_id is null or new.target_user_id is not null or v_target_reference_removed)
+       and (v_report_reference_removed or v_target_reference_removed) then
+      return new;
+    end if;
+  end if;
+
   raise exception 'Admin audit logs are append-only'
     using errcode = '42501';
 end;
