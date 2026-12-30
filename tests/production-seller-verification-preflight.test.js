@@ -41,3 +41,23 @@ test("disablement migration removes both browser intake paths without deleting r
   assert.match(migration, /drop policy if exists "Users upload own seller verification documents"/i);
   assert.doesNotMatch(migration, /delete\s+from|truncate\s+table|drop\s+table/i);
 });
+
+test("CI seeds only a disposable Storage policy and runs the preflight before migrations", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  );
+  const fixture = await readFile(
+    new URL("../scripts/ci/production-seller-verification-preflight-fixture.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(workflow, /scripts\/ci\/production-seller-verification-preflight-fixture\.sql/);
+  assert.match(workflow, /scripts\/preflight\/production-seller-verification-intake-preflight\.sql/);
+  const fixtureStep = workflow.indexOf("- name: Seed disposable legacy seller-verification Storage policy for preflight");
+  const preflightStep = workflow.indexOf("- name: Verify read-only production seller-verification intake preflight");
+  const migrationStep = workflow.indexOf("- name: Apply selected forward-only privilege migrations");
+  assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
+  assert.match(fixture, /Disposable CI fixture only/);
+  assert.match(fixture, /Users upload own seller verification documents/);
+  assert.doesNotMatch(fixture, /insert\s+into\s+storage\.objects|delete\s+from|truncate\s+table/i);
+});
