@@ -96,6 +96,12 @@ delete from public.admin_audit_logs
 where id = '90000000-0000-4000-8000-000000000020';
 delete from public.user_reports
 where id = '90000000-0000-4000-8000-000000000010';
+delete from private.report_rate_limit_events
+where user_id in (
+  '90000000-0000-4000-8000-000000000001',
+  '90000000-0000-4000-8000-000000000002',
+  '90000000-0000-4000-8000-000000000003'
+);
 delete from auth.users
 where id in (
   '90000000-0000-4000-8000-000000000001',
