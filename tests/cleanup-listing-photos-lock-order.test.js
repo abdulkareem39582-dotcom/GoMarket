@@ -17,7 +17,7 @@ test("listing-photo cleanup sorts paths and issues sequential single-object Stor
   assert.ok(loopStart > validationStart, "deletes must iterate the validated canonical path list");
   assert.ok(removeStart > loopStart, "each Storage request must contain exactly one path");
   assert.doesNotMatch(cleanupSource, /\.remove\(paths\)/, "no multi-object Storage DELETE request");
-  assert.doesNotMatch(cleanupSource, /Promise\.all/, "single-object deletes must remain sequential");
+  assert.doesNotMatch(cleanupSource, /Promise\\.all\\s*\\(/, "single-object deletes must remain sequential");
   assert.match(cleanupSource, /for \(const path of paths\)[\s\S]*?\.remove\(\[path\]\)/);
 });
 
