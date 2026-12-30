@@ -825,7 +825,10 @@ create trigger admin_audit_logs_immutable
 before update or delete on public.admin_audit_logs
 for each row execute function private.reject_admin_audit_mutation();
 
-revoke insert, update, delete
+-- Audit history is browser-read-only. Remove every table-level privilege beyond SELECT,
+-- including MAINTAIN retained by the production baseline; audited SECURITY DEFINER
+-- RPCs owned by postgres remain the only browser-triggered append path.
+revoke insert, update, delete, truncate, references, trigger, maintain
   on table public.admin_audit_logs
   from public, anon, authenticated;
 
