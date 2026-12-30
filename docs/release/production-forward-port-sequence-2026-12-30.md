@@ -105,6 +105,7 @@ In a separate narrow migration:
 - Drop the direct admin INSERT policy.
 - Preserve intended admin SELECT under the existing admin-only read policy.
 - Make audit rows append-only (reject UPDATE/DELETE).
+- **Resolve the confirmed foreign-key conflict before enabling append-only enforcement.** The production baseline has `admin_audit_logs.report_id` and `target_user_id` foreign keys with `ON DELETE SET NULL`. The append-only `BEFORE UPDATE OR DELETE` trigger rejects those referential-action UPDATEs, so deleting a referenced report or target account fails. Disposable PostgreSQL diagnostic `scripts/ci/admin-audit-append-only-fk-behavior.sql` confirmed both failures (run [52662005956](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005956)). Decide and document the intended report/account deletion and audit-retention semantics, then test the chosen schema/trigger design. Do not simply change these FKs to RESTRICT or weaken append-only protection without an explicit retention/privacy decision.
 - Verify every required admin workflow writes its audit event through an authenticated, actor-derived SECURITY DEFINER RPC.
 
 Do not blindly import the current consolidated admin migration: it contains 23 CREATE OR REPLACE definitions (including repeated definitions) and includes seller-verification and service-payment functions that are outside the Batumi MVP. Extract only the RPCs and grants needed for enabled MVP admin actions. Do not remove a write path until its replacement RPC is present and tested.
