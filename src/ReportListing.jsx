@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { getReportSubmissionError } from "./lib/report-submit-error.js";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { translate as tr } from "./i18n";
 
@@ -49,7 +50,7 @@ export default function ReportListing({ language = "EN", listing, user, onClose,
       });
       if (currentUserIdRef.current !== submittedBy) return;
       if (error) {
-        setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : t("Could not submit your report. Please try again."));
+        setMessage(error.code === "23505" ? t("You already have an open report for this listing.") : getReportSubmissionError(error, t));
         return;
       }
       onSubmitted?.();
