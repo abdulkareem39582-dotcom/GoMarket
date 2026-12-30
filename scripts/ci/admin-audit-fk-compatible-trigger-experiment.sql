@@ -1,14 +1,18 @@
 -- Disposable PostgreSQL CI experiment only; NOT a production migration.
 -- Test a narrow exception for nested FK ON DELETE SET NULL updates while still
--- rejecting direct audit-row UPDATE/DELETE operations.
+-- rejecting direct writes and unrelated nested trigger updates.
 
 begin;
 
 create or replace function private.reject_admin_audit_mutation()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $function$
+declare
+  v_report_reference_removed boolean := false;
+  v_target_reference_removed boolean := false;
 begin
   if pg_catalog.pg_trigger_depth() > 1
      and new.id is not distinct from old.id
@@ -17,24 +21,38 @@ begin
      and new.notes is not distinct from old.notes
      and new.created_at is not distinct from old.created_at
      and (
-       new.report_id is null
-       or new.report_id is not distinct from old.report_id
+       new.report_id is not distinct from old.report_id
+       or (old.report_id is not null and new.report_id is null)
      )
      and (
-       new.target_user_id is null
-       or new.target_user_id is not distinct from old.target_user_id
-     )
-     and (
-       new.report_id is distinct from old.report_id
-       or new.target_user_id is distinct from old.target_user_id
+       new.target_user_id is not distinct from old.target_user_id
+       or (old.target_user_id is not null and new.target_user_id is null)
      ) then
-    return new;
+    if old.report_id is not null and new.report_id is null then
+      select not exists (
+        select 1 from public.user_reports where id = old.report_id
+      ) into v_report_reference_removed;
+    end if;
+
+    if old.target_user_id is not null and new.target_user_id is null then
+      select not exists (
+        select 1 from auth.users where id = old.target_user_id
+      ) into v_target_reference_removed;
+    end if;
+
+    if v_report_reference_removed or v_target_reference_removed then
+      return new;
+    end if;
   end if;
 
   raise exception 'Admin audit logs are append-only'
     using errcode = '42501';
 end;
 $function$;
+
+alter function private.reject_admin_audit_mutation() owner to postgres;
+revoke all on function private.reject_admin_audit_mutation()
+  from public, anon, authenticated, service_role;
 
 set local session_replication_role = replica;
 insert into auth.users (id, email) values
@@ -63,10 +81,29 @@ insert into public.admin_audit_logs (
   'Disposable CI only'
 );
 
+create function private.ci_attempt_unrelated_nested_audit_update()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  update public.admin_audit_logs
+  set report_id = null
+  where id = '91000000-0000-4000-8000-000000000020';
+  return new;
+end;
+$function$;
+
+create temporary table ci_audit_fk_driver (id integer) on commit drop;
+create trigger ci_audit_fk_driver_after_insert
+after insert on ci_audit_fk_driver
+for each row execute function private.ci_attempt_unrelated_nested_audit_update();
+
 do $assertion$
 declare
   v_update_blocked boolean := false;
   v_delete_blocked boolean := false;
+  v_unrelated_nested_blocked boolean := false;
 begin
   begin
     update public.admin_audit_logs
@@ -91,6 +128,17 @@ begin
 
   if not v_delete_blocked then
     raise exception 'Direct audit DELETE unexpectedly succeeded';
+  end if;
+
+  begin
+    insert into pg_temp.ci_audit_fk_driver values (1);
+  exception when sqlstate '42501' then
+    if sqlerrm not like 'Admin audit logs are append-only%' then raise; end if;
+    v_unrelated_nested_blocked := true;
+  end;
+
+  if not v_unrelated_nested_blocked then
+    raise exception 'An unrelated nested trigger unexpectedly nullified a live report reference';
   end if;
 
   delete from public.user_reports
