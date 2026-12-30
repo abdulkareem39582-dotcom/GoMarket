@@ -57,3 +57,15 @@ test("admin evidence is audited before reads and history is bounded", () => {
     "audit must occur before conversation or message content is queried");
   assert.match(handler, /\.limit\(200\)/);
 });
+
+test("report evidence audit RPC rejects reports without a conversation before recording access", () => {
+  const definitions = [...migration.matchAll(/create or replace function public\\.admin_record_report_evidence_view/gi)];
+  assert.equal(definitions.length, 1, "only the final hardened RPC definition should remain");
+  const start = definitions[0].index;
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(end > start, "RPC definition must be complete");
+  const rpc = migration.slice(start, end);
+  assert.match(rpc, /select \\* into v_report[\\s\\S]*?for update/i);
+  assert.match(rpc, /if v_report\\.conversation_id is null then[\\s\\S]*?using errcode = '22023'/i);
+  assert.ok(rpc.indexOf("v_report.conversation_id is null") < rpc.indexOf("insert into public.admin_audit_logs"));
+});
