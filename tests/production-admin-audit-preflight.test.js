@@ -63,4 +63,5 @@ test("CI executes the admin-audit preflight on the disposable production baselin
   assert.match(fixture, /grant insert \(action\).*authenticated/i);
   assert.match(fixture, /grant update \(notes\).*authenticated/i);
   assert.match(fixture, /Disposable CI fixture only/);
+  assert.doesNotMatch(fixture, /drop\s+table|truncate|delete\s+from/i);
 });
