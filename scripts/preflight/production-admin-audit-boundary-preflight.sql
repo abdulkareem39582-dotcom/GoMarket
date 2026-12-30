@@ -14,8 +14,10 @@ declare
   v_message_policy_count integer;
   v_evidence_rpc_count integer;
 begin
-  if to_regclass('public.admin_audit_logs') is null then
-    raise exception 'public.admin_audit_logs is missing';
+  if to_regclass('public.admin_audit_logs') is null
+     or to_regclass('public.conversations') is null
+     or to_regclass('public.messages') is null then
+    raise exception 'Required admin_audit_logs/conversations/messages relations are missing';
   end if;
 
   if not exists (
