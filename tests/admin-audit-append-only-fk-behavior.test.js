@@ -22,9 +22,9 @@ test("baseline SET NULL audit foreign keys overlap the append-only BEFORE UPDATE
 });
 
 test("disposable diagnostic proves FK deletion preserves immutable audit rows", () => {
-  assert.match(diagnostic, /delete from public\\.user_reports/);
-  assert.match(diagnostic, /delete from auth\\.users/);
-  assert.match(diagnostic, /request\\.jwt\\.claim\\.sub/);
+  assert.match(diagnostic, /delete from public\.user_reports/);
+  assert.match(diagnostic, /delete from auth\.users/);
+  assert.match(diagnostic, /request\.jwt\.claim\.sub/);
   assert.match(diagnostic, /Report FK nullification did not preserve the immutable audit row/);
   assert.match(diagnostic, /Target-user FK nullification did not preserve the immutable audit row/);
   assert.match(diagnostic, /report_id is null/);
