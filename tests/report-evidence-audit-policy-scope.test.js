@@ -65,7 +65,7 @@ test("report evidence audit RPC rejects reports without a conversation before re
   const end = migration.indexOf("$function$;", start);
   assert.ok(end > start, "RPC definition must be complete");
   const rpc = migration.slice(start, end);
-  assert.match(rpc, /select \\* into v_report[\\s\\S]*?for update/i);
-  assert.match(rpc, /if v_report\\.conversation_id is null then[\\s\\S]*?using errcode = '22023'/i);
+  assert.match(rpc, /select \* into v_report[\s\S]*?for update/i);
+  assert.match(rpc, /if v_report\.conversation_id is null then[\s\S]*?using errcode = '22023'/i);
   assert.ok(rpc.indexOf("v_report.conversation_id is null") < rpc.indexOf("insert into public.admin_audit_logs"));
 });
