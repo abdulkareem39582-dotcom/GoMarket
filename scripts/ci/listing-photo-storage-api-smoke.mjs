@@ -223,8 +223,8 @@ try {
   const elapsedMs = Date.now() - startedAt;
 
   for (const [label, result] of [['forward', forward], ['reverse', reverse]]) {
-    if (result.response.status >= 500) {
-      throw new Error(`Storage API ${label} multi-delete returned HTTP ${result.response.status}: ${JSON.stringify(result.data).slice(0, 500)}`);
+    if (!result.response.ok) {
+      throw new Error(`Storage API ${label} multi-delete failed with HTTP ${result.response.status}: ${JSON.stringify(result.data).slice(0, 500)}`);
     }
   }
   if (elapsedMs >= 4000) {
@@ -232,6 +232,9 @@ try {
   }
   if (!(await objectExists(paths.referenced))) {
     throw new Error('A referenced listing photo was deleted during concurrent multi-object Storage API requests.');
+  }
+  if (await objectExists(paths.unreferenced)) {
+    throw new Error('The multi-object Storage API requests did not delete the unreferenced object while retaining the referenced object.');
   }
 
   await new Promise((resolve, reject) => {
@@ -249,8 +252,8 @@ try {
 
   // A retry after contention must still fail closed for the referenced photo.
   const retry = await remove([paths.referenced, paths.unreferenced]);
-  if (retry.response.status >= 500 || !(await objectExists(paths.referenced))) {
-    throw new Error(`Storage retry did not preserve the referenced photo (HTTP ${retry.response.status}).`);
+  if (!retry.response.ok || !(await objectExists(paths.referenced))) {
+    throw new Error(`Storage retry failed or did not preserve the referenced photo (HTTP ${retry.response.status}).`);
   }
 
   // The ordinary positive path must still allow an unreferenced owner photo to be deleted.
