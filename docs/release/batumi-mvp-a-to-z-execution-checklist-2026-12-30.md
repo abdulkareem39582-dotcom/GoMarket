@@ -10,6 +10,15 @@
 
 This is the single ordered execution plan. Work top-to-bottom. A task is not complete because code exists: it must have the stated evidence. Do not duplicate a completed test unless code, schema, environment, or risk changed.
 
+## Latest execution snapshot — 30 Dec 2026
+
+- PR #267 head: `66f6b3185418ee8558770ae8ded5dbe12949b3ef` (documentation-only changes); PR remains draft/open/unmerged.
+- Exact-head pull-request CI on this commit: build run [52652545944](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52652545944) passed; GoMarket CI [52652545989](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52652545989) passed; signed-JWT smoke [52652545929](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52652545929) passed; production-schema migration smoke [52652545954](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52652545954) passed. Android debug run [52652546044](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52652546044) was skipped by workflow configuration.
+- CI green is repository/disposable-test evidence only. It does not establish production parity, live hosted user journeys, or a successful production restore.
+- Production forward-port plan: [production forward-port sequence](./production-forward-port-sequence-2026-12-30.md). It records the migration divergence, production-only security gaps, exact Edge Function RPC dependencies, and the proposed rehearsal-first sequence.
+- Clone/restore blocker: the connected GoMarket Supabase organization is on the Free plan and currently has only production and staging projects; no isolated clone target is available. No backup export, restore, project creation, plan upgrade, or hosted mutation has been performed. Do not label disposable schema CI as a production clone rehearsal. Revisit tasks 28 and 39 only after an isolated target and approved backup/restore route exist.
+- Latest Vercel check was blocked by the Hobby build-rate limit; the current READY preview is not proven to match this full PR head. Task 8 remains open.
+
 ## Operating rules
 
 - P0/P1 release blockers before P2/P3 polish.
