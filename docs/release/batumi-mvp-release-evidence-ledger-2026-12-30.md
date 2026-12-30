@@ -261,3 +261,20 @@ Added disposable diagnostic `scripts/ci/admin-audit-append-only-fk-behavior.sql`
 The diagnostic passed in disposable production-schema smoke [52662005956](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005956). The overall workflow passed after fixture cleanup was corrected. GoMarket CI on that tested source head [52662005861](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005861) passed 652/652 tests and Playwright 12/12; standalone build [52662005882](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005882) passed.
 
 **Interpretation:** this confirms the current append-only trigger conflicts with the schema's `ON DELETE SET NULL` relationships and can prevent report deletion and target-account deletion. It is not yet established whether these deletions are intended to be allowed under GoMarket's retention/privacy policy. Keep the production audit forward-port blocked until the product/legal deletion semantics are decided and the chosen design is tested. Do not blindly change to `ON DELETE RESTRICT` or weaken append-only behavior.
+
+
+### Candidate FK-compatible append-only audit trigger — disposable experiment, 30 Dec 2026
+
+After confirming the conflict, added `scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql` as a disposable-only experiment. Inside a transaction it temporarily replaces the trigger function with a candidate that permits only nested FK referential-action updates (`pg_trigger_depth() > 1)) when:
+- `report_id` and/or `target_user_id` are changed only from a non-null reference to NULL;
+- every other audit column remains unchanged; and
+- at least one of those FK fields actually changed.
+
+The experiment verifies that direct audit UPDATE and DELETE still raise the append-only error, while deleting a referenced report and target user succeeds, leaves the audit row intact, and nulls only the corresponding reference. The entire experiment rolls back, including the temporary function replacement and synthetic data.
+
+Exact source/test/workflow head `e15c07a626191c46653066892fafb90574cbbbc1` passed:
+- Production-schema smoke [52662638347](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662638347), including both preflights, known-conflict diagnostic, FK-compatible candidate experiment, listing-photo concurrency and disposable backup/restore.
+- GoMarket CI [52662638342](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662638342): 657/657 tests, dependency audit, production build and Playwright 12/12.
+- Standalone build [52662638383](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662638383).
+
+**Status:** promising candidate, not a production migration. The trigger-depth assumption and all indirect/nested update paths still need security review and a production-derived clone rehearsal. No hosted changes were made.
