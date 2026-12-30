@@ -36,7 +36,7 @@ test("incident runbook prohibits sensitive data in incident records", () => {
   for (const secret of ["passwords", "API keys", "JWTs", "MFA secrets", "private chat content", "identity documents"]) {
     assert.ok(runbook.includes(secret), "missing sensitive-data warning: " + secret);
   }
-  assert.match(runbook, /Do not put passwords, API keys, JWTs, MFA secrets/);
+  assert.match(runbook, /Never put passwords, API keys, JWTs, MFA secrets/);
 });
 
 test("incident runbook lists operational launch gaps", () => {
