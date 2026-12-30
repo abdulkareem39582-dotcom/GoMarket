@@ -391,3 +391,15 @@ The branch already contains `supabase/migrations/20261230010000_disable_seller_v
 **Evidence status:** implemented in source and covered by the passing exact-head CI/schema-smoke runs above. **Not verified in hosted production or staging:** no migration was applied and no live direct-API/Storage denial test was run. Do not describe seller verification as backend-disabled in production until a read-only live catalog check or an approved isolated rehearsal confirms the actual deployed grants and policies. No hosted environment was changed.
 
 The exact-head checks are repository/disposable-environment evidence only. Production admin chat-evidence and audit-write gaps, migration divergence, production-derived backup/restore, legal/operator facts, and exact-head preview remain release blockers. Readiness remains 62/100 provisional.
+
+
+## Exact-PR-head Vercel preview and route probe — 31 December 2026
+
+- Vercel returned deployment `dpl_8E3iS3tzuQqt1XRcpyUjeDzjbBKJ` as **READY**, preview target, branch `fix/batumi-mvp-rc-20261228`, commit `a1b48fa79b9435fe2fe1dbe62a1b1be7bcfec15b` (the exact current PR #267 head at probe time).
+- Preview URL: https://go-market-ce01rut79-go-market2.vercel.app
+- Direct response checks: `/` 200; `/support` 200; `/category/vehicles` 200; `/privacy` 404; `/terms` 404.
+- The category route returned a server-rendered empty-category state, not a live listings acceptance test. Root and support returned the SPA shell; these HTTP checks do not prove interactive browser flows or Supabase connectivity.
+- The root HTML still advertises canonical/Open Graph URLs under `https://go-market-one.vercel.app/`; category HTML also uses that canonical host. This may be intentional for canonical production identity, but it must be checked against the intended final domain before launch.
+- **Release status:** exact-head READY preview identity is now verified and checklist task 8 is closed for this snapshot. Legal route availability remains open; no legal content was invented. This is a preview deployment only, not production deployment.
+- The follow-up checklist/evidence commits are documentation-only and have not yet been validated by a new Actions run. The application code head that was built and route-probed above is the exact commit shown by Vercel.
+- No production deployment, DNS change, hosted database/Auth/Storage mutation, secrets/config change, purchase, or billing change was made.
