@@ -74,7 +74,7 @@ test("admin audit migration revokes all browser table privileges beyond SELECT",
     new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
     "utf8",
   );
-  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain\\s+on table public\\.admin_audit_logs\\s+from public, anon, authenticated/i);
+  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain\s+on table public\.admin_audit_logs\s+from public, anon, authenticated/i);
   assert.match(migration, /grant select on table public\\.admin_audit_logs to authenticated/i);
   assert.match(migration, /drop policy if exists "Admins can create moderation audit logs"/);
 });
