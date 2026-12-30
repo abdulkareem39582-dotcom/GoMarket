@@ -24,7 +24,7 @@ test("baseline SET NULL audit foreign keys overlap the append-only BEFORE UPDATE
 test("disposable diagnostic proves report and target-user deletion hit the immutable audit trigger", () => {
   assert.match(diagnostic, /delete from public\.user_reports/);
   assert.match(diagnostic, /delete from auth\.users/);
-  assert.match(diagnostic, /request\\.jwt\\.claim\\.sub/);
+  assert.match(diagnostic, /request\.jwt\.claim\.sub/);
   assert.match(diagnostic, /Admin audit logs are append-only/);
   assert.match(diagnostic, /v_report_delete_blocked/);
   assert.match(diagnostic, /v_target_delete_blocked/);
