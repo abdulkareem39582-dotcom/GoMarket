@@ -9,7 +9,11 @@ test("seller verification browser intake is disabled at both database and Storag
   );
 
   assert.match(sql, /revoke insert on table public\.seller_verification_requests[\s\S]*from public, anon, authenticated/i);
-  assert.match(sql, /revoke insert\s*\([\s\S]*id,[\s\S]*user_id,[\s\S]*document_path,[\s\S]*document_type,[\s\S]*status,[\s\S]*admin_note,[\s\S]*submitted_at,[\s\S]*reviewed_at,[\s\S]*reviewed_by[\s\S]*\)\s*on table public\.seller_verification_requests[\s\S]*from public, anon, authenticated/i);
+  const columnRevoke = sql.match(/revoke insert\s*\(([\s\S]*?)\)\s*on table public\.seller_verification_requests[\s\S]*?from public, anon, authenticated/i)?.[1];
+  assert.ok(columnRevoke, "column-level INSERT grants must also be revoked");
+  for (const column of ["id", "user_id", "document_type", "document_path", "status", "admin_note", "submitted_at", "reviewed_at", "reviewed_by"]) {
+    assert.match(columnRevoke, new RegExp("\\b" + column + "\\b"), "missing column-level revoke for " + column);
+  }
   assert.match(sql, /drop policy if exists "Users can submit own verification requests"\s+on public\.seller_verification_requests/i);
   assert.match(sql, /drop policy if exists "Users upload own seller verification documents"\s+on storage\.objects/i);
   assert.doesNotMatch(sql, /drop table|delete from storage\.objects|delete from public\.seller_verification_requests/i);
