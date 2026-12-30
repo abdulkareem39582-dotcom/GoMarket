@@ -34,58 +34,39 @@ insert into public.admin_audit_logs (
 );
 
 do $assertion$
-declare
-  v_report_delete_blocked boolean := false;
-  v_target_delete_blocked boolean := false;
 begin
-  begin
-    delete from public.user_reports
-    where id = '90000000-0000-4000-8000-000000000010';
-  exception when sqlstate '42501' then
-    if sqlerrm not like 'Admin audit logs are append-only%' then
-      raise;
-    end if;
-    v_report_delete_blocked := true;
-  end;
+  -- Permit only FK-driven nullification after the referenced parent is gone.
+  -- The audit event and all non-FK fields must remain immutable.
+  delete from public.user_reports
+  where id = '90000000-0000-4000-8000-000000000010';
 
-  if not v_report_delete_blocked then
-    raise exception 'Deleting a report unexpectedly succeeded despite the audit ON DELETE SET NULL reference';
-  end if;
-
-  if not exists (
+  if exists (
     select 1 from public.user_reports
     where id = '90000000-0000-4000-8000-000000000010'
   ) or not exists (
     select 1 from public.admin_audit_logs
     where id = '90000000-0000-4000-8000-000000000020'
-      and report_id = '90000000-0000-4000-8000-000000000010'
+      and report_id is null
+      and target_user_id = '90000000-0000-4000-8000-000000000003'
+      and notes = 'Disposable CI only'
   ) then
-    raise exception 'Failed report deletion changed the report/audit rows unexpectedly';
+    raise exception 'Report FK nullification did not preserve the immutable audit row';
   end if;
 
-  begin
-    delete from auth.users
-    where id = '90000000-0000-4000-8000-000000000003';
-  exception when sqlstate '42501' then
-    if sqlerrm not like 'Admin audit logs are append-only%' then
-      raise;
-    end if;
-    v_target_delete_blocked := true;
-  end;
+  delete from auth.users
+  where id = '90000000-0000-4000-8000-000000000003';
 
-  if not v_target_delete_blocked then
-    raise exception 'Deleting a target user unexpectedly succeeded despite the audit ON DELETE SET NULL reference';
-  end if;
-
-  if not exists (
+  if exists (
     select 1 from auth.users
     where id = '90000000-0000-4000-8000-000000000003'
   ) or not exists (
     select 1 from public.admin_audit_logs
     where id = '90000000-0000-4000-8000-000000000020'
-      and target_user_id = '90000000-0000-4000-8000-000000000003'
+      and report_id is null
+      and target_user_id is null
+      and notes = 'Disposable CI only'
   ) then
-    raise exception 'Failed target-user deletion changed the user/audit rows unexpectedly';
+    raise exception 'Target-user FK nullification did not preserve the immutable audit row';
   end if;
 end;
 $assertion$;
