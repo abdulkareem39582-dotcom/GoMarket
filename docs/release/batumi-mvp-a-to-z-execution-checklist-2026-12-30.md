@@ -116,7 +116,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 | Area | Status | Evidence / caution |
 |---|---|---|
-| PR #267 | Draft/open/unmerged | Current PR head before this documentation update `f3c7bb343bfff055d816a8b50daebde2218f7e91`; latest READY preview is stale at `9007977...` because Vercel's free daily deployment allowance was exhausted |
+| PR #267 | Draft/open/unmerged | Latest source head `8cbf87e45b9499af42d575a97d5977ad6a820083`; exact-head PR/push CI, build, signed-JWT and production-schema smoke passed; latest READY preview remains stale at `9007977...` because Vercel's free daily deployment allowance was exhausted |
 | Public listing error/retry UX | Implemented; tested on code commit | Browser suite 12/12 and build passed at `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; later commits were documentation-only |
 | Support page | Implemented in branch | Production route still requires live verification |
 | Auth dialog accessibility | Browser-tested | Earlier browser suite; retest only if relevant code changes |

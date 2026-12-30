@@ -4,8 +4,8 @@
 **Repository:** `abdulkareem39582-dotcom/GoMarket`  
 **Release PR:** [#267 — Draft: GoMarket Batumi MVP release candidate](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/267)  
 **Branch:** `fix/batumi-mvp-rc-20261228`  
-**Latest source-tested commit:** `3cec4d8e15f018ea2bfbfca2ff69d35949817701`  
-**Current PR source head at this update:** `3cec4d8e15f018ea2bfbfca2ff69d35949817701` (identity verification, promotions, paid-service payments, chat themes and new voice recording are gated off in the client; all PR and push checks passed; Android debug skipped)  
+**Latest source-tested commit:** `8cbf87e45b9499af42d575a97d5977ad6a820083`  
+**Current PR source head at this update:** `8cbf87e45b9499af42d575a97d5977ad6a820083` (latest source change removes a superseded weak definition of the report-evidence audit RPC while preserving the final conversation-checked definition before its ACL statements; client feature gates remain; exact-head PR and push checks passed; Android debug skipped)  
 **Base:** `main` at `26c7af6bca85c301d2fcd0dcbd85a460a1836af8`; its tree is identical to the original base tree at `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c` after a documentation-only correction  
 **Readiness:** 62/100 provisional; not a launch approval.
 
@@ -34,14 +34,14 @@ Voice messages, advanced themes, native Android/iOS apps, seller identity verifi
 |---|---|---|
 | PR state | Open, draft, unmerged | Live GitHub PR metadata fetched 2026-12-30 |
 | Head branch | `fix/batumi-mvp-rc-20261228` | Live PR metadata |
-| Exact head at snapshot | `f3c7bb343bfff055d816a8b50daebde2218f7e91` before this documentation update | Live PR metadata |
+| Exact head at snapshot | `8cbf87e45b9499af42d575a97d5977ad6a820083` before this documentation update | Live PR metadata |
 | Base | `main`, SHA `26c7af6bca85c301d2fcd0dcbd85a460a1836af8`; its tree matches original base tree | Live PR metadata and Git tree comparison |
 | PR diff | 215 changed files at latest pre-update inspection | Live GitHub changed-file list |
 | A-to-Z checklist | 62 ordered tasks across scope, RC, journeys, security, recovery, UX, legal/SEO, hosting and release | `docs/release/batumi-mvp-a-to-z-execution-checklist-2026-12-30.md` |
 
-The large PR commit count and 207-file diff are a reviewability risk. Do not infer that every commit is independently reviewed or every changed file is release-essential. A deliberate diff-scope review remains required before merge.
+The large PR commit count and 215-file diff are a reviewability risk. Do not infer that every commit is independently reviewed or every changed file is release-essential. A deliberate diff-scope review remains required before merge.
 
-## 3. CI evidence for exact head `b7f7327aabf1b90067542a5864b28771dd29b47e`
+## 3. CI evidence for exact head `8cbf87e45b9499af42d575a97d5977ad6a820083`
 
 ### Pull-request event
 | Workflow | Run | State |
@@ -65,7 +65,9 @@ The large PR commit count and 207-file diff are a reviewability risk. Do not inf
 - Earlier run [52644031456](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644031456) failed because the test harness expected a bare boolean while psql emitted a formatted table. The harness output mode was corrected; the exact-head runs above passed.
 - CI results validate source against disposable test infrastructure only. They do not establish live hosted schema parity, a production migration, or real-user acceptance.
 
-### Latest source-tested head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`
+### Latest source-tested head `8cbf87e45b9499af42d575a97d5977ad6a820083`
+
+All exact-head PR checks passed: GoMarket CI [52650334657](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650334657), build [52650334666](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650334666), signed-JWT [52650334693](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650334693), and production-schema migration smoke [52650334903](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650334903). Push GoMarket CI [52650328720](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650328720), build [52650328698](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650328698), signed-JWT [52650328660](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650328660), and production-schema smoke [52650328791](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650328791) also passed. Android [52650334747](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52650334747) was skipped by workflow configuration. Automated regression tests and Playwright browser smoke passed; the browser suite passed 12/12. The disposable schema suite applied the audited report-evidence RPC before its ACL statements, verified the RPC rejects reports without a conversation before audit insertion, exercised signed JWT authorization, moderation lifecycle, listing-photo concurrency, and backup/restore. This remains disposable CI evidence, not a production deployment or hosted parity proof.
 
 All exact-head PR checks passed: GoMarket CI [52648564852](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564852), build [52648564803](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564803), signed-JWT [52648564785](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564785), and production-schema smoke [52648564830](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564830). Android [52648564770](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564770) was skipped. Push GoMarket CI [52648557534](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557534) and build [52648557636](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557636) both passed. Playwright passed 12/12, including seller-verification, promotions/payment, chat-theme and voice-recording scope-gate regressions. The exact source head has no hosted preview because Vercel's free daily deployment API allowance was exhausted.
 
