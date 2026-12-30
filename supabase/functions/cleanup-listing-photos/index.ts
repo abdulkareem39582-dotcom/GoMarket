@@ -130,26 +130,40 @@ Deno.serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { data: deletedObjects, error: removeError } = await userClient.storage
-      .from("listing-photos")
-      .remove(paths);
+    // A single Storage DELETE request may lock multiple object rows in an
+    // execution order chosen by PostgreSQL, which is not guaranteed to match
+    // this client's sorted input. Issue one object per request instead: each
+    // request takes at most one photo advisory lock, so it cannot form a
+    // multi-lock cycle with a listing/avatar transaction that locks paths in
+    // canonical order. Keep requests sequential; Promise.all would defeat this.
+    const deletedPaths: string[] = [];
+    let hadRemoveError = false;
+    for (const path of paths) {
+      const { data: deletedObjects, error: removeError } = await userClient.storage
+        .from("listing-photos")
+        .remove([path]);
 
-    if (removeError) {
-      console.warn("Some listing photos were denied or could not be deleted:", removeError.message);
+      if (removeError) {
+        hadRemoveError = true;
+        console.warn("A listing photo was denied or could not be deleted:", removeError.message);
+      }
+
+      for (const object of deletedObjects || []) {
+        if (object?.name === path && !deletedPaths.includes(path)) {
+          deletedPaths.push(path);
+        }
+      }
     }
 
     // Storage returns the objects it actually deleted. RLS may leave some
     // requested objects untouched, so never report the whole request as deleted.
-    const deletedPaths = [...new Set((deletedObjects || [])
-      .map((object) => object?.name)
-      .filter((name): name is string => typeof name === "string" && paths.includes(name)))];
     const deletedSet = new Set(deletedPaths);
     const retainedPaths = paths.filter((path) => !deletedSet.has(path));
 
     return respond(200, {
       deleted_paths: deletedPaths,
       retained_paths: retainedPaths,
-      ...(removeError ? { warning: "Some photos could not be deleted; retained paths are listed." } : {}),
+      ...(hadRemoveError ? { warning: "Some photos could not be deleted; retained paths are listed." } : {}),
     }, origin);
   } catch (error) {
     console.error("Listing-photo cleanup failed:", error instanceof Error ? error.message : "Unknown error");
