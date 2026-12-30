@@ -10,6 +10,9 @@ declare
   v_append_only_trigger_count integer;
   v_insert_column_grants integer;
   v_update_column_grants integer;
+  v_conversation_policy_count integer;
+  v_message_policy_count integer;
+  v_evidence_rpc_count integer;
 begin
   if to_regclass('public.admin_audit_logs') is null then
     raise exception 'public.admin_audit_logs is missing';
@@ -70,6 +73,41 @@ begin
 
   if v_insert_policy_count <> 1 then
     raise exception 'Expected direct admin audit INSERT policy is missing or ambiguous';
+  end if;
+
+  select count(*) into v_conversation_policy_count
+  from pg_policy p
+  where p.polrelid = 'public.conversations'::regclass
+    and p.polname = 'Admins can investigate reported conversations'
+    and p.polcmd = 'r'
+    and exists (
+      select 1 from unnest(p.polroles) as policy_role(role_oid)
+      where policy_role.role_oid = 0 or policy_role.role_oid = v_authenticated_oid
+    );
+
+  select count(*) into v_message_policy_count
+  from pg_policy p
+  where p.polrelid = 'public.messages'::regclass
+    and p.polname = 'Admins can review reported chat evidence'
+    and p.polcmd = 'r'
+    and exists (
+      select 1 from unnest(p.polroles) as policy_role(role_oid)
+      where policy_role.role_oid = 0 or policy_role.role_oid = v_authenticated_oid
+    );
+
+  if v_conversation_policy_count <> 1 or v_message_policy_count <> 1 then
+    raise exception 'Expected broad legacy admin chat-evidence policies are missing or ambiguous (conversations %, messages %)',
+      v_conversation_policy_count, v_message_policy_count;
+  end if;
+
+  select count(*) into v_evidence_rpc_count
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname = 'admin_record_report_evidence_view';
+
+  if v_evidence_rpc_count <> 0 then
+    raise exception 'An admin report-evidence RPC already exists; inspect live objects before using this pre-migration preflight';
   end if;
 
   select count(*) into v_append_only_trigger_count
@@ -140,3 +178,32 @@ from pg_trigger
 where tgrelid = 'public.admin_audit_logs'::regclass
   and not tgisinternal
 order by tgname;
+
+
+-- Chat-evidence policy inventory: expressions only, no message or report content.
+select
+  p.polrelid::regclass as table_name,
+  p.polname as policy_name,
+  p.polcmd as command,
+  array(
+    select case when role_oid = 0 then 'PUBLIC' else pg_catalog.pg_get_userbyid(role_oid) end
+    from unnest(p.polroles) as policy_role(role_oid)
+    order by 1
+  ) as applies_to,
+  pg_catalog.pg_get_expr(p.polqual, p.polrelid) as using_expression
+from pg_policy p
+where p.polrelid in ('public.conversations'::regclass, 'public.messages'::regclass)
+  and p.polcmd in ('r', '*')
+order by p.polrelid::regclass::text, p.polname;
+
+-- Evidence RPC inventory: routine names/signatures only.
+select
+  n.nspname as routine_schema,
+  p.proname as routine_name,
+  pg_catalog.pg_get_function_identity_arguments(p.oid) as identity_arguments,
+  p.prosecdef as security_definer
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname = 'admin_record_report_evidence_view'
+order by identity_arguments;
