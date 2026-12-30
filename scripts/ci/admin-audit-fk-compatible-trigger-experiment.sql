@@ -92,7 +92,8 @@ set search_path = ''
 as $function$
 begin
   update public.admin_audit_logs
-  set report_id = null
+  set report_id = null,
+      target_user_id = null
   where id = '91000000-0000-4000-8000-000000000020';
   return new;
 end;
@@ -102,6 +103,39 @@ create temporary table ci_audit_fk_driver (id integer) on commit drop;
 create trigger ci_audit_fk_driver_after_insert
 after insert on ci_audit_fk_driver
 for each row execute function private.ci_attempt_unrelated_nested_audit_update();
+
+-- Simulate a stale report reference in a disposable transaction while the target
+-- account still exists. The nested trigger then tries to clear BOTH references.
+-- The guard must reject because only the report parent is absent.
+set local session_replication_role = replica;
+update public.admin_audit_logs
+set report_id = '91000000-0000-4000-8000-000000000099'
+where id = '91000000-0000-4000-8000-000000000020';
+set local session_replication_role = origin;
+
+do $assertion$
+declare
+  v_mixed_parent_update_blocked boolean := false;
+begin
+  begin
+    insert into pg_temp.ci_audit_fk_driver values (0);
+  exception when sqlstate '42501' then
+    if sqlerrm not like 'Admin audit logs are append-only%' then raise; end if;
+    v_mixed_parent_update_blocked := true;
+  end;
+
+  if not v_mixed_parent_update_blocked then
+    raise exception 'A missing report parent incorrectly authorized nullifying a live target-user reference';
+  end if;
+end;
+$assertion$;
+
+-- Restore a valid report reference for the independent FK-delete tests below.
+set local session_replication_role = replica;
+update public.admin_audit_logs
+set report_id = '91000000-0000-4000-8000-000000000010'
+where id = '91000000-0000-4000-8000-000000000020';
+set local session_replication_role = origin;
 
 do $assertion$
 declare
