@@ -3,7 +3,9 @@
 **Plan date:** 30 December 2026  
 **Release target:** Safe, usable Batumi web MVP  
 **Current release PR:** #267 — draft, open, unmerged  
-**Current PR head at plan creation:** `f06f0d3898e3e804ca4ec0d70d729663e08c39fd`  
+**PR head when this checklist was first written:** `f06f0d3898e3e804ca4ec0d70d729663e08c39fd`  
+**Current evidence ledger:** [Batumi MVP release evidence ledger](./batumi-mvp-release-evidence-ledger-2026-12-30.md)  
+**Live PR head:** always verify from GitHub PR #267; the ledger records a timestamped exact-SHA snapshot.  
 **Current readiness:** 62/100 provisional; do not increase without new evidence.
 
 This is the single ordered execution plan. Work top-to-bottom. A task is not complete because code exists: it must have the stated evidence. Do not duplicate a completed test unless code, schema, environment, or risk changed.
@@ -108,7 +110,7 @@ This is the single ordered execution plan. Work top-to-bottom. A task is not com
 61. [ ] Publish the Batumi launch only after the release gate is signed off. Keep a rollback decision-maker and incident contact available.
 62. [ ] After a stable Batumi launch, plan Tbilisi next, then Kutaisi, Rustavi, Zugdidi, Gori, Poti, Telavi and other cities; do not broaden geography before Batumi operations are stable.
 
-## Current known status at plan creation
+## Current known status at plan creation (historical snapshot; use the evidence ledger for current status)
 
 | Area | Status | Evidence / caution |
 |---|---|---|
