@@ -22,5 +22,7 @@ test("listing trust summary exposes MVP-safe signals without identity verificati
   assert.match(app, /email_verified/);
   assert.match(app, /Email verified/);
   assert.match(app, /formatSellerTenure/);
-  assert.match(app, /reviewCount > 0/);\n  assert.match(app, /sellerTrust: "Seller reputation"/);\n  assert.doesNotMatch(app, /Look for verification badges on seller profiles/);
+  assert.match(app, /reviewCount > 0/);
+  assert.match(app, /sellerTrust: "Seller reputation"/);
+  assert.doesNotMatch(app, /Look for verification badges on seller profiles/);
 });
