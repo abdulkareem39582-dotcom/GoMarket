@@ -162,3 +162,14 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Seller verification is already excluded from Batumi MVP UI and browser intake is disabled in source by `20261230010000_disable_seller_verification_browser_intake.sql`. The migration revokes table/column INSERT and removes the seller request and Storage upload INSERT policies; existing requests and objects are preserved. Regression tests are present and the exact-head CI/schema-smoke runs passed.
 - **Do not mark hosted backend closure complete:** this migration has not been applied to production or staging, and live direct-API/Storage denial has not been tested. Keep seller verification excluded; no hosted mutation is authorized by this source evidence.
 - PR remains draft/open/unmerged. No production/staging resources were changed. Readiness remains 62/100 provisional.
+
+
+## Corrected audit FK guard and exact-head CI closure — 31 December 2026
+
+- Rechecked PR #267 at exact head `cd8c0d3da5e9b766de1ff90c7b4d2f68d56fc44d`; PR remains draft/open/unmerged.
+- Fixed the final migration definition of `private.reject_admin_audit_mutation()` so the narrowly scoped FK-driven nullification exception is not overwritten by a later unconditional trigger definition.
+- Updated disposable SQL diagnostic and regression tests to prove report and target-user deletion preserve the append-only audit row while nulling only the corresponding foreign key. Regression tests also inspect the final authoritative function definition.
+- Exact-head GoMarket CI [52838459486](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459486), signed-JWT smoke [52838459451](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459451), production-schema smoke [52838459584](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459584), and standalone build [52838459480](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459480) all passed. Android debug [52838459793](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459793) was skipped.
+- Exact-head preview deployment `dpl_3KoaFeqBmw1oydv1H4ZtTN8uk9ya` is READY at https://go-market-e9pdgtp25-go-market2.vercel.app.
+- This closes source/disposable CI validation for the corrected audit FK guard. Keep the production chat-evidence/audit-write boundary open pending fresh live read-only confirmation, independent security review and a verified production-derived rehearsal. Task 25 is not closed by CI alone.
+- No hosted resources were changed. Readiness remains 62/100 provisional.
