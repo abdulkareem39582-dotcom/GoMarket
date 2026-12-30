@@ -77,7 +77,7 @@ BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '$user_id';
 UPDATE public.listings SET photo_urls = ARRAY['$attach_url'] WHERE id = '$attach_listing';
-\\echo ATTACH_LOCK_HELD
+\echo ATTACH_LOCK_HELD
 SELECT pg_catalog.pg_sleep(2);
 COMMIT;
 SQL
@@ -109,7 +109,7 @@ SET LOCAL request.jwt.claim.sub = '$user_id';
 SELECT listing_photo_guard.can_delete_unreferenced_listing_photo('listing-photos','$delete_first_path');
 RESET ROLE;
 DELETE FROM storage.objects WHERE bucket_id='listing-photos' AND name='$delete_first_path';
-\\echo DELETE_LOCK_HELD
+\echo DELETE_LOCK_HELD
 SELECT pg_catalog.pg_sleep(2);
 COMMIT;
 SQL
@@ -125,7 +125,7 @@ psql -v ON_ERROR_STOP=1 <<SQL
 BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '$user_id';
-DO \\$test\\$
+DO \$test\$
 DECLARE
   v_blocked boolean := false;
 BEGIN
@@ -140,7 +140,7 @@ BEGIN
     RAISE EXCEPTION 'Attach succeeded after the Storage object was deleted';
   END IF;
 END;
-\\$test\\$;
+\$test\$;
 COMMIT;
 SQL
 wait "$locker_pid"
@@ -153,7 +153,7 @@ BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '$user_id';
 UPDATE public.listings SET photo_urls = ARRAY[]::text[] WHERE id = '$detach_listing';
-\\echo DETACH_LOCK_HELD
+\echo DETACH_LOCK_HELD
 SELECT pg_catalog.pg_sleep(2);
 COMMIT;
 SQL
