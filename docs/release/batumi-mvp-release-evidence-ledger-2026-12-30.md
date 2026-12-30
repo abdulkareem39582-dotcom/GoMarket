@@ -338,3 +338,12 @@ Exact source/test/workflow head `9a642bc082f255d582d9be0640033fafed265516` passe
 - Strengthened the disposable SQL experiment to simulate a stale/missing report parent while the target user remains live, then attempt to null both references in one nested update. The trigger must reject that mixed-parent attack. The experiment restores the valid reference before separately rehearsing legitimate FK deletion (commit `7e2f399af75e672187a6010322d29676037c1140`). Added regression assertions (commit `f808b467c4ae6f7328748e42c91bdefb906c8f03`).
 - The current PR head after these changes is `f808b467c4ae6f7328748e42c91bdefb906c8f03`. A workflow/status query immediately after the commit returned no runs yet; validation is pending. The failed prior run is retained as evidence and must not be represented as passing.
 - No hosted database, Auth, Storage, Edge Function, secret, configuration, or deployment was changed.
+
+
+## Exact-head CI completion — 30 December 2026
+
+- PR #267 remained open, draft and unmerged at source head `5e985f8f93ef027152b5bfca51ccb1e42788809e`.
+- GoMarket CI [52667488169](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488169) completed successfully. The job passed regression tests, PowerShell backup-script syntax validation, dependency vulnerability audit, production bundle build, Playwright runner and Chromium installation, local production preview startup, and browser smoke tests.
+- Exact-head standalone build [52667488218](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488218), signed-JWT authorization smoke [52667488213](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488213), and disposable production-schema smoke [52667488112](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488112) completed successfully. Android debug [52667488150](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488150) was skipped by workflow configuration.
+- This supersedes the earlier pending-CI notes for head `5e985f8f93ef027152b5bfca51ccb1e42788809e`. The audit FK guard still requires independent security review and production-derived clone rehearsal. Disposable schema smoke does not establish live production safety.
+- No production or staging database, Auth, Storage, Edge Function, secrets, configuration, deployment, DNS, or billing resources were changed.
