@@ -182,21 +182,18 @@ async function startAttachLockHolder() {
        RETURNING id
     )
     SELECT 'PHOTO_API_UPDATED=' || count(*) FROM updated;
+    SELECT 'PHOTO_API_ATTACHED=' || CASE WHEN EXISTS (
+      SELECT 1 FROM public.listings
+      WHERE id = '${listingId}'::uuid
+        AND '${publicUrl(paths.referenced)}' = ANY(photo_urls)
+    ) THEN 'yes' ELSE 'no' END;
     SELECT 'PHOTO_API_ATTACH_LOCK_HELD';
     SELECT pg_catalog.pg_sleep(6);
     COMMIT;
   `);
   const holderOutput = await waitForMarker(holder, 'PHOTO_API_ATTACH_LOCK_HELD');
-  if (!holderOutput.includes('PHOTO_API_UPDATED=1')) {
-    throw new Error(`Authenticated listing update did not affect exactly one row. Holder output: ${holderOutput.slice(-1200)}`);
-  }
-
-  const attached = await psql(`
-    SELECT coalesce(array_to_string(photo_urls, '|'), '<empty>')
-    FROM public.listings WHERE id = '${listingId}'::uuid;
-  `);
-  if (!attached.includes(publicUrl(paths.referenced))) {
-    throw new Error(`The authenticated listing transaction did not attach the referenced photo before the Storage API race. Current photo_urls: ${attached}`);
+  if (!holderOutput.includes('PHOTO_API_UPDATED=1') || !holderOutput.includes('PHOTO_API_ATTACHED=yes')) {
+    throw new Error(`Authenticated listing transaction did not attach exactly one referenced photo. Holder output: ${holderOutput.slice(-1200)}`);
   }
 
   const predicate = await psql(`
