@@ -128,7 +128,7 @@ async function waitForMarker(child, marker, timeoutMs = 5000) {
       output += chunk;
       if (output.includes(marker)) {
         clearTimeout(timer);
-        resolve();
+        resolve(output);
       }
     });
     child.stderr.on('data', (chunk) => { output += chunk; });
@@ -174,22 +174,29 @@ async function startAttachLockHolder() {
     SET LOCAL ROLE authenticated;
     SET LOCAL request.jwt.claim.sub = '${userId}';
     SET LOCAL request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';
-    UPDATE public.listings
-       SET photo_urls = ARRAY['${publicUrl(paths.referenced)}']
-     WHERE id = '${listingId}'::uuid;
+    SELECT 'PHOTO_API_UID=' || coalesce(auth.uid()::text, 'null');
+    WITH updated AS (
+      UPDATE public.listings
+         SET photo_urls = ARRAY['${publicUrl(paths.referenced)}']
+       WHERE id = '${listingId}'::uuid
+       RETURNING id
+    )
+    SELECT 'PHOTO_API_UPDATED=' || count(*) FROM updated;
     SELECT 'PHOTO_API_ATTACH_LOCK_HELD';
     SELECT pg_catalog.pg_sleep(6);
     COMMIT;
   `);
-  await waitForMarker(holder, 'PHOTO_API_ATTACH_LOCK_HELD');
+  const holderOutput = await waitForMarker(holder, 'PHOTO_API_ATTACH_LOCK_HELD');
+  if (!holderOutput.includes('PHOTO_API_UPDATED=1')) {
+    throw new Error(`Authenticated listing update did not affect exactly one row. Holder output: ${holderOutput.slice(-1200)}`);
+  }
 
   const attached = await psql(`
-    SELECT CASE WHEN '${publicUrl(paths.referenced)}' = ANY(photo_urls)
-      THEN 'yes' ELSE 'no' END
+    SELECT coalesce(array_to_string(photo_urls, '|'), '<empty>')
     FROM public.listings WHERE id = '${listingId}'::uuid;
   `);
-  if (attached !== 'yes') {
-    throw new Error('The authenticated listing transaction did not attach the referenced photo before the Storage API race.');
+  if (!attached.includes(publicUrl(paths.referenced))) {
+    throw new Error(`The authenticated listing transaction did not attach the referenced photo before the Storage API race. Current photo_urls: ${attached}`);
   }
 
   const predicate = await psql(`
