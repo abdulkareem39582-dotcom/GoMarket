@@ -182,3 +182,11 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Staging has the report-scoped 10-minute audit-backed chat-evidence SELECT policies, authenticated SELECT-only audit table privilege, append-only BEFORE UPDATE/DELETE trigger, and SECURITY DEFINER `admin_record_report_evidence_view` RPC with authenticated EXECUTE.
 - These live read-only findings confirm the production gap remains real. Keep tasks 25 and 31 open. Do not treat source/CI or staging as production rollout evidence; production-derived rehearsal and explicit approval remain required.
 - No hosted resource was modified.
+
+
+## Fresh production/staging release-control catalog recheck — 31 December 2026
+
+- Production still permits seller-verification browser intake: live catalog shows seller request INSERT and seller Storage upload INSERT policies. The RC source migration `20261230010000_disable_seller_verification_browser_intake.sql` is not deployed to production or staging. Keep hosted disablement open; preserve existing rows and objects.
+- Production still lacks the listing-photo reference guard found in staging: no listing-photo reference trigger on listings and no listing-photo-specific Storage DELETE guard in the inspected catalog. The generic Storage delete trigger is not equivalent.
+- Production still lacks `private.report_rate_limit_events`, `private.enforce_report_rate_limit()`, and report INSERT triggers on both report tables. Staging has these controls enabled.
+- These are fresh read-only catalog findings. Keep the production rollout tasks open; do not apply migrations or policies without explicit approval.
