@@ -59,7 +59,8 @@ test("CI runs the report rate-limit preflight before applying forward migrations
     assert.ok(section.includes("scripts/preflight/production-report-rate-limit-preflight.sql"));
     assert.ok(section.includes("tests/production-report-rate-limit-preflight.test.js"));
   }
+  const cronShim = workflow.indexOf("Prepare disposable pg_cron compatibility layer for preflight");
   const preflight = workflow.indexOf("Verify read-only production report rate-limit preflight");
   const migrations = workflow.indexOf("Apply selected forward-only privilege migrations");
-  assert.ok(preflight >= 0 && migrations > preflight);
+  assert.ok(cronShim >= 0 && preflight > cronShim && migrations > preflight);
 });
