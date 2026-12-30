@@ -519,3 +519,48 @@ PR #267 exact head: `9f56182a9a39eb7e88e3af41437bb954e0e7aa61` (draft/open/unmer
 - Fresh production read-only catalog inspection still shows the seller request INSERT policy, Storage upload INSERT policy, and authenticated table/column INSERT grants. Seller-verification browser intake remains enabled in production until an approved rollout is completed and separately verified.
 - No hosted database, Auth, Storage, Edge Function, secret, configuration, DNS, billing or production deployment was changed. PR remains draft/open/unmerged.
 - Readiness remains 62/100 provisional. This closes a source/disposable preflight validation gap only, not the live production release gate.
+
+
+## Exact-head CI, Supabase advisor and preview route recheck — 31 December 2026
+
+### Exact code identity and CI
+
+- PR #267 branch `fix/batumi-mvp-rc-20261228` was independently confirmed at exact head `ed64a940951ae21dec715898e5e84ba70476433f`. PR metadata: open, draft, unmerged.
+- GoMarket CI run [52841944098](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944098): success; build/audit, regression tests, dependency audit, production bundle build and Playwright browser smoke steps all succeeded.
+- Production-schema migration smoke [52841944033](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944033): success.
+- Signed-JWT authorization smoke [52841944051](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944051): success. Raw job log confirms:
+  - Admin-issued JWT reaches all 10 admin RPCs and completes a real report mutation with exactly one audit event.
+  - Authenticated non-admin JWT denied on all 10; anonymous denied on all 10; service_role denied on all 10 browser-facing admin RPCs; forged admin JWT rejected.
+  - Buyer/seller message and conversation reads are isolated; cross-conversation send, forged buyer identity and client-controlled message fields denied.
+  - Recipient read receipts work and sender cannot mark own messages read.
+  - Seller listing update/delete ownership, profile ownership and verification-flag protection, favourites owner isolation, report authorship/evidence and reporter-only report visibility passed.
+  - CLI dump/restore rehearsal restored synthetic Auth password hash, identity, session, refresh token, verified TOTP factor and Storage metadata into a clean local stack. GoTrue password sign-in, refresh-token exchange, TOTP challenge/verify and PostgREST authorization succeeded after restore.
+  - Synthetic encrypted Storage archive passed archive integrity, per-object SHA-256 and byte-for-byte restore through target Storage API.
+- Standalone build [52841944077](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944077): success. Android debug [52841944228](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944228): skipped by workflow configuration.
+- These are isolated CI/rehearsal results. They do not establish real production backup generation, off-site replication, retention, provider backup coverage, or production-derived recovery.
+
+### Listing-photo concurrency
+
+- The disposable PostgreSQL shared-photo guard contract assertion and attach/delete, delete/attach, and detach/delete concurrency scenarios passed at this exact head.
+- The non-blocking advisory-lock guard makes a competing delete attempt fail fast and retryable rather than waiting in a potentially deadlocking advisory-lock cycle.
+- Residual: no adversarial authenticated multi-object Storage API DELETE test with opposing request/object ordering has been run. Keep the direct API concurrency risk open.
+
+### Exact-head preview and public routes
+
+- Vercel deployment `dpl_FWKwfkg9cs7hNr15sqFyaC1FmdhJ` is READY for this exact head: https://go-market-j3uodp8v9-go-market2.vercel.app.
+- Direct route probes: `/` 200; `/support` 200; `/category/vehicles` 200; `/privacy` 404; `/terms` 404.
+- Source review of `src/main.jsx` confirms the only dedicated public route is `/support`; all other paths render the main app. Privacy and Terms are not implemented as public pages. Do not create placeholder legal policy text: the privacy data inventory lists unresolved operator, processing, transfer, retention and user-rights decisions requiring operator confirmation and qualified Georgian legal review.
+- Deployment build log reported a 977.96 kB JavaScript bundle (255.95 kB gzip), above Vercel's 500 kB warning threshold. Track for a focused performance pass after P0 release blockers.
+
+### Fresh read-only Supabase status
+
+- Production `rxfqmhcgdzcyqnaezxfp` and staging `xrkcbyohxnhbafqgrkfa` both report ACTIVE_HEALTHY. Security, performance and health checks completed. A critical-severity query returned zero findings for each project.
+- Warning-level findings remain. Production Auth leaked-password protection is disabled. `public.get_seller_follower_count(uuid)` is SECURITY DEFINER and executable by anon/authenticated; inspected body returns only an aggregate count and has an empty search_path. Product/security owner must explicitly decide whether public counts are intended. Multiple-permissive-policy notices are performance findings, not standalone proof of bypass.
+- Admin SECURITY DEFINER RPC bodies inspected in staging enforce `auth.uid()` membership in `public.admin_users`; signed-JWT negative tests provide separate disposable runtime evidence.
+- Supabase organization remains Free tier. No plan change or hosted mutation was performed.
+
+### Release interpretation
+
+- Keep readiness at 62/100 provisional.
+- Keep legal routes, real hosted user journeys, production-specific forward migrations and post-change negative tests, direct multi-object Storage API concurrency, real off-site backup/retention/restore, commercial hosting eligibility and final production release gate open.
+- No production or staging database, Auth, Storage, Edge Function, secrets/configuration, DNS, billing, or production deployment was changed.
