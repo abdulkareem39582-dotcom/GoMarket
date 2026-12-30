@@ -73,7 +73,7 @@ test("forward migration uses the same independently checked FK-compatible audit 
   assert.ok(start >= 0 && end > start, "forward migration must end with a complete audit mutation guard");
   const guard = migration.slice(start, end);
   assert.equal(
-    (migration.match(/create or replace function private\\.reject_admin_audit_mutation\\(\\)/g) || []).length,
+    (migration.match(/create or replace function private\.reject_admin_audit_mutation\(\)/g) || []).length,
     2,
     "both consolidated definitions must be accounted for; the final definition is authoritative",
   );
