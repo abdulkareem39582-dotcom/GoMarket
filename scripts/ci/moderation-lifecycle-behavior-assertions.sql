@@ -276,6 +276,16 @@ $$;
 reset role;
 
 -- Admin-hidden listings must not be reactivated or unmarked by their seller.
+-- Prove the seller has the UPDATE privileges needed to reach the trigger, so
+-- the negative assertions cannot pass merely because of a missing column grant.
+do $moderation_hidden_privileges$
+begin
+  if not has_column_privilege('authenticated','public.listings','status','UPDATE')
+     or not has_column_privilege('authenticated','public.listings','details','UPDATE') then
+    raise exception 'Seller listing UPDATE column privileges are missing; moderation trigger test would be inconclusive';
+  end if;
+end;
+$moderation_hidden_privileges$;
 -- Only the audited administrator RPC may restore this lifecycle state.
 set local role authenticated;
 set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
