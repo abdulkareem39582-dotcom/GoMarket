@@ -31,6 +31,7 @@ test("real Storage API smoke verifies partial multi-delete, retry safety and pos
     new URL("../scripts/ci/listing-photo-storage-api-fixture.sql", import.meta.url),
     "utf8",
   );
+  assert.ok(fixture.includes('create policy "CI listing owners can view their listings"'));
   assert.ok(fixture.includes("drop policy %I on storage.objects"));
   assert.ok(fixture.includes('create policy "Users delete photos in their own folder"'));
   for (const expected of [
