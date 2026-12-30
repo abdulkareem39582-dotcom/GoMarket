@@ -564,3 +564,16 @@ PR #267 exact head: `9f56182a9a39eb7e88e3af41437bb954e0e7aa61` (draft/open/unmer
 - Keep readiness at 62/100 provisional.
 - Keep legal routes, real hosted user journeys, production-specific forward migrations and post-change negative tests, direct multi-object Storage API concurrency, real off-site backup/retention/restore, commercial hosting eligibility and final production release gate open.
 - No production or staging database, Auth, Storage, Edge Function, secrets/configuration, DNS, billing, or production deployment was changed.
+
+
+## Production public-route verification — 31 December 2026
+
+Read-only Vercel production deployment history and HTTP probes:
+
+- Project production deployment: `dpl_Gi89BQMsrLNZvdCjHeo4wRKY32LG`, branch `main`, commit `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c`, state READY. It is separate from PR #267's preview branch.
+- `https://go-market-one.vercel.app/` returned HTTP 200.
+- `/support` returned HTTP 404.
+- `/privacy` returned HTTP 404.
+- `/terms` returned HTTP 404.
+- The current RC preview's support route works, but the production domain is still serving the older main deployment. This is a production release gap, not merely an SEO metadata issue.
+- No production deployment, alias, domain, DNS or project setting was changed. Do not deploy PR #267 until the outstanding security, legal, backup, hosting and final acceptance gates are explicitly cleared.
