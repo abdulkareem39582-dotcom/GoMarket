@@ -433,3 +433,31 @@ PR #267 was rechecked at exact source head `cd8c0d3da5e9b766de1ff90c7b4d2f68d56f
 - The production-derived clone remains unavailable under the current project/plan constraints; do not describe disposable CI as a substitute.
 - No production/staging database, Auth, Storage, Edge Function, secret, configuration, DNS, billing or production deployment was changed. PR #267 remains draft/open/unmerged.
 - Readiness remains 62/100 provisional; the corrected CI closes the source/disposable validation item only, not the live release gates.
+
+
+## Fresh live admin chat-evidence and audit-write boundary recheck — 31 December 2026
+
+A new read-only SQL catalog inspection was performed against the live production and staging Supabase projects after the exact-head CI closure above. No SQL mutation was run.
+
+### Production (still release-blocking)
+
+- `public.conversations` still has `Admins can investigate reported conversations` SELECT policy whose predicate checks only membership in `public.admin_users`; it is not tied to a report-evidence audit event.
+- `public.messages` still has `Admins can review reported chat evidence` SELECT policy with the same broad admin-membership-only predicate.
+- `public.admin_audit_logs` still has `Admins can create moderation audit logs` INSERT policy.
+- `authenticated` still has table-level INSERT, UPDATE and DELETE privileges on `public.admin_audit_logs`, plus residual column-level INSERT and UPDATE grants on all seven audit columns (`id`, `admin_id`, `report_id`, `target_user_id`, `action`, `notes`, `created_at`). This confirms that direct browser-role audit writes are not merely a stale policy-name artifact.
+- No `admin_audit_logs_immutable` trigger was found in production. No `admin_record_report_evidence_view` routine or routine EXECUTE grant was found in production.
+- Consequently, production audit rows cannot currently establish that a report-evidence view was recorded through the intended audited RPC. Admin chat evidence remains broadly readable to all admins under the current production policies.
+
+### Staging (reference implementation)
+
+- Staging has narrower `conversations` and `messages` SELECT policies requiring the same admin's recent `report_evidence_viewed` audit row joined to the corresponding `user_reports.conversation_id`, with a 10-minute window.
+- Staging has no direct admin INSERT policy on `admin_audit_logs`; authenticated table privilege inspection returned SELECT only.
+- Staging has `admin_audit_logs_immutable` BEFORE UPDATE/DELETE trigger.
+- Staging has `public.admin_record_report_evidence_view`, SECURITY DEFINER, with EXECUTE granted to authenticated and postgres. Its inspected definition checks `auth.uid()` against `admin_users`, locks the requested report row, and writes a `report_evidence_viewed` audit event before returning the report ID/action.
+- Staging is a reference for intended behavior, not proof that its exact migration history or data can be blindly replayed to production. Production and staging migration ledgers have previously been found divergent.
+
+### Required next gate
+
+Keep checklist tasks 25 and 31 open. Before any production rollout, independently review the complete forward migration and dependencies, verify FK-trigger behavior and all grants/policies on a verified production-derived clone, test non-admin/admin negative cases and report-scoped access, and prepare a forward-only rollout/rollback strategy. The production-derived clone remains unavailable under current project/plan constraints. Do not apply changes to production or staging without explicit approval.
+
+No hosted database, Auth, Storage, Edge Function, secret, configuration, deployment, DNS or billing resource was changed.
