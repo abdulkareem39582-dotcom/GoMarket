@@ -43,3 +43,12 @@ This currently creates an orphan-storage risk rather than a demonstrated cross-u
 ## Release decision
 
 Do not mark production listing-photo integrity as verified. Keep the client-side cleanup utilities fail-closed, but recognize that they cannot compensate for the live production Storage policy. No production or staging mutation was performed during this audit.
+
+
+## Additional staging drift discovered in trigger inventory
+
+A second read-only query of non-internal triggers on `public.listings` and `public.profiles` found that staging has `guard_listing_photo_reference_changes` on listings, but **does not have** the profile-avatar trigger. The corresponding function `listing_photo_guard.guard_profile_avatar_reference_change()` is also absent in staging. Production has neither listing-photo guard trigger nor profile-avatar guard trigger.
+
+This is a partial application/schema drift relative to the branch migration file, which defines both the listing trigger and the profile-avatar trigger. The staging DELETE policy's SECURITY DEFINER predicate does check existing profile avatar URLs during deletion, but without the profile trigger there is no shared advisory-lock serialization for concurrent avatar attachment/detachment versus deletion. Therefore staging is not a complete concurrency rehearsal of the migration's intended listing + avatar lifecycle.
+
+The queried `supabase_migrations.schema_migrations` table returned no matching `20261227130000` version in either environment. Do not infer migration provenance from the live objects alone; reconcile the actual migration ledger/table shape separately. The exact live functions, triggers, and policy expressions remain the source of truth for current behavior.
