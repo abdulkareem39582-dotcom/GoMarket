@@ -26,6 +26,9 @@ test("experiment proves direct audit UPDATE and DELETE remain denied", () => {
   assert.match(experiment, /Direct audit UPDATE unexpectedly succeeded/);
   assert.match(experiment, /Direct audit DELETE unexpectedly succeeded/);
   assert.match(experiment, /unrelated nested trigger unexpectedly nullified/);
+  assert.match(experiment, /set report_id = null,\s+target_user_id = null/);
+  assert.match(experiment, /missing report parent incorrectly authorized nullifying a live target-user reference/);
+  assert.match(experiment, /set report_id = '91000000-0000-4000-8000-000000000099'/);
   assert.match(experiment, /v_unrelated_nested_blocked/);
   assert.match(experiment, /v_update_blocked/);
   assert.match(experiment, /v_delete_blocked/);
