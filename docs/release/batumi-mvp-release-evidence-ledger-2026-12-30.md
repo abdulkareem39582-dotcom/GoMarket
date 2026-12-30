@@ -278,3 +278,24 @@ Exact source/test/workflow head `e15c07a626191c46653066892fafb90574cbbbc1` passe
 - Standalone build [52662638383](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662638383).
 
 **Status:** promising candidate, not a production migration. The trigger-depth assumption and all indirect/nested update paths still need security review and a production-derived clone rehearsal. No hosted changes were made.
+
+
+### Hardened FK-compatible audit trigger experiment — 30 Dec 2026
+
+The first `pg_trigger_depth()` candidate was strengthened before considering any migration:
+- Trigger function is SECURITY DEFINER, owned by `postgres`, with empty `search_path`.
+- It permits only nested FK nullification of `report_id` and/or `target_user_id`, with every other audit field unchanged.
+- It verifies the referenced `public.user_reports` or `auth.users` row is actually absent before allowing the nullification.
+- Direct audit UPDATE and DELETE remain denied.
+- A synthetic unrelated nested trigger that tries to null a still-live report reference is rejected.
+- The report and target-user FK deletions succeed, leaving the immutable audit row with only the deleted references nulled.
+- The whole experiment runs inside a transaction and rolls back the function replacement and all synthetic rows.
+
+Exact source/test/workflow head `07dcdc01d35206489ed6a2e1f89720e270ea1d09` passed:
+- Production-schema smoke [52663130753](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130753), including preflights, known-conflict diagnostic, hardened FK-compatible experiment, listing-photo concurrency and disposable backup/restore.
+- GoMarket CI [52663130761](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130761): 657/657 tests, dependency audit, production build and Playwright 12/12.
+- Signed-JWT authorization smoke [52663130771](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130771): passed.
+- Standalone build [52663130846](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130846): passed.
+- Android debug [52663130779](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130779): skipped by workflow configuration.
+
+This remains a disposable experiment, not a migration. A production-derived clone rehearsal and independent security review of trigger-depth and privilege assumptions remain mandatory.
