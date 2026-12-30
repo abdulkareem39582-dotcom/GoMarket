@@ -146,19 +146,34 @@ SQL
 wait "$locker_pid"
 locker_pid=""
 
-# Case 3: detach wins the lock. A concurrent delete predicate waits, then
-# observes the committed detach and returns true (safe cleanup can proceed).
+# Case 3: detach holds the lock. A concurrent delete must fail fast rather
+# than wait; after the detach commits, a retry can safely proceed.
 psql -v ON_ERROR_STOP=1 -q >"$tmpdir/detach-holder.log" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '$user_id';
 UPDATE public.listings SET photo_urls = ARRAY[]::text[] WHERE id = '$detach_listing';
-\echo DETACH_LOCK_HELD
+\\echo DETACH_LOCK_HELD
 SELECT pg_catalog.pg_sleep(2);
 COMMIT;
 SQL
 locker_pid=$!
 wait_for_marker "$tmpdir/detach-holder.log" "DETACH_LOCK_HELD" "$locker_pid"
+
+delete_during_detach="$(psql -Atq -v ON_ERROR_STOP=1 <<SQL
+BEGIN;
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '$user_id';
+SELECT listing_photo_guard.can_delete_unreferenced_listing_photo('listing-photos','$detach_path');
+COMMIT;
+SQL
+)"
+if [[ "$delete_during_detach" != "f" ]]; then
+  echo "::error::Delete predicate did not fail fast while detach held the photo lock: $delete_during_detach"
+  exit 1
+fi
+wait "$locker_pid"
+locker_pid=""
 
 delete_after_detach="$(psql -Atq -v ON_ERROR_STOP=1 <<SQL
 BEGIN;
@@ -169,10 +184,8 @@ COMMIT;
 SQL
 )"
 if [[ "$delete_after_detach" != "t" ]]; then
-  echo "::error::Delete predicate did not observe the committed detach after waiting for its lock: $delete_after_detach"
+  echo "::error::Delete retry did not observe the committed detach: $delete_after_detach"
   exit 1
 fi
-wait "$locker_pid"
-locker_pid=""
 
 echo "Listing-photo attach/delete, delete/attach, and detach/delete races serialized safely."
