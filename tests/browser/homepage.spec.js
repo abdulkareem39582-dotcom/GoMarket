@@ -4,6 +4,13 @@ import { test, expect } from "@playwright/test";
 
 test("homepage renders without the application error screen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/rest/v1/rpc/search_public_listings", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ listing: null, total_count: 0 }])
+    });
+  });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
 
   await expect(page).toHaveTitle(/GoMarket/i);
