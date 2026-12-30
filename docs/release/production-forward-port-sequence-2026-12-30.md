@@ -38,6 +38,24 @@ Do not replay staging migrations or reuse staging migration history in productio
 - The current branch function calls six RPCs: `acquire_user_moderation_lock`, `apply_user_moderation`, `record_user_moderation_failure`, `release_user_moderation_lock`, `mark_user_moderation_reconciliation`, and `list_user_moderation_operation_locks`. Staging v4 additionally calls `begin_user_moderation_reconciliation`, `finish_user_moderation_reconciliation`, and `service_record_moderation_reconciliation_audit`. Confirm the exact RPC dependency set against the exact Edge Function source selected for any future rollout; do not treat these versions as interchangeable.
 - Staging `cleanup-listing-photos` v5 validates the caller with Auth and uses the caller JWT for Storage deletion, leaving Storage RLS as the final deletion gate. It is not deployed in production and depends on the reference-aware Storage policy being installed first.
 
+## 1A. Clone availability and backup route (checked 30 Dec 2026)
+
+The connected Supabase organization `GoMarket` (`yvicjxadmejywiibkksd`) is on the **Free** plan. It currently contains only the production and staging projects; there is no disposable production-derived clone. The production project is in `ap-northeast-1`, Postgres 17.12.
+
+Supabase's documented **Restore to a New Project** workflow requires a paid plan and physical backups enabled. Free-tier projects are instead directed to create logical backups with the Supabase CLI `db dump` and maintain off-site copies. The two existing project slots are already occupied. No project was created, no plan was upgraded, and no project was paused.
+
+Relevant current Supabase documentation:
+- [Restore to a new project](https://supabase.com/docs/guides/platform/clone-project): paid plan + physical backups; database-only copy; Storage objects, Edge Functions, Auth settings, Realtime settings and other configuration require separate handling. Physical restore also copies cron jobs and external-operation extensions that may start immediately.
+- [Database backups](https://supabase.com/docs/guides/platform/backups): Pro/Team/Enterprise daily backup behavior; Free projects should use CLI logical dumps and off-site backups.
+
+### Safe options, in preferred order
+
+1. **Paid-plan physical restore to a new project:** only after the user approves the plan/cost. Review the quoted monthly cost before creating anything. Before using the clone, inventory and disable/restrict cron jobs, webhooks, `pg_net`, and any other extension capable of calling external services. Treat the restored Auth data as sensitive production data. Storage objects and Edge Functions still need separate handling; this task's SQL rehearsal can begin with a database clone only if the database is restored completely and those non-database dependencies are accounted for.
+2. **Free-plan logical dump to a separately available isolated project:** use `supabase db dump` / PostgreSQL restore with a controlled, secure runner and an independently available target project. The organization currently has no spare project slot. Do not pause staging or create another organization/project as a workaround without explicit approval and a cost/availability check. A logical restore must preserve the relevant auth/schema/roles/extensions and be verified against the production baseline; it is not automatically equivalent to a physical clone.
+3. **If neither route is available:** stop at source review and disposable CI. Do not label schema-only CI as production-clone evidence and do not apply any candidate migration to production or staging.
+
+**Current blocker:** no isolated target and no demonstrated production backup export/restore. The next action is to obtain an approved isolated target and backup route, not to run SQL against either existing project.
+
 ## 2. Migration and release sequence
 
 ### Gate 0 — Build a real production-derived rehearsal target
