@@ -1,5 +1,7 @@
 -- Verify the shared listing-photo guard's schema, trigger and delete policy contract.
-do $$
+do $
+declare
+  v_delete_function text;
 begin
   -- Exercise real decoder/path-helper behavior (not only catalog presence).
   if listing_photo_guard.decode_url_path('owner/a%20b.jpg') <> 'owner/a b.jpg'
@@ -140,6 +142,15 @@ begin
       and polname = 'Users delete photos in their own folder'
   ) then
     raise exception 'Legacy unrestricted listing-photo delete policy remains';
+  end if;
+
+  select pg_catalog.pg_get_functiondef(
+    'listing_photo_guard.can_delete_unreferenced_listing_photo(text,text)'::regprocedure
+  ) into v_delete_function;
+
+  if pg_catalog.strpos(v_delete_function, 'pg_try_advisory_xact_lock') = 0
+     or pg_catalog.strpos(v_delete_function, 'pg_advisory_xact_lock') > 0 then
+    raise exception 'Listing-photo delete predicate must use a nonblocking advisory lock';
   end if;
 
   if has_function_privilege(
