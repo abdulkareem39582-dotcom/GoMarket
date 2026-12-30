@@ -20,6 +20,9 @@ on:
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
       - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
+      - "scripts/ci/production-admin-audit-preflight-fixture.sql"
+      - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
+      - "tests/production-admin-audit-preflight.test.js"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
       - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
@@ -107,6 +110,12 @@ jobs:
 
       - name: Restore the trusted auth.users trigger contract
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-auth-trigger.sql
+
+      - name: Seed disposable legacy admin-audit column grants for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-admin-audit-preflight-fixture.sql
+
+      - name: Verify read-only production admin-audit baseline preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-admin-audit-boundary-preflight.sql
 
       - name: Verify read-only production moderation baseline preflight
         run: |
