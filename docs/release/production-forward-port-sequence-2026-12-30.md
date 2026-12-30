@@ -29,6 +29,7 @@ Do not replay staging migrations or reuse staging migration history in productio
 6. **The message read-state insert guard is absent.** Production has a message-content update guard, but no insert trigger enforcing a null initial `read_at`.
 7. **Moderation lifecycle foundation is absent.** Production has no event-history/snapshot/operation-lock tables or lifecycle/recovery RPCs. The existing `user_moderation` table has the legacy `suspended` / `permanently_banned` constraint and is empty at this check.
 8. **Existing report submission helper remains.** `private.can_submit_chat_report(uuid,uuid,uuid,uuid)` exists as SECURITY DEFINER with empty search_path and authenticated-only EXECUTE. Preserve it unless clone tests demonstrate a specific incompatibility.
+9. **Production report abuse limiting is absent.** Production has no `private.report_rate_limit_events`, no `private.enforce_report_rate_limit()` function, and no INSERT triggers on `user_reports` or `listing_reports`. The generic production rate-limit cleanup job does not clean report events. Staging has the shared 10-per-hour per-user limiter and a separate daily cleanup job; its migration ledger records `20261219011356` and `20261219163536`. The branch contains production candidate migrations `20261227150000_add_report_rate_limits.sql` and `20261228200100_schedule_report_rate_limit_cleanup.sql`. Do not treat staging parity as production evidence.
 
 ### Edge Function source comparison
 
@@ -68,6 +69,18 @@ Relevant current Supabase documentation:
 6. Confirm that all existing rows and objects are preserved. Stop if the restore is incomplete or any baseline assertion differs unexpectedly.
 
 **Exit condition:** a production-derived clone with reproducible preflight evidence. The existing schema-only CI baseline is useful but is not a substitute for this restore.
+
+### Gate 0A — Shared report abuse rate limit (P1)
+
+Production currently has no shared per-user report rate limiter: the private event table, trigger function, INSERT triggers on both report tables, and report-event cleanup cron job are absent. Staging has a 10-per-hour budget shared across listing and user reports, but staging migration history is not replay-compatible with production.
+
+Use the branch source candidates as reviewed material, not as authority to push staging history:
+- `supabase/migrations/20261227150000_add_report_rate_limits.sql`
+- `supabase/migrations/20261228200100_schedule_report_rate_limit_cleanup.sql`
+
+The disposable production-schema smoke applies both candidates and exercises the shared budget behavior (ten listing reports consume the same hourly budget and the next user report is rejected); it also checks private-table grants, RLS, trigger presence and the cleanup schedule. These checks passed at source head `d0feea9855c08a69a7bb07b5d893afaa96b291f8`, but schema-only CI is not a production-derived clone.
+
+**Tests before rollout:** production-derived clone; authenticated user can submit up to ten reports total across both report types per hour; the eleventh is rejected without persisting a row; another user has an independent budget; anon and mismatched reporter IDs are rejected; event table is inaccessible to API roles; cleanup retains only the intended two-day event window; repeated scheduling creates one named cron job. Obtain explicit approval before any hosted migration or cron change.
 
 ### Gate 1 — Report-gated, audited chat evidence
 
@@ -177,3 +190,14 @@ Only if account suspension/ban/restore becomes an explicit MVP requirement:
 - Hosted production/staging mutations: **none performed in this work**.
 
 **Release readiness remains 62/100 provisional.** No readiness increase is justified by a planning document or catalog inspection alone.
+
+
+## 6. Scheduled-job audit (read-only, 30 Dec 2026)
+
+- pg_cron 1.6.4 is present in both production and staging.
+- `gomarket-listing-expiry-reminders` is active daily at 09:00 UTC in both projects; 7 successful runs and 0 failures were recorded over the last 7 days. The function inserts deduplicated reminders for active listings expiring within 3 days; it does not itself transition listing status. Production `search_public_listings` filters out listings whose `expires_at` has passed; 5 active listings and 0 past-expiry active listings were observed.
+- `gomarket-clean-rate-limit-events` is active daily at 03:17 UTC in both projects; 7 successes and 0 failures. Production's command cleans `private.rate_limit_events`, not report-rate-limit events.
+- Staging has `gomarket-clean-report-rate-limit-events` at 03:17 UTC (7 successes, 0 failures); production lacks this job because the report limiter table/function/triggers are absent.
+- Production alone has `gomarket-promotion-expiry-reminders` hourly (168 successes, 0 failures). It updates active promotion rows to expired and inserts deduplicated notifications; no active promotion rows existed at inspection (1 expired, 2 pending). This is out-of-MVP functionality but remains active. No cron job was disabled or changed.
+
+No cron job, table, trigger, function, row, or hosted setting was changed during this audit.
