@@ -9,7 +9,7 @@ test("public listing feed uses bounded RPC pages and exact totals", async () => 
   assert.match(source, /p_limit:\s*LISTING_PAGE_SIZE/);
   assert.match(source, /const LISTING_PAGE_SIZE = 24/);
   assert.match(source, /setTotalListingCount\(count\)/);
-  assert.match(source, /setHasMoreListings\(offset \+ activePage\.length < count\)/);
+  assert.match(source, /setHasMoreListings\(listingNextOffsetRef\.current < count\)/);
 });
 
 test("listing search and stable filters are sent to the database before pagination", async () => {
