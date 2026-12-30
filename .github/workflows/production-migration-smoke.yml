@@ -19,6 +19,8 @@ on:
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "tests/admin-audit-append-only-fk-behavior.test.js"
       - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
       - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
@@ -54,6 +56,8 @@ on:
       - "scripts/ci/pg-cron-compatibility-shim.sql"
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "tests/admin-audit-append-only-fk-behavior.test.js"
       - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
       - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
@@ -198,6 +202,9 @@ jobs:
 
       - name: Assert administrator writes use audited RPCs only
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-moderation-policy-assertions.sql
+
+      - name: Diagnose append-only audit foreign-key delete behavior (disposable only)
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-audit-append-only-fk-behavior.sql
 
       - name: Exercise non-admin and anonymous denial for every admin RPC
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-rpc-negative-authz-assertions.sql
