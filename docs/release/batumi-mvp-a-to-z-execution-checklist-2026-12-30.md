@@ -190,3 +190,14 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Production still lacks the listing-photo reference guard found in staging: no listing-photo reference trigger on listings and no listing-photo-specific Storage DELETE guard in the inspected catalog. The generic Storage delete trigger is not equivalent.
 - Production still lacks `private.report_rate_limit_events`, `private.enforce_report_rate_limit()`, and report INSERT triggers on both report tables. Staging has these controls enabled.
 - These are fresh read-only catalog findings. Keep the production rollout tasks open; do not apply migrations or policies without explicit approval.
+
+
+## Seller-verification browser-intake preflight and exact-head CI closure — 31 December 2026
+
+- Added a read-only preflight for the production seller-verification request INSERT privilege and both legacy browser INSERT policies (request table and Storage objects).
+- Added a disposable CI-only Storage policy fixture and regression tests; wired fixture then preflight before selected forward migrations.
+- CI initially caught a wrong workflow-step lookup and a duplicate preflight step placed before the fixture. Both were corrected. The final exact-head workflow ordering is verified in source: fixture → one preflight → migration application.
+- Exact PR head `9f56182a9a39eb7e88e3af41437bb954e0e7aa61`: GoMarket CI [52839595733](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595733), schema smoke [52839595857](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595857), signed JWT [52839596177](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839596177), and standalone build [52839595744](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595744) all passed. Android [52839595914](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595914) was skipped.
+- Exact-head preview `dpl_B517DnyPjHBxDy2LevJLA9K9KcnQ` is READY: https://go-market-mtliy946z-go-market2.vercel.app.
+- Keep hosted seller-verification disablement open: fresh production catalog inspection still shows request INSERT and Storage upload INSERT policies and authenticated INSERT grants. CI is disposable evidence only.
+- No hosted resource was changed. PR #267 remains draft/open/unmerged; readiness remains 62/100 provisional.
