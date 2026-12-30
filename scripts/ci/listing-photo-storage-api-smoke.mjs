@@ -84,6 +84,14 @@ async function createAndLoginUser() {
     throw new Error(`Could not sign in disposable photo API user (HTTP ${login.response.status}).`);
   }
   accessToken = login.data.access_token;
+  const claims = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8'));
+  if (claims.sub !== userId || claims.role !== 'authenticated') {
+    throw new Error('Disposable Storage API access token does not identify the expected authenticated owner.');
+  }
+  const currentUser = await request('/auth/v1/user', { bearer: accessToken });
+  if (!currentUser.response.ok || currentUser.data?.id !== userId) {
+    throw new Error(`GoTrue did not validate the disposable owner JWT (HTTP ${currentUser.response.status}).`);
+  }
 }
 
 async function upload(path) {
@@ -149,6 +157,26 @@ async function startAttachLockHolder() {
     COMMIT;
   `);
   await waitForMarker(holder, 'PHOTO_API_ATTACH_LOCK_HELD');
+
+  const attached = await psql(`
+    SELECT CASE WHEN '${publicUrl(paths.referenced)}' = ANY(photo_urls)
+      THEN 'yes' ELSE 'no' END
+    FROM public.listings WHERE id = '${listingId}'::uuid;
+  `);
+  if (attached !== 'yes') {
+    throw new Error('The authenticated listing transaction did not attach the referenced photo before the Storage API race.');
+  }
+
+  const predicate = await psql(`
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SET LOCAL request.jwt.claim.sub = '${userId}';
+    SELECT listing_photo_guard.can_delete_unreferenced_listing_photo('listing-photos','${paths.referenced}');
+    COMMIT;
+  `);
+  if (predicate !== 'f') {
+    throw new Error(`The reference-delete predicate did not fail closed while the attach lock was held (result: ${predicate}).`);
+  }
 }
 
 async function cleanup() {
@@ -213,6 +241,18 @@ try {
 
   await startAttachLockHolder();
 
+  const extraDeletePolicies = await psql(`
+    SELECT count(*)
+    FROM pg_catalog.pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND cmd IN ('DELETE', 'ALL')
+      AND policyname <> 'Users delete unreferenced listing photos in their own folder';
+  `);
+  if (extraDeletePolicies !== '0') {
+    throw new Error(`Unexpected permissive Storage DELETE/ALL policy remains beside the candidate guard (${extraDeletePolicies}).`);
+  }
+
   // Exercise two real Storage API multi-object DELETE requests in opposite
   // path orders while the listing transaction owns the referenced photo lock.
   const startedAt = Date.now();
@@ -231,7 +271,7 @@ try {
     throw new Error(`Opposing multi-object Storage deletes did not fail fast under lock contention (${elapsedMs} ms).`);
   }
   if (!(await objectExists(paths.referenced))) {
-    throw new Error('A referenced listing photo was deleted during concurrent multi-object Storage API requests.');
+    throw new Error(`A referenced listing photo was deleted during concurrent multi-object Storage API requests. HTTP ${forward.response.status}/${reverse.response.status}; response bodies: ${JSON.stringify([forward.data, reverse.data]).slice(0, 1200)}`);
   }
   if (await objectExists(paths.unreferenced)) {
     throw new Error('The multi-object Storage API requests did not delete the unreferenced object while retaining the referenced object.');
