@@ -5,7 +5,7 @@
 **Release PR:** [#267 — Draft: GoMarket Batumi MVP release candidate](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/267)  
 **Branch:** `fix/batumi-mvp-rc-20261228`  
 **Latest source-tested commit:** `b7f7327aabf1b90067542a5864b28771dd29b47e`  
-**Current PR head at this update:** `c50da1f183e3981207187f4e8e8acc035fa6e099` (documentation-only follow-up; all PR checks passed; push GoMarket CI still in progress; Android debug skipped)  
+**Current PR head at this update:** `f69bcba56c7ed33bb1a6aee70a236fda6aa588e7` (documentation-only follow-up; all PR and push checks passed; Android debug skipped)  
 **Base:** `main` at `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c`  
 **Readiness:** 62/100 provisional; not a launch approval.
 
@@ -65,9 +65,9 @@ The large PR commit count and 207-file diff are a reviewability risk. Do not inf
 - Earlier run [52644031456](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644031456) failed because the test harness expected a bare boolean while psql emitted a formatted table. The harness output mode was corrected; the exact-head runs above passed.
 - CI results validate source against disposable test infrastructure only. They do not establish live hosted schema parity, a production migration, or real-user acceptance.
 
-### Ledger-only follow-up head `c50da1f183e3981207187f4e8e8acc035fa6e099`
+### Ledger-only follow-up head `f69bcba56c7ed33bb1a6aee70a236fda6aa588e7`
 
-This commit only updates release documentation; application source is unchanged from the fully tested `b7f7327...` parent. Exact-head PR checks passed: GoMarket CI [52644910452](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644910452), build [52644910451](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644910451), signed-JWT [52644910361](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644910361), and production-schema smoke [52644910489](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644910489). Android [52644910432](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644910432) was skipped. Push GoMarket CI [52644902648](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644902648) was still in progress at snapshot; push build [52644902558](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644902558) passed. The exact c50da head has no Vercel deployment record; latest READY preview is its docs-only parent `6e1486a...`, with identical application source.
+This commit only updates release documentation; application source is unchanged from the fully tested `b7f7327...` parent. Exact-head PR checks passed: GoMarket CI [52645216662](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645216662), build [52645216698](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645216698), signed-JWT [52645216594](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645216594), and production-schema smoke [52645216532](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645216532). Android [52645216576](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645216576) was skipped. Push GoMarket CI [52645208978](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645208978) and build [52645209001](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52645209001) both passed. The exact f69bc head has no Vercel deployment record; latest READY preview is its docs-only parent `6e1486a...`, with identical application source.
 
 ## 4. Release blockers and evidence status
 
@@ -76,7 +76,7 @@ Statuses use: **discovered**, **investigated**, **implemented**, **tested**, **v
 | Priority | Area / finding | Status | Evidence / next action |
 |---|---|---|---|
 | P0 | Hosted buyer/seller/admin acceptance | Discovered; runbook prepared, not executed | Execute only in an approved isolated environment with disposable identities; staging writes require exact approval |
-| P0 | Current-head preview and browser journeys | Latest READY preview is at source-identical parent; exact current head has no deployment record; interactive preview acceptance open | Preview SHA `6e1486a…` contains the same application source as current docs-only head `c50da1f…`. `/`, `/support`, `/category/vehicles` return 200; `/privacy` and `/terms` return 404. CI Playwright 12/12 ran against a local production preview, not the hosted Vercel preview; still perform interactive acceptance on the deployed preview |
+| P0 | Current-head preview and browser journeys | Latest READY preview is at source-identical parent; exact current head has no deployment record; interactive preview acceptance open | Preview SHA `6e1486a…` contains the same application source as current docs-only head `f69bcba…`. `/`, `/support`, `/category/vehicles` return 200; `/privacy` and `/terms` return 404. CI Playwright 12/12 ran against a local production preview, not the hosted Vercel preview; still perform interactive acceptance on the deployed preview |
 | P0 | Hosted backup export and clean isolated restore | Disposable PostgreSQL backup/restore CI smoke passed; hosted recovery open | Run actual hosted export and restore only with explicit approval and an approved isolated target |
 | P0 | Production-derived isolated recovery | Discovered; not performed | Obtain approved isolated target/resource and rehearse; no production data copied to shared staging |
 | P1 | Production listing-photo reference-aware deletion guard | Source migration implemented; disposable CI assertions and three concurrency races passed; not deployed | Production owner-folder DELETE policy lacked the reference-aware guard at last live inspection; still requires production-derived forward-only migration, profile-avatar reference validation, and approved rehearsal |
@@ -95,7 +95,7 @@ Statuses use: **discovered**, **investigated**, **implemented**, **tested**, **v
 
 Read-only inspection on 30 Dec 2026:
 - Vercel team `GoMarket` is on the Hobby plan.
-- Latest READY release-branch preview is `https://go-market-1199d2iy7-go-market2.vercel.app`, built from `6e1486a8...`. The current `c50da1f...` commit only changes release documentation, so application source is identical. There is no deployment record for exact SHA `c50da1f...` at snapshot time.
+- Latest READY release-branch preview is `https://go-market-1199d2iy7-go-market2.vercel.app`, built from `6e1486a8...`. The current `f69bcba...` commit only changes release documentation, so application source is identical. There is no deployment record for exact SHA `f69bcba...` at snapshot time.
 - On the READY preview, `/`, `/support`, and `/category/vehicles` return 200; `/privacy` and `/terms` return 404. The public support route is reachable; legal routes remain absent.
 - Production domain `https://go-market-one.vercel.app/` returns 200; `/privacy`, `/terms`, and `/support` each return 404.
 - Production `/robots.txt`, `/sitemap.xml`, `/category/vehicles`, and five sampled sitemap listing URLs return 200; sampled listing HTML includes canonical URLs and listing-specific titles/descriptions.
@@ -103,7 +103,25 @@ Read-only inspection on 30 Dec 2026:
 - `src/main.jsx` and `vercel.json` in the PR branch route `/support`; `src/SupportPage.jsx` supplies EN/KA/RU public support content. The privacy inventory explicitly says it is not a public policy and that placeholders/invented legal terms must not be published.
 - No deployment, promotion, domain/DNS change, or Vercel setting change was performed.
 
-## 6. Environment safety record
+## 6. Live Supabase drift evidence (read-only, 30 Dec 2026)
+
+Both production `rxfqmhcgdzcyqnaezxfp` and staging `xrkcbyohxnhbafqgrkfa` are `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002, region `ap-northeast-1` (Tokyo). The live migration ledgers contain **57 production entries and 73 staging entries, with zero shared version IDs**. This is drift, not a replay plan. Do not push or replay staging migrations to production.
+
+| Area | Production observation | Staging/source comparison | Release consequence |
+|---|---|---|---|
+| Admin chat evidence | `conversations` and `messages` SELECT policies allow any authenticated admin by `admin_users` membership alone; no report-scoped predicate | Staging migration `20261219012443_gate_admin_chat_evidence_reads_by_audit` introduces audit-gated access | P1: private chat evidence remains broadly readable by admins in production |
+| Admin audit writes | Admin INSERT policy permits authenticated admins to create rows directly; authenticated table ACL also has UPDATE/DELETE privileges but no RLS policies for those actions; production has no audit immutability trigger | Staging migration `20261213212500_admin_audit_log_integrity` revokes direct client writes and adds `admin_audit_logs_immutable` | P1: admins can fabricate audit entries in production; do not trust these rows as complete proof of an RPC-mediated action |
+| Listing moderation | Authenticated role has UPDATE privileges on listings/status/details; an admin UPDATE policy exists; `admin_moderate_listing(uuid,text)` is absent; no admin-hidden listing guard trigger | Staging has `admin_moderate_listing` and `listings_guard_moderation_hidden_state`; migration `20261219025745_prevent_seller_reactivating_moderated_listings` is recorded | P1: direct admin updates are not routed through the audited RPC, and seller reactivation protection is absent in production |
+| Message read receipt | Production message INSERT policy does not require `read_at IS NULL`; no insert guard trigger found | Staging migration `20261215172548_message_read_receipt_insert_guard` exists | P1/P2: sender can attempt to set read state on insert unless another deployed constraint prevents it |
+| Listing-photo references | Production has no reference-aware listing-photo guard function/trigger; owner-folder DELETE policy remains insufficient | Staging has `guard_listing_photo_reference_changes`; staging's current older guard differs from the consolidated branch migration | P1: production object deletion can remove a still-referenced photo; avatar-reference serialization is not complete |
+| Seller verification | Production grants authenticated SELECT and has a broad admin read policy; feature remains out of MVP | Staging has additional review/document access hardening; production storage audit is separately documented | Keep feature disabled/out of MVP until access audit, retention and cleanup are resolved |
+| Auth password protection | Supabase linter reports leaked-password protection disabled | Not a migration-ledger issue; Auth setting requires explicit approval to change | Security recommendation; no Auth setting was changed |
+| SECURITY DEFINER warnings | Linter flags `get_seller_follower_count` (public count) and `user_has_listing_conversation` (buyer-only RLS helper); both have empty search_path | The latter is used by the buyer listing-visibility RLS policy; follower count returns only a count | Review/allowlist as intentional rather than blindly revoking; no function ACL changed |
+| Performance warnings | Linter reports six multiple-permissive-policy cases across conversations, listings, messages, promotions and seller verification | Some are intentionally separate visibility paths | Track for performance review; not evidence of an authorization bypass by itself |
+
+The exact live policy definitions and privilege checks were read-only SQL queries. No policy, grant, trigger, function, migration, data, Auth setting or Storage object was changed.
+
+## 7. Environment safety record
 
 As of the latest documented read-only inspection (29 Dec 2026):
 - No new production or staging migration was applied by this release-candidate work.
@@ -112,7 +130,7 @@ As of the latest documented read-only inspection (29 Dec 2026):
 - Keep PR #267 draft and unmerged.
 - No paid hosting or isolated Supabase resource may be created without explicit approval.
 
-## 7. Immediate execution order
+## 8. Immediate execution order
 
 1. Run interactive buyer/seller/admin acceptance on the latest READY preview using safe disposable accounts; current HTTP checks and local CI browser tests are not a substitute.
 2. Review the 209-file PR diff for scope, accidental files, duplicated migrations and source-vs-deployed assumptions.
@@ -122,6 +140,6 @@ As of the latest documented read-only inspection (29 Dec 2026):
 6. Keep production read-only until a reviewed production-derived forward-only plan and explicit approval exist.
 7. Do not increase readiness above 62/100 until hosted acceptance, recovery, legal routes, and release-gate evidence are complete.
 
-## 8. Acceptance rule
+## 9. Acceptance rule
 
 GoMarket is not launch-ready until all P0/P1 tasks have reproducible evidence, cross-account and admin negative tests pass, the production photo-reference gap is safely resolved through an approved/rehearsed change, legal routes work on the production domain, the three languages and mobile journeys are usable, recovery is rehearsed, hosting is commercially eligible, and the exact release SHA is verified. Passing CI alone is insufficient.
