@@ -15,15 +15,11 @@ for (const [name, value] of Object.entries({
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
 }
 
-const userId = randomUUID();
+let userId = null;
 const listingId = randomUUID();
-const email = `gomarket-photo-api-${userId}@example.invalid`;
+const email = `gomarket-photo-api-${randomUUID()}@example.invalid`;
 const password = `Gm!${randomBytes(24).toString('base64url')}9`;
-const paths = {
-  referenced: `${userId}/referenced.jpg`,
-  unreferenced: `${userId}/unreferenced.jpg`,
-  positive: `${userId}/positive.jpg`,
-};
+let paths = null;
 const publicUrl = (path) => `${apiUrl}/storage/v1/object/public/listing-photos/${path}`;
 let accessToken = null;
 let holder = null;
@@ -71,9 +67,15 @@ async function createAndLoginUser() {
     bearer: serviceRoleKey,
     body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { display_name: 'CI photo API owner' } }),
   });
-  if (!created.response.ok || created.data?.id !== userId) {
+  if (!created.response.ok || !created.data?.id) {
     throw new Error(`Could not create disposable photo API user (HTTP ${created.response.status}).`);
   }
+  userId = created.data.id;
+  paths = {
+    referenced: `${userId}/referenced.jpg`,
+    unreferenced: `${userId}/unreferenced.jpg`,
+    positive: `${userId}/positive.jpg`,
+  };
   const login = await request('/auth/v1/token?grant_type=password', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
@@ -155,16 +157,19 @@ async function cleanup() {
     await new Promise((resolve) => holder.once('close', resolve));
   }
   try {
-    await request('/storage/v1/object/listing-photos', {
-      method: 'DELETE',
-      key: serviceRoleKey,
-      bearer: serviceRoleKey,
-      body: JSON.stringify({ prefixes: Object.values(paths) }),
-      timeoutMs: 5000,
-    });
+    if (paths) {
+      await request('/storage/v1/object/listing-photos', {
+        method: 'DELETE',
+        key: serviceRoleKey,
+        bearer: serviceRoleKey,
+        body: JSON.stringify({ prefixes: Object.values(paths) }),
+        timeoutMs: 5000,
+      });
+    }
   } catch {}
   try { await psql(`DELETE FROM public.listings WHERE id = '${listingId}'::uuid;`); } catch {}
   try {
+    if (!userId) return;
     await request(`/auth/v1/admin/users/${userId}`, {
       method: 'DELETE',
       key: serviceRoleKey,
