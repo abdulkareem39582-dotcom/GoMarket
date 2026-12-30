@@ -27,7 +27,18 @@ test("real Storage API smoke verifies partial multi-delete, retry safety and pos
     new URL("../scripts/ci/listing-photo-storage-api-smoke.mjs", import.meta.url),
     "utf8",
   );
+  const fixture = await readFile(
+    new URL("../scripts/ci/listing-photo-storage-api-fixture.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(fixture.includes("drop policy %I on storage.objects"));
+  assert.ok(fixture.includes('create policy "Users delete photos in their own folder"'));
   for (const expected of [
+    "claims.role !== 'authenticated'",
+    "currentUser.data?.id !== userId",
+    "const attached = await psql(",
+    "const predicate = await psql(",
+    "const extraDeletePolicies = await psql(",
     "method: 'DELETE'",
     "prefixes: pathsToRemove",
     "Promise.all([",
