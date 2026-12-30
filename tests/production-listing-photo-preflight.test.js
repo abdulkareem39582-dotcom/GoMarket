@@ -49,3 +49,34 @@ test("preflight is read-only and contains no schema, policy, grant or data mutat
   assert.doesNotMatch(source, /^\s*(?:create|alter|drop|grant|revoke|insert|update|delete|truncate|refresh|vacuum|call)\b/im);
   assert.doesNotMatch(source, /execute\s+format|execute\s+immediate/i);
 });
+
+test("CI runs the listing-photo preflight against a disposable legacy-policy fixture before migrations", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  );
+  const fixture = await readFile(
+    new URL("../scripts/ci/production-listing-photo-preflight-fixture.sql", import.meta.url),
+    "utf8",
+  );
+  const push = workflow.slice(workflow.indexOf("push:"), workflow.indexOf("pull_request:"));
+  const pullRequest = workflow.slice(
+    workflow.indexOf("pull_request:"),
+    workflow.indexOf("workflow_dispatch:"),
+  );
+  for (const section of [push, pullRequest]) {
+    assert.ok(section.includes("scripts/ci/production-listing-photo-preflight-fixture.sql"));
+    assert.ok(section.includes("scripts/preflight/production-listing-photo-guard-preflight.sql"));
+    assert.ok(section.includes("tests/production-listing-photo-preflight.test.js"));
+  }
+  const fixtureStep = workflow.indexOf("- name: Seed disposable legacy listing-photo Storage policy for preflight");
+  const preflightStep = workflow.indexOf("- name: Verify read-only production listing-photo baseline preflight");
+  const migrationStep = workflow.indexOf("- name: Apply selected forward-only privilege migrations");
+  assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
+  assert.match(fixture, /create table if not exists storage\.buckets/i);
+  assert.match(fixture, /Users delete photos in their own folder/);
+  assert.match(fixture, /values \('listing-photos', true\)/i);
+  assert.match(fixture, /Disposable CI fixture only/);
+  assert.doesNotMatch(fixture, /insert into storage\.objects/i);
+});
