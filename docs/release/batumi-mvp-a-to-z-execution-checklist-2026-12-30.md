@@ -28,14 +28,16 @@ This is the single ordered execution plan. Work top-to-bottom. A task is not com
 3. [x] **Maintain one evidence ledger.** For every issue record priority, environment, owner, source location, status (discovered/investigated/implemented/tested/verified), evidence link, and next action.
 4. [x] **Reconcile PR #267.** Verify exact branch head, changed files, open CI runs, required checks, merge base and draft/open/unmerged status before further code work.
 
-Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identifiers are recorded in `batumi-mvp-release-evidence-ledger-2026-12-30.md`; the live PR head must still be rechecked after every commit.\n\n## Phase 1 — Establish a reproducible release candidate
+Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identifiers are recorded in `batumi-mvp-release-evidence-ledger-2026-12-30.md`; the live PR head must still be rechecked after every commit.
 
-5. [ ] Verify the current branch builds from a clean checkout using the lockfile and documented Node version.
-6. [ ] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs.
+## Phase 1 — Establish a reproducible release candidate
+
+5. [x] Verify the current branch builds from a clean checkout using the lockfile and documented Node version. Exact-head CI used `actions/checkout`, Node 24 (package range `>=24 <27`), `npm ci`, and `npm run build`; build passed on PR head `9007977830cfe82f09860580acc497a9acf60b35`.
+6. [x] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs. Exact head `9007977830cfe82f09860580acc497a9acf60b35`: [GoMarket CI](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007115), [build](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007114), [signed-JWT](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007107), [production-schema migration smoke](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007605). Playwright 12/12; Android debug skipped.
 7. [ ] Remove flaky or misleading tests without weakening the assertions. Mock only external services where the test's purpose requires it.
-8. [ ] Verify the current preview deployment corresponds to the exact PR head. If preview is unavailable or stale, record that as unverified; do not substitute an older preview.
+8. [x] Verify the current preview deployment corresponds to the exact PR head. If preview is unavailable or stale, record that as unverified; do not substitute an older preview. Exact head `9007977830cfe82f09860580acc497a9acf60b35` is READY at `https://go-market-88vwd8o9g-go-market2.vercel.app`; `/`, `/support`, `/category/vehicles` return 200; `/privacy` and `/terms` return 404.
 9. [ ] Produce a clean list of environment variables and external dependencies by name only. Never expose or copy secret values into Git.
-10. [ ] Confirm staging and production project identities before any environment-specific inspection or test.
+10. [x] Confirm staging and production project identities before any environment-specific inspection or test. Production `rxfqmhcgdzcyqnaezxfp` and staging `xrkcbyohxnhbafqgrkfa` are both `ACTIVE_HEALTHY` in `ap-northeast-1`; inspection was read-only.
 
 ## Phase 2 — P0 user journeys (must work end-to-end)
 
@@ -69,7 +71,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 ## Phase 4 — Reliability, recovery and operational readiness
 
-35. [ ] **Listing error recovery:** preserve the implemented error-vs-empty state and retry behavior; retain EN/KA/RU translations. The code change was tested at commit `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; re-run only if relevant code changes.
+35. [x] **Listing error recovery:** preserve the implemented error-vs-empty state and retry behavior; retain EN/KA/RU translations. The code change was tested at commit `f8c0db4b5fe6783d9ef1d658f6f201ceee4ff00`; exact-head `npm test` and Playwright 12/12 passed on `9007977830cfe82f09860580acc497a9acf60b35`; re-run only if relevant code changes.
 36. [ ] Test pagination under intermittent network errors, duplicate requests, stale responses, empty pages and changing filters.
 37. [ ] Verify scheduled jobs, listing expiry, notifications and cleanup jobs are active, correctly scoped and observable.
 38. [ ] Document backup scope for database, Storage objects, Auth/configuration and required secrets. Confirm backup encryption and access controls.
@@ -92,7 +94,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 ## Phase 7 — Hosting decision (parallel evaluation; no cutover yet)
 
-49. [ ] Record the current Vercel plan and confirm commercial-use eligibility. Vercel Hobby terms restrict use to personal/non-commercial use; GoMarket is intended as a commercial marketplace.
+49. [x] Record the current Vercel plan and confirm commercial-use eligibility. Vercel team is on Hobby; its terms restrict use to personal/non-commercial use, so it is not a commercial launch plan for GoMarket. No upgrade or hosting change was made.
 50. [ ] Compare the real monthly cost and deployment reliability of Vercel Pro, AWS Amplify Hosting and Cloudflare Pages using GoMarket's actual build time, traffic assumptions, custom-domain needs and preview workflow.
 51. [ ] If AWS Amplify is shortlisted, create a separate non-production hosting pilot only after explicit approval. Deploy the existing Vite SPA; keep Supabase as the backend; do not migrate Auth, database or Storage as part of a hosting test.
 52. [ ] Validate Amplify build settings, SPA fallback/rewrite rules, environment variables, PR previews, custom domain/TLS, Supabase Auth redirect allowlists, Turnstile hostnames, CORS and browser tests.
@@ -110,11 +112,11 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 61. [ ] Publish the Batumi launch only after the release gate is signed off. Keep a rollback decision-maker and incident contact available.
 62. [ ] After a stable Batumi launch, plan Tbilisi next, then Kutaisi, Rustavi, Zugdidi, Gori, Poti, Telavi and other cities; do not broaden geography before Batumi operations are stable.
 
-## Current known status at plan creation (historical snapshot; use the evidence ledger for current status)
+## Current known status at 30 Dec 2026 (use the evidence ledger and live PR metadata for the latest exact snapshot)
 
 | Area | Status | Evidence / caution |
 |---|---|---|
-| PR #267 | Draft/open/unmerged | Head `f06f0d3898e3e804ca4ec0d70d729663e08c39fd` |
+| PR #267 | Draft/open/unmerged | Exact head at this checklist update: `9007977830cfe82f09860580acc497a9acf60b35`; current preview READY |
 | Public listing error/retry UX | Implemented; tested on code commit | Browser suite 12/12 and build passed at `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; later commits were documentation-only |
 | Support page | Implemented in branch | Production route still requires live verification |
 | Auth dialog accessibility | Browser-tested | Earlier browser suite; retest only if relevant code changes |
@@ -122,10 +124,10 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 | Production photo-reference guard | **Open P1 blocker** | Production lacks reference-aware Storage DELETE guard |
 | Profile avatar reference trigger | **Open P1 integrity gap** | Absent in both live staging and production at last read-only inspection |
 | Moderation recovery | **Open P1 review** | Stale-worker fencing and indeterminate Auth outcomes remain concerns |
-| Seller identity verification | Deferred/disabled | Do not include in Batumi MVP |
-| Legal routes | Recheck required | Previous production audit found 404s |
+| Seller identity verification | UI disabled; backend not fully disabled | Feature flag hides seller/admin UI and request queries; authenticated table/Storage policies still permit direct API uploads/requests; separate forward-only migration required |
+| Legal routes | Production blocker | Production `/privacy`, `/terms`, `/support` return 404; preview `/support` returns 200; `/privacy` and `/terms` remain absent |
 | Live end-to-end launch acceptance | Not yet proven | Source/CI evidence is not production acceptance |
-| Hosting/commercial eligibility | Decision required | Current Vercel Hobby terms are non-commercial; compare paid/alternative hosting |
+| Hosting/commercial eligibility | Decision required | Vercel team is Hobby; compare paid Vercel Pro, Cloudflare Pages and AWS Amplify before commercial launch |
 
 ## Definition of done
 
