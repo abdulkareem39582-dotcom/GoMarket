@@ -25,11 +25,11 @@ test("changing search filters invalidates the previous pagination lock", async (
 
 test("listing pagination advances by raw database rows, not client-visible rows", async () => {
   const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(source, /const listingNextOffsetRef = useRef\\(0\\)/);
-  assert.match(source, /listingNextOffsetRef\\.current = offset \\+ page\\.length/);
-  assert.match(source, /setHasMoreListings\\(listingNextOffsetRef\\.current < count\\)/);
-  assert.match(source, /listingNextOffsetRef\\.current = 0/);
-  assert.match(source, /requestListingPage\\(listingNextOffsetRef\\.current, true, requestId\\)/);
-  assert.doesNotMatch(source, /setHasMoreListings\\(offset \\+ activePage\\.length < count\\)/);
-  assert.doesNotMatch(source, /requestListingPage\\(listings\\.length, true, requestId\\)/);
+  assert.match(source, /const listingNextOffsetRef = useRef\(0\)/);
+  assert.match(source, /listingNextOffsetRef\.current = offset \+ page\.length/);
+  assert.match(source, /setHasMoreListings\(listingNextOffsetRef\.current < count\)/);
+  assert.match(source, /listingNextOffsetRef\.current = 0/);
+  assert.match(source, /requestListingPage\(listingNextOffsetRef\.current, true, requestId\)/);
+  assert.doesNotMatch(source, /setHasMoreListings\(offset \+ activePage\.length < count\)/);
+  assert.doesNotMatch(source, /requestListingPage\(listings\.length, true, requestId\)/);
 });
