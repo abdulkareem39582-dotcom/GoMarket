@@ -157,9 +157,15 @@ begin
     return false;
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(
+  -- Storage may evaluate a multi-object DELETE in an executor-defined row order.
+  -- Never wait for a photo lock here: two overlapping DELETE statements could
+  -- otherwise hold different locks and wait on each other. A contended object
+  -- is denied for this attempt and can be retried after the writer commits.
+  if not pg_catalog.pg_try_advisory_xact_lock(
     pg_catalog.hashtextextended('listing-photos:' || p_name, 0)
-  );
+  ) then
+    return false;
+  end if;
 
   -- SECURITY DEFINER ensures hidden and non-public listings are included.
   return not exists (
