@@ -15,6 +15,9 @@ test("candidate trigger permits only nested FK nullification and preserves audit
   assert.match(experiment, /security definer/i);
   assert.match(experiment, /not exists \(\s*select 1 from public\.user_reports/);
   assert.match(experiment, /not exists \(\s*select 1 from auth\.users/);
+  assert.match(experiment, /old\\.report_id is null or new\\.report_id is not null or v_report_reference_removed/);
+  assert.match(experiment, /old\\.target_user_id is null or new\\.target_user_id is not null or v_target_reference_removed/);
+  assert.match(experiment, /Every cleared reference must independently point to a missing parent/);
   assert.match(experiment, /new\.action is not distinct from old\.action/);
   assert.match(experiment, /Admin audit logs are append-only/);
 });
