@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      SUPABASE_EXPERIMENTAL_STACK: "1"
+      SUPABASE_EXPERIMENTAL_STACK_ENABLED: "1"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,14 +47,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Prepare an empty disposable Supabase CLI workdir
+        run: mkdir -p /tmp/gomarket-storage-api-stack/supabase
+
       - name: Start disposable local Supabase stack
-        run: supabase start
+        run: supabase start --workdir /tmp/gomarket-storage-api-stack
 
       - name: Export disposable Supabase connection details
         shell: bash
         run: |
           set -euo pipefail
-          supabase status --env > /tmp/gomarket-local-supabase.env
+          supabase status --env --workdir /tmp/gomarket-storage-api-stack > /tmp/gomarket-local-supabase.env
           set -a
           source /tmp/gomarket-local-supabase.env
           set +a
@@ -77,4 +80,4 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop --workdir /tmp/gomarket-storage-api-stack
