@@ -23,6 +23,12 @@ alter table public.listings enable row level security;
 grant select on public.listings to authenticated;
 grant update (photo_urls, details) on public.listings to authenticated;
 
+create policy "CI listing owners can view their listings"
+  on public.listings
+  for select
+  to authenticated
+  using (user_id = (select auth.uid()));
+
 create policy "CI listing owners can update photo references"
   on public.listings
   for update
