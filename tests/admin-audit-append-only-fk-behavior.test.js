@@ -38,6 +38,7 @@ test("diagnostic creates only fixed synthetic identities and cleans up inside a 
   assert.match(diagnostic, /ci-audit-target@example\.invalid/);
   assert.match(diagnostic, /begin;[\s\S]*commit;/i);
   assert.match(diagnostic, /set local session_replication_role = replica/);
+  assert.match(diagnostic, /delete from private\\.report_rate_limit_events/);
   assert.match(diagnostic, /Disposable CI only/);
 });
 
