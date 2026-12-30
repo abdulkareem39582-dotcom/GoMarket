@@ -347,3 +347,28 @@ Exact source/test/workflow head `9a642bc082f255d582d9be0640033fafed265516` passe
 - Exact-head standalone build [52667488218](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488218), signed-JWT authorization smoke [52667488213](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488213), and disposable production-schema smoke [52667488112](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488112) completed successfully. Android debug [52667488150](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488150) was skipped by workflow configuration.
 - This supersedes the earlier pending-CI notes for head `5e985f8f93ef027152b5bfca51ccb1e42788809e`. The audit FK guard still requires independent security review and production-derived clone rehearsal. Disposable schema smoke does not establish live production safety.
 - No production or staging database, Auth, Storage, Edge Function, secrets, configuration, deployment, DNS, or billing resources were changed.
+
+
+## Read-only production/staging security recheck — 31 December 2026
+
+Live Supabase security advisors and policy catalogs were queried again at approximately 00:48 Georgia time. No hosted resource was modified.
+
+### Admin chat evidence boundary
+
+- Production still has the "Admins can investigate reported conversations" and "Admins can review reported chat evidence" SELECT policies that grant every authenticated admin access based on admin_users membership alone.
+- Production still has the direct "Admins can create moderation audit logs" INSERT policy. This means production audit rows cannot currently be treated as proof that an approved RPC mediated the action.
+- Staging has the intended narrower conversation/message policies: same-admin report_evidence_viewed audit row linked through user_reports.conversation_id, with a 10-minute window.
+- Current PR source migration supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql contains both restricted chat policies, removes the direct audit INSERT policy, revokes browser table privileges including MAINTAIN, and cleans residual column-level INSERT/UPDATE grants. Tests assert these contracts. This is source/disposable-CI evidence only; production remains unchanged.
+- Exact current PR head at recheck: 933536e05b27a5d5749ae2eafceaa0132c245766. GoMarket CI [52836677534](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52836677534), production-schema smoke [52836677682](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52836677682), signed-JWT smoke [52836677489](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52836677489), and standalone build [52836677480](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52836677480) all passed. Android debug [52836677523](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52836677523) was skipped by workflow configuration.
+
+### Security advisor interpretation
+
+- Production advisor reports three private tables with RLS enabled and no policies: private.chat_attachment_upload_events, private.rate_limit_events, and private.seller_verification_upload_events. These are INFO findings; private-schema access/privileges still need to be checked before treating them as defects.
+- Production flags get_seller_follower_count(uuid) as executable by anon/authenticated. Read-only function-definition inspection shows it returns only an aggregate count for a supplied seller ID, is owned by postgres, SECURITY DEFINER, and pins empty search_path. Public aggregate access appears intentional; confirm product privacy expectations before changing its ACL.
+- Production flags user_has_listing_conversation(uuid) as executable by authenticated. Its body returns only whether auth.uid() is the buyer in a conversation for the supplied listing; it is postgres-owned SECURITY DEFINER with empty search_path. This appears to be a narrowly scoped RLS helper, not an unrestricted conversation read.
+- Production leaked-password protection remains disabled and is a separate Auth configuration hardening item. No Auth configuration change was made.
+- Staging has the same aggregate follower-count warning and 12 authenticated SECURITY DEFINER admin RPC warnings; those admin RPCs are expected authenticated entry points with internal admin-membership checks. Advisor warnings alone do not establish exploitability.
+
+### Release consequence
+
+The private-chat evidence gap remains a P0/P1 release blocker until the audited policy and audit-write boundary are reconciled and rehearsed against a verified production-derived clone, then separately approved for production rollout. Do not apply the migration directly to production or infer production safety from disposable CI. Readiness remains 62/100 provisional.
