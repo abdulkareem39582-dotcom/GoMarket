@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo, useState } from "react";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { SELLER_IDENTITY_VERIFICATION_ENABLED } from "./lib/feature-flags.js";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
 
@@ -258,7 +259,9 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.functions.invoke("moderate-user", { body: { action: "list" } }),
-      supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200),
+      SELLER_IDENTITY_VERIFICATION_ENABLED
+        ? supabase.from("seller_verification_requests").select("id,user_id,document_path,document_type,status,submitted_at").order("submitted_at", { ascending: false }).limit(200)
+        : Promise.resolve({ data: [], error: null }),
       supabase.from("listing_risk_flags").select("*, listings(title,price,currency,city,category,status)").order("detected_at", { ascending: false }).limit(300),
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("listings").select("id", { count: "exact", head: true }),
@@ -346,8 +349,11 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "user_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "listing_reports" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_blocks" }, refreshQuietly)
-        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly)
-         .on("postgres_changes", { event: "*", schema: "public", table: "seller_verification_requests" }, refreshQuietly)
+        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, refreshQuietly);
+      if (SELLER_IDENTITY_VERIFICATION_ENABLED) {
+        channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "seller_verification_requests" }, refreshQuietly);
+      }
+      channel = channel
         .on("postgres_changes", { event: "*", schema: "public", table: "listing_risk_flags" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "user_moderation" }, refreshQuietly)
         .on("postgres_changes", { event: "*", schema: "public", table: "admin_audit_logs" }, refreshQuietly)
@@ -888,7 +894,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
         <button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}>{t("Blocked users")} ({blocks.length})</button>
         <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>{t("Users")} ({profiles.length})</button>
-        <button className={tab === "verification" ? "active" : ""} onClick={() => setTab("verification")}>{t("Identity checks")} ({verificationRequests.filter(r => r.status === "pending").length})</button>
+        {SELLER_IDENTITY_VERIFICATION_ENABLED && <button className={tab === "verification" ? "active" : ""} onClick={() => setTab("verification")}>{t("Identity checks")} ({verificationRequests.filter(r => r.status === "pending").length})</button>}
         <button className={tab === "risk" ? "active" : ""} onClick={() => setTab("risk")}>{t("Risk flags")} ({riskFlags.filter(r => r.status === "open").length})</button>
         <button className={tab === "logs" ? "active" : ""} onClick={() => setTab("logs")}>{t("Audit log")}</button>
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
@@ -995,7 +1001,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
           <small>{t("Seller")}: {profileMap[flag.seller_id]?.display_name || flag.seller_id} · {t("Detected")}: {new Date(flag.detected_at).toLocaleString()} {flag.review_note ? ` · ${t("Note")}: ${flag.review_note}` : ""}</small></div>
         {flag.status === "open" && <div className="admin-row-actions"><button className="secondary-button" onClick={() => reviewRiskFlag(flag,"dismissed")}>{t("Dismiss false positive")}</button><button className="primary-button" onClick={() => reviewRiskFlag(flag,"reviewed")}>{t("Mark reviewed")}</button></div>}
       </article>)}{!riskFlags.length && <p className="messages-muted">{t("No suspicious listings have been flagged.")}</p>}</div>}
-      {tab === "verification" && <div className="admin-list">{verificationRequests.filter(r => (r.status === "pending" || tab === "verification") && `${profileMap[r.user_id]?.display_name || ""} ${r.document_type} ${r.status} ${r.user_id}`.toLowerCase().includes(search.toLowerCase())).map(request => <article className="admin-row" key={request.id}>
+      {SELLER_IDENTITY_VERIFICATION_ENABLED && tab === "verification" && <div className="admin-list">{verificationRequests.filter(r => (r.status === "pending" || tab === "verification") && `${profileMap[r.user_id]?.display_name || ""} ${r.document_type} ${r.status} ${r.user_id}`.toLowerCase().includes(search.toLowerCase())).map(request => <article className="admin-row" key={request.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[request.user_id]?.display_name || t("GoMarket seller")}</strong><span className={`admin-status ${request.status === "pending" ? "pending" : request.status === "approved" ? "resolved" : "dismissed"}`}>{t(request.status === "pending" ? "Pending" : request.status === "approved" ? "Approved" : "Rejected")}</span></div>
           <p>{t("Document type")}: {t(request.document_type === "national_id" ? "National identity card" : request.document_type === "residence_permit" ? "Residence permit" : "Passport")}</p><small>{t("Submitted")}: {new Date(request.submitted_at).toLocaleString()} · {request.user_id}</small></div>
         <div className="admin-row-actions">{request.document_path ? <button className="secondary-button" onClick={() => openVerificationDocument(request)}>{t("View private document")}</button> : <span className="admin-footnote">{t("Document deleted after review")}</span>}{request.status === "pending" && <><button className="primary-button" onClick={() => reviewVerificationRequest(request,"approved")}>{t("Approve")}</button><button className="danger-button" onClick={() => reviewVerificationRequest(request,"rejected")}>{t("Reject")}</button></>}</div>

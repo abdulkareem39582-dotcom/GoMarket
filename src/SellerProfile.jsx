@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from "react";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { SELLER_IDENTITY_VERIFICATION_ENABLED } from "./lib/feature-flags.js";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
@@ -209,7 +210,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setLoading(true);
     try {
       const { data, error } = await supabase.from("profiles")
-        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
         .eq("id", sellerId).maybeSingle();
       if (requestId !== profileRequestId.current) return;
       if (error) setMessage(t("Could not load this seller profile. Please try again."));
@@ -408,7 +409,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
     setSaving(false);
   }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
-  useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
+  useEffect(() => { if (SELLER_IDENTITY_VERIFICATION_ENABLED) void loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
   useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
   useEffect(() => { loadSellerListings(); }, [sellerId]);
@@ -451,7 +452,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           location: form.location.trim()
         })
         .eq("id", ownerId)
-        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
         .single();
       if (!contextIsCurrent()) return;
       if (error) throw error;
@@ -498,7 +499,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.identity_verified && <span className="verification-badge" title={t("GoMarket reviewed this seller’s identity document.")}>✓ {t("Identity verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
+              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
               {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
@@ -514,7 +515,6 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         <section className="seller-trust-overview" aria-label={t("Seller trust overview")}>
           <h3>{t("Seller trust overview")}</h3>
           <div className="seller-trust-indicators">
-            <div className="seller-trust-indicator"><span>{t("Identity check")}</span><strong className={profile.identity_verified ? "is-confirmed" : ""}>{profile.identity_verified ? "✓ " + t("Verified") : t("Not verified")}</strong></div>
             <div className="seller-trust-indicator"><span>{t("Account age")}</span><strong>{accountAgeLabel}</strong><small>{t("Member since")} {joined}</small></div>
             <div className="seller-trust-indicator"><span>{t("Buyer feedback")}</span><strong>{reviews.length ? "★ " + averageRating.toFixed(1) + " / 5" : t("No reviews yet")}</strong><small>{reviews.length} {t("reviews")}</small></div>
           </div>
@@ -632,17 +632,17 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <p>{t("Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.")}</p>
           </div>
 
-          <section className="phone-verification-panel seller-identity-verification">
+          {SELLER_IDENTITY_VERIFICATION_ENABLED && <section className="phone-verification-panel seller-identity-verification">
             <h3>{t("Identity verification")}</h3>
             <p>{t("Optional identity checks help buyers build trust. Your document is stored privately and can only be viewed by you and authorised GoMarket administrators.")}</p>
             {verificationRequest && <p className="seller-review-hint">{t("Request status")}: <strong>{t(verificationRequest.status === "approved" ? "Approved" : verificationRequest.status === "rejected" ? "Not approved" : "Under review")}</strong>{verificationRequest.admin_note ? <> · {verificationRequest.admin_note}</> : null}</p>}
-            {profile.identity_verified ? <p className="seller-review-hint">✓ {t("Your identity has been verified.")}</p> : verificationRequest?.status === "pending" ? <p className="seller-review-hint">{t("Your document is waiting for administrator review.")}</p> : <form onSubmit={submitVerificationRequest}>
+            {verificationRequest?.status === "pending" ? <p className="seller-review-hint">{t("Your document is waiting for administrator review.")}</p> : <form onSubmit={submitVerificationRequest}>
               <label>{t("Document type")}<select value={verificationType} onChange={event => setVerificationType(event.target.value)}><option value="passport">{t("Passport")}</option><option value="national_id">{t("National identity card")}</option><option value="residence_permit">{t("Residence permit")}</option></select></label>
               <label>{t("Upload identity document")}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setVerificationFile(event.target.files?.[0] || null)} required /><small>{t("JPG, PNG, WebP or PDF · maximum 5 MB.")}</small></label>
               <p className="seller-review-hint">{t("By submitting, you consent to GoMarket administrators reviewing this document for identity verification. Do not submit if you do not agree.")}</p>
               <button className="primary-button" type="submit" disabled={verificationSubmitting || !verificationFile}>{verificationSubmitting ? t("Submitting…") : t("Submit for verification")}</button>
             </form>}
-          </section>
+          </section>}
         </>}
         {isOwn && message && <p className="auth-message" role="status">{message}</p>}
       </>}
