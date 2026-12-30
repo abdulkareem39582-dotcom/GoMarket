@@ -59,3 +59,21 @@ test("CI runs the candidate experiment after the known-conflict diagnostic", asy
   assert.ok(diagnostic >= 0 && experimentStep > diagnostic && photoAssertions > experimentStep);
   assert.ok(workflow.includes("scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"));
 });
+
+test("forward migration uses the same independently checked FK-compatible audit guard", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+    "utf8",
+  );
+  const start = migration.indexOf("create or replace function private.reject_admin_audit_mutation()");
+  const end = migration.indexOf("$function$;", migration.indexOf("as $function$", start)) + "$function$;".length;
+  assert.ok(start >= 0 && end > start, "forward migration must define the audit mutation guard");
+  const guard = migration.slice(start, end);
+  assert.match(guard, /security definer/i);
+  assert.match(guard, /pg_catalog\\.pg_trigger_depth\\(\\) > 1/);
+  assert.match(guard, /v_report_reference_removed/);
+  assert.match(guard, /v_target_reference_removed/);
+  assert.match(guard, /old\\.report_id is null or new\\.report_id is not null or v_report_reference_removed/);
+  assert.match(guard, /old\\.target_user_id is null or new\\.target_user_id is not null or v_target_reference_removed/);
+  assert.match(guard, /Admin audit logs are append-only/);
+});
