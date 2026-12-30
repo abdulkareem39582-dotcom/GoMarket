@@ -70,8 +70,8 @@ VALUES
  ('$detach_listing','$user_id','Photo detach race',12,'Batumi','Electronics','Used','active',ARRAY['$detach_url']);
 SQL
 
-# Case 1: attach wins the lock. A concurrent delete predicate must wait,
-# then observe the committed reference and return false.
+# Case 1: attach holds the lock. A concurrent delete predicate must fail fast
+# and deny this attempt; the committed reference also remains protected.
 psql -v ON_ERROR_STOP=1 -q >"$tmpdir/attach-holder.log" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
@@ -93,7 +93,7 @@ COMMIT;
 SQL
 )"
 if [[ "$delete_allowed" != "f" ]]; then
-  echo "::error::Delete predicate did not observe the listing reference after waiting for the attach lock: $delete_allowed"
+  echo "::error::Delete predicate did not fail fast while attach held the photo lock: $delete_allowed"
   exit 1
 fi
 wait "$locker_pid"
