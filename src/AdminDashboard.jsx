@@ -2,7 +2,7 @@ import { useRef, useEffect, useMemo, useState } from "react";
 import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
-import { SELLER_IDENTITY_VERIFICATION_ENABLED } from "./lib/feature-flags.js";
+import { SELLER_IDENTITY_VERIFICATION_ENABLED, LISTING_PROMOTIONS_ENABLED, SERVICE_PAYMENTS_ENABLED } from "./lib/feature-flags.js";
 import SellerPromotions from "./SellerPromotions";
 import { filterAdminRecords, buildAdminDailyActivity, buildAdminMarketplacePerformance } from "./lib/admin-filter-utils.js";
 
@@ -270,8 +270,12 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
       supabase.from("listings").select("created_at").gte("created_at", sinceIso).order("created_at", { ascending: true }).limit(1000),
       supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", sinceIso),
       supabase.from("user_activity").select("user_id", { count: "exact", head: true }).gte("last_seen_at", monthSinceIso),
-      supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000),
-      supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
+      SERVICE_PAYMENTS_ENABLED
+        ? supabase.from("marketplace_transactions").select("id,currency,gross_amount,commission_amount,seller_net_amount,status,completed_at").eq("status", "completed").order("completed_at", { ascending: false }).limit(1000)
+        : Promise.resolve({ data: [], error: null }),
+      SERVICE_PAYMENTS_ENABLED
+        ? supabase.from("service_payment_orders").select("id,user_id,listing_id,service_code,status,currency,amount,merchant_payment_id,provider_payment_id,provider_transaction_id,created_at,updated_at,paid_at,listings(title)").order("created_at", { ascending: false }).limit(500)
+        : Promise.resolve({ data: [], error: null })
     ]);
     if (dashboardRequestRef.current !== requestId || currentAdminUserIdRef.current !== requestedUserId) return;
     const failure = reportResult.error || listingReportResult.error || listingResult.error || blockResult.error || profileResult.error || adminResult.error || logResult.error || supportResult.error || moderationResult.error || moderationResult.data?.error || verificationResult.error || riskResult.error || userCountResult.error || listingCountResult.error || activeListingCountResult.error || recentProfileResult.error || recentListingResult.error;
@@ -834,7 +838,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             return <div className="admin-growth-day" key={day.date}><span>{day.label}</span><div className="admin-growth-bars"><i className="admin-growth-users" style={{ height: `${Math.max(3, day.users / max * 100)}%` }} title={`${day.users} ${t("new users")}`} /><i className="admin-growth-listings" style={{ height: `${Math.max(3, day.listings / max * 100)}%` }} title={`${day.listings} ${t("new listings")}`} /></div><small>{day.users + day.listings}</small></div>;
           })}
         </div>
-        <div className="admin-transaction-ledger">
+        {SERVICE_PAYMENTS_ENABLED && (
+<div className="admin-transaction-ledger">
           <div className="admin-performance-heading">
             <strong>{t("Verified transactions & commission")}</strong>
             <span>{transactionTrackingReady ? t("Latest 1,000 completed records") : t("Database setup required")}</span>
@@ -852,6 +857,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             </div>
           </> : <p className="admin-analytics-note">{t("No verified completed transactions have been recorded yet.")}</p>}
         </div>
+)}
         <div className="admin-performance">
           <div className="admin-performance-heading">
             <strong>{t("Marketplace performance & asking-price snapshot")}</strong>
@@ -887,8 +893,8 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <article><span>{t("Blocks")}</span><strong>{blocks.length}</strong></article>
       </div>
       <nav className="admin-tabs">
-        <button className={tab === "payments" ? "active" : ""} onClick={() => { setTab("payments"); setPaymentOrderStatusFilter("all"); }}>{t("Service payments")} ({servicePaymentOrders.length})</button>
-        <button className={tab === "promotions" ? "active" : ""} onClick={() => setTab("promotions")}>{t("Promotions")}</button>
+        {SERVICE_PAYMENTS_ENABLED && <button className={tab === "payments" ? "active" : ""} onClick={() => { setTab("payments"); setPaymentOrderStatusFilter("all"); }}>{t("Service payments")} ({servicePaymentOrders.length})</button>}
+        {LISTING_PROMOTIONS_ENABLED && <button className={tab === "promotions" ? "active" : ""} onClick={() => setTab("promotions")}>{t("Promotions")}</button>}
         <button className={tab === "reports" ? "active" : ""} onClick={() => { setTab("reports"); setReportStatusFilter("all"); }}>{t("User reports")} ({reports.length})</button>
         <button className={tab === "listingReports" ? "active" : ""} onClick={() => { setTab("listingReports"); setReportStatusFilter("all"); }}>{t("Listing reports")} ({listingReports.length})</button>
         <button className={tab === "listings" ? "active" : ""} onClick={() => setTab("listings")}>{t("Manage listings")} ({listings.length})</button>
@@ -900,7 +906,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
         <button className={tab === "support" ? "active" : ""} onClick={() => setTab("support")}>{t("Customer care")} ({supportTickets.filter(t => t.status !== "resolved").length})</button>
       </nav>
       <div className="admin-filter-row"><input className="admin-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t(tab === "users" ? "Search users by name or ID…" : tab === "listings" ? "Search listings…" : tab === "payments" ? "Search payment orders…" : "Search reports or users…")} />{(tab === "reports" || tab === "listingReports") && <select className="admin-status-filter" aria-label={t("Filter reports by status")} value={reportStatusFilter} onChange={e => setReportStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option><option value="open">{t("Open")}</option><option value="reviewing">{t("Under review")}</option><option value="resolved">{t("Resolved")}</option><option value="dismissed">{t("Dismissed")}</option></select>}{tab === "payments" && <select className="admin-status-filter" aria-label={t("Filter payment orders by status")} value={paymentOrderStatusFilter} onChange={e => setPaymentOrderStatusFilter(e.target.value)}><option value="all">{t("All statuses")}</option>{["pending","succeeded","failed","expired","cancelled","refunded","partially_refunded"].map(status => <option key={status} value={status}>{t(status.replaceAll("_"," "))}</option>)}</select>}</div>
-      {tab === "payments" && <section className="admin-payment-reconciliation">
+      {SERVICE_PAYMENTS_ENABLED && tab === "payments" && <section className="admin-payment-reconciliation">
         <div className="admin-performance-heading">
           <strong>{t("GoMarket service payment orders")}</strong>
           <span>{servicePaymentOrdersReady ? t("Latest 500 orders · read only") : t("Database setup required")}</span>
@@ -941,7 +947,7 @@ export default function AdminDashboard({ language = "EN", user, onClose }) {
             </article>)}</div> : <p className="messages-muted">{t("No payment orders match these filters.")}</p>;
           })()}
       </section>}
-      {tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
+      {LISTING_PROMOTIONS_ENABLED && tab === "promotions" && <SellerPromotions user={user} language={language} isAdmin />}
       {tab === "reports" && <div className="admin-list">{filteredReports.length ? filteredReports.map(report => <article className="admin-row" key={report.id}>
         <div className="admin-row-main"><div className="admin-row-top"><strong>{profileMap[report.reported_user_id]?.display_name || t("Unknown user")}</strong><span className={`admin-status ${report.status === "open" ? "pending" : (report.status || "pending")}`}>{t(report.status === "open" ? "Pending" : report.status === "resolved" ? "Resolved" : report.status === "dismissed" ? "Dismissed" : report.status === "reviewing" ? "Under review" : "Pending")}</span></div>
           <p><b>{t("Reported by:")}</b> {profileMap[report.reporter_id]?.display_name || t("Unknown user")}</p><p><b>{t("Reason:")}</b> {report.reason}</p><small>{t("Reported user ID:")} {report.reported_user_id} · {new Date(report.created_at).toLocaleString(language === "KA" ? "ka-GE" : language === "RU" ? "ru-RU" : "en-GB")}</small></div>
