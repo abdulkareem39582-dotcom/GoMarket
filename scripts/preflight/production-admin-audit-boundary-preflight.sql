@@ -36,8 +36,9 @@ begin
 
   if not has_table_privilege('authenticated', 'public.admin_audit_logs', 'INSERT')
      or not has_table_privilege('authenticated', 'public.admin_audit_logs', 'UPDATE')
-     or not has_table_privilege('authenticated', 'public.admin_audit_logs', 'DELETE') then
-    raise exception 'Observed production table-level audit write grants differ from the recorded baseline';
+     or not has_table_privilege('authenticated', 'public.admin_audit_logs', 'DELETE')
+     or not has_table_privilege('authenticated', 'public.admin_audit_logs', 'MAINTAIN') then
+    raise exception 'Observed production table-level audit write/maintenance grants differ from the recorded baseline';
   end if;
 
   select count(*) into v_insert_column_grants
