@@ -11,6 +11,7 @@ insert into auth.users (id, email) values
   ('90000000-0000-4000-8000-000000000002', 'ci-audit-reporter@example.invalid'),
   ('90000000-0000-4000-8000-000000000003', 'ci-audit-target@example.invalid');
 set local session_replication_role = origin;
+set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000002';
 
 insert into public.user_reports (
   id, reporter_id, reported_user_id, reason
