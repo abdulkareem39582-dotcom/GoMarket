@@ -275,6 +275,70 @@ $$;
 
 reset role;
 
+-- Admin-hidden listings must not be reactivated or unmarked by their seller.
+-- Only the audited administrator RPC may restore this lifecycle state.
+set local role authenticated;
+set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
+select public.admin_moderate_listing(
+  'b2000000-0000-4000-8000-000000000002',
+  'hidden'
+);
+reset role;
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'a2000000-0000-4000-8000-000000000002';
+do $moderation_hidden_guard$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    update public.listings
+    set status='active'
+    where id='b2000000-0000-4000-8000-000000000002';
+  exception when sqlstate '42501' then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Seller reactivated an administrator-hidden listing';
+  end if;
+
+  v_blocked := false;
+  begin
+    update public.listings
+    set details=coalesce(details,'{}'::jsonb) - '_moderationHidden'
+    where id='b2000000-0000-4000-8000-000000000002';
+  exception when sqlstate '42501' then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Seller removed the administrator moderation marker';
+  end if;
+
+  if (select status from public.listings where id='b2000000-0000-4000-8000-000000000002') <> 'hidden'
+     or (select details->>'_moderationHidden' from public.listings where id='b2000000-0000-4000-8000-000000000002') is distinct from 'true' then
+    raise exception 'Rejected seller updates changed the administrator-hidden listing';
+  end if;
+end;
+$moderation_hidden_guard$;
+reset role;
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
+select public.admin_moderate_listing(
+  'b2000000-0000-4000-8000-000000000002',
+  'active'
+);
+reset role;
+
+do $moderation_hidden_restore$
+begin
+  if (select status from public.listings where id='b2000000-0000-4000-8000-000000000002') <> 'active'
+     or coalesce((select details->>'_moderationHidden' from public.listings where id='b2000000-0000-4000-8000-000000000002'),'false') = 'true' then
+    raise exception 'Administrator restore did not clear the moderation marker and reactivate the listing';
+  end if;
+end;
+$moderation_hidden_restore$;
+
 -- Remove only the synthetic fixtures. Disable immutable audit/history triggers
 -- in this disposable CI database so the fixture teardown does not test a
 -- production-facing deletion path.
