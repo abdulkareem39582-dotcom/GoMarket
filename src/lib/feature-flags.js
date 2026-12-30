@@ -1,5 +1,7 @@
-// Seller identity-document collection/review UI is deliberately excluded from the Batumi MVP.
-// UI-only gate: hosted DB/Storage policies still permit direct requests/uploads; this is not a backend security boundary.
+// Client-only MVP gates for deferred features: seller identity verification, listing promotions,
+// paid-service payments, chat-theme customization and new voice recording. No hosted schema,
+// RLS or Storage policy is changed by these flags; direct API access may remain possible where
+// hosted policies permit it. Existing voice-message playback is intentionally preserved.
 export const SELLER_IDENTITY_VERIFICATION_ENABLED = false;
 export const LISTING_PROMOTIONS_ENABLED = false;
 export const SERVICE_PAYMENTS_ENABLED = false;
