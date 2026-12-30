@@ -12,6 +12,7 @@ on:
       - "scripts/ci/conversation-listing-rls-recursion-assertions.sql"
       - "scripts/ci/user-report-message-integrity-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/listing-photo-reference-concurrency.sh"
       - "scripts/ci/report-rate-limit-assertions.sql"
       - "scripts/ci/report-rate-limit-behavior-assertions.sql"
       - "scripts/ci/search-public-listings-assertions.sql"
@@ -40,6 +41,7 @@ on:
       - "scripts/ci/message-insert-unread-assertions.sql"
       - "scripts/ci/user-report-message-integrity-assertions.sql"
       - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/listing-photo-reference-concurrency.sh"
       - "scripts/ci/report-rate-limit-assertions.sql"
       - "scripts/ci/report-rate-limit-behavior-assertions.sql"
       - "scripts/ci/search-public-listings-assertions.sql"
@@ -183,6 +185,9 @@ jobs:
 
       - name: Assert shared listing-photo guard contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/listing-photo-guard-assertions.sql
+
+      - name: Exercise shared listing-photo reference races under concurrent sessions
+        run: bash scripts/ci/listing-photo-reference-concurrency.sh
 
       - name: Assert private report rate-limit contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-assertions.sql
