@@ -3,11 +3,12 @@
 -- No Storage service or object data is created. Never run against hosted projects.
 create table if not exists storage.buckets (
   id text primary key,
+  name text not null,
   public boolean not null default false
 );
-insert into storage.buckets (id, public)
-values ('listing-photos', true)
-on conflict (id) do update set public = excluded.public;
+insert into storage.buckets (id, name, public)
+values ('listing-photos', 'listing-photos', true)
+on conflict (id) do update set name = excluded.name, public = excluded.public;
 
 create policy "Users delete photos in their own folder"
   on storage.objects
