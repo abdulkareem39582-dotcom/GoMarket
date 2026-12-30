@@ -35,3 +35,23 @@ test("admin audit preflight is read-only", () => {
   assert.doesNotMatch(source, /^\s*(?:create|alter|drop|grant|revoke|insert|update|delete|truncate|refresh|vacuum|call)\b/im);
   assert.doesNotMatch(source, /execute\s+format|execute\s+immediate/i);
 });
+
+test("CI executes the admin-audit preflight on the disposable production baseline before migrations", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  );
+  const fixture = await readFile(
+    new URL("../scripts/ci/production-admin-audit-preflight-fixture.sql", import.meta.url),
+    "utf8",
+  );
+  const fixtureStep = workflow.indexOf("production-admin-audit-preflight-fixture.sql");
+  const preflightStep = workflow.indexOf("production-admin-audit-boundary-preflight.sql");
+  const migrationStep = workflow.indexOf("Apply selected forward-only privilege migrations");
+  assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
+  assert.match(fixture, /grant insert \(action\).*authenticated/i);
+  assert.match(fixture, /grant update \(notes\).*authenticated/i);
+  assert.match(fixture, /Disposable CI fixture only/);
+  assert.match(workflow, /production-admin-audit-preflight\.test\.js/);
+});
