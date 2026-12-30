@@ -68,10 +68,15 @@ test("forward migration uses the same independently checked FK-compatible audit 
     new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
     "utf8",
   );
-  const start = migration.indexOf("create or replace function private.reject_admin_audit_mutation()");
+  const start = migration.lastIndexOf("create or replace function private.reject_admin_audit_mutation()");
   const end = migration.indexOf("$function$;", migration.indexOf("as $function$", start)) + "$function$;".length;
-  assert.ok(start >= 0 && end > start, "forward migration must define the audit mutation guard");
+  assert.ok(start >= 0 && end > start, "forward migration must end with a complete audit mutation guard");
   const guard = migration.slice(start, end);
+  assert.equal(
+    (migration.match(/create or replace function private\\.reject_admin_audit_mutation\\(\\)/g) || []).length,
+    2,
+    "both consolidated definitions must be accounted for; the final definition is authoritative",
+  );
   assert.match(guard, /security definer/i);
   assert.match(guard, /pg_catalog\.pg_trigger_depth\(\) > 1/);
   assert.match(guard, /v_report_reference_removed/);
