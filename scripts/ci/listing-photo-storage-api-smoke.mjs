@@ -142,6 +142,30 @@ async function waitForMarker(child, marker, timeoutMs = 5000) {
 }
 
 async function startAttachLockHolder() {
+  const actor = await psql(`
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SET LOCAL request.jwt.claim.sub = '${userId}';
+    SET LOCAL request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';
+    SELECT coalesce(auth.uid()::text, 'null');
+    COMMIT;
+  `);
+  if (actor !== userId) {
+    throw new Error(`Disposable PostgreSQL session resolved auth.uid() as ${actor}, not the expected owner.`);
+  }
+
+  const visibleListings = await psql(`
+    BEGIN;
+    SET LOCAL ROLE authenticated;
+    SET LOCAL request.jwt.claim.sub = '${userId}';
+    SET LOCAL request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';
+    SELECT count(*) FROM public.listings WHERE id = '${listingId}'::uuid;
+    COMMIT;
+  `);
+  if (visibleListings !== '1') {
+    throw new Error(`Authenticated owner could not see the listing fixture (visible rows: ${visibleListings}).`);
+  }
+
   holder = spawn('psql', [dbUrl, '-v', 'ON_ERROR_STOP=1', '-X', '-A', '-t', '-q'], {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
@@ -149,6 +173,7 @@ async function startAttachLockHolder() {
     BEGIN;
     SET LOCAL ROLE authenticated;
     SET LOCAL request.jwt.claim.sub = '${userId}';
+    SET LOCAL request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';
     UPDATE public.listings
        SET photo_urls = ARRAY['${publicUrl(paths.referenced)}']
      WHERE id = '${listingId}'::uuid;
@@ -171,6 +196,7 @@ async function startAttachLockHolder() {
     BEGIN;
     SET LOCAL ROLE authenticated;
     SET LOCAL request.jwt.claim.sub = '${userId}';
+    SET LOCAL request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';
     SELECT listing_photo_guard.can_delete_unreferenced_listing_photo('listing-photos','${paths.referenced}');
     COMMIT;
   `);
