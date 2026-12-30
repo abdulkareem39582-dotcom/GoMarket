@@ -12,6 +12,9 @@ test("candidate trigger permits only nested FK nullification and preserves audit
   assert.match(experiment, /new\.report_id is null/);
   assert.match(experiment, /new\.target_user_id is null/);
   assert.match(experiment, /new\.notes is not distinct from old\.notes/);
+  assert.match(experiment, /security definer/i);
+  assert.match(experiment, /not exists \(\s*select 1 from public\.user_reports/);
+  assert.match(experiment, /not exists \(\s*select 1 from auth\.users/);
   assert.match(experiment, /new\.action is not distinct from old\.action/);
   assert.match(experiment, /Admin audit logs are append-only/);
 });
@@ -19,6 +22,8 @@ test("candidate trigger permits only nested FK nullification and preserves audit
 test("experiment proves direct audit UPDATE and DELETE remain denied", () => {
   assert.match(experiment, /Direct audit UPDATE unexpectedly succeeded/);
   assert.match(experiment, /Direct audit DELETE unexpectedly succeeded/);
+  assert.match(experiment, /unrelated nested trigger unexpectedly nullified/);
+  assert.match(experiment, /v_unrelated_nested_blocked/);
   assert.match(experiment, /v_update_blocked/);
   assert.match(experiment, /v_delete_blocked/);
 });
