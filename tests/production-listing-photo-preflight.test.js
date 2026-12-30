@@ -76,7 +76,7 @@ test("CI runs the listing-photo preflight against a disposable legacy-policy fix
   assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
   assert.match(fixture, /create table if not exists storage\.buckets/i);
   assert.match(fixture, /Users delete photos in their own folder/);
-  assert.match(fixture, /values \('listing-photos', true\)/i);
+  assert.match(fixture, /values \\('listing-photos', 'listing-photos', true\\)/i);
   assert.match(fixture, /Disposable CI fixture only/);
   assert.doesNotMatch(fixture, /insert into storage\.objects/i);
 });
