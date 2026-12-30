@@ -145,3 +145,12 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-account and admin negative tests pass; the production photo-reference deletion gap is fixed through an approved, rehearsed change; legal routes work in production; all three languages and mobile journeys are usable; backups have been restored successfully in rehearsal; hosting is commercially eligible and cost-bounded; and the exact production release SHA passes post-deployment smoke tests.
 
 **Do not use a percentage as a substitute for this gate.**
+
+
+## Exact-head CI closure — 30 December 2026
+
+- At source head `5e985f8f93ef027152b5bfca51ccb1e42788809e`, GoMarket CI [52667488169](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488169) completed successfully. Regression tests, dependency audit, production build, Chromium installation, local production preview and Playwright browser smoke tests all passed.
+- Exact-head standalone build [52667488218](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488218), signed-JWT authorization smoke [52667488213](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488213), and disposable production-schema smoke [52667488112](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488112) passed.
+- Android debug [52667488150](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488150) was skipped by workflow configuration.
+- This closes the pending CI validation for the audit-trigger regression correction on that exact head. Task 25 remains open for independent security review and production-derived clone rehearsal. Task 8 remains open because no exact-full-repository-head hosted preview has been proven. Disposable schema CI is not a live production or production-derived clone test.
+- No hosted resources were changed.
