@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql"
       - "scripts/ci/listing-photo-storage-api-smoke.mjs"
       - "scripts/ci/listing-photo-storage-api-fixture.sql"
+      - "tests/listing-photo-storage-api-workflow.test.js"
       - ".github/workflows/listing-photo-storage-api-smoke.yml"
   pull_request:
     branches: [main]
