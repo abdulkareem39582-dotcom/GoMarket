@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { SELLER_IDENTITY_VERIFICATION_ENABLED } from "../src/lib/feature-flags.js";
 
-test("seller identity verification is disabled for the Batumi MVP", () => {
+test("seller identity verification UI is disabled for the Batumi MVP", () => {
   assert.equal(SELLER_IDENTITY_VERIFICATION_ENABLED, false);
 });
 
