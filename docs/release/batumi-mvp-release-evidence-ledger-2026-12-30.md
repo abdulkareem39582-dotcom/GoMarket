@@ -403,3 +403,33 @@ The exact-head checks are repository/disposable-environment evidence only. Produ
 - **Release status:** exact-head READY preview identity is now verified and checklist task 8 is closed for this snapshot. Legal route availability remains open; no legal content was invented. This is a preview deployment only, not production deployment.
 - The follow-up checklist/evidence commits are documentation-only and have not yet been validated by a new Actions run. The application code head that was built and route-probed above is the exact commit shown by Vercel.
 - No production deployment, DNS change, hosted database/Auth/Storage mutation, secrets/config change, purchase, or billing change was made.
+
+
+## Corrected audit FK guard and exact-head CI closure — 31 December 2026
+
+PR #267 was rechecked at exact source head `cd8c0d3da5e9b766de1ff90c7b4d2f68d56fc44d`. It remains draft, open and unmerged.
+
+### Security correction
+
+- Review found that the migration's final consolidated section redefined `private.reject_admin_audit_mutation()` with an unconditional reject implementation, overriding the earlier FK-compatible guard. The last definition is authoritative in PostgreSQL; without correction, the two `ON DELETE SET NULL` foreign keys would still be blocked by the append-only trigger.
+- Restored the narrowly scoped SECURITY DEFINER FK-nullification exception in the final function definition. It permits only nested referential-action updates where each changed reference's parent is actually absent and all non-FK audit fields remain unchanged. Direct UPDATE/DELETE remains rejected.
+- Strengthened `tests/admin-audit-fk-compatible-trigger-experiment.test.js` to inspect the final function definition, not only the first definition.
+- Updated `scripts/ci/admin-audit-append-only-fk-behavior.sql` and `tests/admin-audit-append-only-fk-behavior.test.js`: disposable tests now require report and target-user deletion to succeed while the immutable audit row remains and the corresponding FK becomes NULL. This replaces the obsolete diagnostic expectation that these FK-driven deletes must fail.
+- Commits in this correction chain include `6a648d711a8f18e491d63a193717735453d2b73b`, `b54fc240230e17f323b71704a8c15807391f058f`, `ff8ca42c2285d1715a2a1b92b53272fa82b285e4`, `7c26511eb4bc03742ef434f938cb5aba2307b912`, and `cd8c0d3da5e9b766de1ff90c7b4d2f68d56fc44d`.
+
+### Exact-head CI evidence
+
+- GoMarket CI [52838459486](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459486): passed regression tests, PowerShell backup-script syntax validation, dependency vulnerability audit, production build and Playwright browser smoke.
+- Signed-JWT authorization smoke [52838459451](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459451): passed, including disposable local Supabase Auth/PostgREST authorization exercise.
+- Production-schema migration smoke [52838459584](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459584): passed. Included append-only FK diagnostic and experiment, adversarial mixed-parent guard checks, anonymous/non-admin denial checks, audited admin-write assertions, message/report integrity, photo-reference concurrency, report-rate-limit behavior, cleanup schedule contract and disposable PostgreSQL backup/restore rehearsal.
+- Standalone build [52838459480](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459480): passed.
+- Android debug [52838459793](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52838459793): skipped by workflow configuration; not a pass.
+- Exact-head Vercel preview deployment `dpl_3KoaFeqBmw1oydv1H4ZtTN8uk9ya` returned **READY**, commit `cd8c0d3da5e9b766de1ff90c7b4d2f68d56fc44d`, URL https://go-market-e9pdgtp25-go-market2.vercel.app.
+
+### Limits and release consequence
+
+- These are source, CI, disposable-database and preview evidence. They do not prove production safety or a production-derived clone rehearsal.
+- Production's broad admin chat-evidence SELECT policies and direct admin audit INSERT policy remain previously observed live blockers until a fresh read-only catalog check confirms otherwise. Do not apply the migration directly to production.
+- The production-derived clone remains unavailable under the current project/plan constraints; do not describe disposable CI as a substitute.
+- No production/staging database, Auth, Storage, Edge Function, secret, configuration, DNS, billing or production deployment was changed. PR #267 remains draft/open/unmerged.
+- Readiness remains 62/100 provisional; the corrected CI closes the source/disposable validation item only, not the live release gates.
