@@ -27,6 +27,8 @@ test("admin audit preflight verifies RLS and emits policy/grant/trigger inventor
   assert.match(source, /column_privileges/);
   assert.match(source, /pg_catalog\.pg_get_expr/);
   assert.match(source, /pg_catalog\.pg_get_triggerdef/);
+  assert.match(source, /pg_catalog\.pg_get_constraintdef/);
+  assert.match(source, /pg_constraint/);
   assert.doesNotMatch(source, /select\s+\*\s+from\s+public\.admin_audit_logs/i);
 });
 
