@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const experiment = await readFile(
+  new URL("../scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql", import.meta.url),
+  "utf8",
+);
+
+test("candidate trigger permits only nested FK nullification and preserves audit fields", () => {
+  assert.match(experiment, /pg_catalog\.pg_trigger_depth\(\) > 1/);
+  assert.match(experiment, /new\.report_id is null/);
+  assert.match(experiment, /new\.target_user_id is null/);
+  assert.match(experiment, /new\.notes is not distinct from old\.notes/);
+  assert.match(experiment, /new\.action is not distinct from old\.action/);
+  assert.match(experiment, /Admin audit logs are append-only/);
+});
+
+test("experiment proves direct audit UPDATE and DELETE remain denied", () => {
+  assert.match(experiment, /Direct audit UPDATE unexpectedly succeeded/);
+  assert.match(experiment, /Direct audit DELETE unexpectedly succeeded/);
+  assert.match(experiment, /v_update_blocked/);
+  assert.match(experiment, /v_delete_blocked/);
+});
+
+test("experiment verifies report and target-user deletion nullify only their FK references", () => {
+  assert.match(experiment, /delete from public\.user_reports/);
+  assert.match(experiment, /delete from auth\.users/);
+  assert.match(experiment, /report_id is null/);
+  assert.match(experiment, /target_user_id is null/);
+  assert.match(experiment, /Report FK nullification did not preserve the immutable audit row/);
+  assert.match(experiment, /Target-user FK nullification did not preserve the immutable audit row/);
+});
+
+test("candidate is isolated to a disposable transaction and always rolls back", () => {
+  assert.match(experiment, /Disposable PostgreSQL CI only/);
+  assert.match(experiment, /begin;[\s\S]*rollback;/i);
+  assert.match(experiment, /set local session_replication_role = replica/);
+  assert.doesNotMatch(experiment, /commit;/i);
+});
+
+test("CI runs the candidate experiment after the known-conflict diagnostic", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(
+    new URL("../.github/workflows/production-migration-smoke.yml", import.meta.url),
+    "utf8",
+  );
+  const diagnostic = workflow.indexOf("Diagnose append-only audit foreign-key delete behavior");
+  const experimentStep = workflow.indexOf("Experiment with FK-compatible immutable audit trigger");
+  const photoAssertions = workflow.indexOf("Assert shared listing-photo guard contracts");
+  assert.ok(diagnostic >= 0 && experimentStep > diagnostic && photoAssertions > experimentStep);
+  assert.ok(workflow.includes("scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"));
+});
