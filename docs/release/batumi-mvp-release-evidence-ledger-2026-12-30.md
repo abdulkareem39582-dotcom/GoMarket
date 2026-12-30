@@ -330,3 +330,11 @@ Exact source/test/workflow head `9a642bc082f255d582d9be0640033fafed265516` passe
 - Commits: be37ac895dfa3e209ab04b42ff056b675e1d584c, 819f49b539a7a127d5210ac9df18f16df8a30d96, 29fecbc6d382f9ea042650ea460a8fc576536f90, c6919a2252988722dd3a016a9564fdcc64412894.
 - Validation: source and test files fetched back from the PR branch; GitHub combined status queried for c6919a2252988722dd3a016a9564fdcc64412894. Only Vercel build-rate-limit failure is currently exposed; no GitHub Actions runs were returned for this head. CI is pending/unverified, not passed.
 - This source change has not been applied to any hosted database. Independent review and production-derived clone rehearsal remain mandatory.
+
+## Audit guard regression failure and correction — 30 December 2026
+
+- Exact-head GoMarket CI run [52667298515](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667298515) failed in the new audit-guard test because the JavaScript regular-expression assertions were over-escaped. The production build step was skipped as a consequence of the earlier test failure. This was a test-contract defect, not evidence that the SQL migration itself failed at runtime.
+- Corrected regex escaping in `tests/admin-audit-fk-compatible-trigger-experiment.test.js` (commit `64e5b08b85076115a051ec0c0a538cd0301817a0`).
+- Strengthened the disposable SQL experiment to simulate a stale/missing report parent while the target user remains live, then attempt to null both references in one nested update. The trigger must reject that mixed-parent attack. The experiment restores the valid reference before separately rehearsing legitimate FK deletion (commit `7e2f399af75e672187a6010322d29676037c1140`). Added regression assertions (commit `f808b467c4ae6f7328748e42c91bdefb906c8f03`).
+- The current PR head after these changes is `f808b467c4ae6f7328748e42c91bdefb906c8f03`. A workflow/status query immediately after the commit returned no runs yet; validation is pending. The failed prior run is retained as evidence and must not be represented as passing.
+- No hosted database, Auth, Storage, Edge Function, secret, configuration, or deployment was changed.
