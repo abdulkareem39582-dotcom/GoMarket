@@ -461,3 +461,32 @@ A new read-only SQL catalog inspection was performed against the live production
 Keep checklist tasks 25 and 31 open. Before any production rollout, independently review the complete forward migration and dependencies, verify FK-trigger behavior and all grants/policies on a verified production-derived clone, test non-admin/admin negative cases and report-scoped access, and prepare a forward-only rollout/rollback strategy. The production-derived clone remains unavailable under current project/plan constraints. Do not apply changes to production or staging without explicit approval.
 
 No hosted database, Auth, Storage, Edge Function, secret, configuration, deployment, DNS or billing resource was changed.
+
+
+## Fresh production/staging release-control catalog recheck — 31 December 2026
+
+Read-only catalog inspection of production and staging reconfirmed several rollout gaps. No hosted changes were made.
+
+### Seller-verification browser intake remains enabled in production
+
+- Production still has the `Users can submit own verification requests` INSERT policy on `public.seller_verification_requests`.
+- Production still has the `Users upload own seller verification documents` INSERT policy on `storage.objects`.
+- Production also retains owner SELECT and admin review/read/delete policies. The source migration `20261230010000_disable_seller_verification_browser_intake.sql` has not been applied to production.
+- Staging also still has seller request/upload INSERT policies at this read-only check. The source migration is therefore not deployed there either.
+- This confirms seller verification is excluded in the RC source/UI, but hosted backend intake is still enabled in both environments. Keep the hosted rollout status open; do not claim backend disablement. Existing records/objects must remain preserved.
+
+### Listing-photo reference guard remains absent in production
+
+- Staging has enabled `listings.guard_listing_photo_reference_changes` trigger.
+- Production has no corresponding listing photo reference trigger and no listing-photo-specific Storage DELETE guard trigger in the inspected catalog; only the generic `storage.objects.protect_objects_delete` trigger was present.
+- Production remains exposed to the previously identified owner-folder-only deletion policy gap. Do not add avatar cleanup or infer source guard deployment.
+
+### Report-rate limiting remains absent in production
+
+- Staging has `private.report_rate_limit_events`, `private.enforce_report_rate_limit()`, and enabled INSERT triggers on both `public.user_reports` and `public.listing_reports`.
+- Production has neither the private event table/function nor the two report INSERT triggers. Its listing-creation rate-limit trigger is present, which is separate and does not close report abuse.
+- Production report rate limiting remains a P1 gap; source/disposable CI does not mean deployed.
+
+### Release consequence
+
+The latest live read-only checks confirm at least four distinct production/hosted blockers: broad admin chat evidence and audit writes; seller-verification browser intake still enabled; missing listing-photo reference guard; and missing shared report-rate limiter. Keep these open until each has an independently reviewed, production-safe forward-port and approved rollout. No migrations or policies were applied.
