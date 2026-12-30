@@ -154,6 +154,9 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare disposable pg_cron compatibility layer for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/pg-cron-compatibility-shim.sql
+
       - name: Verify read-only production report rate-limit preflight
         run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-report-rate-limit-preflight.sql
 
@@ -243,9 +246,6 @@ jobs:
 
       - name: Assert public search relevance contracts
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/search-public-listings-assertions.sql
-
-      - name: Prepare disposable pg_cron compatibility layer
-        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/pg-cron-compatibility-shim.sql
 
       - name: Apply report rate-limit cleanup schedule migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228200100_schedule_report_rate_limit_cleanup.sql
