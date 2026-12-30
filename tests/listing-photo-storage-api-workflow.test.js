@@ -37,7 +37,8 @@ test("real Storage API smoke verifies partial multi-delete, retry safety and pos
   for (const expected of [
     "claims.role !== 'authenticated'",
     "currentUser.data?.id !== userId",
-    "const attached = await psql(",
+    "PHOTO_API_UPDATED=1",
+    "PHOTO_API_ATTACHED=yes",
     "const predicate = await psql(",
     "const extraDeletePolicies = await psql(",
     "method: 'DELETE'",
