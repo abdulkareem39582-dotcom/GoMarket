@@ -125,14 +125,24 @@ begin
     raise exception 'Seller owner-scoped listing UPDATE policy is missing';
   end if;
 
-  if not has_column_privilege(
+  -- Seller identity verification is out of the Batumi MVP. Unlike support
+  -- tickets, browser clients must not be able to initiate a verification request.
+  if has_table_privilege(
+    'authenticated', 'public.seller_verification_requests', 'INSERT'
+  ) or has_column_privilege(
     'authenticated', 'public.seller_verification_requests', 'user_id', 'INSERT'
-  ) or not has_column_privilege(
+  ) or has_column_privilege(
     'authenticated', 'public.seller_verification_requests', 'document_path', 'INSERT'
-  ) or not has_column_privilege(
+  ) or has_column_privilege(
     'authenticated', 'public.seller_verification_requests', 'document_type', 'INSERT'
+  ) or exists (
+    select 1
+    from pg_policies p
+    where p.schemaname = 'public'
+      and p.tablename = 'seller_verification_requests'
+      and p.cmd = 'INSERT'
   ) then
-    raise exception 'Seller verification submission INSERT allowlist is incomplete';
+    raise exception 'Browser seller-verification request submission remains enabled';
   end if;
 
   if not has_column_privilege(
