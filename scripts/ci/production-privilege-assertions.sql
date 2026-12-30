@@ -3,6 +3,46 @@ do $$
 declare
   v_probe constant text := 'public.__gomarket_ci_default_acl_probe';
 begin
+
+  if has_table_privilege('authenticated', 'public.seller_verification_requests', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'id', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'user_id', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'document_type', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'document_path', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'status', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'admin_note', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'submitted_at', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'reviewed_at', 'INSERT')
+     or has_column_privilege('authenticated', 'public.seller_verification_requests', 'reviewed_by', 'INSERT') then
+    raise exception 'Authenticated browser INSERT remains on seller verification requests';
+  end if;
+
+  if not has_table_privilege('authenticated', 'public.seller_verification_requests', 'SELECT') then
+    raise exception 'Seller verification request SELECT was unexpectedly removed';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'seller_verification_requests'
+      and cmd = 'INSERT'
+  ) then
+    raise exception 'Seller verification request INSERT policy remains';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and cmd = 'INSERT'
+      and (
+        with_check is null
+        or with_check not ilike '%bucket_id%'
+        or with_check ilike '%seller-verification%'
+      )
+  ) then
+    raise exception 'Seller verification Storage uploads are not fully disabled or an unscoped Storage INSERT policy exists';
+  end if;
   if has_table_privilege('authenticated', 'public.profiles', 'INSERT')
      or has_table_privilege('authenticated', 'public.profiles', 'DELETE') then
     raise exception 'Profile browser INSERT/DELETE privilege remains';
