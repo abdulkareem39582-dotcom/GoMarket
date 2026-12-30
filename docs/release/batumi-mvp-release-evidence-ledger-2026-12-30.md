@@ -201,3 +201,10 @@ The report abuse-control gap is confirmed: production has no `private.report_rat
 Production alone has active `gomarket-promotion-expiry-reminders` at the top of every hour; it recorded 168 successes and 0 failures over the last 7 days. Its function expires active promotion rows and inserts deduplicated promotion notifications for rows in the final 24 hours. At inspection there were 0 active promotion rows, 1 expired row, and 2 pending rows; existing promotion-notification counts were 1 each for active, expired and expiring. The job is out of the Batumi MVP scope but remains active. Do not disable it or alter production rows without explicit approval.
 
 No cron jobs, triggers, tables, rows, functions, Auth settings or hosted project settings were changed during this audit.
+
+
+### Backup archive Git-exclusion guard — 30 Dec 2026
+
+The database and Storage backup scripts write encrypted archives under the repository-local `backups/` directory. The current `.gitignore` excludes that directory. Added a regression test to `tests/backup-storage-script-contract.test.js` which reads the actual ignore file, requires the directory exclusion, rejects an explicit unignore rule, and confirms both backup scripts retain the expected output path. This is a defense against accidental source-control inclusion; it does not provide OS-level filesystem ACLs, disk encryption, off-site protection, or restore capability.
+
+Exact PR head `6e5756ca6d55de9683d77460bff189a064cc3111`: GoMarket CI [52657903744](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52657903744) passed 626 automated tests and Playwright 12/12; build [52657903733](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52657903733), signed-JWT [52657903757](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52657903757), and production-schema migration smoke [52657903725](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52657903725) passed. Android debug [52657903747](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52657903747) was skipped by workflow configuration. No hosted export or restore was performed.
