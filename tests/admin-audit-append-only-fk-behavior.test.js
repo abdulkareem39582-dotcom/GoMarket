@@ -21,15 +21,15 @@ test("baseline SET NULL audit foreign keys overlap the append-only BEFORE UPDATE
   assert.match(migration, /create trigger admin_audit_logs_immutable[\s\S]*?before update or delete on public\.admin_audit_logs/i);
 });
 
-test("disposable diagnostic proves report and target-user deletion hit the immutable audit trigger", () => {
-  assert.match(diagnostic, /delete from public\.user_reports/);
-  assert.match(diagnostic, /delete from auth\.users/);
-  assert.match(diagnostic, /request\.jwt\.claim\.sub/);
-  assert.match(diagnostic, /Admin audit logs are append-only/);
-  assert.match(diagnostic, /v_report_delete_blocked/);
-  assert.match(diagnostic, /v_target_delete_blocked/);
-  assert.match(diagnostic, /Failed report deletion changed the report\/audit rows/);
-  assert.match(diagnostic, /Failed target-user deletion changed the user\/audit rows/);
+test("disposable diagnostic proves FK deletion preserves immutable audit rows", () => {
+  assert.match(diagnostic, /delete from public\\.user_reports/);
+  assert.match(diagnostic, /delete from auth\\.users/);
+  assert.match(diagnostic, /request\\.jwt\\.claim\\.sub/);
+  assert.match(diagnostic, /Report FK nullification did not preserve the immutable audit row/);
+  assert.match(diagnostic, /Target-user FK nullification did not preserve the immutable audit row/);
+  assert.match(diagnostic, /report_id is null/);
+  assert.match(diagnostic, /target_user_id is null/);
+  assert.doesNotMatch(diagnostic, /v_report_delete_blocked|v_target_delete_blocked/);
 });
 
 test("diagnostic creates only fixed synthetic identities and cleans up inside a disposable transaction", () => {
