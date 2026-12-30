@@ -102,7 +102,7 @@ locker_pid=""
 # Case 2: delete wins the lock. Once the predicate approves and the metadata
 # row is removed in the same transaction, a concurrent attach must wait and
 # then fail because the Storage object no longer exists.
-psql -v ON_ERROR_STOP=1 -q >"$tmpdir/delete-holder.log" 2>&1 <<SQL &
+psql -Atq -v ON_ERROR_STOP=1 >"$tmpdir/delete-holder.log" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '$user_id';
