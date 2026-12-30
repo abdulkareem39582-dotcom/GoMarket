@@ -372,3 +372,22 @@ Live Supabase security advisors and policy catalogs were queried again at approx
 ### Release consequence
 
 The private-chat evidence gap remains a P0/P1 release blocker until the audited policy and audit-write boundary are reconciled and rehearsed against a verified production-derived clone, then separately approved for production rollout. Do not apply the migration directly to production or infer production safety from disposable CI. Readiness remains 62/100 provisional.
+
+
+## Exact-head CI and seller-verification MVP gate recheck — 31 December 2026
+
+PR #267 was rechecked at source head `225bf871fa9778042a4885ed537f0b72da2a12b7`; it remains open, draft and unmerged.
+
+- GoMarket CI [52837119164](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52837119164): passed. Completed regression tests, backup PowerShell syntax validation, dependency vulnerability audit, production build and Playwright browser smoke tests.
+- Production-schema migration smoke [52837119147](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52837119147): passed. Completed disposable production-baseline preflights, selected forward-only migration tests, moderation lifecycle/recovery, advisory-lock concurrency, RLS/privilege assertions, audit-FK experiment, photo-reference concurrency, report-rate-limit tests and disposable backup/restore rehearsal.
+- Standalone build [52837119163](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52837119163): passed.
+- Signed-JWT authorization smoke [52837119176](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52837119176): passed.
+- Android debug [52837119134](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52837119134): skipped by workflow configuration; not a pass.
+
+### Seller identity verification disabled for Batumi MVP — source status
+
+The branch already contains `supabase/migrations/20261230010000_disable_seller_verification_browser_intake.sql`. It revokes table-level and enumerated column-level INSERT privileges on `public.seller_verification_requests`, drops the seller submission RLS policy, and drops the seller upload INSERT policy on `storage.objects`. It does not delete existing requests or objects. The client feature flag is false and seller/admin UI paths are gated. Regression tests include `tests/seller-verification-browser-intake-disabled.test.js` and `tests/seller-identity-verification-disabled.test.js`.
+
+**Evidence status:** implemented in source and covered by the passing exact-head CI/schema-smoke runs above. **Not verified in hosted production or staging:** no migration was applied and no live direct-API/Storage denial test was run. Do not describe seller verification as backend-disabled in production until a read-only live catalog check or an approved isolated rehearsal confirms the actual deployed grants and policies. No hosted environment was changed.
+
+The exact-head checks are repository/disposable-environment evidence only. Production admin chat-evidence and audit-write gaps, migration divergence, production-derived backup/restore, legal/operator facts, and exact-head preview remain release blockers. Readiness remains 62/100 provisional.
