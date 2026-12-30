@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { CHAT_THEMES_ENABLED, VOICE_MESSAGE_RECORDING_ENABLED } from "./lib/feature-flags.js";
 import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus";
 
 function getChatUploadError(error, t, fallback) {
@@ -198,12 +199,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
   ];
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
+    if (!CHAT_THEMES_ENABLED) return "teal";
     try {
       const cached = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
       return validThemeIds.has(cached) ? cached : "teal";
     } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
+    if (!CHAT_THEMES_ENABLED) return {};
     try {
       const cached = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
       return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
@@ -213,10 +216,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showGlobalThemePicker, setShowGlobalThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
-  const activeThemeId = chatThemes[selectedId] || globalTheme;
+  const activeThemeId = CHAT_THEMES_ENABLED ? (chatThemes[selectedId] || globalTheme) : "teal";
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
 
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) {
+      setGlobalTheme("teal");
+      setChatThemes({});
+      return;
+    }
     const metadata = user?.user_metadata || {};
     let deviceGlobal = "teal";
     let deviceByChat = {};
@@ -239,6 +247,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [user?.id]);
 
   async function persistChatThemePreferences(nextGlobal, nextByChat) {
+    if (!CHAT_THEMES_ENABLED) return;
     try {
       localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
       localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
@@ -254,7 +263,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
-    if (!validThemeIds.has(themeId)) return;
+    if (!CHAT_THEMES_ENABLED || !validThemeIds.has(themeId)) return;
     if (applyEverywhere) {
       setGlobalTheme(themeId);
       setChatThemes({});
@@ -268,7 +277,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   function resetSelectedChatTheme() {
-    if (!selectedId) return;
+    if (!CHAT_THEMES_ENABLED || !selectedId) return;
     const next = { ...chatThemes };
     delete next[selectedId];
     setChatThemes(next);
@@ -276,9 +285,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) return;
     try { localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, globalTheme); } catch {}
   }, [globalTheme]);
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) return;
     try { localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
   const [messages, setMessages] = useState([]);
@@ -971,6 +982,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function startVoiceRecording() {
+    if (!VOICE_MESSAGE_RECORDING_ENABLED) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError(t("Voice recording is not supported. Please use an updated browser over HTTPS."));
       return;
@@ -1105,6 +1117,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function sendVoiceMessage() {
+    if (!VOICE_MESSAGE_RECORDING_ENABLED) return;
     const conversationId = selectedId;
     const preview = voicePreview;
     if (!preview || !conversationId || voiceBusy || blocked) return;
@@ -1541,7 +1554,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, []);
 
   return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button type="button" className="messages-global-theme-button" onClick={()=>setShowBlockedUsers(value=>!value)} aria-expanded={showBlockedUsers} aria-controls="messages-blocked-users-panel">{t("People you blocked")}</button><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions">{CHAT_THEMES_ENABLED && (<div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div>)}
+<button type="button" className="messages-global-theme-button" onClick={()=>setShowBlockedUsers(value=>!value)} aria-expanded={showBlockedUsers} aria-controls="messages-blocked-users-panel">{t("People you blocked")}</button><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
     {showBlockedUsers&&<div id="messages-blocked-users-panel" className="messages-blocked-users-panel" style={{padding:"12px 18px",borderBottom:"1px solid var(--border-color, #e5e7eb)",background:"var(--surface, #fff)"}}><strong>{t("People you blocked")}</strong>{blockedUsers.length===0?<p>{t("You have not blocked anyone.")}</p>:blockedUsers.map(person=><div key={person.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"8px 0"}}><span style={{display:"flex",alignItems:"center",gap:8}}>{person.avatar?<img src={person.avatar} alt="" style={{width:32,height:32,borderRadius:"50%",objectFit:"cover"}}/>:<span aria-hidden="true">👤</span>}<span>{person.name}</span></span><button type="button" className="secondary-button" onClick={()=>unblockUser(person.id)}>{t("Unblock")}</button></div>)}</div>}
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!showHiddenConversations&&!unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&!unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(false);}}>{t("All chats")}</button><button type="button" className={!showHiddenConversations&&unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(true);}}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button><button type="button" className={showHiddenConversations?"active":""} aria-pressed={showHiddenConversations} onClick={()=>{setShowHiddenConversations(true);setUnreadOnly(false);}}>{t("Hidden")} {hiddenConversationIds.length>0&&<i>{hiddenConversationIds.length}</i>}</button></div>
@@ -1551,7 +1565,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       </button>)}
     </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
-      <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
+      <div className="chat-menu-wrap">{CHAT_THEMES_ENABLED && <button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button>}<button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" aria-expanded={showContactEditor} onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
@@ -1562,7 +1576,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             ? <button type="button" disabled>{t("This user has blocked you")}</button>
             : <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {CHAT_THEMES_ENABLED && showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" aria-expanded={showContactDetails} onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
@@ -1576,7 +1590,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
       <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
-      <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
+      {VOICE_MESSAGE_RECORDING_ENABLED && <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>}
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
     {showEmojiPicker&&<div className="chat-emoji-picker sticker-picker" role="group" aria-label={t("Sticker packs")}>
@@ -1584,8 +1598,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} aria-pressed={activeStickerPack===pack} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
       <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraftsByConversation(current=>({...current,[selectedId]:(current[selectedId]||"")+emoji}))}><span>{emoji}</span></button>)}</div>
     </div>}
-    {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
-    {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
+    {VOICE_MESSAGE_RECORDING_ENABLED && recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
+    {VOICE_MESSAGE_RECORDING_ENABLED && voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
     {photo&&<div className="chat-selected-photo"><img src={photoPreviewUrl} alt={t("Photo preview")}/><span>{photo.name}</span><button onClick={()=>setPhoto(null)} type="button">{t("Remove")}</button></div>}</section>}</div>
     {previewImage&&<div ref={imageLightboxRef} tabIndex={-1} className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={t("Shared photo preview")} onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
     {error&&<p className="messages-error" role="alert">{error}</p>}

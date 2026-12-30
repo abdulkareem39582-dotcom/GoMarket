@@ -3,3 +3,5 @@
 export const SELLER_IDENTITY_VERIFICATION_ENABLED = false;
 export const LISTING_PROMOTIONS_ENABLED = false;
 export const SERVICE_PAYMENTS_ENABLED = false;
+export const CHAT_THEMES_ENABLED = false;
+export const VOICE_MESSAGE_RECORDING_ENABLED = false;
