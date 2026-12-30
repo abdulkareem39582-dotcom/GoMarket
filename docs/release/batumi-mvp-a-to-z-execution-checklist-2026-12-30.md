@@ -23,12 +23,12 @@ This is the single ordered execution plan. Work top-to-bottom. A task is not com
 
 ## Phase 0 — Lock the release scope and evidence
 
-1. [ ] **Freeze the Batumi MVP scope.** Include registration/login/recovery, profiles, create/edit/delete listings, photos, browse/search/filter, favourites, My Ads, text messaging, report/block, basic admin moderation, EN/KA/RU, responsive mobile, privacy/terms/support, SEO, backups and recovery.
-2. [ ] **Freeze exclusions.** Defer voice, themes, native Android/iOS, seller identity verification, promotions/payment flows, advanced analytics and cosmetic redesign.
-3. [ ] **Maintain one evidence ledger.** For every issue record priority, environment, owner, source location, status (discovered/investigated/implemented/tested/verified), evidence link, and next action.
-4. [ ] **Reconcile PR #267.** Verify exact branch head, changed files, open CI runs, required checks, merge base and draft/open/unmerged status before further code work.
+1. [x] **Freeze the Batumi MVP scope.** Include registration/login/recovery, profiles, create/edit/delete listings, photos, browse/search/filter, favourites, My Ads, text messaging, report/block, basic admin moderation, EN/KA/RU, responsive mobile, privacy/terms/support, SEO, backups and recovery.
+2. [x] **Freeze exclusions.** Defer voice, themes, native Android/iOS, seller identity verification, promotions/payment flows, advanced analytics and cosmetic redesign.
+3. [x] **Maintain one evidence ledger.** For every issue record priority, environment, owner, source location, status (discovered/investigated/implemented/tested/verified), evidence link, and next action.
+4. [x] **Reconcile PR #267.** Verify exact branch head, changed files, open CI runs, required checks, merge base and draft/open/unmerged status before further code work.
 
-## Phase 1 — Establish a reproducible release candidate
+Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identifiers are recorded in `batumi-mvp-release-evidence-ledger-2026-12-30.md`; the live PR head must still be rechecked after every commit.\n\n## Phase 1 — Establish a reproducible release candidate
 
 5. [ ] Verify the current branch builds from a clean checkout using the lockfile and documented Node version.
 6. [ ] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs.
