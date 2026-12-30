@@ -144,7 +144,7 @@ async function startAttachLockHolder() {
     UPDATE public.listings
        SET photo_urls = ARRAY['${publicUrl(paths.referenced)}']
      WHERE id = '${listingId}'::uuid;
-    \\echo PHOTO_API_ATTACH_LOCK_HELD
+    SELECT 'PHOTO_API_ATTACH_LOCK_HELD';
     SELECT pg_catalog.pg_sleep(6);
     COMMIT;
   `);
@@ -156,6 +156,7 @@ async function cleanup() {
     holder.kill('SIGTERM');
     await new Promise((resolve) => holder.once('close', resolve));
   }
+  try { await psql(`DELETE FROM public.listings WHERE id = '${listingId}'::uuid;`); } catch {}
   try {
     if (paths) {
       await request('/storage/v1/object/listing-photos', {
@@ -167,7 +168,6 @@ async function cleanup() {
       });
     }
   } catch {}
-  try { await psql(`DELETE FROM public.listings WHERE id = '${listingId}'::uuid;`); } catch {}
   try {
     if (!userId) return;
     await request(`/auth/v1/admin/users/${userId}`, {
