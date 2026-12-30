@@ -21,10 +21,11 @@ test("listing-photo cleanup sorts paths and issues sequential single-object Stor
   assert.match(cleanupSource, /for \(const path of paths\)[\s\S]*?\.remove\(\[path\]\)/);
 });
 
-test("listing-photo cleanup delegates Storage deletion to the caller JWT, not service role", () => {
+test("listing-photo cleanup delegates sequential Storage deletion to the caller JWT, not service role", () => {
   const userClientStart = cleanupSource.indexOf("const userClient = createClient");
-  const removeStart = cleanupSource.indexOf(".remove(paths)", userClientStart);
-  assert.ok(userClientStart >= 0 && removeStart > userClientStart);
+  const loopStart = cleanupSource.indexOf("for (const path of paths)", userClientStart);
+  const removeStart = cleanupSource.indexOf(".remove([path])", loopStart);
+  assert.ok(userClientStart >= 0 && loopStart > userClientStart && removeStart > loopStart);
   const storageCall = cleanupSource.slice(userClientStart, removeStart);
   assert.match(storageCall, /global:\s*\{\s*headers:\s*\{\s*Authorization:\s*authorization/);
   assert.match(storageCall, /\.from\(["']listing-photos["']\)/);
