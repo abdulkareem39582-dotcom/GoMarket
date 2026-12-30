@@ -24,7 +24,7 @@ import { useDialogFocus } from "./lib/use-dialog-focus.js";
 
 const translations = {
   EN: {
-    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
+    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", listingLoadError: "We could not load listings. Check your connection and try again.", retry: "Try again", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
     location: "All Georgia", sell: "Post an ad", categories: "Browse categories",
     featured: "Fresh finds across Georgia", all: "All", view: "View details",
     noResults: "No listings found. Try another search.", postTitle: "Post your ad",
@@ -34,7 +34,7 @@ const translations = {
     condition: "Condition", used: "Used", new: "New", footer: "A simpler way to buy and sell in Georgia."
   },
   KA: {
-    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტები საქართველოში...", searchButton: "ძებნა", browseAll: "ყველას ნახვა", postFreeAd: "უფასო განცხადება", popular: "პოპულარული:", sellerTrust: "გამყიდველის ვერიფიკაცია", sellerTrustDesc: "შეამოწმე ვერიფიკაციის ნიშანი პროფილზე", safeMessaging: "უსაფრთხო მიმოწერა", safeMessagingDesc: "ესაუბრე მყიდველებსა და გამყიდველებს GoMarket-ში", freePost: "უფასო განთავსება", freePostDesc: "გააზიარე განცხადება მთელ საქართველოში", heroNoteTitle: "კარგი შეთავაზებები ახლოს", heroNoteText: "აღმოაჩინე მეტი საქართველოში", heroPin: "ბათუმი და სხვა ქალაქები",
+    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტები საქართველოში...", searchButton: "ძებნა", listingLoadError: "განცხადებების ჩატვირთვა ვერ მოხერხდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა.", retry: "ხელახლა ცდა", browseAll: "ყველას ნახვა", postFreeAd: "უფასო განცხადება", popular: "პოპულარული:", sellerTrust: "გამყიდველის ვერიფიკაცია", sellerTrustDesc: "შეამოწმე ვერიფიკაციის ნიშანი პროფილზე", safeMessaging: "უსაფრთხო მიმოწერა", safeMessagingDesc: "ესაუბრე მყიდველებსა და გამყიდველებს GoMarket-ში", freePost: "უფასო განთავსება", freePostDesc: "გააზიარე განცხადება მთელ საქართველოში", heroNoteTitle: "კარგი შეთავაზებები ახლოს", heroNoteText: "აღმოაჩინე მეტი საქართველოში", heroPin: "ბათუმი და სხვა ქალაქები",
     location: "მთელი საქართველო", sell: "განათავსე განცხადება", categories: "კატეგორიები",
     featured: "ახალი განცხადებები საქართველოში", all: "ყველა", view: "დეტალების ნახვა",
     noResults: "განცხადებები ვერ მოიძებნა.", postTitle: "განათავსე განცხადება",
@@ -44,7 +44,7 @@ const translations = {
     condition: "მდგომარეობა", used: "მეორადი", new: "ახალი", footer: "იყიდე და გაყიდე მარტივად საქართველოში."
   },
   RU: {
-    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров в Грузии...", searchButton: "Найти", browseAll: "Смотреть все", postFreeAd: "Подать объявление", popular: "Популярное:", sellerTrust: "Проверка продавцов", sellerTrustDesc: "Ищите отметки проверки в профилях продавцов", safeMessaging: "Безопасные сообщения", safeMessagingDesc: "Общайтесь с покупателями и продавцами в GoMarket", freePost: "Бесплатное размещение", freePostDesc: "Разместите объявление для всей Грузии", heroNoteTitle: "Отличные находки рядом", heroNoteText: "Откройте больше по всей Грузии", heroPin: "Батуми и другие города",
+    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров в Грузии...", searchButton: "Найти", listingLoadError: "Не удалось загрузить объявления. Проверьте подключение и попробуйте ещё раз.", retry: "Повторить", browseAll: "Смотреть все", postFreeAd: "Подать объявление", popular: "Популярное:", sellerTrust: "Проверка продавцов", sellerTrustDesc: "Ищите отметки проверки в профилях продавцов", safeMessaging: "Безопасные сообщения", safeMessagingDesc: "Общайтесь с покупателями и продавцами в GoMarket", freePost: "Бесплатное размещение", freePostDesc: "Разместите объявление для всей Грузии", heroNoteTitle: "Отличные находки рядом", heroNoteText: "Откройте больше по всей Грузии", heroPin: "Батуми и другие города",
     location: "Вся Грузия", sell: "Разместить объявление", categories: "Категории",
     featured: "Новые объявления по всей Грузии", all: "Все", view: "Подробнее",
     noResults: "Объявления не найдены.", postTitle: "Новое объявление",
@@ -190,6 +190,7 @@ export default function App() {
   const urlInitialized = useRef(false);
   const [listings, setListings] = useState([]);
   const [loadingListings, setLoadingListings] = useState(true);
+  const [listingLoadError, setListingLoadError] = useState(false);
   const [loadingMoreListings, setLoadingMoreListings] = useState(false);
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [totalListingCount, setTotalListingCount] = useState(0);
@@ -824,6 +825,7 @@ export default function App() {
   }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters]);
 
   async function requestListingPage(offset, append, requestId) {
+    setListingLoadError(false);
     if (append) setLoadingMoreListings(true);
     else setLoadingListings(true);
 
@@ -861,6 +863,7 @@ export default function App() {
     } catch (error) {
       if (requestId === listingRequestId.current) {
         console.error("Could not load GoMarket listings:", error.message);
+        setListingLoadError(true);
       }
     } finally {
       if (requestId === listingRequestId.current) {
@@ -874,6 +877,7 @@ export default function App() {
     const requestId = ++listingRequestId.current;
     loadMoreRequestRef.current = null;
     setListings([]);
+    setListingLoadError(false);
     setHasMoreListings(false);
     setLoadingMoreListings(false);
     requestListingPage(0, false, requestId);
@@ -1944,12 +1948,13 @@ export default function App() {
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
-          {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{!showFavorites && hasMoreListings ? ui("No matching listings on this page. Load more to continue searching.") : showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
+          {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : !showFavorites && listingLoadError && listings.length === 0 ? <div className="empty-state" role="alert"><span>⚠️</span><h3>{t.listingLoadError}</h3><button type="button" className="text-button" onClick={() => requestListingPage(0, false, listingRequestId.current)}>{t.retry}</button></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{!showFavorites && hasMoreListings ? ui("No matching listings on this page. Load more to continue searching.") : showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{displayedListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge">★ {ui("Featured")}</span>}</button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
               <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].identityVerified || sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0 || sellerTrust[item.user_id].createdAt) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].identityVerified && <span className="verification-badge identity">✓ {ui("Identity verified")}</span>}{!sellerTrust[item.user_id].identityVerified && sellerTrust[item.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span></button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
+          {!showFavorites && listingLoadError && listings.length > 0 && <div className="empty-state" role="alert"><p>{t.listingLoadError}</p><button type="button" className="text-button" onClick={loadMoreListings}>{t.retry}</button></div>}
           {!showFavorites && hasMoreListings && <div className="listing-pagination"><button type="button" className="filter-reset" onClick={loadMoreListings} disabled={loadingMoreListings || loadingListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button><span className="result-count">{listings.length} / {totalListingCount}</span></div>}
         </section>
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
