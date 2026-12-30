@@ -75,6 +75,6 @@ test("admin audit migration revokes all browser table privileges beyond SELECT",
     "utf8",
   );
   assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain\s+on table public\.admin_audit_logs\s+from public, anon, authenticated/i);
-  assert.match(migration, /grant select on table public\\.admin_audit_logs to authenticated/i);
+  assert.match(migration, /grant select on table public\.admin_audit_logs to authenticated/i);
   assert.match(migration, /drop policy if exists "Admins can create moderation audit logs"/);
 });
