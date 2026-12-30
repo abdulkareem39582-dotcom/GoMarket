@@ -63,7 +63,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 27. [ ] **Fix production listing-photo deletion guard (P1).** Production currently has an owner-folder DELETE policy without the reference-aware guard present in staging. Design a new production-derived forward-only migration; include both listing-photo and profile-avatar reference checks and concurrency serialization.
 28. [ ] Rehearse photo integrity against an isolated production-schema copy: referenced photo, shared URL, current avatar, unreferenced object, cross-owner path, legacy path and concurrent attach/detach versus delete.
 29. [ ] Verify profile-avatar lifecycle cleanup. Do not enable cleanup until the same reference-aware protection covers avatars and ambiguous deletes remain retryable.
-30. [ ] Verify moderated listing lifecycle. A seller must not reactivate an admin-hidden listing through ordinary listing updates.
+30. [x] Source guard and disposable lifecycle tests pass; live recheck confirms production is still unprotected. Staging has `guard_moderation_hidden_listing_state()` and `listings_guard_moderation_hidden_state`; production has neither and lacks `admin_moderate_listing(uuid,text)`. Do not mark hosted lifecycle complete until a production-derived forward migration is rehearsed and explicitly approved.
 31. [ ] Verify admin access to private chat evidence is report-scoped, justified, logged and denied by default. Do not leave broad silent access.
 32. [ ] Verify moderation lock recovery and idempotency, including stale-worker fencing and indeterminate external Auth outcomes. Never issue a competing Auth mutation merely because a lock is old.
 33. [ ] Verify rate limits and abuse controls for sign-up-sensitive operations, listing creation, reports, chat and file uploads.
@@ -116,7 +116,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 | Area | Status | Evidence / caution |
 |---|---|---|
-| PR #267 | Draft/open/unmerged | Source head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`; latest READY preview is stale at `9007977...` because Vercel's free daily deployment allowance was exhausted |
+| PR #267 | Draft/open/unmerged | Current PR head before this documentation update `f3c7bb343bfff055d816a8b50daebde2218f7e91`; latest READY preview is stale at `9007977...` because Vercel's free daily deployment allowance was exhausted |
 | Public listing error/retry UX | Implemented; tested on code commit | Browser suite 12/12 and build passed at `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; later commits were documentation-only |
 | Support page | Implemented in branch | Production route still requires live verification |
 | Auth dialog accessibility | Browser-tested | Earlier browser suite; retest only if relevant code changes |
@@ -125,6 +125,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 | Profile avatar reference trigger | **Open P1 integrity gap** | Absent in both live staging and production at last read-only inspection |
 | Moderation recovery | **Open P1 review** | Stale-worker fencing and indeterminate Auth outcomes remain concerns |
 | Seller identity verification | UI disabled; backend not fully disabled | Feature flag hides seller/admin UI and request queries; authenticated table/Storage policies still permit direct API uploads/requests; separate forward-only migration required |
+| Admin-hidden listing guard | Source guard and disposable lifecycle tests pass; production catalog confirms function/trigger/RPC absent | Staging has guard function, trigger and admin RPC; production has none. Production still allows owner UPDATE and direct admin UPDATE policy |
 | Other deferred features | Promotions, paid-service payment screens, chat-theme customization and new voice recording disabled in source | Client-side UI/query gates only; underlying schemas/policies untouched; existing voice playback retained |
 | Legal routes | Production blocker | Production `/privacy`, `/terms`, `/support` return 404; preview `/support` returns 200; `/privacy` and `/terms` remain absent |
 | Live end-to-end launch acceptance | Not yet proven | Source/CI evidence is not production acceptance |
