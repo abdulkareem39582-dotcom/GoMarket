@@ -1,0 +1,132 @@
+# GoMarket Batumi MVP — A-to-Z Execution Checklist
+
+**Plan date:** 30 December 2026  
+**Release target:** Safe, usable Batumi web MVP  
+**Current release PR:** #267 — draft, open, unmerged  
+**Current PR head at plan creation:** `f06f0d3898e3e804ca4ec0d70d729663e08c39fd`  
+**Current readiness:** 62/100 provisional; do not increase without new evidence.
+
+This is the single ordered execution plan. Work top-to-bottom. A task is not complete because code exists: it must have the stated evidence. Do not duplicate a completed test unless code, schema, environment, or risk changed.
+
+## Operating rules
+
+- P0/P1 release blockers before P2/P3 polish.
+- Keep PR #267 draft and unmerged until the release gate is explicitly reviewed.
+- No production deployment, production/staging database/Auth/Storage mutation, migration, secret/config change, destructive cleanup, purchase, or DNS cutover without explicit approval for that exact action.
+- Production inspection is read-only. Staging changes also require explicit approval for the exact action.
+- Never treat a source assertion as a runtime test, a passing CI job as live-production verification, or a preview deployment as production.
+- Use seller, buyer A, buyer B, and admin test identities. Keep synthetic test data clearly identifiable.
+- Seller identity verification, voice messages, themes, native apps, paid promotions, and nonessential polish are out of the Batumi MVP critical path.
+- Each task must finish with evidence: commit/file/CI run, reproducible test, or dated read-only production observation.
+
+## Phase 0 — Lock the release scope and evidence
+
+1. [ ] **Freeze the Batumi MVP scope.** Include registration/login/recovery, profiles, create/edit/delete listings, photos, browse/search/filter, favourites, My Ads, text messaging, report/block, basic admin moderation, EN/KA/RU, responsive mobile, privacy/terms/support, SEO, backups and recovery.
+2. [ ] **Freeze exclusions.** Defer voice, themes, native Android/iOS, seller identity verification, promotions/payment flows, advanced analytics and cosmetic redesign.
+3. [ ] **Maintain one evidence ledger.** For every issue record priority, environment, owner, source location, status (discovered/investigated/implemented/tested/verified), evidence link, and next action.
+4. [ ] **Reconcile PR #267.** Verify exact branch head, changed files, open CI runs, required checks, merge base and draft/open/unmerged status before further code work.
+
+## Phase 1 — Establish a reproducible release candidate
+
+5. [ ] Verify the current branch builds from a clean checkout using the lockfile and documented Node version.
+6. [ ] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs.
+7. [ ] Remove flaky or misleading tests without weakening the assertions. Mock only external services where the test's purpose requires it.
+8. [ ] Verify the current preview deployment corresponds to the exact PR head. If preview is unavailable or stale, record that as unverified; do not substitute an older preview.
+9. [ ] Produce a clean list of environment variables and external dependencies by name only. Never expose or copy secret values into Git.
+10. [ ] Confirm staging and production project identities before any environment-specific inspection or test.
+
+## Phase 2 — P0 user journeys (must work end-to-end)
+
+11. [ ] **Registration and login:** test new account, existing account, invalid credentials, duplicate email, confirmation flow and session persistence.
+12. [ ] **Logout and account isolation:** verify sign-out clears private UI/state and another account cannot see the previous user's data.
+13. [ ] **Password recovery:** test request, email link, expiry/invalid link, password update and successful re-login.
+14. [ ] **Profile:** view/edit public profile, avatar upload, avatar replacement and failure handling; verify private fields are not exposed.
+15. [ ] **Create listing:** test every MVP category, required fields, GEL/USD values, validation, draft/publish behavior and server-side ownership.
+16. [ ] **Listing photos:** test upload, size/type/count limits, failed upload, replacement, deletion, legacy paths and ownership.
+17. [ ] **Browse and search:** test city/category/condition/price/currency/sort filters, pagination, empty results, stale requests and network/RPC failures.
+18. [ ] **Listing details:** test public access, seller information, photo display, view tracking and expired/hidden/deleted listing behavior.
+19. [ ] **Favourites and My Ads:** test add/remove, refresh persistence, ownership, status changes, edit and delete.
+20. [ ] **Text chat:** test buyer-to-seller conversation, correct participant identities, send/receive, unread/read state, attachment policy if retained in MVP, block and report.
+21. [ ] **Admin moderation:** test report queue, listing hide/restore, user moderation, audit trail and authorization failures using real admin and non-admin identities.
+22. [ ] **Support:** verify the public support page and its contact path; do not expose secrets or invite users to send passwords/documents through unsafe channels.
+
+## Phase 3 — P0/P1 security and data integrity
+
+23. [ ] Run cross-account negative tests: Buyer A cannot read Buyer B's private messages, reports, notifications, saved data or private files.
+24. [ ] Run seller ownership tests: Seller A cannot edit/delete Seller B's listings, photos, profile or other owned records.
+25. [ ] Verify anon/authenticated/admin/service-role grants and RLS policies for every MVP table and RPC. Confirm SECURITY DEFINER functions have safe ownership and fixed search_path.
+26. [ ] Verify admin RPCs and Edge Functions reject unauthenticated, non-admin, self-moderation and malformed requests; confirm service-role credentials never reach the browser.
+27. [ ] **Fix production listing-photo deletion guard (P1).** Production currently has an owner-folder DELETE policy without the reference-aware guard present in staging. Design a new production-derived forward-only migration; include both listing-photo and profile-avatar reference checks and concurrency serialization.
+28. [ ] Rehearse photo integrity against an isolated production-schema copy: referenced photo, shared URL, current avatar, unreferenced object, cross-owner path, legacy path and concurrent attach/detach versus delete.
+29. [ ] Verify profile-avatar lifecycle cleanup. Do not enable cleanup until the same reference-aware protection covers avatars and ambiguous deletes remain retryable.
+30. [ ] Verify moderated listing lifecycle. A seller must not reactivate an admin-hidden listing through ordinary listing updates.
+31. [ ] Verify admin access to private chat evidence is report-scoped, justified, logged and denied by default. Do not leave broad silent access.
+32. [ ] Verify moderation lock recovery and idempotency, including stale-worker fencing and indeterminate external Auth outcomes. Never issue a competing Auth mutation merely because a lock is old.
+33. [ ] Verify rate limits and abuse controls for sign-up-sensitive operations, listing creation, reports, chat and file uploads.
+34. [ ] Keep seller identity verification disabled until its upload-intent, evidence-access, review, deletion, retention and audit controls pass a separate full rehearsal.
+
+## Phase 4 — Reliability, recovery and operational readiness
+
+35. [ ] **Listing error recovery:** preserve the implemented error-vs-empty state and retry behavior; retain EN/KA/RU translations. The code change was tested at commit `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; re-run only if relevant code changes.
+36. [ ] Test pagination under intermittent network errors, duplicate requests, stale responses, empty pages and changing filters.
+37. [ ] Verify scheduled jobs, listing expiry, notifications and cleanup jobs are active, correctly scoped and observable.
+38. [ ] Document backup scope for database, Storage objects, Auth/configuration and required secrets. Confirm backup encryption and access controls.
+39. [ ] Perform a restore rehearsal in an isolated environment; verify database rows and corresponding Storage objects can be recovered together.
+40. [ ] Prepare incident runbooks for database outage, Storage deletion mistake, compromised account/admin, moderation failure and rollback.
+
+## Phase 5 — Mobile, accessibility and languages
+
+41. [ ] Test at 360px, 390px, tablet and desktop widths on real Android browser; verify no horizontal overflow, covered controls or unusable dialogs.
+42. [ ] Test keyboard-only navigation, focus visibility, dialog focus trap/restore, Escape handling, labels, error announcements and screen-reader landmarks.
+43. [ ] Verify EN/KA/RU across auth, listing forms, search, chat, moderation, support, privacy and terms; check long Georgian/Russian strings and fallback behavior.
+44. [ ] Verify readable typography, contrast, tap targets and image alternatives for the broad intended age range.
+
+## Phase 6 — Legal, SEO and public trust
+
+45. [ ] Verify production routes for `/privacy`, `/terms` and `/support`; a previous production audit observed 404s for privacy/terms/support. Confirm the latest state rather than assuming branch code is live.
+46. [ ] Review privacy disclosures against actual data flows, including chat, uploaded images, moderation logs, account deletion, analytics and retention.
+47. [ ] Verify robots.txt, sitemap.xml, canonical URLs, metadata, social previews, category/city pages and noindex behavior for private/account/admin pages.
+48. [ ] Verify contact/support ownership, response expectations, report process, prohibited listings and safety guidance.
+
+## Phase 7 — Hosting decision (parallel evaluation; no cutover yet)
+
+49. [ ] Record the current Vercel plan and confirm commercial-use eligibility. Vercel Hobby terms restrict use to personal/non-commercial use; GoMarket is intended as a commercial marketplace.
+50. [ ] Compare the real monthly cost and deployment reliability of Vercel Pro, AWS Amplify Hosting and Cloudflare Pages using GoMarket's actual build time, traffic assumptions, custom-domain needs and preview workflow.
+51. [ ] If AWS Amplify is shortlisted, create a separate non-production hosting pilot only after explicit approval. Deploy the existing Vite SPA; keep Supabase as the backend; do not migrate Auth, database or Storage as part of a hosting test.
+52. [ ] Validate Amplify build settings, SPA fallback/rewrite rules, environment variables, PR previews, custom domain/TLS, Supabase Auth redirect allowlists, Turnstile hostnames, CORS and browser tests.
+53. [ ] Compare the pilot with the current Vercel/Cloudflare setup for deployment time, preview reliability, rollback, logs, region/latency, pricing and operational complexity.
+54. [ ] Choose one production host only after the comparison. Do not maintain multiple production sources of truth.
+55. [ ] Perform any DNS/domain cutover only with explicit approval, a tested rollback plan and verified current production deployment.
+
+## Phase 8 — Release gate and launch
+
+56. [ ] Complete the final P0/P1 checklist with reproducible evidence and zero unresolved critical/high-risk defects.
+57. [ ] Run the complete seller, buyer A, buyer B and admin acceptance matrix on the selected release candidate.
+58. [ ] Confirm production schema/configuration matches the reviewed release plan; list every required migration and its rollback/forward-fix strategy. Obtain explicit approval before applying any hosted change.
+59. [ ] Confirm production deployment SHA, domain, HTTPS, auth redirects, Turnstile, Storage policies, legal routes, sitemap and monitoring after an explicitly approved deployment.
+60. [ ] Run post-deployment smoke tests and monitor errors, failed uploads, search latency, chat delivery, auth failures and support reports.
+61. [ ] Publish the Batumi launch only after the release gate is signed off. Keep a rollback decision-maker and incident contact available.
+62. [ ] After a stable Batumi launch, plan Tbilisi next, then Kutaisi, Rustavi, Zugdidi, Gori, Poti, Telavi and other cities; do not broaden geography before Batumi operations are stable.
+
+## Current known status at plan creation
+
+| Area | Status | Evidence / caution |
+|---|---|---|
+| PR #267 | Draft/open/unmerged | Head `f06f0d3898e3e804ca4ec0d70d729663e08c39fd` |
+| Public listing error/retry UX | Implemented; tested on code commit | Browser suite 12/12 and build passed at `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; later commits were documentation-only |
+| Support page | Implemented in branch | Production route still requires live verification |
+| Auth dialog accessibility | Browser-tested | Earlier browser suite; retest only if relevant code changes |
+| Admin moderation lock queue | Source implemented | Does not replace live adversarial acceptance tests |
+| Production photo-reference guard | **Open P1 blocker** | Production lacks reference-aware Storage DELETE guard |
+| Profile avatar reference trigger | **Open P1 integrity gap** | Absent in both live staging and production at last read-only inspection |
+| Moderation recovery | **Open P1 review** | Stale-worker fencing and indeterminate Auth outcomes remain concerns |
+| Seller identity verification | Deferred/disabled | Do not include in Batumi MVP |
+| Legal routes | Recheck required | Previous production audit found 404s |
+| Live end-to-end launch acceptance | Not yet proven | Source/CI evidence is not production acceptance |
+| Hosting/commercial eligibility | Decision required | Current Vercel Hobby terms are non-commercial; compare paid/alternative hosting |
+
+## Definition of done
+
+GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-account and admin negative tests pass; the production photo-reference deletion gap is fixed through an approved, rehearsed change; legal routes work in production; all three languages and mobile journeys are usable; backups have been restored successfully in rehearsal; hosting is commercially eligible and cost-bounded; and the exact production release SHA passes post-deployment smoke tests.
+
+**Do not use a percentage as a substitute for this gate.**
