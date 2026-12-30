@@ -229,3 +229,21 @@ Source-only review and test scaffolding are complete. The preflight has **not** 
 Added `scripts/preflight/production-admin-audit-boundary-preflight.sql` and `tests/production-admin-audit-preflight.test.js`. The SQL is read-only: it checks that `admin_audit_logs` exists with RLS enabled, authenticated SELECT remains available, the previously observed authenticated table-level INSERT/UPDATE/DELETE grants and column-level INSERT/UPDATE grants remain present, the direct `Admins can create moderation audit logs` INSERT policy remains, and the append-only trigger/function are not already installed. It outputs table/column grant counts, all audit-table policies, and trigger definitions, but never selects audit records.
 
 This is a baseline/preflight artifact, not a remediation migration. It has not been run against production or a production-derived clone. The current broad migration `20261227160000_admin_audit_rpc_and_write_hardening.sql` combines audit hardening with multiple other controls; production forward-port design must isolate the exact audit boundary, preserve audited RPC INSERTs and authenticated SELECT, revoke table and residual column grants, remove direct INSERT policy, and add the append-only trigger. No hosted changes were performed.
+
+
+### Production security preflights — disposable CI verification, 30 Dec 2026
+
+Both read-only production preflight scripts are now executed by the production-schema smoke workflow before forward migrations:
+
+- `scripts/preflight/production-admin-audit-boundary-preflight.sql` runs after a CI-only fixture adds representative legacy column-level INSERT/UPDATE grants to the schema-only baseline. It successfully verifies the recorded table-level grants, column-level grants, direct admin INSERT policy, RLS, authenticated SELECT and absence of the append-only trigger/function.
+- `scripts/preflight/production-listing-photo-guard-preflight.sql` runs after a CI-only fixture creates a minimal `storage.buckets` table/row and the known owner-folder-only DELETE policy on `storage.objects`. The fixture creates no Storage objects. The preflight successfully verifies relation/column types, bucket/RLS/helpers, expected legacy policy inventory and absence of existing guard objects, then emits aggregate counts and all DELETE policy expressions.
+
+The fixtures are strictly for disposable CI; they do not create or access hosted resources. The preflight SQL scripts themselves are read-only. The photo-guard migration and its concurrent attach/delete assertions continue to run in disposable PostgreSQL CI.
+
+Exact code/test/workflow head before this evidence-ledger-only update: `6a5dcdd3c07ed9dea0813afaed6997d0edf8e6e1`.
+- GoMarket CI [52661146325](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52661146325): 648/648 tests, dependency audit, production build and Playwright 12/12 passed.
+- Standalone build [52661146282](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52661146282) passed.
+- Production-schema migration smoke [52661146284](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52661146284) passed, including both preflights, existing forward migration checks, photo-reference concurrency, and disposable PostgreSQL backup/restore.
+- The corresponding signed-JWT smoke had passed on the prior exact head `0e8450f51f9934572d8e09413f79d14e7db5a802` [52660260911](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52660260911); it was not rerun for this preflight fixture/test-only delta.
+
+**Limit:** neither preflight has been executed against live production or a production-derived clone. The CI schema baseline plus fixtures is compatibility evidence only. No hosted database, Auth, Storage, migration, Edge Function, secret, DNS, billing or deployment change was made.
