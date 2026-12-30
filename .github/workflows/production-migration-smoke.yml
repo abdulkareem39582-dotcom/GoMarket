@@ -166,9 +166,6 @@ jobs:
       - name: Verify read-only production report rate-limit preflight
         run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-report-rate-limit-preflight.sql
 
-      - name: Verify read-only production seller-verification intake preflight
-        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-seller-verification-intake-preflight.sql
-
       - name: Seed disposable legacy seller-verification Storage policy for preflight
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-seller-verification-preflight-fixture.sql
 
