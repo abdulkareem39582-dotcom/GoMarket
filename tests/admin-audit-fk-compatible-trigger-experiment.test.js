@@ -33,7 +33,7 @@ test("experiment verifies report and target-user deletion nullify only their FK 
 });
 
 test("candidate is isolated to a disposable transaction and always rolls back", () => {
-  assert.match(experiment, /Disposable PostgreSQL CI only/);
+  assert.match(experiment, /Disposable PostgreSQL CI experiment only/);
   assert.match(experiment, /begin;[\s\S]*rollback;/i);
   assert.match(experiment, /set local session_replication_role = replica/);
   assert.doesNotMatch(experiment, /commit;/i);
