@@ -320,3 +320,13 @@ Exact source/test/workflow head `9a642bc082f255d582d9be0640033fafed265516` passe
 - Android debug [52663709824](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709824): skipped by workflow configuration.
 
 **Limit:** this validates the SQL against the schema-only baseline and CI cron shim, not against live production, a production-derived clone, or a real pg_cron scheduler. Production's report limiter remains unapplied.
+
+## Audit FK guard follow-up — 30 December 2026
+
+- Adversarial review identified that the disposable candidate originally used an OR condition across the two ON DELETE SET NULL references. That could allow one missing parent to authorize clearing another still-live reference in a combined nested update.
+- Corrected the candidate to validate every changed reference independently and require at least one verified FK nullification.
+- Ported the corrected SECURITY DEFINER guard into supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql.
+- Added a regression assertion that the forward migration contains the independent checks.
+- Commits: be37ac895dfa3e209ab04b42ff056b675e1d584c, 819f49b539a7a127d5210ac9df18f16df8a30d96, 29fecbc6d382f9ea042650ea460a8fc576536f90, c6919a2252988722dd3a016a9564fdcc64412894.
+- Validation: source and test files fetched back from the PR branch; GitHub combined status queried for c6919a2252988722dd3a016a9564fdcc64412894. Only Vercel build-rate-limit failure is currently exposed; no GitHub Actions runs were returned for this head. CI is pending/unverified, not passed.
+- This source change has not been applied to any hosted database. Independent review and production-derived clone rehearsal remain mandatory.
