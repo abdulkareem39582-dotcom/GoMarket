@@ -59,7 +59,7 @@ test("admin evidence is audited before reads and history is bounded", () => {
 });
 
 test("report evidence audit RPC rejects reports without a conversation before recording access", () => {
-  const definitions = [...migration.matchAll(/create or replace function public\\.admin_record_report_evidence_view/gi)];
+  const definitions = [...migration.matchAll(/create or replace function public\.admin_record_report_evidence_view/gi)];
   assert.equal(definitions.length, 1, "only the final hardened RPC definition should remain");
   const start = definitions[0].index;
   const end = migration.indexOf("$function$;", start);
