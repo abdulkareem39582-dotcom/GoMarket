@@ -4,9 +4,9 @@
 **Repository:** `abdulkareem39582-dotcom/GoMarket`  
 **Release PR:** [#267 — Draft: GoMarket Batumi MVP release candidate](https://github.com/abdulkareem39582-dotcom/GoMarket/pull/267)  
 **Branch:** `fix/batumi-mvp-rc-20261228`  
-**Latest source-tested commit:** `c1ba1213966bb2312e019cf51eecde1854c0e5fa`  
-**Current PR head at this update:** `c1ba1213966bb2312e019cf51eecde1854c0e5fa` (seller identity-verification UI disable; all PR and push checks passed; Android debug skipped)  
-**Base:** `main` at `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c`  
+**Latest source-tested commit:** `3cec4d8e15f018ea2bfbfca2ff69d35949817701`  
+**Current PR source head at this update:** `3cec4d8e15f018ea2bfbfca2ff69d35949817701` (identity verification, promotions, paid-service payments, chat themes and new voice recording are gated off in the client; all PR and push checks passed; Android debug skipped)  
+**Base:** `main` at `26c7af6bca85c301d2fcd0dcbd85a460a1836af8`; its tree is identical to the original base tree at `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c` after a documentation-only correction  
 **Readiness:** 62/100 provisional; not a launch approval.
 
 This ledger is the concise, current evidence index. Historical PR-body notes and older checklist headers may contain superseded SHAs; use the live PR metadata and this ledger's exact snapshot when interpreting evidence. Reconcile this ledger after each material code or environment change.
@@ -65,9 +65,9 @@ The large PR commit count and 207-file diff are a reviewability risk. Do not inf
 - Earlier run [52644031456](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52644031456) failed because the test harness expected a bare boolean while psql emitted a formatted table. The harness output mode was corrected; the exact-head runs above passed.
 - CI results validate source against disposable test infrastructure only. They do not establish live hosted schema parity, a production migration, or real-user acceptance.
 
-### Latest source-tested head `c1ba1213966bb2312e019cf51eecde1854c0e5fa`
+### Latest source-tested head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`
 
-All exact-head PR checks passed: GoMarket CI [52646567894](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646567894), build [52646568027](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646568027), signed-JWT [52646567970](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646567970), and production-schema smoke [52646567994](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646567994). Android [52646567899](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646567899) was skipped. Push GoMarket CI [52646559332](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646559332) and build [52646559268](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52646559268) both passed. Playwright passed 12/12, including the public support page language-switch test. No Vercel deployment record exists for exact source head `c1ba121...`; latest READY preview is older SHA `6e1486a...` and does not include the identity-verification UI disable.
+All exact-head PR checks passed: GoMarket CI [52648564852](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564852), build [52648564803](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564803), signed-JWT [52648564785](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564785), and production-schema smoke [52648564830](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564830). Android [52648564770](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564770) was skipped. Push GoMarket CI [52648557534](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557534) and build [52648557636](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557636) both passed. Playwright passed 12/12, including seller-verification, promotions/payment, chat-theme and voice-recording scope-gate regressions. The exact source head has no hosted preview because Vercel's free daily deployment API allowance was exhausted.
 
 ## 4. Release blockers and evidence status
 
@@ -76,7 +76,7 @@ Statuses use: **discovered**, **investigated**, **implemented**, **tested**, **v
 | Priority | Area / finding | Status | Evidence / next action |
 |---|---|---|---|
 | P0 | Hosted buyer/seller/admin acceptance | Discovered; runbook prepared, not executed | Execute only in an approved isolated environment with disposable identities; staging writes require exact approval |
-| P0 | Current-head preview and browser journeys | Latest READY preview is stale; exact current source head has no deployment record; interactive preview acceptance open | Preview SHA `6e1486a…` predates the identity-verification UI disable in `c1ba121…`. `/`, `/support`, `/category/vehicles` return 200; `/privacy` and `/terms` return 404. CI Playwright 12/12 passed on the local production preview, not the hosted Vercel preview; current source changes are not visible on the READY preview |
+| P0 | Current-head preview and browser journeys | No current-head hosted preview; latest READY preview is stale; interactive acceptance open | Latest READY preview `https://go-market-88vwd8o9g-go-market2.vercel.app` at SHA `9007977...` predates source head `3cec4d8...` and does not include the newer promotion/payment/theme/voice gates. Vercel refused a fresh preview with `api-deployments-free-per-day` (>100 deployments today); no plan or billing change was made. `/`, `/support`, `/category/vehicles` returned 200 on the stale preview; `/privacy` and `/terms` returned 404. CI Playwright 12/12 passed on the current source locally |
 | P0 | Hosted backup export and clean isolated restore | Disposable PostgreSQL backup/restore CI smoke passed; hosted recovery open | Run actual hosted export and restore only with explicit approval and an approved isolated target |
 | P0 | Production-derived isolated recovery | Discovered; not performed | Obtain approved isolated target/resource and rehearse; no production data copied to shared staging |
 | P1 | Production listing-photo reference-aware deletion guard | Source migration implemented; disposable CI assertions and three concurrency races passed; not deployed | Production owner-folder DELETE policy lacked the reference-aware guard at last live inspection; still requires production-derived forward-only migration, profile-avatar reference validation, and approved rehearsal |
@@ -95,13 +95,13 @@ Statuses use: **discovered**, **investigated**, **implemented**, **tested**, **v
 
 Read-only inspection on 30 Dec 2026:
 - Vercel team `GoMarket` is on the Hobby plan.
-- Latest READY release-branch preview is `https://go-market-1199d2iy7-go-market2.vercel.app`, built from `6e1486a8...`. It is stale relative to source head `c1ba121...`; the newer source disables seller identity-verification UI and has no exact-SHA deployment record.
+- Latest READY release-branch preview is `https://go-market-88vwd8o9g-go-market2.vercel.app`, built from `9007977...`. It is stale relative to source head `3cec4d8...`; it includes the identity-verification UI disable but not the newer promotion/payment/theme/new-voice-recording gates. Vercel refused a new preview due `api-deployments-free-per-day` (>100 deployments today); no billing or plan change was made.
 - On the READY preview, `/`, `/support`, and `/category/vehicles` return 200; `/privacy` and `/terms` return 404. The public support route is reachable; legal routes remain absent.
 - Production domain `https://go-market-one.vercel.app/` returns 200; `/privacy`, `/terms`, and `/support` each return 404.
 - Production `/robots.txt`, `/sitemap.xml`, `/category/vehicles`, and five sampled sitemap listing URLs return 200; sampled listing HTML includes canonical URLs and listing-specific titles/descriptions.
 - Latest Vercel production deployment record is on `main` at `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c`.
 - `src/main.jsx` and `vercel.json` in the PR branch route `/support`; `src/SupportPage.jsx` supplies EN/KA/RU public support content. The privacy inventory explicitly says it is not a public policy and that placeholders/invented legal terms must not be published.
-- No deployment, promotion, domain/DNS change, or Vercel setting change was performed.
+- No production deployment, promotion, domain/DNS change, billing change or Vercel setting change was performed. A preview build was requested but refused by the daily free API deployment limit.
 
 ## 6. Live Supabase drift evidence (read-only, 30 Dec 2026)
 
@@ -115,12 +115,15 @@ Both production `rxfqmhcgdzcyqnaezxfp` and staging `xrkcbyohxnhbafqgrkfa` are `A
 | Message read receipt | Production message INSERT policy does not require `read_at IS NULL`; no insert guard trigger found | Staging migration `20261215172548_message_read_receipt_insert_guard` exists | P1/P2: sender can attempt to set read state on insert unless another deployed constraint prevents it |
 | Listing-photo references | Production has no reference-aware listing-photo guard function/trigger; owner-folder DELETE policy remains insufficient | Staging has `guard_listing_photo_reference_changes`; staging's current older guard differs from the consolidated branch migration | P1: production object deletion can remove a still-referenced photo; avatar-reference serialization is not complete |
 | Seller verification | Seller/admin UI, request query and realtime subscription are disabled by source feature flag; production and staging each had 0 request rows and 0 document objects at inspection, but authenticated INSERT and Storage upload/SELECT policies remain | Source flag is UI-only; backend policies and staging-only admin review RPCs remain. Direct API calls can still create requests/uploads | Do not claim fully disabled. A separate forward-only migration must revoke client table access, remove seller-verification Storage policies and revoke client execute on review RPCs; preserve data, do not delete bucket/rows. No hosted migration was applied |
+| Other deferred client features | Promotions, paid-service payments, custom chat themes and new voice recording are disabled by feature flags; existing voice playback remains available | Client UI and optional queries are gated off; underlying schemas and RLS/Storage policies remain untouched; direct API use may still be possible where policies permit | Treat these as deferred, not fully backend-disabled; no hosted changes were made |
 | Auth password protection | Supabase linter reports leaked-password protection disabled | Not a migration-ledger issue; Auth setting requires explicit approval to change | Security recommendation; no Auth setting was changed |
 | SECURITY DEFINER warnings | Linter flags `get_seller_follower_count` (public count) and `user_has_listing_conversation` (buyer-only RLS helper); both have empty search_path | The latter is used by the buyer listing-visibility RLS policy; follower count returns only a count | Review/allowlist as intentional rather than blindly revoking; no function ACL changed |
 | Performance warnings | Linter reports six multiple-permissive-policy cases across conversations, listings, messages, promotions and seller verification | Some are intentionally separate visibility paths | Track for performance review; not evidence of an authorization bypass by itself |
 
 The exact live policy definitions, grants, row counts and Storage policies were read-only SQL queries. Both environments had zero seller-verification request rows and zero objects in the seller-verification bucket. No policy, grant, trigger, function, migration, data, Auth setting or Storage object was changed.
 
+
+- Repository correction: a documentation-only checklist file was briefly created on `main` at `280c4e81...` by an update call missing its branch selector, then removed in corrective commit `26c7af6...`. The post-revert `main` tree hash matches the original base tree exactly; Vercel has no deployment record for either commit. The intended checklist update is on the PR branch. No application code or production deployment resulted.
 ## 7. Environment safety record
 
 As of the latest documented read-only inspection (29 Dec 2026):

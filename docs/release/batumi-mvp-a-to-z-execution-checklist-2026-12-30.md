@@ -32,10 +32,10 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 ## Phase 1 — Establish a reproducible release candidate
 
-5. [x] Verify the current branch builds from a clean checkout using the lockfile and documented Node version. Exact-head CI used `actions/checkout`, Node 24 (package range `>=24 <27`), `npm ci`, and `npm run build`; build passed on PR head `9007977830cfe82f09860580acc497a9acf60b35`.
-6. [x] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs. Exact head `9007977830cfe82f09860580acc497a9acf60b35`: [GoMarket CI](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007115), [build](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007114), [signed-JWT](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007107), [production-schema migration smoke](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52647007605). Playwright 12/12; Android debug skipped.
+5. [x] Verify the current branch builds from a clean checkout using the lockfile and documented Node version. Exact-head CI used `actions/checkout`, Node 24 (package range `>=24 <27`), `npm ci`, and `npm run build`; build passed on source head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`.
+6. [x] Run unit, integration, migration-smoke, signed-JWT/RLS and browser suites; record exact commit SHA and run URLs. Source head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`: [GoMarket CI](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564852), [build](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564803), [signed-JWT](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564785), [production-schema migration smoke](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648564830). Push CI [52648557534](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557534) and build [52648557636](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52648557636) passed. Playwright 12/12; Android debug skipped.
 7. [ ] Remove flaky or misleading tests without weakening the assertions. Mock only external services where the test's purpose requires it.
-8. [x] Verify the current preview deployment corresponds to the exact PR head. If preview is unavailable or stale, record that as unverified; do not substitute an older preview. Exact head `9007977830cfe82f09860580acc497a9acf60b35` is READY at `https://go-market-88vwd8o9g-go-market2.vercel.app`; `/`, `/support`, `/category/vehicles` return 200; `/privacy` and `/terms` return 404.
+8. [ ] Verify the current preview deployment corresponds to the exact PR head. If preview is unavailable or stale, record that as unverified; do not substitute an older preview. Latest READY preview `https://go-market-88vwd8o9g-go-market2.vercel.app` is at `9007977...` and is stale relative to source head `3cec4d8...`; it does not include the newer promotions/payment/theme/voice gates. Vercel rejected a fresh preview because the free API deployment allowance for today was exceeded; no billing or settings change was made.
 9. [ ] Produce a clean list of environment variables and external dependencies by name only. Never expose or copy secret values into Git.
 10. [x] Confirm staging and production project identities before any environment-specific inspection or test. Production `rxfqmhcgdzcyqnaezxfp` and staging `xrkcbyohxnhbafqgrkfa` are both `ACTIVE_HEALTHY` in `ap-northeast-1`; inspection was read-only.
 
@@ -67,7 +67,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 31. [ ] Verify admin access to private chat evidence is report-scoped, justified, logged and denied by default. Do not leave broad silent access.
 32. [ ] Verify moderation lock recovery and idempotency, including stale-worker fencing and indeterminate external Auth outcomes. Never issue a competing Auth mutation merely because a lock is old.
 33. [ ] Verify rate limits and abuse controls for sign-up-sensitive operations, listing creation, reports, chat and file uploads.
-34. [ ] Keep seller identity verification disabled until its upload-intent, evidence-access, review, deletion, retention and audit controls pass a separate full rehearsal.
+34. [ ] Keep seller verification, promotions, paid-service payments, custom chat themes and new voice recording out of the Batumi MVP. Client feature flags now hide these controls and skip their optional queries; existing voice-message playback remains available. Seller-verification table/Storage policies still permit direct authenticated requests/uploads, so the feature is not fully disabled until a forward-only backend migration is reviewed and applied with explicit approval.
 
 ## Phase 4 — Reliability, recovery and operational readiness
 
@@ -116,7 +116,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 
 | Area | Status | Evidence / caution |
 |---|---|---|
-| PR #267 | Draft/open/unmerged | Exact head at this checklist update: `9007977830cfe82f09860580acc497a9acf60b35`; current preview READY |
+| PR #267 | Draft/open/unmerged | Source head `3cec4d8e15f018ea2bfbfca2ff69d35949817701`; latest READY preview is stale at `9007977...` because Vercel's free daily deployment allowance was exhausted |
 | Public listing error/retry UX | Implemented; tested on code commit | Browser suite 12/12 and build passed at `f8c0db4b5bfe6783d9ef1d658f6f201ceee4ff00`; later commits were documentation-only |
 | Support page | Implemented in branch | Production route still requires live verification |
 | Auth dialog accessibility | Browser-tested | Earlier browser suite; retest only if relevant code changes |
@@ -125,6 +125,7 @@ Phase 0 was reconciled on 30 Dec 2026. Exact evidence snapshot and CI run identi
 | Profile avatar reference trigger | **Open P1 integrity gap** | Absent in both live staging and production at last read-only inspection |
 | Moderation recovery | **Open P1 review** | Stale-worker fencing and indeterminate Auth outcomes remain concerns |
 | Seller identity verification | UI disabled; backend not fully disabled | Feature flag hides seller/admin UI and request queries; authenticated table/Storage policies still permit direct API uploads/requests; separate forward-only migration required |
+| Other deferred features | Promotions, paid-service payment screens, chat-theme customization and new voice recording disabled in source | Client-side UI/query gates only; underlying schemas/policies untouched; existing voice playback retained |
 | Legal routes | Production blocker | Production `/privacy`, `/terms`, `/support` return 404; preview `/support` returns 200; `/privacy` and `/terms` remain absent |
 | Live end-to-end launch acceptance | Not yet proven | Source/CI evidence is not production acceptance |
 | Hosting/commercial eligibility | Decision required | Vercel team is Hobby; compare paid Vercel Pro, Cloudflare Pages and AWS Amplify before commercial launch |
