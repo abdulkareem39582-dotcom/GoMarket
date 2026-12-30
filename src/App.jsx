@@ -197,6 +197,7 @@ export default function App() {
   const [totalListingCount, setTotalListingCount] = useState(0);
   const listingRequestId = useRef(0);
   const loadMoreRequestRef = useRef(null);
+  const listingNextOffsetRef = useRef(0);
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState(initialUrlFilters.search);
@@ -859,6 +860,7 @@ export default function App() {
 
       const count = Number(data?.[0]?.total_count || 0);
       const page = (data || []).map((row) => row.listing).filter(Boolean);
+      listingNextOffsetRef.current = offset + page.length;
       const activePage = getActivePublicListings(page).map((item) => ({
         ...item,
         emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
@@ -870,7 +872,7 @@ export default function App() {
         return [...current, ...activePage.filter((item) => !seen.has(String(item.id)))];
       });
       setTotalListingCount(count);
-      setHasMoreListings(offset + activePage.length < count);
+      setHasMoreListings(listingNextOffsetRef.current < count);
     } catch (error) {
       if (requestId === listingRequestId.current) {
         console.error("Could not load GoMarket listings:", error.message);
@@ -887,6 +889,7 @@ export default function App() {
   useEffect(() => {
     const requestId = ++listingRequestId.current;
     loadMoreRequestRef.current = null;
+    listingNextOffsetRef.current = 0;
     setListings([]);
     setListingLoadError(false);
     setHasMoreListings(false);
@@ -903,7 +906,7 @@ export default function App() {
     if (loadMoreRequestRef.current === requestId) return;
     loadMoreRequestRef.current = requestId;
     try {
-      await requestListingPage(listings.length, true, requestId);
+      await requestListingPage(listingNextOffsetRef.current, true, requestId);
     } finally {
       if (loadMoreRequestRef.current === requestId) loadMoreRequestRef.current = null;
     }
