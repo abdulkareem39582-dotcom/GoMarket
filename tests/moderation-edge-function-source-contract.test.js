@@ -74,8 +74,8 @@ test("listing photo cleanup sorts multi-object paths before Storage deletion", (
   const removeCall = cleanup.indexOf(".remove([path])", loopStart);
   assert.ok(loopStart > cleanup.indexOf("const paths = [...new Set(suppliedPaths)].sort()"));
   assert.ok(removeCall > loopStart);
-  assert.doesNotMatch(cleanup, /\\.remove\\(paths\\)/);
-  assert.doesNotMatch(cleanup, /Promise\\.all/);
+  assert.doesNotMatch(cleanup, /\.remove\(paths\)/);
+  assert.doesNotMatch(cleanup, /Promise\.all\s*\(/);
 });
 
 test("listing photo cleanup never uses the service-role client for Storage deletion", () => {
