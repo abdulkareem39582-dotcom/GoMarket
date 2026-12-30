@@ -49,6 +49,13 @@ Do not mark production listing-photo integrity as verified. Keep the client-side
 
 A second read-only query of non-internal triggers on `public.listings` and `public.profiles` found that staging has `guard_listing_photo_reference_changes` on listings, but **does not have** the profile-avatar trigger. The corresponding function `listing_photo_guard.guard_profile_avatar_reference_change()` is also absent in staging. Production has neither listing-photo guard trigger nor profile-avatar guard trigger.
 
-This is a partial application/schema drift relative to the branch migration file, which defines both the listing trigger and the profile-avatar trigger. The staging DELETE policy's SECURITY DEFINER predicate does check existing profile avatar URLs during deletion, but without the profile trigger there is no shared advisory-lock serialization for concurrent avatar attachment/detachment versus deletion. Therefore staging is not a complete concurrency rehearsal of the migration's intended listing + avatar lifecycle.
+The staging migration ledger records three older guard migrations:
+- `20261213103908 guard_shared_listing_photo_deletion`
+- `20261213104004 isolate_listing_photo_guard_functions`
+- `20261213104128 include_legacy_photo_path_references`
 
-The queried `supabase_migrations.schema_migrations` table returned no matching `20261227130000` version in either environment. Do not infer migration provenance from the live objects alone; reconcile the actual migration ledger/table shape separately. The exact live functions, triggers, and policy expressions remain the source of truth for current behavior.
+The current PR branch instead contains the later consolidated migration `20261227130000_guard_shared_listing_photo_references.sql`, which defines both the listing-reference trigger and a profile-avatar reference trigger. The staging ledger does not contain version `20261227130000`; the three earlier migration SQL files are also absent from the current repository path history. Thus, the missing avatar trigger is not evidence that the later migration was partially applied; it is a difference between the older live staging implementation and the newer branch migration.
+
+The staging DELETE policy's SECURITY DEFINER predicate does check existing profile avatar URLs during deletion, but without the profile trigger there is no shared advisory-lock serialization for concurrent avatar attachment/detachment versus deletion. Therefore staging is not a complete concurrency rehearsal of the newer migration's intended listing + avatar lifecycle.
+
+The queried `supabase_migrations.schema_migrations` table returned no matching `20261227130000` version in either environment. Do not infer migration provenance from the live objects alone; the Supabase migration ledger lists the older three staging versions above, while production's ledger has no photo-guard migrations. The exact live functions, triggers, and policy expressions remain the source of truth for current behavior.
