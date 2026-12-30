@@ -1,5 +1,5 @@
 -- Verify the shared listing-photo guard's schema, trigger and delete policy contract.
-do $
+do $block$
 declare
   v_delete_function text;
 begin
@@ -171,4 +171,4 @@ begin
     raise exception 'Internal listing-photo guard helper is directly executable';
   end if;
 end;
-$$;
+$block$;
