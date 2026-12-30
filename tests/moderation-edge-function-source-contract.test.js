@@ -39,7 +39,7 @@ test("listing photo cleanup verifies ownership and deletes with the caller JWT",
   assert.match(cleanup, /const userClient = createClient/);
   assert.match(cleanup, /userClient\.storage/);
   assert.match(cleanup, /\.from\(["']listing-photos["']\)/);
-  assert.match(cleanup, /\.remove\(paths\)/);
+  assert.match(cleanup, /\.remove\(\[path\]\)/);
 });
 
 test("moderation lock remains tracked when reconciliation-state persistence fails", () => {
@@ -70,8 +70,12 @@ test("listing photo cleanup rejects duplicate, foreign-owner, traversal, and mal
 
 test("listing photo cleanup sorts multi-object paths before Storage deletion", () => {
   assert.match(cleanup, /const paths = \[\.\.\.new Set\(suppliedPaths\)\]\.sort\(\)/);
-  const removeCall = cleanup.indexOf(".remove(paths)");
-  assert.ok(removeCall > cleanup.indexOf("const paths = [...new Set(suppliedPaths)].sort()"));
+  const loopStart = cleanup.indexOf("for (const path of paths)");
+  const removeCall = cleanup.indexOf(".remove([path])", loopStart);
+  assert.ok(loopStart > cleanup.indexOf("const paths = [...new Set(suppliedPaths)].sort()"));
+  assert.ok(removeCall > loopStart);
+  assert.doesNotMatch(cleanup, /\\.remove\\(paths\\)/);
+  assert.doesNotMatch(cleanup, /Promise\\.all/);
 });
 
 test("listing photo cleanup never uses the service-role client for Storage deletion", () => {
@@ -84,7 +88,7 @@ test("listing photo cleanup never uses the service-role client for Storage delet
 
 test("listing photo cleanup reports only objects Storage confirms were deleted", () => {
   assert.match(cleanup, /deletedObjects \|\| \[\]/);
-  assert.match(cleanup, /paths\.includes\(name\)/);
+  assert.match(cleanup, /object\?\.name === path/);
   assert.match(cleanup, /const retainedPaths = paths\.filter\(\(path\) => !deletedSet\.has\(path\)\)/);
   assert.match(cleanup, /deleted_paths: deletedPaths/);
   assert.match(cleanup, /retained_paths: retainedPaths/);
