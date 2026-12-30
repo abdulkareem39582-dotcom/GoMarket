@@ -78,3 +78,14 @@ test("admin audit migration revokes all browser table privileges beyond SELECT",
   assert.match(migration, /grant select on table public\.admin_audit_logs to authenticated/i);
   assert.match(migration, /drop policy if exists "Admins can create moderation audit logs"/);
 });
+
+test("admin audit preflight checks broad chat-evidence policies and absence of the audited RPC", () => {
+  assert.match(source, /public\.conversations/);
+  assert.match(source, /public\.messages/);
+  assert.match(source, /Admins can investigate reported conversations/);
+  assert.match(source, /Admins can review reported chat evidence/);
+  assert.match(source, /v_conversation_policy_count <> 1 or v_message_policy_count <> 1/);
+  assert.match(source, /admin_record_report_evidence_view/);
+  assert.match(source, /v_evidence_rpc_count <> 0/);
+  assert.match(source, /pg_get_function_identity_arguments/);
+});
