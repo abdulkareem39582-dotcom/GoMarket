@@ -54,7 +54,7 @@ test("CI seeds only a disposable Storage policy and runs the preflight before mi
   assert.match(workflow, /scripts\/ci\/production-seller-verification-preflight-fixture\.sql/);
   assert.match(workflow, /scripts\/preflight\/production-seller-verification-intake-preflight\.sql/);
   const fixtureStep = workflow.indexOf("- name: Seed disposable legacy seller-verification Storage policy for preflight");
-  const preflightStep = workflow.indexOf("- name: Verify read-only production seller-verification intake preflight");
+  const preflightStep = workflow.lastIndexOf("- name: Verify read-only production seller-verification intake preflight");
   const migrationStep = workflow.indexOf("- name: Apply selected forward-only privilege migrations");
   assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
   assert.match(fixture, /Disposable CI fixture only/);
