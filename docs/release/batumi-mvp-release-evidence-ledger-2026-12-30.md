@@ -299,3 +299,24 @@ Exact source/test/workflow head `07dcdc01d35206489ed6a2e1f89720e270ea1d09` passe
 - Android debug [52663130779](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663130779): skipped by workflow configuration.
 
 This remains a disposable experiment, not a migration. A production-derived clone rehearsal and independent security review of trigger-depth and privilege assumptions remain mandatory.
+
+
+### Production report-rate-limit preflight — disposable CI verification, 30 Dec 2026
+
+Added `scripts/preflight/production-report-rate-limit-preflight.sql` and `tests/production-report-rate-limit-preflight.test.js`. The read-only preflight:
+- Requires both `public.listing_reports` and `public.user_reports`, plus the `cron.job` catalog.
+- Verifies both `reporter_id` columns are UUID.
+- Fails closed if the report-rate-limit event table, enforcement function, either report trigger, or named cleanup job already exists (partial rollout detection).
+- Checks `auth.uid()`, `hashtextextended` and `pg_advisory_xact_lock` dependencies.
+- Emits aggregate report counts and rate-related cron job names/schedules/commands only; no reporter IDs or report content.
+
+The production-schema smoke prepares `scripts/ci/pg-cron-compatibility-shim.sql` before running the preflight. This shim is a minimal disposable API contract, not a real pg_cron runtime test. The preflight and existing migration/schedule assertions passed in disposable CI; no hosted cron job or migration was changed.
+
+Exact source/test/workflow head `9a642bc082f255d582d9be0640033fafed265516` passed:
+- Production-schema smoke [52663709845](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709845), including report preflight, rate-limit migration behavior and cron schedule contract, admin/photo preflights, FK trigger experiment, photo concurrency and disposable backup/restore.
+- GoMarket CI [52663709797](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709797): 663/663 tests, dependency audit, production build and Playwright 12/12.
+- Signed-JWT authorization smoke [52663709793](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709793): passed.
+- Standalone build [52663709955](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709955): passed.
+- Android debug [52663709824](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52663709824): skipped by workflow configuration.
+
+**Limit:** this validates the SQL against the schema-only baseline and CI cron shim, not against live production, a production-derived clone, or a real pg_cron scheduler. Production's report limiter remains unapplied.
