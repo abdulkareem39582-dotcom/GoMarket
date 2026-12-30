@@ -215,3 +215,11 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Read-only Supabase checks: both production and staging ACTIVE_HEALTHY; critical-severity advisor query returned zero findings for both. Warning-level items remain, including leaked-password protection disabled in production, publicly executable count-only seller-follower SECURITY DEFINER RPC, and multiple-permissive-policy performance notices. No advisor finding was silently marked resolved.
 - Supabase organization plan is Free. No project creation, plan change, migration, Auth/Storage/config mutation, backup export, DNS change or deployment was performed.
 - PR #267 remains draft/open/unmerged. Readiness remains 62/100 provisional. Tasks 8, 11–33, 38–48 and final launch gates remain open where their individual live/operational/legal evidence is not met. Do not infer that green disposable CI closes live user journeys, production parity, operational backup retention/off-site storage, or legal approval.
+
+
+## Production public-route check — 31 December 2026
+
+- Read-only Vercel inspection identifies the currently assigned production deployment as `dpl_Gi89BQMsrLNZvdCjHeo4wRKY32LG`, built from `main` SHA `a2a9c8a16ffd1991b9754f6c74d13bcd57e1ae1c`. This is not PR #267.
+- Direct requests to the production domain `https://go-market-one.vercel.app`: `/` returned 200; `/support`, `/privacy` and `/terms` each returned 404.
+- The RC preview's `/support` route returns 200, but the production deployment has not received that RC code. Do not describe support as live in production.
+- No production deployment or alias was changed. Support, Privacy and Terms remain launch blockers until the correct approved release is deployed after all gates.
