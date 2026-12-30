@@ -214,3 +214,33 @@ test("marketplace shows a stable empty state when public search returns no listi
   await expect(page.locator(".listing-card")).toHaveCount(0);
   expect(searchCalls).toBeGreaterThan(0);
 });
+
+test("public listing search failure shows an error and retry can recover to a true empty state", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let searchCalls = 0;
+  await page.route("**/rest/v1/rpc/search_public_listings", async (route) => {
+    searchCalls += 1;
+    if (searchCalls === 1) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "PGRST000", message: "Temporary search failure" })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ listing: null, total_count: 0 }])
+    });
+  });
+
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  const errorState = page.getByRole("alert");
+  await expect(errorState).toContainText("We could not load listings");
+  await errorState.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator(".empty-state h3")).toContainText("No listings found");
+  expect(searchCalls).toBe(2);
+});
