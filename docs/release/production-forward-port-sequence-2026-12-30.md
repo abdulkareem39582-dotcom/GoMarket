@@ -22,7 +22,7 @@ Do not replay staging migrations or reuse staging migration history in productio
 ### Confirmed production catalog findings
 
 1. **Chat evidence access is too broad.** The current policies named `Admins can investigate reported conversations` and `Admins can review reported chat evidence` grant admin SELECT on conversations/messages without a report-evidence audit prerequisite.
-2. **Audit-log writes are too broad.** `Admins can create moderation audit logs` remains an INSERT policy on `admin_audit_logs`. The current policy allows an admin to supply an audit row directly.
+2. **Audit-log writes are too broad.** `Admins can create moderation audit logs` remains an INSERT policy on `admin_audit_logs`. The current authenticated role also has table-level INSERT/UPDATE/DELETE grants and column-level INSERT/UPDATE grants; service_role has full table privileges. RLS currently limits the browser role's effective writes through its policies, but the grants are still broader than the intended RPC-only boundary and must be revoked (including column grants). The production catalog has no append-only audit trigger at this check.
 3. **Direct admin listing writes remain.** `Admins can moderate listings` remains an UPDATE policy on `listings`.
 4. **Seller reactivation guard is absent.** The production `listings` triggers do not include the moderation-hidden marker guard or suspended-account activation guard.
 5. **Photo reference protection is absent.** No `listing_photo_guard` schema/functions or listing-photo reference trigger were found. The profile-avatar photo-reference trigger is also absent.
@@ -70,7 +70,7 @@ Required behavior:
 
 In a separate narrow migration:
 
-- Revoke browser-role INSERT/UPDATE/DELETE/TRUNCATE on `admin_audit_logs`, including any residual column-level write grants.
+- Revoke browser-role INSERT/UPDATE/DELETE/TRUNCATE on `admin_audit_logs`, including all residual column-level write grants; preserve only the required admin SELECT path. Keep service_role as a trusted backend role, but verify that no browser request can inherit or invoke it.
 - Drop the direct admin INSERT policy.
 - Preserve intended admin SELECT under the existing admin-only read policy.
 - Make audit rows append-only (reject UPDATE/DELETE).
