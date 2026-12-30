@@ -29,6 +29,8 @@ on:
       - "tests/production-admin-audit-preflight.test.js"
       - "scripts/ci/production-listing-photo-preflight-fixture.sql"
       - "scripts/preflight/production-listing-photo-guard-preflight.sql"
+      - "scripts/preflight/production-report-rate-limit-preflight.sql"
+      - "tests/production-report-rate-limit-preflight.test.js"
       - "tests/production-listing-photo-preflight.test.js"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
@@ -68,6 +70,8 @@ on:
       - "tests/production-admin-audit-preflight.test.js"
       - "scripts/ci/production-listing-photo-preflight-fixture.sql"
       - "scripts/preflight/production-listing-photo-guard-preflight.sql"
+      - "scripts/preflight/production-report-rate-limit-preflight.sql"
+      - "tests/production-report-rate-limit-preflight.test.js"
       - "tests/production-listing-photo-preflight.test.js"
       - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
       - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
@@ -149,6 +153,9 @@ jobs:
             cat /tmp/moderation-preflight.txt
             exit 1
           fi
+
+      - name: Verify read-only production report rate-limit preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-report-rate-limit-preflight.sql
 
       - name: Apply selected forward-only privilege migrations
         run: |
