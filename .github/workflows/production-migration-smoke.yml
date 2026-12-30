@@ -27,6 +27,8 @@ on:
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
       - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
       - "tests/production-admin-audit-preflight.test.js"
+      - "scripts/preflight/production-seller-verification-intake-preflight.sql"
+      - "tests/production-seller-verification-preflight.test.js"
       - "scripts/ci/production-listing-photo-preflight-fixture.sql"
       - "scripts/preflight/production-listing-photo-guard-preflight.sql"
       - "scripts/preflight/production-report-rate-limit-preflight.sql"
@@ -68,6 +70,8 @@ on:
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
       - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
       - "tests/production-admin-audit-preflight.test.js"
+      - "scripts/preflight/production-seller-verification-intake-preflight.sql"
+      - "tests/production-seller-verification-preflight.test.js"
       - "scripts/ci/production-listing-photo-preflight-fixture.sql"
       - "scripts/preflight/production-listing-photo-guard-preflight.sql"
       - "scripts/preflight/production-report-rate-limit-preflight.sql"
@@ -159,6 +163,9 @@ jobs:
 
       - name: Verify read-only production report rate-limit preflight
         run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-report-rate-limit-preflight.sql
+
+      - name: Verify read-only production seller-verification intake preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-seller-verification-intake-preflight.sql
 
       - name: Apply selected forward-only privilege migrations
         run: |
