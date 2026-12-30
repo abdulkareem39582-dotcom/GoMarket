@@ -46,12 +46,21 @@ test("CI executes the admin-audit preflight on the disposable production baselin
     new URL("../scripts/ci/production-admin-audit-preflight-fixture.sql", import.meta.url),
     "utf8",
   );
-  const fixtureStep = workflow.indexOf("production-admin-audit-preflight-fixture.sql");
-  const preflightStep = workflow.indexOf("production-admin-audit-boundary-preflight.sql");
-  const migrationStep = workflow.indexOf("Apply selected forward-only privilege migrations");
+  const push = workflow.slice(workflow.indexOf("push:"), workflow.indexOf("pull_request:"));
+  const pullRequest = workflow.slice(
+    workflow.indexOf("pull_request:"),
+    workflow.indexOf("workflow_dispatch:"),
+  );
+  for (const section of [push, pullRequest]) {
+    assert.ok(section.includes("scripts/ci/production-admin-audit-preflight-fixture.sql"));
+    assert.ok(section.includes("scripts/preflight/production-admin-audit-boundary-preflight.sql"));
+    assert.ok(section.includes("tests/production-admin-audit-preflight.test.js"));
+  }
+  const fixtureStep = workflow.indexOf("- name: Seed disposable legacy admin-audit column grants for preflight");
+  const preflightStep = workflow.indexOf("- name: Verify read-only production admin-audit baseline preflight");
+  const migrationStep = workflow.indexOf("- name: Apply selected forward-only privilege migrations");
   assert.ok(fixtureStep >= 0 && preflightStep > fixtureStep && migrationStep > preflightStep);
   assert.match(fixture, /grant insert \(action\).*authenticated/i);
   assert.match(fixture, /grant update \(notes\).*authenticated/i);
   assert.match(fixture, /Disposable CI fixture only/);
-  assert.match(workflow, /production-admin-audit-preflight\.test\.js/);
 });
