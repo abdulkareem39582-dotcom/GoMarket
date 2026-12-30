@@ -154,3 +154,11 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Android debug [52667488150](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52667488150) was skipped by workflow configuration.
 - This closes the pending CI validation for the audit-trigger regression correction on that exact head. Task 25 remains open for independent security review and production-derived clone rehearsal. Task 8 remains open because no exact-full-repository-head hosted preview has been proven. Disposable schema CI is not a live production or production-derived clone test.
 - No hosted resources were changed.
+
+
+## Exact-head CI and deferred verification gate — 31 December 2026
+
+- Rechecked PR #267 at code head `225bf871fa9778042a4885ed537f0b72da2a12b7`: GoMarket CI, standalone build, signed-JWT smoke and disposable production-schema smoke all passed; Android debug was skipped. Full run IDs and step evidence are recorded in the release evidence ledger.
+- Seller verification is already excluded from Batumi MVP UI and browser intake is disabled in source by `20261230010000_disable_seller_verification_browser_intake.sql`. The migration revokes table/column INSERT and removes the seller request and Storage upload INSERT policies; existing requests and objects are preserved. Regression tests are present and the exact-head CI/schema-smoke runs passed.
+- **Do not mark hosted backend closure complete:** this migration has not been applied to production or staging, and live direct-API/Storage denial has not been tested. Keep seller verification excluded; no hosted mutation is authorized by this source evidence.
+- PR remains draft/open/unmerged. No production/staging resources were changed. Readiness remains 62/100 provisional.
