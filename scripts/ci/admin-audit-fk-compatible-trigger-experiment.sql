@@ -40,7 +40,11 @@ begin
       ) into v_target_reference_removed;
     end if;
 
-    if v_report_reference_removed or v_target_reference_removed then
+    -- Every cleared reference must independently point to a missing parent.
+    -- One missing parent must never authorize clearing the other live reference.
+    if (old.report_id is null or new.report_id is not null or v_report_reference_removed)
+       and (old.target_user_id is null or new.target_user_id is not null or v_target_reference_removed)
+       and (v_report_reference_removed or v_target_reference_removed) then
       return new;
     end if;
   end if;
