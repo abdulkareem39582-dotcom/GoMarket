@@ -1488,7 +1488,13 @@ Object.assign(words.RU, {
   "Last error:": "Последняя ошибка:"
 });
 
+Object.assign(words.KA, {
+  "You've reached the report limit for this hour. Please try again later.": "ამ საათის საჩივრების ლიმიტი ამოიწურა. სცადეთ მოგვიანებით."
+});
 Object.assign(words.KA, { "Unknown": "უცნობი" });
+Object.assign(words.RU, {
+  "You've reached the report limit for this hour. Please try again later.": "Вы достигли лимита жалоб на этот час. Попробуйте позже."
+});
 Object.assign(words.RU, { "Unknown": "Неизвестно" });
 
 Object.assign(words.KA, { "Suspend": "შეჩერება" });
