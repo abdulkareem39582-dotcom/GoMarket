@@ -20,6 +20,8 @@ on:
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
       - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"
+      - "tests/admin-audit-fk-compatible-trigger-experiment.test.js"
       - "tests/admin-audit-append-only-fk-behavior.test.js"
       - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
@@ -57,6 +59,8 @@ on:
       - "scripts/ci/report-rate-limit-cron-assertions.sql"
       - "scripts/ci/admin-moderation-policy-assertions.sql"
       - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"
+      - "tests/admin-audit-fk-compatible-trigger-experiment.test.js"
       - "tests/admin-audit-append-only-fk-behavior.test.js"
       - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
       - "scripts/ci/production-admin-audit-preflight-fixture.sql"
@@ -205,6 +209,9 @@ jobs:
 
       - name: Diagnose append-only audit foreign-key delete behavior (disposable only)
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-audit-append-only-fk-behavior.sql
+
+      - name: Experiment with FK-compatible immutable audit trigger (disposable only)
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql
 
       - name: Exercise non-admin and anonymous denial for every admin RPC
         run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-rpc-negative-authz-assertions.sql
