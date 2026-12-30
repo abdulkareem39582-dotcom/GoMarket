@@ -135,7 +135,7 @@ select
   (select count(*) from storage.objects where bucket_id = 'listing-photos') as listing_photo_object_count,
   (select count(*) from storage.objects
     where bucket_id = 'listing-photos'
-      and cardinality(storage.foldername(name)) <> 1) as nested_or_nonstandard_object_path_count,
+      and coalesce(cardinality(storage.foldername(name)), 0) <> 1) as nested_or_nonstandard_object_path_count,
   (select count(*) from public.listings
     where coalesce(cardinality(photo_urls), 0) > 0) as listings_with_photo_urls_count,
   (select count(*) from public.listings
