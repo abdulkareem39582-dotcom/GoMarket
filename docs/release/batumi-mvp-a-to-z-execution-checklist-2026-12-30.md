@@ -173,3 +173,12 @@ GoMarket Batumi MVP is ready only when: all P0/P1 tasks are complete; cross-acco
 - Exact-head preview deployment `dpl_3KoaFeqBmw1oydv1H4ZtTN8uk9ya` is READY at https://go-market-e9pdgtp25-go-market2.vercel.app.
 - This closes source/disposable CI validation for the corrected audit FK guard. Keep the production chat-evidence/audit-write boundary open pending fresh live read-only confirmation, independent security review and a verified production-derived rehearsal. Task 25 is not closed by CI alone.
 - No hosted resources were changed. Readiness remains 62/100 provisional.
+
+
+## Fresh live admin chat-evidence and audit-write boundary recheck — 31 December 2026
+
+- Read-only SQL catalog queries reconfirmed production still has broad admin-membership-only SELECT policies on `conversations` and `messages`, a direct admin INSERT policy on `admin_audit_logs`, and authenticated table-level INSERT/UPDATE/DELETE plus residual column-level INSERT/UPDATE grants on all seven audit columns.
+- Production currently has no `admin_audit_logs_immutable` trigger and no `admin_record_report_evidence_view` routine.
+- Staging has the report-scoped 10-minute audit-backed chat-evidence SELECT policies, authenticated SELECT-only audit table privilege, append-only BEFORE UPDATE/DELETE trigger, and SECURITY DEFINER `admin_record_report_evidence_view` RPC with authenticated EXECUTE.
+- These live read-only findings confirm the production gap remains real. Keep tasks 25 and 31 open. Do not treat source/CI or staging as production rollout evidence; production-derived rehearsal and explicit approval remain required.
+- No hosted resource was modified.
