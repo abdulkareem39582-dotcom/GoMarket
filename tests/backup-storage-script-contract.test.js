@@ -31,6 +31,14 @@ const authRestoreRuntimeSmoke = await readFile(
   "utf8",
 );
 
+test("sensitive local backup archives remain excluded from Git tracking", async () => {
+  const gitignore = await readFile(new URL("../.gitignore", import.meta.url), "utf8");
+  assert.match(gitignore, /^backups\/$/m);
+  assert.doesNotMatch(gitignore, /^!backups\//m);
+  assert.match(databaseBackupScript, /Join-Path \(Get-Location\) "backups"/);
+  assert.match(backupScript, /Join-Path \(Get-Location\) "backups"/);
+});
+
 test("both backup scripts fail closed unless the CLI version matches the verified dump contract", () => {
   for (const script of [databaseBackupScript, backupScript]) {
     assert.ok(script.includes("supabase --version"));
