@@ -10,6 +10,7 @@ const source = await readFile(
 test("admin audit preflight checks the recorded production table and column write grants", () => {
   assert.match(source, /has_table_privilege\('authenticated', 'public\.admin_audit_logs', 'SELECT'\)/);
   assert.match(source, /'INSERT'\)[\s\S]*?'UPDATE'\)[\s\S]*?'DELETE'\)/);
+  assert.match(source, /'MAINTAIN'\)/);
   assert.match(source, /information_schema\.column_privileges/);
   assert.match(source, /v_insert_column_grants = 0 or v_update_column_grants = 0/);
 });
@@ -66,4 +67,14 @@ test("CI executes the admin-audit preflight on the disposable production baselin
   assert.match(fixture, /grant update \(notes\).*authenticated/i);
   assert.match(fixture, /Disposable CI fixture only/);
   assert.doesNotMatch(fixture, /drop\s+table|truncate|delete\s+from/i);
+});
+
+test("admin audit migration revokes all browser table privileges beyond SELECT", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /revoke insert, update, delete, truncate, references, trigger, maintain\\s+on table public\\.admin_audit_logs\\s+from public, anon, authenticated/i);
+  assert.match(migration, /grant select on table public\\.admin_audit_logs to authenticated/i);
+  assert.match(migration, /drop policy if exists "Admins can create moderation audit logs"/);
 });
