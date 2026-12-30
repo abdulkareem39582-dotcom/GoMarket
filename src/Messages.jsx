@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { getReportSubmissionError } from "./lib/report-submit-error.js";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
 import { CHAT_THEMES_ENABLED, VOICE_MESSAGE_RECORDING_ENABLED } from "./lib/feature-flags.js";
@@ -1381,7 +1382,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       });
       if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
       setError(reportError
-        ? t("Could not submit your report. Please try again.")
+        ? getReportSubmissionError(reportError, t)
         : t("Report submitted. Thank you for helping keep GoMarket safe."));
     } catch {
       if (user?.id === reporterId && selectedIdRef.current === conversationId) {
