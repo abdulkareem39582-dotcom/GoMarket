@@ -247,3 +247,17 @@ Exact code/test/workflow head before this evidence-ledger-only update: `6a5dcdd3
 - The corresponding signed-JWT smoke had passed on the prior exact head `0e8450f51f9934572d8e09413f79d14e7db5a802` [52660260911](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52660260911); it was not rerun for this preflight fixture/test-only delta.
 
 **Limit:** neither preflight has been executed against live production or a production-derived clone. The CI schema baseline plus fixtures is compatibility evidence only. No hosted database, Auth, Storage, migration, Edge Function, secret, DNS, billing or deployment change was made.
+
+
+### Admin audit append-only / foreign-key deletion conflict — 30 Dec 2026
+
+Source inspection of `supabase/production-schema-baseline.sql` found:
+- `admin_audit_logs_report_id_fkey`: `report_id` references `public.user_reports(id) ON DELETE SET NULL`.
+- `admin_audit_logs_target_user_id_fkey`: `target_user_id` references `auth.users(id) ON DELETE SET NULL`.
+- The consolidated admin hardening migration adds `admin_audit_logs_immutable BEFORE UPDATE OR DELETE`, whose trigger function rejects every UPDATE/DELETE.
+
+Added disposable diagnostic `scripts/ci/admin-audit-append-only-fk-behavior.sql`. It creates fixed synthetic Auth users, a user report and an audit row, then attempts to delete the referenced report and target user. Both referential actions are rejected by the append-only trigger. It verifies the parent and audit rows remain unchanged, then removes only the synthetic fixtures inside the disposable transaction; it explicitly cleans report-rate-limit events created by the report insert before deleting synthetic users.
+
+The diagnostic passed in disposable production-schema smoke [52662005956](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005956). The overall workflow passed after fixture cleanup was corrected. GoMarket CI on that tested source head [52662005861](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005861) passed 652/652 tests and Playwright 12/12; standalone build [52662005882](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52662005882) passed.
+
+**Interpretation:** this confirms the current append-only trigger conflicts with the schema's `ON DELETE SET NULL` relationships and can prevent report deletion and target-account deletion. It is not yet established whether these deletions are intended to be allowed under GoMarket's retention/privacy policy. Keep the production audit forward-port blocked until the product/legal deletion semantics are decided and the chosen design is tested. Do not blindly change to `ON DELETE RESTRICT` or weaken append-only behavior.
