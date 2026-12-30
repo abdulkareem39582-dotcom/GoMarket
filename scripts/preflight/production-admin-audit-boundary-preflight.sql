@@ -107,6 +107,15 @@ where table_schema = 'public'
 group by grantee, privilege_type
 order by grantee, privilege_type;
 
+-- Expose FK delete actions: SET NULL can invoke UPDATE on this append-only table.
+select
+  conname as constraint_name,
+  pg_catalog.pg_get_constraintdef(oid, true) as constraint_definition
+from pg_catalog.pg_constraint
+where conrelid = 'public.admin_audit_logs'::regclass
+  and contype = 'f'
+order by conname;
+
 -- List all policies so unexpected paths are visible before migration design.
 select
   p.polname as policy_name,
