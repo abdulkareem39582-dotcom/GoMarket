@@ -490,3 +490,32 @@ Read-only catalog inspection of production and staging reconfirmed several rollo
 ### Release consequence
 
 The latest live read-only checks confirm at least four distinct production/hosted blockers: broad admin chat evidence and audit writes; seller-verification browser intake still enabled; missing listing-photo reference guard; and missing shared report-rate limiter. Keep these open until each has an independently reviewed, production-safe forward-port and approved rollout. No migrations or policies were applied.
+
+
+## Seller-verification browser-intake preflight and exact-head CI closure — 31 December 2026
+
+PR #267 exact head: `9f56182a9a39eb7e88e3af41437bb954e0e7aa61` (draft/open/unmerged).
+
+### Added read-only preflight and disposable fixture
+
+- Added `scripts/preflight/production-seller-verification-intake-preflight.sql`. It fails closed unless the legacy authenticated INSERT privilege and both expected request/Storage INSERT policies exist; it reports policy expressions and aggregate column-grant inventory only, without reading request rows, user IDs or document paths.
+- Added `scripts/ci/production-seller-verification-preflight-fixture.sql`, a disposable CI-only fixture that creates the known legacy Storage upload policy without creating Storage objects or document data.
+- Added `tests/production-seller-verification-preflight.test.js` to check read-only behavior, both intake paths, migration preservation and workflow ordering.
+- Wired the fixture and preflight into `.github/workflows/production-migration-smoke.yml` before forward migrations.
+- Initial CI surfaced two test/workflow wiring defects: the test selected a path-filter string rather than the actual step, and a duplicate preflight step ran before the fixture. Both were corrected. The final exact-head workflow contains exactly one seller preflight execution, ordered after the fixture and before migration application.
+
+### Exact-head PR CI
+
+- GoMarket CI [52839595733](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595733): passed, including 671 automated regression tests, dependency audit, production bundle build and Playwright browser smoke.
+- Production-schema migration smoke [52839595857](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595857): passed. The new seller-verification preflight passed against the disposable production baseline fixture before migration execution; the rest of the migration, security, concurrency and backup/restore assertions passed.
+- Signed JWT authorization smoke [52839596177](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839596177): passed.
+- Standalone build [52839595744](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595744): passed.
+- Android debug [52839595914](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52839595914): skipped by workflow configuration; not a pass.
+- Exact-head Vercel preview deployment `dpl_B517DnyPjHBxDy2LevJLA9K9KcnQ` is READY: https://go-market-mtliy946z-go-market2.vercel.app.
+
+### Scope limits
+
+- Passing preflight proves the disposable baseline fixture matches the expected legacy intake contract and that the source migration removes both browser initiation paths in the CI rehearsal. It does not prove hosted migration deployment.
+- Fresh production read-only catalog inspection still shows the seller request INSERT policy, Storage upload INSERT policy, and authenticated table/column INSERT grants. Seller-verification browser intake remains enabled in production until an approved rollout is completed and separately verified.
+- No hosted database, Auth, Storage, Edge Function, secret, configuration, DNS, billing or production deployment was changed. PR remains draft/open/unmerged.
+- Readiness remains 62/100 provisional. This closes a source/disposable preflight validation gap only, not the live production release gate.
