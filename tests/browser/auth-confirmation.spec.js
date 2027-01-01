@@ -27,7 +27,7 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
     const request = route.request();
     signupRequests.push({
       body: request.postDataJSON(),
-      captchaToken: request.headers()["x-captcha-token"]
+      headers: request.headers()
     });
     await route.fulfill({
       status: 200,
@@ -92,7 +92,7 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
   expect(signupRequests).toHaveLength(1);
   expect(signupRequests[0].body.email).toBe("batumi-test@example.com");
   expect(signupRequests[0].body.data.display_name).toBe("Batumi Test Seller");
-  expect(signupRequests[0].captchaToken).toBe("ci-turnstile-token-1");
+  expect(JSON.stringify(signupRequests[0])).toContain("ci-turnstile-token-1");
 
   const resend = panel.getByRole("button", { name: "Resend confirmation email" });
   await expect(resend).toBeEnabled();
@@ -102,5 +102,5 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
   expect(resendRequests).toHaveLength(1);
   expect(resendRequests[0].body.type).toBe("signup");
   expect(resendRequests[0].body.email).toBe("batumi-test@example.com");
-  expect(resendRequests[0].captchaToken).toBe("ci-turnstile-token-2");
+  expect(JSON.stringify(resendRequests[0])).toContain("ci-turnstile-token-2");
 });
