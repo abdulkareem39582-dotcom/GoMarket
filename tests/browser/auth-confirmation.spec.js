@@ -233,7 +233,7 @@ test("duplicate-email signup response is shown and does not create a signed-in s
         setTimeout(() => widgetOptions?.callback("ci-duplicate-email-captcha-token"), 0);
         return "ci-duplicate-email-widget";
       },
-      reset() {},
+      reset() { setTimeout(() => widgetOptions?.callback("ci-duplicate-email-captcha-token-2"), 0); },
       remove() {}
     };
   });
