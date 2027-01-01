@@ -42,7 +42,16 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
           confirmation_sent_at: "2027-01-01T00:00:00.000Z",
           app_metadata: { provider: "email", providers: ["email"] },
           user_metadata: { display_name: "Batumi Test Seller" },
-          identities: [],
+          identities: [{
+            identity_id: "22222222-2222-4222-8222-222222222222",
+            id: "22222222-2222-4222-8222-222222222222",
+            user_id: "11111111-1111-4111-8111-111111111111",
+            identity_data: { email: "batumi-test@example.com", sub: "11111111-1111-4111-8111-111111111111" },
+            provider: "email",
+            last_sign_in_at: null,
+            created_at: "2027-01-01T00:00:00.000Z",
+            updated_at: "2027-01-01T00:00:00.000Z"
+          }],
           created_at: "2027-01-01T00:00:00.000Z",
           updated_at: "2027-01-01T00:00:00.000Z"
         },
