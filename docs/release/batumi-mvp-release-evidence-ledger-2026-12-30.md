@@ -635,3 +635,17 @@ PR #267 application source head: `523a565e2352eac1ec7c3de086e79fd11ad0f5d0` (acc
 
 - Vercel preview for exact application/test head `d9a2df46a3bdbd10765d54221497ecf15a94029c` is READY: `https://go-market-6bsk05l6z-go-market2.vercel.app`, deployment `dpl_4446pHfEwQ87kuSW2TTE1XtmfkFy`.
 - PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment, hosted database/Auth/Storage mutation, migration, secret/config change, DNS change, purchase or billing change was made.
+
+
+## Password recovery end-to-end client journey — 1 January 2027
+
+Latest application/test head at verification: `bc8560697c02c5320091460e8046e203a521a1d3`.
+
+- Added a password-reset request browser test. It verifies the reset endpoint receives the email and CAPTCHA token and that the redirect URI is `/?flow=recovery`.
+- Added a fail-closed expired-link UX path. Supabase Auth redirects carrying `error_code=otp_expired` or `invalid_token` now show localized guidance, reopen the login panel and remove error/token parameters from the visible URL. Added a browser test for the `otp_expired` response.
+- Extended the recovery-link browser test through password update, sign-out, and a successful new login using the updated password.
+- Exact-head GoMarket CI [53181446843](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53181446843) passed with Playwright **21/21**.
+- Exact-head standalone build [53181446923](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53181446923) passed.
+- Vercel exact-head preview READY: `https://go-market-rgjsr45ww-go-market2.vercel.app`, deployment `dpl_4vj4AqbvjtP7zGq2TFtJhCan6YHq`.
+- Supabase Auth and Turnstile are mocked in these browser tests. Real reset email delivery, hosted recovery token verification/expiry and actual Cloudflare CAPTCHA validation remain unverified and are reserved for final hosted acceptance (Task 57). No real email was sent.
+- PR #267 remains OPEN / DRAFT / UNMERGED; no production deployment or hosted DB/Auth/Storage mutation was made.
