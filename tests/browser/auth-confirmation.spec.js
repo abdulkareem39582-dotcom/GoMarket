@@ -81,7 +81,7 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
   const panel = page.locator(".auth-panel");
   await panel.getByRole("button", { name: "Sign up" }).click();
   await panel.locator('input[type="email"]').fill("batumi-test@example.com");
-  await panel.locator('input:not([type])').fill("Batumi Test Seller");
+  await panel.getByLabel("Your name").fill("Batumi Test Seller");
   await panel.locator('input[type="password"]').fill("SafeTestPassword123!");
 
   const createAccount = panel.locator('button[type="submit"]');
