@@ -1547,3 +1547,21 @@ Object.assign(words.RU, {
 
 Object.assign(words.KA, {"Public support":"საჯარო მხარდაჭერა"});
 Object.assign(words.RU, {"Public support":"Публичная поддержка"});
+
+
+Object.assign(words.KA, {
+  "Save draft": "მონახაზის შენახვა",
+  "Discard draft": "მონახაზის წაშლა",
+  "Draft saved on this device. Photos are not saved; add them again when you publish.": "მონახაზი შენახულია ამ მოწყობილობაზე. ფოტოები არ ინახება; გამოქვეყნებამდე ხელახლა დაამატეთ.",
+  "Draft restored. Photos must be selected again before publishing.": "მონახაზი აღდგენილია. გამოქვეყნებამდე ფოტოები ხელახლა აირჩიეთ.",
+  "Could not save your draft on this device.": "მონახაზის ამ მოწყობილობაზე შენახვა ვერ მოხერხდა.",
+  "Draft discarded.": "მონახაზი წაიშალა."
+});
+Object.assign(words.RU, {
+  "Save draft": "Сохранить черновик",
+  "Discard draft": "Удалить черновик",
+  "Draft saved on this device. Photos are not saved; add them again when you publish.": "Черновик сохранён на этом устройстве. Фотографии не сохраняются; добавьте их снова перед публикацией.",
+  "Draft restored. Photos must be selected again before publishing.": "Черновик восстановлен. Перед публикацией выберите фотографии заново.",
+  "Could not save your draft on this device.": "Не удалось сохранить черновик на этом устройстве.",
+  "Draft discarded.": "Черновик удалён."
+});
