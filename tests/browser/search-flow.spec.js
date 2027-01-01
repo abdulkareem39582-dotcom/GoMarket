@@ -91,9 +91,9 @@ test("search pagination requests the next offset and appends results without dup
 
   await page.getByRole("button", { name: "Load more listings" }).click();
   await expect.poll(() => requests.filter((body) => body.p_offset === 24).length).toBe(1);
-  await expect(page.locator(".listing-card")).toHaveCount(13);
+  await expect(page.locator(".listing-card")).toHaveCount(25);
   expect(requests[0].p_limit).toBe(24);
-  expect(requests.find((body) => body.p_offset === 12).p_limit).toBe(12);
+  expect(requests.find((body) => body.p_offset === 24).p_limit).toBe(24);
   await expect(page.getByRole("heading", { name: "Page two listing" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Load more listings" })).toHaveCount(0);
 });
