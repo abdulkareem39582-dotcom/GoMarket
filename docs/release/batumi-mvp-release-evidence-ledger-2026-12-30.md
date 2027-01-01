@@ -664,3 +664,18 @@ Exact application/test head: `ee7c0a81f2332939bf0e7e72d96a4687636eab49`.
 - Limitation: Supabase Auth, PostgREST and Storage are mocked in this browser test; live profile RLS and avatar Storage policy acceptance remain for Task 57.
 - Known cleanup item: if an avatar upload succeeds but the subsequent profile PATCH fails, the unreferenced uploaded object can remain. The client deliberately does not delete it on an ambiguous update failure. Do not add deletion until the reference-aware avatar/photo guard and production forward-port plan in Task 27 are verified.
 - PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment, hosted DB/Auth/Storage mutation or secret/config change was made.
+
+
+## Listing creation, local drafts and category coverage — 1 January 2027
+
+Exact application/test head: `0891ae066ca3718eb034301c2626a3c806f8f600`.
+
+- Added account-scoped local draft helper `src/lib/listing-drafts.js`, with unit tests for user isolation, serialization, malformed/unsupported data, storage errors and clearing only the selected user's draft.
+- Added EN/KA/RU labels and guidance for saving, restoring and discarding a draft. The UI explicitly tells the seller that drafts are stored on this device and photos are not persisted.
+- Opening the new-listing form restores only the current authenticated user's local draft. Publishing clears that draft and sends a normal listing insert; the client does not set `status` or `expires_at`, leaving active status and expiry to server/database defaults.
+- Added `tests/browser/listing-create.spec.js`. It covers draft save/restore/publish and all eight current MVP categories: Vehicles, Real Estate, Electronics, Home & Garden, Fashion, Sports, Jobs and Services. It checks category-specific required fields, GEL/USD pricing, job salary currency/minimum, city selection and authenticated `user_id` in each insert request.
+- Exact-head GoMarket CI [53184312730](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53184312730) passed with Playwright **23/23**; standalone build [53184312683](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53184312683) passed.
+- Vercel exact-head preview READY: `https://go-market-fik8dlm1j-go-market2.vercel.app`, deployment `dpl_DWPnRjuqvZVoB5gkKQRvAbwRb4uc`.
+- The draft is deliberately browser/device-local, not a server-side draft row; it is not synchronized across devices and does not store photos. No database migration or hosted configuration change was made.
+- This verifies browser form/payload behavior with mocked Supabase. Hosted listing insert/RLS remains for Task 57. Prior disposable signed-JWT listing ownership checks remain separate evidence for database authorization.
+- PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment or hosted DB/Auth/Storage mutation was made.
