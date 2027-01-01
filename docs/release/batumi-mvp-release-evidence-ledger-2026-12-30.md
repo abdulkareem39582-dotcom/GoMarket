@@ -577,3 +577,30 @@ Read-only Vercel production deployment history and HTTP probes:
 - `/terms` returned HTTP 404.
 - The current RC preview's support route works, but the production domain is still serving the older main deployment. This is a production release gap, not merely an SEO metadata issue.
 - No production deployment, alias, domain, DNS or project setting was changed. Do not deploy PR #267 until the outstanding security, legal, backup, hosting and final acceptance gates are explicitly cleared.
+
+
+## Recovery browser-test correction and environment inventory — 1 January 2027
+
+PR #267 remains OPEN / DRAFT / UNMERGED. Application-source head `aa166611f6e847f36f3203ed5bba49c0c638523c` was checked independently.
+
+### Task 7 — remove flaky/misleading test behavior
+
+- The recovery test originally injected a synthetic persisted Supabase session. That fixture did not reliably trigger the app's recovery mode and caused a false test failure.
+- Replaced the fixture with a recovery-link callback URL containing an access-token hash and `type=recovery`, matching the actual Supabase browser recovery callback. The test still requires the recovery password form, successful authenticated password-update request, and exact bearer session token; no assertion was weakened.
+- Exact source-head GoMarket CI [53179131279](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53179131279) passed; Playwright browser suite **15/15** passed.
+- Exact source-head standalone build [53179131186](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53179131186) passed.
+- This verifies the mocked browser callback and client update request only. Real Supabase email delivery, token expiry/invalid-link behavior and successful live re-login remain open under Task 13.
+
+### Task 9 — environment and dependency inventory
+
+- Added `docs/release/environment-dependency-inventory-2027-01-01.md` at commit `cf88ce67b8e8fe1c610756702aa2d435e4f1527a`.
+- Inventory identifies the three browser build variable names, the additional Production-only Vercel variable names requiring ownership review, and the runtime/CI dependencies. It records no variable values or credentials.
+- Updated `.env.example` at commit `240d58a95450a9d276f419a724cf5b6042861a84` to include `VITE_TURNSTILE_SITE_KEY` and a warning that the secret remains in Supabase Auth configuration.
+- Vercel environment listing was read without decryption. No environment variable was added, removed, decrypted or changed in Vercel.
+- Extra production-only Postgres/Supabase/Next-style variable names are not used by the inspected Vite browser entry points; do not remove them until any integration/platform dependency is confirmed.
+
+### Current preview
+
+- Exact application-source head `aa166611f6e847f36f3203ed5bba49c0c638523c` has READY preview `https://go-market-hoz5t74fu-go-market2.vercel.app` (deployment `dpl_Da4h81MaJUp6jMGtvVN68MQ15f7t`).
+- The later commits in this section are release documentation and environment-template documentation only; they do not change application source.
+- No production/staging database, Auth, Storage, Edge Function, secrets/configuration, DNS, billing, or production deployment was changed. PR #267 remains draft/open/unmerged.
