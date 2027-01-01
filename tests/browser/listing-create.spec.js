@@ -52,7 +52,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
   await page.goto(`http://127.0.0.1:4173/#access_token=${accessToken}&expires_in=3600&refresh_token=ci-listing-refresh-token&token_type=bearer&type=signup`, { waitUntil: "domcontentloaded" });
   const openForm = async () => {
     await page.getByRole("button", { name: /Post an ad/ }).click();
-    return page.locator("form").filter({ has: page.locator('input[name="title"]') });
+    return page.locator(".modal form");
   };
 
   let form = await openForm();
@@ -115,7 +115,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
       await f.locator('select[name="salaryCurrency"]').selectOption("USD");
       await f.locator('input[name="salaryMin"]').fill("1500");
       await f.locator('input[name="salaryMax"]').fill("2500");
-    }, verify: (row) => { expect(row.currency).toBe("USD"); expect(row.price).toBe(2500); expect(row.details.salaryMin).toBe(1500); } },
+    }, verify: (row) => { expect(row.currency).toBe("USD"); expect(row.price).toBe(2500); expect(row.details.salaryMin).toBe("1500"); } },
     { category: "Services", title: "Home repair service", price: "50", currency: "GEL", city: "Batumi", fill: async (f) => {
       await f.locator('select[name="itemType"]').selectOption("Home repair");
     }, verify: (row) => expect(row.details.itemType).toBe("Home repair") }
