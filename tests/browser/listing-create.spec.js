@@ -123,8 +123,10 @@ test("listing drafts restore locally and all MVP categories publish with server-
 
   for (const item of cases) {
     form = await openForm();
+    const previousInsertCount = inserts.length;
     await form.locator('input[name="title"]').fill(item.title);
     await form.locator('select[name="category"]').selectOption(item.category);
+    await expect(form.locator('select[name="category"]')).toHaveValue(item.category);
     if (item.category !== "Jobs") {
       await form.locator('input[name="price"]').fill(item.price);
       await form.locator('select[name="currency"]').selectOption(item.currency);
@@ -136,7 +138,9 @@ test("listing drafts restore locally and all MVP categories publish with server-
     await form.locator('select[name="city"]').selectOption(item.city);
     await form.locator('textarea[name="description"]').fill(`Test description for ${item.category}`);
     await item.fill(form);
+    await expect(form.locator(":invalid")).toHaveCount(0);
     await form.locator('button[type="submit"]').click();
+    await expect.poll(() => inserts.length).toBe(previousInsertCount + 1);
     await expect(page.locator(".toast")).toContainText("Your ad has been added!");
     const row = inserts[inserts.length - 1];
     expect(row.user_id).toBe(user.id);
