@@ -25,3 +25,15 @@ test("profile save revalidates avatar MIME types and sizes before upload", async
   assert.ok(validation >= 0 && validation < upload);
   assert.match(handler, /avatarFile\.size <= 0 \|\| avatarFile\.size > 5 \* 1024 \* 1024/);
 });
+
+test("listing photo picker appends distinct files across selections and respects the five-photo limit", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const start = source.indexOf('className="listing-photo-input"');
+  const end = source.indexOf('className="selected-photo-list"', start);
+  const picker = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(picker, /5 - \(editingListing \? remainingEditPhotos\.length : 0\) - selectedPhotos\.length/);
+  assert.match(picker, /const additionalPhotos = valid\.filter/);
+  assert.match(picker, /setSelectedPhotos\(\(current\) => \[\.\.\.current, \.\.\.additionalPhotos\.slice\(0, slots\)\]\)/);
+  assert.match(picker, /event\.target\.value = ""/);
+});
