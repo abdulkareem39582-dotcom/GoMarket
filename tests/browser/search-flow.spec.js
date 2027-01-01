@@ -68,7 +68,7 @@ test("search sends city, category, condition, currency, price and sort filters t
     body.p_sort === "price-low"
   );
   expect(matched.p_offset).toBe(0);
-  expect(matched.p_limit).toBe(12);
+  expect(matched.p_limit).toBe(24);
   await expect(page.locator(".empty-state h3")).toBeVisible();
 });
 
@@ -78,21 +78,21 @@ test("search pagination requests the next offset and appends results without dup
     const body = route.request().postDataJSON();
     requests.push(body);
     const rows = body.p_offset === 0
-      ? Array.from({ length: 12 }, (_, index) => listingRow(`page-one-${index + 1}`, `Page one listing ${index + 1}`, 13))
-      : [listingRow("page-two-1", "Page two listing", 13)];
+      ? Array.from({ length: 24 }, (_, index) => listingRow(`page-one-${index + 1}`, `Page one listing ${index + 1}`, 25))
+      : [listingRow("page-two-1", "Page two listing", 25)];
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
   });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator(".welcome-guest-button").click();
-  await expect(page.locator(".listing-card")).toHaveCount(12);
+  await expect(page.locator(".listing-card")).toHaveCount(24);
   await expect(page.getByRole("button", { name: "Load more listings" })).toBeVisible();
 
   await page.getByRole("button", { name: "Load more listings" }).click();
-  await expect.poll(() => requests.filter((body) => body.p_offset === 12).length).toBe(1);
+  await expect.poll(() => requests.filter((body) => body.p_offset === 24).length).toBe(1);
   await expect(page.locator(".listing-card")).toHaveCount(13);
-  expect(requests[0].p_limit).toBe(12);
+  expect(requests[0].p_limit).toBe(24);
   expect(requests.find((body) => body.p_offset === 12).p_limit).toBe(12);
   await expect(page.getByRole("heading", { name: "Page two listing" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Load more listings" })).toHaveCount(0);
