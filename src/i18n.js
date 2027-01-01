@@ -1543,3 +1543,7 @@ Object.assign(words.RU, {
   "This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it.": "Эта ожидающая операция создана до появления проверки причины. Проверьте панель незавершённых операций модерации; не повторяйте её.",
   "Could not safely save this moderation operation for retry. Enable session storage before trying again.": "Не удалось безопасно сохранить операцию модерации для повтора. Включите хранилище сеанса перед повторной попыткой."
 });
+
+
+Object.assign(words.KA, {"Public support":"საჯარო მხარდაჭერა"});
+Object.assign(words.RU, {"Public support":"Публичная поддержка"});
