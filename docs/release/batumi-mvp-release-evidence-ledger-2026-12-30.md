@@ -679,3 +679,19 @@ Exact application/test head: `0891ae066ca3718eb034301c2626a3c806f8f600`.
 - The draft is deliberately browser/device-local, not a server-side draft row; it is not synchronized across devices and does not store photos. No database migration or hosted configuration change was made.
 - This verifies browser form/payload behavior with mocked Supabase. Hosted listing insert/RLS remains for Task 57. Prior disposable signed-JWT listing ownership checks remain separate evidence for database authorization.
 - PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment or hosted DB/Auth/Storage mutation was made.
+
+
+## Listing photo lifecycle verification — 1 January 2027
+
+Exact application/test head: `e57f3dedc80be69381227cdc962c2c39f68ea3fd`.
+
+- Added browser coverage in `tests/browser/listing-photos.spec.js` for invalid file type, over-5-MB image rejection, incremental photo selection, five-photo cap, reorder, remove, reselect after removal and upload order matching the listing's `photo_urls`.
+- Added a multi-upload failure test: the first upload succeeds, the second fails, no listing row is inserted, and cleanup deletes only the successfully uploaded unreferenced owner object.
+- Added `tests/browser/listing-photos-edit.spec.js` to exercise My Ads edit flow with existing photos, remove/reorder retained images, add a replacement, update the listing with the authenticated owner filter, then remove the old unreferenced object only after the listing update succeeds.
+- Selected-photo preview nodes now expose a non-visual `data-photo-name` attribute so reorder behavior can be asserted without relying on ephemeral blob URLs.
+- Existing unit coverage in `tests/my-ads.test.js` checks legacy public URLs and nested detail paths, owner-folder extraction, shared-reference retention, deduplication, and fail-closed behavior when reference scans or Storage deletion fail.
+- Earlier isolated local Supabase Storage API smoke [53178617011](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53178617011) passed. It validates partial multi-delete, retry safety, owner-folder enforcement and protection of referenced objects using the shared-photo guard migration in a disposable local stack.
+- Integrated exact-head GoMarket CI [53186326648](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53186326648) passed with Playwright **26/26**; standalone build [53186326628](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53186326628) passed.
+- Vercel exact-head preview READY: `https://go-market-j83olmyul-go-market2.vercel.app`, deployment `dpl_D9n5DgVwb9Y7NLmiwFCsL84AJs2R`.
+- Production still lacks the reference-aware photo deletion guard identified earlier. No production migration or Storage mutation was performed. Forward-port and read-only preflight remain Task 27/57; the local smoke does not substitute for production evidence.
+- PR #267 remains OPEN / DRAFT / UNMERGED.
