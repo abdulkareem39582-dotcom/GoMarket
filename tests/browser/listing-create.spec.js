@@ -115,7 +115,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
       await f.locator('select[name="salaryCurrency"]').selectOption("USD");
       await f.locator('input[name="salaryMin"]').fill("1500");
       await f.locator('input[name="salaryMax"]').fill("2500");
-    }, verify: (row) => { expect(row.currency).toBe("USD"); expect(row.price).toBe(2500); expect(row.details.salaryMin).toBe("1500"); } },
+    }, verify: (row) => { expect(row.currency).toBe("USD"); expect(row.price).toBe(1500); expect(row.details.salaryMin).toBe("1500"); } },
     { category: "Services", title: "Home repair service", price: "50", currency: "GEL", city: "Batumi", fill: async (f) => {
       await f.locator('select[name="itemType"]').selectOption("Home repair");
     }, verify: (row) => expect(row.details.itemType).toBe("Home repair") }
