@@ -5,9 +5,9 @@ import { translate as translateText } from "./i18n";
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 const authWords = {
-EN: ["Choose a new password","Reset your password","Create your GoMarket account","Welcome back","Email","Your name","New password","Password","Hide","Show","Use at least 8 characters.","Loading security check…","Security check is temporarily unavailable.","Please wait...","Save new password","Send reset email","Create account","Log in","Sign up","Forgot password?","Back to login"],
-KA: ["აირჩიეთ ახალი პაროლი","პაროლის აღდგენა","შექმენით GoMarket ანგარიში","კეთილი იყოს თქვენი დაბრუნება","ელფოსტა","თქვენი სახელი","ახალი პაროლი","პაროლი","დამალვა","ჩვენება","გამოიყენეთ მინიმუმ 8 სიმბოლო.","უსაფრთხოების შემოწმება იტვირთება…","უსაფრთხოების შემოწმება დროებით მიუწვდომელია.","გთხოვთ დაელოდოთ...","ახალი პაროლის შენახვა","აღდგენის წერილის გაგზავნა","ანგარიშის შექმნა","შესვლა","რეგისტრაცია","დაგავიწყდათ პაროლი?","შესვლაზე დაბრუნება"],
-RU: ["Создайте новый пароль","Сбросить пароль","Создать аккаунт GoMarket","С возвращением","Электронная почта","Ваше имя","Новый пароль","Пароль","Скрыть","Показать","Используйте не менее 8 символов.","Загрузка проверки безопасности…","Проверка безопасности временно недоступна.","Подождите...","Сохранить новый пароль","Отправить письмо для сброса","Создать аккаунт","Войти","Регистрация","Забыли пароль?","Вернуться ко входу"]
+EN: ["Choose a new password","Reset your password","Create your GoMarket account","Welcome back","Email","Your name","New password","Password","Hide","Show","Use at least 8 characters.","Loading security check…","Security check is temporarily unavailable.","Please wait...","Save new password","Send reset email","Create account","Log in","Sign up","Forgot password?","Back to login","Resend confirmation email","A new confirmation email has been sent. Check your inbox."],
+KA: ["აირჩიეთ ახალი პაროლი","პაროლის აღდგენა","შექმენით GoMarket ანგარიში","კეთილი იყოს თქვენი დაბრუნება","ელფოსტა","თქვენი სახელი","ახალი პაროლი","პაროლი","დამალვა","ჩვენება","გამოიყენეთ მინიმუმ 8 სიმბოლო.","უსაფრთხოების შემოწმება იტვირთება…","უსაფრთხოების შემოწმება დროებით მიუწვდომელია.","გთხოვთ დაელოდოთ...","ახალი პაროლის შენახვა","აღდგენის წერილის გაგზავნა","ანგარიშის შექმნა","შესვლა","რეგისტრაცია","დაგავიწყდათ პაროლი?","შესვლაზე დაბრუნება","დადასტურების წერილის ხელახლა გაგზავნა","დადასტურების ახალი წერილი გაიგზავნა. შეამოწმეთ ელფოსტა."],
+RU: ["Создайте новый пароль","Сбросить пароль","Создать аккаунт GoMarket","С возвращением","Электронная почта","Ваше имя","Новый пароль","Пароль","Скрыть","Показать","Используйте не менее 8 символов.","Загрузка проверки безопасности…","Проверка безопасности временно недоступна.","Подождите...","Сохранить новый пароль","Отправить письмо для сброса","Создать аккаунт","Войти","Регистрация","Забыли пароль?","Вернуться ко входу","Отправить письмо подтверждения повторно","Новое письмо подтверждения отправлено. Проверьте почту."]
 };
 export default function Auth({ language = "EN", onLogin, recoveryMode = false }) {
   const words = authWords[language] || authWords.EN;
@@ -19,6 +19,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
@@ -134,8 +135,13 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
             }
           });
           if (error) throw error;
-          if (data.session) onLogin?.();
-          else setMessage(authText("Account created. Check your email to confirm your account."));
+          if (data.session) {
+            setConfirmationPending(false);
+            onLogin?.();
+          } else {
+            setConfirmationPending(true);
+            setMessage(authText("Account created. Check your email to confirm your account."));
+          }
         } else {
           const { error } = await supabase.auth.signInWithPassword({
             email,
@@ -155,6 +161,32 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
     }
   }
 
+  async function handleResendConfirmation() {
+    if (!confirmationPending || submitInFlight.current) return;
+    if (!captchaToken) {
+      setMessage(authText("Please complete the CAPTCHA verification."));
+      return;
+    }
+    submitInFlight.current = true;
+    setLoading(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: window.location.origin, captchaToken }
+      });
+      if (error) throw error;
+      setMessage(tr(22));
+    } catch (error) {
+      setMessage(error.message || authText("Something went wrong. Please try again."));
+    } finally {
+      resetCaptcha();
+      submitInFlight.current = false;
+      setLoading(false);
+    }
+  }
+
   const heading = recoveryMode ? tr(0) : isForgotPassword ? tr(1) : isSignUp ? tr(2) : tr(3);
 
   return (
@@ -164,7 +196,7 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
         {!recoveryMode && (
           <label>
             {tr(4)}
-            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setConfirmationPending(false); }} required />
           </label>
         )}
         {isSignUp && !recoveryMode && !isForgotPassword && (
@@ -214,12 +246,18 @@ export default function Auth({ language = "EN", onLogin, recoveryMode = false })
           {loading ? tr(13) : recoveryMode ? tr(14) : isForgotPassword ? tr(15) : isSignUp ? tr(16) : tr(17)}
         </button>
       </form>
+      {confirmationPending && isSignUp && !recoveryMode && !isForgotPassword && (
+        <button type="button" className="text-button" onClick={handleResendConfirmation} disabled={loading || !captchaToken}>
+          {loading ? tr(13) : tr(21)}
+        </button>
+      )}
       {message && <p role="status" className="auth-message">{message}</p>}
       {!recoveryMode && (
         <p className="auth-switch">
           {isForgotPassword ? authText("Remembered your password?") : isSignUp ? authText("Already registered?") : authText("Don't have an account?")}{" "}
           <button type="button" className="text-button" onClick={() => {
             setIsForgotPassword(false);
+            setConfirmationPending(false);
             setIsSignUp(!isSignUp);
             setMessage("");
             setPassword("");
