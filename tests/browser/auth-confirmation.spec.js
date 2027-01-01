@@ -329,6 +329,8 @@ test("recovery redirect without a valid session stays in normal login mode", asy
 
 test("a recovery link opens password update mode and submits the new password with its session", async ({ page }) => {
   const updateRequests = [];
+  const loginRequests = [];
+  const logoutRequests = [];
   const user = {
     id: "33333333-3333-4333-8333-333333333333",
     aud: "authenticated",
@@ -360,6 +362,34 @@ test("a recovery link opens password update mode and submits the new password wi
     email: user.email
   })}.ci-test-signature`;
 
+  await page.addInitScript(() => {
+    let tokenNumber = 0;
+    let widgetOptions;
+    const issueToken = () => widgetOptions?.callback(`ci-relogin-captcha-${++tokenNumber}`);
+    window.turnstile = {
+      render(_container, options) {
+        widgetOptions = options;
+        setTimeout(issueToken, 0);
+        return "ci-relogin-widget";
+      },
+      reset() { setTimeout(issueToken, 0); },
+      remove() {}
+    };
+  });
+  await page.route("**/auth/v1/token**", async (route) => {
+    loginRequests.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: accessToken,
+        token_type: "bearer",
+        expires_in: 3600,
+        refresh_token: "ci-relogin-refresh-token",
+        user
+      })
+    });
+  });
   await page.route("**/auth/v1/user**", async (route) => {
     const request = route.request();
     if (request.method() === "PUT") {
@@ -373,6 +403,10 @@ test("a recovery link opens password update mode and submits the new password wi
       contentType: "application/json",
       body: JSON.stringify(user)
     });
+  });
+  await page.route("**/auth/v1/logout**", async (route) => {
+    logoutRequests.push(route.request().headers()["authorization"]);
+    await route.fulfill({ status: 204, body: "" });
   });
   await page.route("**/rest/v1/**", async (route) => {
     await route.fulfill({
@@ -396,4 +430,23 @@ test("a recovery link opens password update mode and submits the new password wi
   expect(updateRequests).toHaveLength(1);
   expect(updateRequests[0].body.password).toBe(password);
   expect(updateRequests[0].authorization).toBe(`Bearer ${accessToken}`);
+
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByRole("button", { name: /log in \/ sign up/i })).toBeVisible();
+  expect(logoutRequests).toHaveLength(1);
+
+  await page.getByRole("button", { name: /log in \/ sign up/i }).click();
+  const loginPanel = page.locator(".auth-panel");
+  await loginPanel.locator('input[type="email"]').fill(user.email);
+  await loginPanel.locator('input[type="password"]').fill(password);
+  const loginSubmit = loginPanel.locator('button[type="submit"]');
+  await expect(loginSubmit).toBeEnabled();
+  await loginSubmit.click();
+
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  expect(loginRequests).toHaveLength(1);
+  expect(loginRequests[0].email).toBe(user.email);
+  expect(loginRequests[0].password).toBe(password);
+  expect(loginRequests[0].gotrue_meta_security.captcha_token).toBe("ci-relogin-captcha-1");
 });
