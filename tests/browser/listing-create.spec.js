@@ -80,7 +80,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
   expect(inserts[0].user_id).toBe(user.id);
   expect(inserts[0].category).toBe("Electronics");
   expect(inserts[0].currency).toBe("USD");
-  expect(inserts[0].details.itemType).toBe("Mobile phone");
+  expect(inserts[0].details.subcategory).toBe("Mobile phone");
   expect(inserts[0]).not.toHaveProperty("expires_at");
   expect(inserts[0]).not.toHaveProperty("status");
   expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBeNull();
