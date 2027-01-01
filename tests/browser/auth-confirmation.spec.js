@@ -115,6 +115,149 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
 });
 
 
+test("existing account login creates a session that survives a page reload", async ({ page }) => {
+  const user = {
+    id: "55555555-5555-4555-8555-555555555555",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "existing-buyer@example.com",
+    email_confirmed_at: "2027-01-01T00:00:00.000Z",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { display_name: "Existing Buyer" },
+    identities: [],
+    created_at: "2027-01-01T00:00:00.000Z",
+    updated_at: "2027-01-01T00:00:00.000Z"
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const accessToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${base64url({
+    sub: user.id, aud: "authenticated", role: "authenticated",
+    exp: now + 3600, iat: now, email: user.email
+  })}.ci-test-signature`;
+  const loginRequests = [];
+  await page.addInitScript(() => {
+    let widgetOptions;
+    window.turnstile = {
+      render(_container, options) {
+        widgetOptions = options;
+        setTimeout(() => widgetOptions?.callback("ci-login-captcha-token"), 0);
+        return "ci-login-widget";
+      },
+      reset() { setTimeout(() => widgetOptions?.callback("ci-login-captcha-token-2"), 0); },
+      remove() {}
+    };
+  });
+  await page.route("**/auth/v1/token**", async (route) => {
+    loginRequests.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        access_token: accessToken,
+        token_type: "bearer",
+        expires_in: 3600,
+        refresh_token: "ci-login-refresh-token",
+        user
+      })
+    });
+  });
+  await page.route("**/auth/v1/user**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) });
+  });
+  await page.route("**/rest/v1/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const panel = page.locator(".auth-panel");
+  await panel.locator('input[type="email"]').fill(user.email);
+  await panel.locator('input[type="password"]').fill("ExistingAccountPassword123!");
+  const submit = panel.locator('button[type="submit"]');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  expect(loginRequests).toHaveLength(1);
+  expect(loginRequests[0].email).toBe(user.email);
+  expect(loginRequests[0].password).toBe("ExistingAccountPassword123!");
+  expect(loginRequests[0].gotrue_meta_security.captcha_token).toBe("ci-login-captcha-token");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "My Ads" })).toBeVisible();
+});
+
+test("invalid existing-account credentials are reported without creating a session", async ({ page }) => {
+  let loginRequest;
+  await page.addInitScript(() => {
+    let widgetOptions;
+    window.turnstile = {
+      render(_container, options) {
+        widgetOptions = options;
+        setTimeout(() => widgetOptions?.callback("ci-invalid-login-captcha-token"), 0);
+        return "ci-invalid-login-widget";
+      },
+      reset() {},
+      remove() {}
+    };
+  });
+  await page.route("**/auth/v1/token**", async (route) => {
+    loginRequest = route.request().postDataJSON();
+    await route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "invalid_credentials", message: "Invalid login credentials" })
+    });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const panel = page.locator(".auth-panel");
+  await panel.locator('input[type="email"]').fill("existing-buyer@example.com");
+  await panel.locator('input[type="password"]').fill("WrongPassword123!");
+  await panel.locator('button[type="submit"]').click();
+
+  await expect(panel.getByRole("status")).toContainText("Invalid login credentials");
+  expect(loginRequest.email).toBe("existing-buyer@example.com");
+  expect(loginRequest.gotrue_meta_security.captcha_token).toBe("ci-invalid-login-captcha-token");
+  await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
+});
+
+test("duplicate-email signup response is shown and does not create a signed-in session", async ({ page }) => {
+  await page.addInitScript(() => {
+    let widgetOptions;
+    window.turnstile = {
+      render(_container, options) {
+        widgetOptions = options;
+        setTimeout(() => widgetOptions?.callback("ci-duplicate-email-captcha-token"), 0);
+        return "ci-duplicate-email-widget";
+      },
+      reset() {},
+      remove() {}
+    };
+  });
+  await page.route("**/auth/v1/signup**", async (route) => {
+    await route.fulfill({
+      status: 422,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "user_already_exists", message: "User already registered" })
+    });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const panel = page.locator(".auth-panel");
+  await panel.getByRole("button", { name: "Sign up" }).click();
+  await panel.locator('input[type="email"]').fill("existing-buyer@example.com");
+  await panel.getByLabel("Your name").fill("Duplicate Buyer");
+  await panel.locator('input[type="password"]').fill("NewAccountPassword123!");
+  await panel.locator('button[type="submit"]').click();
+
+  await expect(panel.getByRole("status")).toContainText("User already registered");
+  await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
+});
+
 test("a recovery link opens password update mode and submits the new password with its session", async ({ page }) => {
   const updateRequests = [];
   const user = {
