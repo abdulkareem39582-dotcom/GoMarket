@@ -1,5 +1,16 @@
 import { test, expect } from "@playwright/test";
 
+// Keep CI's configured CAPTCHA site key deterministic without loading Cloudflare.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.turnstile = {
+      render() { return "ci-no-token-widget"; },
+      reset() {},
+      remove() {}
+    };
+  });
+});
+
 // These browser checks use CI placeholder credentials and exercise client-side UI only.
 
 test("homepage renders without the application error screen", async ({ page }) => {
