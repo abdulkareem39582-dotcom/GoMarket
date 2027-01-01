@@ -135,6 +135,7 @@ test("existing account login creates a session that survives a page reload", asy
     exp: now + 3600, iat: now, email: user.email
   })}.ci-test-signature`;
   const loginRequests = [];
+  const logoutRequests = [];
   await page.addInitScript(() => {
     let widgetOptions;
     window.turnstile = {
@@ -164,6 +165,10 @@ test("existing account login creates a session that survives a page reload", asy
   await page.route("**/auth/v1/user**", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) });
   });
+  await page.route("**/auth/v1/logout**", async (route) => {
+    logoutRequests.push(route.request().headers()["authorization"]);
+    await route.fulfill({ status: 204, body: "" });
+  });
   await page.route("**/rest/v1/**", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) });
   });
@@ -186,6 +191,12 @@ test("existing account login creates a session that survives a page reload", asy
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
   await expect(page.getByRole("button", { name: "My Ads" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.getByRole("button", { name: /log in \/ sign up/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
+  expect(logoutRequests).toHaveLength(1);
+  expect(await page.evaluate(() => localStorage.getItem("sb-example-auth-token"))).toBeNull();
 });
 
 test("invalid existing-account credentials are reported without creating a session", async ({ page }) => {
