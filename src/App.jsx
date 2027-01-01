@@ -577,6 +577,21 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get("error_code");
+    if (errorCode !== "otp_expired" && errorCode !== "invalid_token") return;
+
+    setPasswordRecovery(false);
+    setShowAuth(true);
+    setNotice(language === "KA"
+      ? "პაროლის აღდგენის ბმული არასწორია ან ვადა გაუვიდა. მოითხოვეთ აღდგენის ახალი წერილი."
+      : language === "RU"
+        ? "Ссылка для сброса пароля недействительна или срок её действия истёк. Запросите новое письмо для сброса."
+        : "This password reset link is invalid or has expired. Request a new reset email.");
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }, []);
+
   // Record privacy-minimal activity while a signed-in user is actively using the app.
   // No IP address, device fingerprint, location, or browsing history is collected.
   useEffect(() => {
