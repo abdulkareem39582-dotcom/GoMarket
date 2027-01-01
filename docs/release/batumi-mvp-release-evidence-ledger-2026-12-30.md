@@ -604,3 +604,34 @@ PR #267 remains OPEN / DRAFT / UNMERGED. Application-source head `aa166611f6e847
 - Exact application-source head `aa166611f6e847f36f3203ed5bba49c0c638523c` has READY preview `https://go-market-hoz5t74fu-go-market2.vercel.app` (deployment `dpl_Da4h81MaJUp6jMGtvVN68MQ15f7t`).
 - The later commits in this section are release documentation and environment-template documentation only; they do not change application source.
 - No production/staging database, Auth, Storage, Edge Function, secrets/configuration, DNS, billing, or production deployment was changed. PR #267 remains draft/open/unmerged.
+
+
+## Registration, login, logout and account-state isolation — 1 January 2027
+
+PR #267 application source head: `523a565e2352eac1ec7c3de086e79fd11ad0f5d0` (account-state cleanup); latest browser-test head: `d9a2df46a3bdbd10765d54221497ecf15a94029c`. PR remains draft/open/unmerged.
+
+### Task 11 — registration and login client flows
+
+- Added browser coverage for successful signup without an immediate session, email-confirmation pending state, CAPTCHA-protected resend with a fresh token, duplicate-email API error handling, valid existing-account login, invalid credentials and session persistence after reload.
+- Exact-head GoMarket CI [53180561103](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53180561103) passed; Playwright **18/18**.
+- Exact-head standalone build [53180561109](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53180561109) passed.
+- These browser tests mock Supabase Auth and Turnstile. They verify UI behavior, request payloads and session persistence mechanics, not real account creation, email delivery or Cloudflare token validation. Hosted acceptance remains required later.
+
+### Task 12 — logout and account-scoped UI cleanup
+
+- Source review found that account changes closed privileged/chat panels and cleared My Ads/notifications, but did not synchronously clear all account-scoped state before the next identity was set. Added cleanup for favorites, saved searches, seller-trust cache, selected listing/report/profile, photo viewer, selected photos/edit photos, listing category details and listing form draft, plus other account-scoped panels/data.
+- Added `tests/account-switch-state-cleanup.test.js` to require the cleanup to remain inside the identity-change guard and before `authUserIdRef.current` is updated.
+- Extended the browser login test to verify sign-out removes the persisted Supabase auth session, hides the signed-in controls and returns the guest login control.
+- Exact-head CI [53180561103](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53180561103) passed with Playwright **18/18**; standalone build [53180561109](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53180561109) passed.
+- Prior disposable signed-JWT authorization smoke [52841944051](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/52841944051) verified owner isolation for favorites, conversations and messages.
+- This is browser/mock plus disposable backend evidence. A hosted buyer-A/buyer-B end-to-end acceptance pass remains outstanding.
+
+### Task 13 — password recovery remains open
+
+- Current browser test covers the recovery-link hash callback, recovery-mode UI and authenticated password-update request.
+- Still open: reset-request payload and redirect test, expired/invalid-link behavior, successful re-login after the password update, and real hosted email/link delivery. Do not infer these from the mocked recovery callback.
+
+### Exact preview and release state
+
+- Vercel preview for exact application/test head `d9a2df46a3bdbd10765d54221497ecf15a94029c` is READY: `https://go-market-6bsk05l6z-go-market2.vercel.app`, deployment `dpl_4446pHfEwQ87kuSW2TTE1XtmfkFy`.
+- PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment, hosted database/Auth/Storage mutation, migration, secret/config change, DNS change, purchase or billing change was made.
