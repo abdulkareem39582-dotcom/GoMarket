@@ -51,7 +51,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`http://127.0.0.1:4173/#access_token=${accessToken}&expires_in=3600&refresh_token=ci-listing-refresh-token&token_type=bearer&type=signup`, { waitUntil: "domcontentloaded" });
   const openForm = async () => {
-    await page.getByRole("button", { name: /Post an ad/ }).click();
+    await page.getByRole("banner").getByRole("button", { name: /Post an ad/ }).click();
     return page.locator(".modal form");
   };
 
