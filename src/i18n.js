@@ -1,6 +1,6 @@
 const words = {
-  EN: {"Close messages":"Close messages","Search conversations":"Search conversations","Chat messages":"Chat messages","Load older messages":"Load older messages","Loading older messages…":"Loading older messages…","Could not load older messages. Please try again.":"Could not load older messages. Please try again.","Hide conversation":"Hide conversation","Hidden":"Hidden","No hidden conversations.":"No hidden conversations.","Click to restore":"Click to restore","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.","Could not load more promotion requests.":"Could not load more promotion requests.","Loading more…":"Loading more…","Load more requests":"Load more requests", "Search promotion requests":"Search promotion requests","Search by ad title or seller ID":"Search by ad title or seller ID","Filter promotion status":"Filter promotion status","All statuses":"All statuses","No promotion requests match your filters.":"No promotion requests match your filters.","Promotions":"Promotions","Seller promotion requests":"Seller promotion requests","Review free featured placement requests from sellers.":"Review free featured placement requests from sellers.","Promote your ad":"Promote your ad","Request a free seven-day featured badge. GoMarket administrators review every request.":"Request a free seven-day featured badge. GoMarket administrators review every request.","Free":"Free","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.","This ad already has a pending or active promotion.":"This ad already has a pending or active promotion.","Could not submit this promotion request.":"Could not submit this promotion request.","Promotion request sent for administrator review.":"Promotion request sent for administrator review.","Could not update this promotion request.":"Could not update this promotion request.","Promotion approved for seven days.":"Promotion approved for seven days.","Promotion request rejected.":"Promotion request rejected.","Pending review":"Pending review","Featured":"Featured","Rejected":"Rejected","Expired":"Expired","Cancelled":"Cancelled","Seller":"Seller","Approve for 7 days":"Approve for 7 days","Reject":"Reject","No promotion requests.":"No promotion requests.","Featured placement lasts seven days after approval.":"Featured placement lasts seven days after approval.","Until":"Until","Sending…":"Sending…","Request free feature":"Request free feature","You need an active ad before requesting promotion.":"You need an active ad before requesting promotion.", "Followers":"Followers","Listing performance":"Listing performance","Your most viewed ads":"Your most viewed ads","Top 3":"Top 3","Your listing performance will appear here after you post an ad.":"Your listing performance will appear here after you post an ad.","Sold":"Sold","Active":"Active","Other status":"Other status", "Help center":"Help center","Customer care":"Customer care","Contact us":"Contact us","GOMARKET GUIDE":"GOMARKET GUIDE","Find quick answers to common questions about using GoMarket.":"Find quick answers to common questions about using GoMarket.","Buying and contacting sellers":"Buying and contacting sellers","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.","Posting and managing ads":"Posting and managing ads","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.","Account and login":"Account and login","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.","Safety and reporting":"Safety and reporting","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.","Still need help? Contact customer care":"Still need help? Contact customer care", "Top Seller":"Top Seller", "This seller has completed phone verification.":"This seller has completed phone verification.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher." },
-  KA: {"Close messages":"შეტყობინებების დახურვა","Search conversations":"საუბრის ძიება","Chat messages":"ჩატის შეტყობინებები","Load older messages":"ძველი შეტყობინებების ჩატვირთვა","Loading older messages…":"იტვირთება ძველი შეტყობინებები…","Could not load older messages. Please try again.":"ძველი შეტყობინებების ჩატვირთვა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.","Hide conversation":"საუბრის დამალვა","Hidden":"დამალული","No hidden conversations.":"დამალული საუბრები არ არის.","Click to restore":"აღსადგენად დააწკაპუნეთ","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"დამალოთ ეს საუბარი თქვენი შემოსულებიდან ამ მოწყობილობაზე? მეორე მონაწილე შეინარჩუნებს ჩატსა და შეტყობინებებს.","New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე","Open GoMarket to read your new message.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket.","Could not load more promotion requests.":"მეტი აქციის მოთხოვნის ჩატვირთვა ვერ მოხერხდა.","Loading more…":"იტვირთება…","Load more requests":"მეტი მოთხოვნის ჩატვირთვა", "Search promotion requests":"აქციის მოთხოვნების ძიება","Search by ad title or seller ID":"მოძებნეთ განცხადების სათაურით ან გამყიდველის ID-ით","Filter promotion status":"აქციის სტატუსის ფილტრი","All statuses":"ყველა სტატუსი","No promotion requests match your filters.":"ფილტრებს შესაბამისი აქციის მოთხოვნები არ მოიძებნა.","Promotions":"აქციები","Seller promotion requests":"გამყიდველის აქციის მოთხოვნები","Review free featured placement requests from sellers.":"განიხილეთ გამყიდველების უფასო გამორჩეული განთავსების მოთხოვნები.","Promote your ad":"განათავსეთ თქვენი განცხადება გამორჩეულად","Request a free seven-day featured badge. GoMarket administrators review every request.":"მოითხოვეთ უფასო 7-დღიანი გამორჩეული ნიშანი. ყველა მოთხოვნას GoMarket-ის ადმინისტრატორები განიხილავენ.","Free":"უფასო","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"მოთხოვნების ჩატვირთვა ვერ მოხერხდა. თუ ჯერ არ შესრულებულა, გამოიყენეთ GoMarket-ის აქციების მიგრაცია.","This ad already has a pending or active promotion.":"ამ განცხადებას უკვე აქვს მიმდინარე ან აქტიური აქცია.","Could not submit this promotion request.":"აქციის მოთხოვნის გაგზავნა ვერ მოხერხდა.","Promotion request sent for administrator review.":"აქციის მოთხოვნა ადმინისტრატორს გაეგზავნა.","Could not update this promotion request.":"აქციის მოთხოვნის განახლება ვერ მოხერხდა.","Promotion approved for seven days.":"აქცია დამტკიცდა 7 დღით.","Promotion request rejected.":"აქციის მოთხოვნა უარყოფილია.","Pending review":"განხილვის მოლოდინში","Featured":"გამორჩეული","Rejected":"უარყოფილი","Expired":"ვადაგასული","Cancelled":"გაუქმებული","Seller":"გამყიდველი","Approve for 7 days":"დამტკიცება 7 დღით","Reject":"უარყოფა","No promotion requests.":"აქციის მოთხოვნები არ არის.","Featured placement lasts seven days after approval.":"დამტკიცების შემდეგ გამორჩეული განთავსება 7 დღე გაგრძელდება.","Until":"მდე","Sending…":"იგზავნება…","Request free feature":"უფასო გამორჩეულის მოთხოვნა","You need an active ad before requesting promotion.":"აქციის მოთხოვნამდე აქტიური განცხადება უნდა გქონდეთ.", "Followers":"გამომწერები","Listing performance":"განცხადებების შედეგები","Your most viewed ads":"ყველაზე ნახვადი განცხადებები","Top 3":"ტოპ 3","Your listing performance will appear here after you post an ad.":"განცხადების შედეგები გამოჩნდება მისი გამოქვეყნების შემდეგ.","Sold":"გაყიდულია","Active":"აქტიური","Other status":"სხვა სტატუსი", "Help center":"დახმარების ცენტრი","Customer care":"მომხმარებელთა მხარდაჭერა","Contact us":"დაგვიკავშირდით","GOMARKET GUIDE":"GOMARKET-ის გზამკვლევი","Find quick answers to common questions about using GoMarket.":"იპოვეთ სწრაფი პასუხები GoMarket-ის გამოყენების შესახებ გავრცელებულ კითხვებზე.","Buying and contacting sellers":"შეძენა და გამყიდველებთან დაკავშირება","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"გახსენით განცხადება და გამყიდველთან დასაკავშირებლად აირჩიეთ „გამყიდველისთვის მიწერა“. შეძლებისდაგვარად, მიმოწერა და გადახდის საკითხები GoMarket-ში განიხილეთ.","Posting and managing ads":"განცხადებების განთავსება და მართვა","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"შედით ანგარიშში, აირჩიეთ „გაყიდვა“, დაამატეთ ზუსტი ინფორმაცია და ნამდვილი ფოტოები. „ჩემი განცხადებებიდან“ შეგიძლიათ განცხადების რედაქტირება, გაყიდულად მონიშვნა ან წაშლა.","Account and login":"ანგარიში და შესვლა","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"რეგისტრაციის შემდეგ დაადასტურეთ ელფოსტა. თუ ვერ შედიხართ, გამოიყენეთ პაროლის აღდგენა. არასოდეს გააზიაროთ პაროლი ან დამადასტურებელი კოდები.","Safety and reporting":"უსაფრთხოება და შეტყობინება","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"შეხვდით უსაფრთხო, საჯარო ადგილას, გადახდამდე შეამოწმეთ ნივთი და უცნობ გამყიდველს წინასწარ ნუ გადაურიცხავთ თანხას. საეჭვო შემთხვევისას გამოიყენეთ განცხადების გასაჩივრება ან მომხმარებლის დაბლოკვა.","Still need help? Contact customer care":"კვლავ გჭირდებათ დახმარება? დაუკავშირდით მხარდაჭერას", "Top Seller":"საუკეთესო გამყიდველი", "This seller has completed phone verification.":"გამყიდველმა გაიარა ტელეფონის ვერიფიკაცია.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"საჭიროა მინიმუმ 3 გაყიდული განცხადება და მყიდველების 3 შეფასება, საშუალოდ 4.5 ან მეტი ვარსკვლავით.","Default":"ნაგულისხმევი","Ocean blue":"ოკეანის ლურჯი","Lavender":"ლავანდისფერი","Sunset":"მზის ჩასვლის ფერები","Dark":"მუქი","Messages":"შეტყობინებები","GOMARKET INBOX":"GOMARKET-ის შეტყობინებები","Search chats…":"ჩატების ძებნა…","Loading conversations…":"საუბრები იტვირთება…","No conversations yet.":"ჯერ საუბრები არ არის.","typing…":"წერს…","online":"ონლაინ","offline":"ოფლაინ","Marketplace listing":"განცხადება","Theme":"თემა","Conversation options":"საუბრის პარამეტრები","Notifications on":"შეტყობინებები ჩართულია","Enable notifications":"შეტყობინებების ჩართვა","Edit my contact":"ჩემი კონტაქტის რედაქტირება","Report user":"მომხმარებლის გასაჩივრება","Block user":"მომხმარებლის დაბლოკვა","Personal chat theme":"პირადი ჩატის თემა","Apply this theme to all chats":"ამ თემის ყველა ჩატზე გამოყენება","Use default theme for this chat":"ამ ჩატისთვის ნაგულისხმევი თემის გამოყენება","Hide contact details":"კონტაქტის დამალვა","View contact details":"კონტაქტის ნახვა","Seller’s contact details":"გამყიდველის საკონტაქტო ინფორმაცია","Buyer’s contact details":"მყიდველის საკონტაქტო ინფორმაცია","Phone":"ტელეფონი","WhatsApp":"WhatsApp","Email":"ელფოსტა","This person has not shared contact details yet.":"ამ მომხმარებელს საკონტაქტო ინფორმაცია ჯერ არ გაუზიარებია.","Phone number":"ტელეფონის ნომერი","WhatsApp number (with country code)":"WhatsApp-ის ნომერი (ქვეყნის კოდით)","Contact email":"საკონტაქტო ელფოსტა","Save contact details":"კონტაქტის შენახვა","Say hello and start the conversation.":"მიესალმეთ და დაიწყეთ საუბარი.","Shared chat attachment":"ჩატში გაზიარებული ფაილი","Voice message":"ხმოვანი შეტყობინება","Delete message":"შეტყობინების წაშლა","Deleting…":"იშლება…","Delete":"წაშლა","Seen":"ნანახია","Sent":"გაგზავნილია","Attach photo":"ფოტოს მიმაგრება","Choose emoji":"ემოჯის არჩევა","Open emoji picker":"ემოჯის პანელის გახსნა","Messaging blocked":"მიმოწერა დაბლოკილია","Write a message…":"დაწერეთ შეტყობინება…","Stop recording":"ჩაწერის შეჩერება","Record voice message":"ხმოვანი შეტყობინების ჩაწერა","Sending…":"იგზავნება…","Send":"გაგზავნა","Emoji picker":"ემოჯები","Recording…":"იწერება…","Stop":"შეჩერება","Preview voice message":"ხმოვანი შეტყობინების მოსმენა","Preparing audio…":"აუდიო მზადდება…","Discard":"გაუქმება","Send voice":"ხმოვანის გაგზავნა","Remove":"მოშორება","Your conversations":"თქვენი საუბრები","Select a conversation or contact a seller from a listing.":"აირჩიეთ საუბარი ან დაუკავშირდით გამყიდველს განცხადებიდან." },  RU: {"Close messages":"Закрыть сообщения","Search conversations":"Поиск переписок","Chat messages":"Сообщения чата","Load older messages":"Загрузить старые сообщения","Loading older messages…":"Загрузка старых сообщений…","Could not load older messages. Please try again.":"Не удалось загрузить старые сообщения. Попробуйте ещё раз.","Hide conversation":"Скрыть переписку","Hidden":"Скрытые","No hidden conversations.":"Нет скрытых переписок.","Click to restore":"Нажмите, чтобы восстановить","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"Скрыть эту переписку из вашего списка на этом устройстве? У другого участника чат и сообщения сохранятся.","New message on GoMarket":"Новое сообщение в GoMarket","Open GoMarket to read your new message.":"Откройте GoMarket, чтобы прочитать новое сообщение.","Could not load more promotion requests.":"Не удалось загрузить дополнительные заявки на продвижение.","Loading more…":"Загрузка…","Load more requests":"Загрузить ещё заявки", "Search promotion requests":"Поиск заявок на продвижение","Search by ad title or seller ID":"Поиск по названию объявления или ID продавца","Filter promotion status":"Фильтр статуса продвижения","All statuses":"Все статусы","No promotion requests match your filters.":"Нет заявок на продвижение, соответствующих фильтрам.","Promotions":"Продвижение","Seller promotion requests":"Заявки продавцов на продвижение","Review free featured placement requests from sellers.":"Рассматривайте бесплатные заявки продавцов на выделенное размещение.","Promote your ad":"Продвинуть объявление","Request a free seven-day featured badge. GoMarket administrators review every request.":"Запросите бесплатную отметку на семь дней. Каждую заявку рассматривает администрация GoMarket.","Free":"Бесплатно","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"Не удалось загрузить заявки. Если миграция продвижения GoMarket ещё не применена, выполните её.","This ad already has a pending or active promotion.":"Для этого объявления уже есть ожидающее или активное продвижение.","Could not submit this promotion request.":"Не удалось отправить заявку на продвижение.","Promotion request sent for administrator review.":"Заявка на продвижение отправлена администрации.","Could not update this promotion request.":"Не удалось обновить заявку на продвижение.","Promotion approved for seven days.":"Продвижение одобрено на семь дней.","Promotion request rejected.":"Заявка на продвижение отклонена.","Pending review":"На рассмотрении","Featured":"Рекомендуемое","Rejected":"Отклонено","Expired":"Истекло","Cancelled":"Отменено","Seller":"Продавец","Approve for 7 days":"Одобрить на 7 дней","Reject":"Отклонить","No promotion requests.":"Заявок на продвижение нет.","Featured placement lasts seven days after approval.":"После одобрения объявление будет выделено на семь дней.","Until":"До","Sending…":"Отправка…","Request free feature":"Запросить бесплатное продвижение","You need an active ad before requesting promotion.":"Для запроса продвижения нужно активное объявление.", "Followers":"Подписчики","Listing performance":"Эффективность объявлений","Your most viewed ads":"Самые просматриваемые объявления","Top 3":"Топ-3","Your listing performance will appear here after you post an ad.":"Статистика появится после публикации объявления.","Sold":"Продано","Active":"Активно","Other status":"Другой статус", "Help center":"Центр помощи","Customer care":"Служба поддержки","Contact us":"Связаться с нами","GOMARKET GUIDE":"СПРАВОЧНИК GOMARKET","Find quick answers to common questions about using GoMarket.":"Найдите быстрые ответы на частые вопросы об использовании GoMarket.","Buying and contacting sellers":"Покупка и связь с продавцами","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"Откройте объявление и выберите «Написать продавцу». По возможности ведите переписку и обсуждение оплаты внутри GoMarket.","Posting and managing ads":"Публикация и управление объявлениями","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"Войдите, выберите «Продать», добавьте точную информацию и настоящие фотографии. В разделе «Мои объявления» можно редактировать, отмечать как проданное или удалять объявления.","Account and login":"Аккаунт и вход","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"Подтвердите электронную почту после регистрации. Если не удаётся войти, воспользуйтесь сбросом пароля. Никому не сообщайте пароль и коды подтверждения.","Safety and reporting":"Безопасность и жалобы","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"Встречайтесь в безопасном общественном месте, проверяйте товар до оплаты и не переводите деньги незнакомым продавцам заранее. Если что-то кажется подозрительным, пожалуйтесь на объявление или заблокируйте пользователя.","Still need help? Contact customer care":"Нужна дополнительная помощь? Обратитесь в службу поддержки", "Top Seller":"Лучший продавец", "This seller has completed phone verification.":"Продавец прошёл проверку телефона.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"Не менее 3 проданных объявлений и 3 отзывов покупателей со средней оценкой 4,5 или выше.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная","Messages":"Сообщения","GOMARKET INBOX":"ВХОДЯЩИЕ GOMARKET","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","typing…":"печатает…","online":"в сети","offline":"не в сети","Marketplace listing":"Объявление","Theme":"Тема","Conversation options":"Настройки переписки","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Личная тема чата","Apply this theme to all chats":"Применить эту тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контактные данные","View contact details":"Посмотреть контактные данные","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Электронная почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Shared chat attachment":"Вложение в чате","Voice message":"Голосовое сообщение","Delete message":"Удалить сообщение","Deleting…":"Удаление…","Delete":"Удалить","Seen":"Просмотрено","Sent":"Отправлено","Attach photo":"Прикрепить фото","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть панель эмодзи","Messaging blocked":"Переписка заблокирована","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Emoji picker":"Панель эмодзи","Recording…":"Запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить аудио","Remove":"Убрать","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления." }
+  EN: {"Close messages":"Close messages","Search conversations":"Search conversations","Chat messages":"Chat messages","Load older messages":"Load older messages","Loading older messages…":"Loading older messages…","Could not load older messages. Please try again.":"Could not load older messages. Please try again.","Hide conversation":"Hide conversation","Hidden":"Hidden","No hidden conversations.":"No hidden conversations.","Click to restore":"Click to restore","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.","Could not load more promotion requests.":"Could not load more promotion requests.","Loading more…":"Loading more…","Load more requests":"Load more requests", "Search promotion requests":"Search promotion requests","Search by ad title or seller ID":"Search by ad title or seller ID","Filter promotion status":"Filter promotion status","All statuses":"All statuses","No promotion requests match your filters.":"No promotion requests match your filters.","Promotions":"Promotions","Seller promotion requests":"Seller promotion requests","Review free featured placement requests from sellers.":"Review free featured placement requests from sellers.","Promote your ad":"Promote your ad","Request a free seven-day featured badge. GoMarket administrators review every request.":"Request a free seven-day featured badge. GoMarket administrators review every request.","Free":"Free","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.","This ad already has a pending or active promotion.":"This ad already has a pending or active promotion.","Could not submit this promotion request.":"Could not submit this promotion request.","Promotion request sent for administrator review.":"Promotion request sent for administrator review.","Could not update this promotion request.":"Could not update this promotion request.","Promotion approved for seven days.":"Promotion approved for seven days.","Promotion request rejected.":"Promotion request rejected.","Pending review":"Pending review","Featured":"Featured","Rejected":"Rejected","Expired":"Expired","Cancelled":"Cancelled","Seller":"Seller","Approve for 7 days":"Approve for 7 days","Reject":"Reject","No promotion requests.":"No promotion requests.","Featured placement lasts seven days after approval.":"Featured placement lasts seven days after approval.","Until":"Until","Sending…":"Sending…","Request free feature":"Request free feature","You need an active ad before requesting promotion.":"You need an active ad before requesting promotion.", "Followers":"Followers","Listing performance":"Listing performance","Your most viewed ads":"Your most viewed ads","Top 3":"Top 3","Your listing performance will appear here after you post an ad.":"Your listing performance will appear here after you post an ad.","Sold":"Sold","Active":"Active","Other status":"Other status", "Help center":"Help center","Public support":"Public support","Customer care":"Customer care","Contact us":"Contact us","GOMARKET GUIDE":"GOMARKET GUIDE","Find quick answers to common questions about using GoMarket.":"Find quick answers to common questions about using GoMarket.","Buying and contacting sellers":"Buying and contacting sellers","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.","Posting and managing ads":"Posting and managing ads","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.","Account and login":"Account and login","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.","Safety and reporting":"Safety and reporting","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.","Still need help? Contact customer care":"Still need help? Contact customer care", "Top Seller":"Top Seller", "This seller has completed phone verification.":"This seller has completed phone verification.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher." },
+  KA: {"Close messages":"შეტყობინებების დახურვა","Search conversations":"საუბრის ძიება","Chat messages":"ჩატის შეტყობინებები","Load older messages":"ძველი შეტყობინებების ჩატვირთვა","Loading older messages…":"იტვირთება ძველი შეტყობინებები…","Could not load older messages. Please try again.":"ძველი შეტყობინებების ჩატვირთვა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.","Hide conversation":"საუბრის დამალვა","Hidden":"დამალული","No hidden conversations.":"დამალული საუბრები არ არის.","Click to restore":"აღსადგენად დააწკაპუნეთ","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"დამალოთ ეს საუბარი თქვენი შემოსულებიდან ამ მოწყობილობაზე? მეორე მონაწილე შეინარჩუნებს ჩატსა და შეტყობინებებს.","New message on GoMarket":"ახალი შეტყობინება GoMarket-ზე","Open GoMarket to read your new message.":"ახალი შეტყობინების წასაკითხად გახსენით GoMarket.","Could not load more promotion requests.":"მეტი აქციის მოთხოვნის ჩატვირთვა ვერ მოხერხდა.","Loading more…":"იტვირთება…","Load more requests":"მეტი მოთხოვნის ჩატვირთვა", "Search promotion requests":"აქციის მოთხოვნების ძიება","Search by ad title or seller ID":"მოძებნეთ განცხადების სათაურით ან გამყიდველის ID-ით","Filter promotion status":"აქციის სტატუსის ფილტრი","All statuses":"ყველა სტატუსი","No promotion requests match your filters.":"ფილტრებს შესაბამისი აქციის მოთხოვნები არ მოიძებნა.","Promotions":"აქციები","Seller promotion requests":"გამყიდველის აქციის მოთხოვნები","Review free featured placement requests from sellers.":"განიხილეთ გამყიდველების უფასო გამორჩეული განთავსების მოთხოვნები.","Promote your ad":"განათავსეთ თქვენი განცხადება გამორჩეულად","Request a free seven-day featured badge. GoMarket administrators review every request.":"მოითხოვეთ უფასო 7-დღიანი გამორჩეული ნიშანი. ყველა მოთხოვნას GoMarket-ის ადმინისტრატორები განიხილავენ.","Free":"უფასო","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"მოთხოვნების ჩატვირთვა ვერ მოხერხდა. თუ ჯერ არ შესრულებულა, გამოიყენეთ GoMarket-ის აქციების მიგრაცია.","This ad already has a pending or active promotion.":"ამ განცხადებას უკვე აქვს მიმდინარე ან აქტიური აქცია.","Could not submit this promotion request.":"აქციის მოთხოვნის გაგზავნა ვერ მოხერხდა.","Promotion request sent for administrator review.":"აქციის მოთხოვნა ადმინისტრატორს გაეგზავნა.","Could not update this promotion request.":"აქციის მოთხოვნის განახლება ვერ მოხერხდა.","Promotion approved for seven days.":"აქცია დამტკიცდა 7 დღით.","Promotion request rejected.":"აქციის მოთხოვნა უარყოფილია.","Pending review":"განხილვის მოლოდინში","Featured":"გამორჩეული","Rejected":"უარყოფილი","Expired":"ვადაგასული","Cancelled":"გაუქმებული","Seller":"გამყიდველი","Approve for 7 days":"დამტკიცება 7 დღით","Reject":"უარყოფა","No promotion requests.":"აქციის მოთხოვნები არ არის.","Featured placement lasts seven days after approval.":"დამტკიცების შემდეგ გამორჩეული განთავსება 7 დღე გაგრძელდება.","Until":"მდე","Sending…":"იგზავნება…","Request free feature":"უფასო გამორჩეულის მოთხოვნა","You need an active ad before requesting promotion.":"აქციის მოთხოვნამდე აქტიური განცხადება უნდა გქონდეთ.", "Followers":"გამომწერები","Listing performance":"განცხადებების შედეგები","Your most viewed ads":"ყველაზე ნახვადი განცხადებები","Top 3":"ტოპ 3","Your listing performance will appear here after you post an ad.":"განცხადების შედეგები გამოჩნდება მისი გამოქვეყნების შემდეგ.","Sold":"გაყიდულია","Active":"აქტიური","Other status":"სხვა სტატუსი", "Help center":"დახმარების ცენტრი","Public support":"საჯარო მხარდაჭერა","Customer care":"მომხმარებელთა მხარდაჭერა","Contact us":"დაგვიკავშირდით","GOMARKET GUIDE":"GOMARKET-ის გზამკვლევი","Find quick answers to common questions about using GoMarket.":"იპოვეთ სწრაფი პასუხები GoMarket-ის გამოყენების შესახებ გავრცელებულ კითხვებზე.","Buying and contacting sellers":"შეძენა და გამყიდველებთან დაკავშირება","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"გახსენით განცხადება და გამყიდველთან დასაკავშირებლად აირჩიეთ „გამყიდველისთვის მიწერა“. შეძლებისდაგვარად, მიმოწერა და გადახდის საკითხები GoMarket-ში განიხილეთ.","Posting and managing ads":"განცხადებების განთავსება და მართვა","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"შედით ანგარიშში, აირჩიეთ „გაყიდვა“, დაამატეთ ზუსტი ინფორმაცია და ნამდვილი ფოტოები. „ჩემი განცხადებებიდან“ შეგიძლიათ განცხადების რედაქტირება, გაყიდულად მონიშვნა ან წაშლა.","Account and login":"ანგარიში და შესვლა","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"რეგისტრაციის შემდეგ დაადასტურეთ ელფოსტა. თუ ვერ შედიხართ, გამოიყენეთ პაროლის აღდგენა. არასოდეს გააზიაროთ პაროლი ან დამადასტურებელი კოდები.","Safety and reporting":"უსაფრთხოება და შეტყობინება","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"შეხვდით უსაფრთხო, საჯარო ადგილას, გადახდამდე შეამოწმეთ ნივთი და უცნობ გამყიდველს წინასწარ ნუ გადაურიცხავთ თანხას. საეჭვო შემთხვევისას გამოიყენეთ განცხადების გასაჩივრება ან მომხმარებლის დაბლოკვა.","Still need help? Contact customer care":"კვლავ გჭირდებათ დახმარება? დაუკავშირდით მხარდაჭერას", "Top Seller":"საუკეთესო გამყიდველი", "This seller has completed phone verification.":"გამყიდველმა გაიარა ტელეფონის ვერიფიკაცია.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"საჭიროა მინიმუმ 3 გაყიდული განცხადება და მყიდველების 3 შეფასება, საშუალოდ 4.5 ან მეტი ვარსკვლავით.","Default":"ნაგულისხმევი","Ocean blue":"ოკეანის ლურჯი","Lavender":"ლავანდისფერი","Sunset":"მზის ჩასვლის ფერები","Dark":"მუქი","Messages":"შეტყობინებები","GOMARKET INBOX":"GOMARKET-ის შეტყობინებები","Search chats…":"ჩატების ძებნა…","Loading conversations…":"საუბრები იტვირთება…","No conversations yet.":"ჯერ საუბრები არ არის.","typing…":"წერს…","online":"ონლაინ","offline":"ოფლაინ","Marketplace listing":"განცხადება","Theme":"თემა","Conversation options":"საუბრის პარამეტრები","Notifications on":"შეტყობინებები ჩართულია","Enable notifications":"შეტყობინებების ჩართვა","Edit my contact":"ჩემი კონტაქტის რედაქტირება","Report user":"მომხმარებლის გასაჩივრება","Block user":"მომხმარებლის დაბლოკვა","Personal chat theme":"პირადი ჩატის თემა","Apply this theme to all chats":"ამ თემის ყველა ჩატზე გამოყენება","Use default theme for this chat":"ამ ჩატისთვის ნაგულისხმევი თემის გამოყენება","Hide contact details":"კონტაქტის დამალვა","View contact details":"კონტაქტის ნახვა","Seller’s contact details":"გამყიდველის საკონტაქტო ინფორმაცია","Buyer’s contact details":"მყიდველის საკონტაქტო ინფორმაცია","Phone":"ტელეფონი","WhatsApp":"WhatsApp","Email":"ელფოსტა","This person has not shared contact details yet.":"ამ მომხმარებელს საკონტაქტო ინფორმაცია ჯერ არ გაუზიარებია.","Phone number":"ტელეფონის ნომერი","WhatsApp number (with country code)":"WhatsApp-ის ნომერი (ქვეყნის კოდით)","Contact email":"საკონტაქტო ელფოსტა","Save contact details":"კონტაქტის შენახვა","Say hello and start the conversation.":"მიესალმეთ და დაიწყეთ საუბარი.","Shared chat attachment":"ჩატში გაზიარებული ფაილი","Shared photo preview":"გაზიარებული ფოტოს წინასწარი ნახვა","Voice message":"ხმოვანი შეტყობინება","Delete message":"შეტყობინების წაშლა","Deleting…":"იშლება…","Delete":"წაშლა","Seen":"ნანახია","Sent":"გაგზავნილია","Attach photo":"ფოტოს მიმაგრება","Choose emoji":"ემოჯის არჩევა","Open emoji picker":"ემოჯის პანელის გახსნა","Messaging blocked":"მიმოწერა დაბლოკილია","Write a message…":"დაწერეთ შეტყობინება…","Stop recording":"ჩაწერის შეჩერება","Record voice message":"ხმოვანი შეტყობინების ჩაწერა","Sending…":"იგზავნება…","Send":"გაგზავნა","Emoji picker":"ემოჯები","Recording…":"იწერება…","Stop":"შეჩერება","Preview voice message":"ხმოვანი შეტყობინების მოსმენა","Preparing audio…":"აუდიო მზადდება…","Discard":"გაუქმება","Send voice":"ხმოვანის გაგზავნა","Remove":"მოშორება","Your conversations":"თქვენი საუბრები","Select a conversation or contact a seller from a listing.":"აირჩიეთ საუბარი ან დაუკავშირდით გამყიდველს განცხადებიდან." },  RU: {"Close messages":"Закрыть сообщения","Search conversations":"Поиск переписок","Chat messages":"Сообщения чата","Load older messages":"Загрузить старые сообщения","Loading older messages…":"Загрузка старых сообщений…","Could not load older messages. Please try again.":"Не удалось загрузить старые сообщения. Попробуйте ещё раз.","Hide conversation":"Скрыть переписку","Hidden":"Скрытые","No hidden conversations.":"Нет скрытых переписок.","Click to restore":"Нажмите, чтобы восстановить","Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"Скрыть эту переписку из вашего списка на этом устройстве? У другого участника чат и сообщения сохранятся.","New message on GoMarket":"Новое сообщение в GoMarket","Open GoMarket to read your new message.":"Откройте GoMarket, чтобы прочитать новое сообщение.","Could not load more promotion requests.":"Не удалось загрузить дополнительные заявки на продвижение.","Loading more…":"Загрузка…","Load more requests":"Загрузить ещё заявки", "Search promotion requests":"Поиск заявок на продвижение","Search by ad title or seller ID":"Поиск по названию объявления или ID продавца","Filter promotion status":"Фильтр статуса продвижения","All statuses":"Все статусы","No promotion requests match your filters.":"Нет заявок на продвижение, соответствующих фильтрам.","Promotions":"Продвижение","Seller promotion requests":"Заявки продавцов на продвижение","Review free featured placement requests from sellers.":"Рассматривайте бесплатные заявки продавцов на выделенное размещение.","Promote your ad":"Продвинуть объявление","Request a free seven-day featured badge. GoMarket administrators review every request.":"Запросите бесплатную отметку на семь дней. Каждую заявку рассматривает администрация GoMarket.","Free":"Бесплатно","Could not load promotion requests. Apply the GoMarket promotions migration if it has not been applied.":"Не удалось загрузить заявки. Если миграция продвижения GoMarket ещё не применена, выполните её.","This ad already has a pending or active promotion.":"Для этого объявления уже есть ожидающее или активное продвижение.","Could not submit this promotion request.":"Не удалось отправить заявку на продвижение.","Promotion request sent for administrator review.":"Заявка на продвижение отправлена администрации.","Could not update this promotion request.":"Не удалось обновить заявку на продвижение.","Promotion approved for seven days.":"Продвижение одобрено на семь дней.","Promotion request rejected.":"Заявка на продвижение отклонена.","Pending review":"На рассмотрении","Featured":"Рекомендуемое","Rejected":"Отклонено","Expired":"Истекло","Cancelled":"Отменено","Seller":"Продавец","Approve for 7 days":"Одобрить на 7 дней","Reject":"Отклонить","No promotion requests.":"Заявок на продвижение нет.","Featured placement lasts seven days after approval.":"После одобрения объявление будет выделено на семь дней.","Until":"До","Sending…":"Отправка…","Request free feature":"Запросить бесплатное продвижение","You need an active ad before requesting promotion.":"Для запроса продвижения нужно активное объявление.", "Followers":"Подписчики","Listing performance":"Эффективность объявлений","Your most viewed ads":"Самые просматриваемые объявления","Top 3":"Топ-3","Your listing performance will appear here after you post an ad.":"Статистика появится после публикации объявления.","Sold":"Продано","Active":"Активно","Other status":"Другой статус", "Help center":"Центр помощи","Public support":"Публичная поддержка","Customer care":"Служба поддержки","Contact us":"Связаться с нами","GOMARKET GUIDE":"СПРАВОЧНИК GOMARKET","Find quick answers to common questions about using GoMarket.":"Найдите быстрые ответы на частые вопросы об использовании GoMarket.","Buying and contacting sellers":"Покупка и связь с продавцами","Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"Откройте объявление и выберите «Написать продавцу». По возможности ведите переписку и обсуждение оплаты внутри GoMarket.","Posting and managing ads":"Публикация и управление объявлениями","Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"Войдите, выберите «Продать», добавьте точную информацию и настоящие фотографии. В разделе «Мои объявления» можно редактировать, отмечать как проданное или удалять объявления.","Account and login":"Аккаунт и вход","Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"Подтвердите электронную почту после регистрации. Если не удаётся войти, воспользуйтесь сбросом пароля. Никому не сообщайте пароль и коды подтверждения.","Safety and reporting":"Безопасность и жалобы","Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"Встречайтесь в безопасном общественном месте, проверяйте товар до оплаты и не переводите деньги незнакомым продавцам заранее. Если что-то кажется подозрительным, пожалуйтесь на объявление или заблокируйте пользователя.","Still need help? Contact customer care":"Нужна дополнительная помощь? Обратитесь в службу поддержки", "Top Seller":"Лучший продавец", "This seller has completed phone verification.":"Продавец прошёл проверку телефона.", "Top Seller criteria: at least 3 sold listings and 3 buyer reviews averaging 4.5 stars or higher.":"Не менее 3 проданных объявлений и 3 отзывов покупателей со средней оценкой 4,5 или выше.","Default":"По умолчанию","Ocean blue":"Океанский синий","Lavender":"Лавандовый","Sunset":"Закат","Dark":"Тёмная","Messages":"Сообщения","GOMARKET INBOX":"ВХОДЯЩИЕ GOMARKET","Search chats…":"Поиск чатов…","Loading conversations…":"Загрузка переписок…","No conversations yet.":"Пока нет переписок.","typing…":"печатает…","online":"в сети","offline":"не в сети","Marketplace listing":"Объявление","Theme":"Тема","Conversation options":"Настройки переписки","Notifications on":"Уведомления включены","Enable notifications":"Включить уведомления","Edit my contact":"Изменить мои контакты","Report user":"Пожаловаться на пользователя","Block user":"Заблокировать пользователя","Personal chat theme":"Личная тема чата","Apply this theme to all chats":"Применить эту тему ко всем чатам","Use default theme for this chat":"Использовать тему по умолчанию для этого чата","Hide contact details":"Скрыть контактные данные","View contact details":"Посмотреть контактные данные","Seller’s contact details":"Контакты продавца","Buyer’s contact details":"Контакты покупателя","Phone":"Телефон","WhatsApp":"WhatsApp","Email":"Электронная почта","This person has not shared contact details yet.":"Этот пользователь пока не поделился контактами.","Phone number":"Номер телефона","WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)","Contact email":"Контактная почта","Save contact details":"Сохранить контакты","Say hello and start the conversation.":"Поздоровайтесь и начните общение.","Shared chat attachment":"Вложение в чате","Shared photo preview":"Предпросмотр общего фото","Voice message":"Голосовое сообщение","Delete message":"Удалить сообщение","Deleting…":"Удаление…","Delete":"Удалить","Seen":"Просмотрено","Sent":"Отправлено","Attach photo":"Прикрепить фото","Choose emoji":"Выбрать эмодзи","Open emoji picker":"Открыть панель эмодзи","Messaging blocked":"Переписка заблокирована","Write a message…":"Напишите сообщение…","Stop recording":"Остановить запись","Record voice message":"Записать голосовое сообщение","Sending…":"Отправка…","Send":"Отправить","Emoji picker":"Панель эмодзи","Recording…":"Запись…","Stop":"Стоп","Preview voice message":"Прослушать голосовое сообщение","Preparing audio…":"Подготовка аудио…","Discard":"Отменить","Send voice":"Отправить аудио","Remove":"Убрать","Your conversations":"Ваши переписки","Select a conversation or contact a seller from a listing.":"Выберите переписку или свяжитесь с продавцом из объявления." }
 };
 
 // Extended Georgian and Russian translations for messaging, seller profiles and support tools.
@@ -8,8 +8,8 @@ Object.assign(words.KA, {"Could not load conversations. Please try again.":"ს�
 Object.assign(words.RU, {"Could not load conversations. Please try again.":"Не удалось загрузить переписки. Попробуйте ещё раз.","Could not update message status. Please try again.":"Не удалось обновить статус сообщения. Попробуйте ещё раз.","Could not load messages. Please try again.":"Не удалось загрузить сообщения. Попробуйте ещё раз.","Could not load voice recording.":"Не удалось загрузить голосовую запись.","This browser does not support desktop notifications.":"Этот браузер не поддерживает уведомления на компьютере.","Notifications are blocked by your browser. You can enable them in site settings.":"Уведомления заблокированы браузером. Вы можете включить их в настройках сайта.","Voice recording is not supported. Please use an updated Chrome or Edge browser over HTTPS.":"Запись голоса не поддерживается. Используйте обновлённый Chrome или Edge через HTTPS.","Microphone recording failed. Check microphone permissions.":"Не удалось записать звук. Проверьте разрешения микрофона.","No audio was captured. Please check your microphone and try again.":"Звук не записан. Проверьте микрофон и попробуйте ещё раз.","Could not prepare this recording for playback. Please record again.":"Не удалось подготовить запись к воспроизведению. Запишите ещё раз.","Please allow microphone access in your browser to record a voice message.":"Разрешите браузеру доступ к микрофону, чтобы записать голосовое сообщение.","Could not access your microphone.":"Не удалось получить доступ к микрофону.","Please wait until the voice preview is ready.":"Дождитесь готовности предварительного прослушивания.","Could not send voice message.":"Не удалось отправить голосовое сообщение.","Could not load contact details. Please try again.":"Не удалось загрузить контактные данные. Попробуйте ещё раз.","Choose a JPG, PNG or WebP image under 5 MB.":"Выберите изображение JPG, PNG или WebP размером до 5 МБ.","Could not send message. Please try again.":"Не удалось отправить сообщение. Попробуйте ещё раз.","Delete this message for everyone?":"Удалить это сообщение для всех?","Could not delete this message. Please try again.":"Не удалось удалить сообщение. Попробуйте ещё раз.","Could not save your contact details. Please try again.":"Не удалось сохранить ваши контакты. Попробуйте ещё раз.","Tell us why you are reporting this user (spam, scam, harassment, etc.):":"Укажите причину жалобы на пользователя (спам, мошенничество, домогательства и т. д.):","Could not submit your report. Please try again.":"Не удалось отправить жалобу. Попробуйте ещё раз.","Report submitted. Thank you for helping keep GoMarket safe.":"Жалоба отправлена. Спасибо, что помогаете делать GoMarket безопаснее.","Block":"Заблокировать","You will no longer be able to exchange messages in this conversation.":"Вы больше не сможете обмениваться сообщениями в этой переписке.","Could not block this user. Please try again.":"Не удалось заблокировать пользователя. Попробуйте ещё раз.","User blocked. Messaging is disabled for this conversation.":"Пользователь заблокирован. Переписка отключена.","Audio downloaded but the browser could not decode this voice message.":"Аудио загружено, но браузер не смог декодировать голосовое сообщение.","Your browser does not support audio playback.":"Ваш браузер не поддерживает воспроизведение аудио.","Loading voice message…":"Загрузка голосового сообщения…","Photo selected:":"Выбрано фото:","Could not load this seller profile. Please try again.":"Не удалось загрузить профиль продавца. Попробуйте ещё раз.","Could not submit your review. Make sure the listing is sold and you have not reviewed it already.":"Не удалось отправить отзыв. Убедитесь, что товар продан и вы ещё не оставляли отзыв.","Thank you for reviewing this seller.":"Спасибо за отзыв о продавце.","Your seller profile has been saved.":"Профиль продавца сохранён.","Could not save your seller profile. Please try again.":"Не удалось сохранить профиль продавца. Попробуйте ещё раз.","YOUR SELLER ACCOUNT":"ВАШ АККАУНТ ПРОДАВЦА","SELLER INFORMATION":"ИНФОРМАЦИЯ О ПРОДАВЦЕ","My profile":"Мой профиль","Seller profile":"Профиль продавца","Close":"Закрыть","Loading seller profile…":"Загрузка профиля продавца…","This seller profile is unavailable.":"Профиль продавца недоступен.","GoMarket seller":"Продавец GoMarket","Phone verified":"Телефон подтверждён","Member since":"На GoMarket с","Active listings":"Активные объявления","Items this seller currently has for sale.":"Товары, которые этот продавец сейчас продаёт.","Loading listings…":"Загрузка объявлений…","Salary negotiable":"Зарплата договорная","Georgia":"Грузия","This seller has no active listings right now.":"У этого продавца сейчас нет активных объявлений.","Seller ratings & reviews":"Оценки и отзывы о продавце","reviews":"отзывов","No seller reviews yet.":"Пока нет отзывов о продавце.","Buyer":"Покупатель","Review this seller":"Оценить продавца","Sold listing":"Проданное объявление","Select a listing":"Выберите объявление","Your rating":"Ваша оценка","Comment (optional)":"Комментарий (необязательно)","Share your experience with this seller…":"Поделитесь впечатлениями об этом продавце…","Submitting…":"Отправка…","Submit review":"Отправить отзыв","You can review this seller after chatting about a listing that is marked as sold.":"Вы сможете оценить продавца после переписки по объявлению, отмеченному как проданное.","Edit public profile":"Изменить публичный профиль","Display name":"Отображаемое имя","Profile photo":"Фото профиля","Choose a JPG, PNG or WebP image up to 5 MB.":"Выберите изображение JPG, PNG или WebP размером до 5 МБ.","JPG, PNG or WebP · maximum 5 MB.":"JPG, PNG или WebP · максимум 5 МБ.","Choose a clear profile photo.":"Выберите чёткое фото профиля.","City / area":"Город / район","Batumi":"Батуми","About you":"О вас","Tell buyers a little about yourself…":"Расскажите покупателям немного о себе…","Saving…":"Сохранение…","Save profile":"Сохранить профиль","Phone verification (optional)":"Проверка телефона (необязательно)","Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.":"Проверка телефона временно недоступна. Вы можете пользоваться GoMarket с подтверждённой по электронной почте учётной записью. Номер телефона не требуется.","This account does not have administrator access.":"У этой учётной записи нет прав администратора.","Could not load moderation data. Please try again.":"Не удалось загрузить данные модерации. Попробуйте ещё раз.","Could not update this moderation record. Please try again.":"Не удалось обновить запись модерации. Попробуйте ещё раз.","Could not save the moderation audit log.":"Не удалось сохранить журнал аудита модерации.","Could not update this support ticket. Please try again.":"Не удалось обновить обращение в поддержку. Попробуйте ещё раз.","Ticket updated, but its audit log could not be saved.":"Обращение обновлено, но журнал аудита сохранить не удалось.","Support action saved to the audit log.":"Действие поддержки записано в журнал аудита.","Write your reply to this customer:":"Напишите ответ этому пользователю:","Add an internal note about this warning (optional):":"Добавьте внутреннюю заметку об этом предупреждении (необязательно):","Warning action recorded in the moderation audit log. No automatic message was sent to the user.":"Предупреждение записано в журнал аудита модерации. Автоматическое сообщение пользователю не отправлялось.","Admin moderation dashboard":"Панель модерации администратора","GOMARKET CONTROL CENTER":"ЦЕНТР УПРАВЛЕНИЯ GOMARKET","Admin moderation":"Модерация администратора","Loading moderation data…":"Загрузка данных модерации…","User reports":"Жалобы на пользователей","Listing reports":"Жалобы на объявления","Pending":"Ожидает","Resolved":"Решено","Dismissed":"Отклонено","Blocks":"Блокировки","Blocked users":"Заблокированные пользователи","Users":"Пользователи","Audit log":"Журнал аудита","Search reports or users…":"Поиск жалоб или пользователей…","Unknown user":"Неизвестный пользователь","Reported by:":"Пожаловался:","Reason:":"Причина:","Record warning":"Зафиксировать предупреждение","Dismiss":"Отклонить","Resolve":"Решить","No reports found.":"Жалобы не найдены.","Listing no longer available":"Объявление больше недоступно","Listing owner:":"Владелец объявления:","Unknown seller":"Неизвестный продавец","Reported":"Есть жалоба","No listing reports found.":"Жалобы на объявления не найдены.","Blocked by":"Заблокировал(а)","No user blocks recorded.":"Записей о блокировке пользователей нет.","GoMarket user":"Пользователь GoMarket","Reports received:":"Получено жалоб:","Blocks received:":"Получено блокировок:","From:":"От:","Topic:":"Тема:","Previous reply":"Предыдущий ответ","Reply":"Ответить","Reopen":"Открыть снова","No customer care requests yet.":"Обращений в поддержку пока нет.","Target:":"Цель:","No moderation actions yet.":"Действий модерации пока нет.","Listing reports can be reviewed and resolved here.":"Здесь можно рассматривать жалобы на объявления и принимать решения.","Account suspension and permanent bans still require a separate secure server-side moderation action.":"Для приостановки аккаунта и постоянной блокировки требуется отдельное защищённое серверное действие модерации.","You already have an open report for this listing.":"У вас уже есть открытая жалоба на это объявление.","HELP KEEP GOMARKET SAFE":"ПОМОГИТЕ СДЕЛАТЬ GOMARKET БЕЗОПАСНЕЕ","Report this listing":"Пожаловаться на объявление","Why are you reporting this listing?":"Почему вы жалуетесь на это объявление?","Additional information (optional)":"Дополнительная информация (необязательно)","Tell our moderation team what happened…":"Расскажите команде модерации, что произошло…","Cancel":"Отмена","Submit report":"Отправить жалобу","Could not load your support requests. Please try again.":"Не удалось загрузить ваши обращения. Попробуйте ещё раз.","Could not send your support request. Please try again.":"Не удалось отправить обращение в поддержку. Попробуйте ещё раз.","Your request has been sent. Our customer care team will review it.":"Ваше обращение отправлено. Наша служба поддержки рассмотрит его.","In progress":"В работе","Open":"Открыто","WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ","Tell us what you need help with. You can follow your requests and read our replies here. You can also email us at":"Расскажите, чем мы можем помочь. Здесь можно отслеживать обращения и читать ответы. Также вы можете написать нам на","Topic":"Тема","General question":"Общий вопрос","Account & login":"Аккаунт и вход","Buying an item":"Покупка товара","Selling an item":"Продажа товара","Payments & safety":"Платежи и безопасность","Technical problem":"Техническая проблема","Subject":"Тема обращения","Briefly describe your issue":"Кратко опишите проблему","How can we help?":"Чем мы можем помочь?","Explain the problem and include any useful details…":"Опишите проблему и добавьте полезные подробности…","Send to customer care":"Отправить в службу поддержки","Your support requests":"Ваши обращения в поддержку","Refresh":"Обновить","Loading your requests…":"Загрузка ваших обращений…","GoMarket customer care":"Поддержка GoMarket","You haven't sent a support request yet.":"Вы ещё не отправляли обращений в поддержку."});
 
 // Marketplace, listing forms, navigation and authentication translations.
-Object.assign(words.KA, {"GoMarket home":"GoMarket-ის მთავარი გვერდი","Search products in Georgia":"მოძებნეთ პროდუქტები საქართველოში","Search":"ძებნა","City":"ქალაქი","All Georgia":"მთელი საქართველო","Language":"ენა","Log out":"გასვლა","Log in / Sign up":"შესვლა / რეგისტრაცია","Saved":"შენახული","My profile":"ჩემი პროფილი","My Ads":"ჩემი განცხადებები","Admin":"ადმინისტრატორი","YOUR GEORGIA MARKETPLACE":"თქვენი ქართული მარკეტპლეისი","Search listings":"განცხადებების ძებნა","Clear search":"ძიების გასუფთავება","Georgia":"საქართველო","EXPLORE":"აღმოაჩინეთ","JUST LISTED":"ახლახან გამოქვეყნებული","listings":"განცხადება","Filters":"ფილტრები","Category":"კატეგორია","All categories":"ყველა კატეგორია","Condition":"მდგომარეობა","Any condition":"ნებისმიერი მდგომარეობა","New":"ახალი","Used":"მეორადი","Min price (₾)":"მინ. ფასი (₾)","Any":"ნებისმიერი","Max price (₾)":"მაქს. ფასი (₾)","Sort by":"დალაგება","Newest first":"ჯერ უახლესი","Price: low to high":"ფასი: დაბლიდან მაღლისკენ","Price: high to low":"ფასი: მაღლიდან დაბლისკენ","Show all listings":"ყველა განცხადების ჩვენება","Reset filters":"ფილტრების განულება","Loading listings…":"განცხადებები იტვირთება…","No saved listings yet.":"შენახული განცხადებები ჯერ არ არის.","View":"ნახვა","Remove from favourites":"რჩეულებიდან ამოშლა","Save to favourites":"რჩეულებში შენახვა","Save listing":"განცხადების შენახვა","Employer":"დამსაქმებელი","Full-time":"სრული განაკვეთი","On-site":"ადგილზე","For sale":"იყიდება","Property":"უძრავი ქონება","Monthly":"თვეში","Salary negotiable":"ანაზღაურება შეთანხმებით","YOUR NEXT CUSTOMER IS HERE":"თქვენი შემდეგი მომხმარებელი აქ არის","Have something to sell?":"გაქვთ რამე გასაყიდი?","Reach people across Georgia. Posting your first ad is simple.":"მიაწვდინეთ ხმა ადამიანებს მთელ საქართველოში. პირველი განცხადების განთავსება მარტივია.","Mobile navigation":"მობილური ნავიგაცია","Home":"მთავარი","Categories":"კატეგორიები","Sell":"გაყიდვა","Please sign in to contact customer care.":"მხარდაჭერასთან დასაკავშირებლად შედით ანგარიშში.","Contact us":"დაგვიკავშირდით","Account":"ანგარიში","Close":"დახურვა","SELLER CENTER":"გამყიდველის ცენტრი","You haven’t posted any ads yet.":"ჯერ განცხადებები არ გამოგიქვეყნებიათ.","Post your first ad":"გამოაქვეყნეთ პირველი განცხადება","Relist":"ხელახლა გამოქვეყნება","Mark sold":"გაყიდულად მონიშვნა","Edit":"რედაქტირება","SELL ON GOMARKET":"გაყიდეთ GOMARKET-ზე","Edit your ad":"განცხადების რედაქტირება","e.g. Samsung Galaxy S24":"მაგ. Samsung Galaxy S24","Job vacancy details":"ვაკანსიის დეტალები","Company / employer name":"კომპანიის / დამსაქმებლის სახელი","Company name":"კომპანიის სახელი","I am the employer or authorized to publish this vacancy on the employer’s behalf.":"მე ვარ დამსაქმებელი ან მაქვს ამ ვაკანსიის გამოქვეყნების უფლებამოსილება.","Employment type":"დასაქმების ტიპი","Part-time":"ნახევარი განაკვეთი","Contract":"კონტრაქტი","Internship":"სტაჟირება","Temporary":"დროებითი","Work arrangement":"სამუშაო ფორმატი","Remote":"დისტანციური","Hybrid":"ჰიბრიდული","Minimum salary (₾)":"მინიმალური ხელფასი (₾)","Maximum salary (₾)":"მაქსიმალური ხელფასი (₾)","Salary period":"ხელფასის პერიოდი","Hourly":"საათობრივი","Daily":"დღიური","Weekly":"კვირეული","Yearly":"წლიური","Negotiable":"შეთანხმებით","Experience":"გამოცდილება","No experience":"გამოცდილების გარეშე","1–3 years":"1–3 წელი","3–5 years":"3–5 წელი","5+ years":"5+ წელი","Schedule":"გრაფიკი","Day shift":"დღის ცვლა","Night shift":"ღამის ცვლა","Flexible":"მოქნილი","Rotating shifts":"ცვლადი გრაფიკი","Contact phone":"საკონტაქტო ტელეფონი","Contact email":"საკონტაქტო ელფოსტა","Requirements / skills":"მოთხოვნები / უნარები","Skills, languages, qualifications...":"უნარები, ენები, კვალიფიკაცია...","Property details":"უძრავი ქონების დეტალები","Offer type":"შეთავაზების ტიპი","For rent":"ქირავდება","Property type":"ქონების ტიპი","Apartment":"ბინა","House":"სახლი","Land":"მიწის ნაკვეთი","Commercial":"კომერციული","Office":"ოფისი","Hotel":"სასტუმრო","Rental period":"ქირავნობის პერიოდი","Area (m²)":"ფართობი (მ²)","Bedrooms":"საძინებლები","Studio":"სტუდიო","Bathrooms":"სააბაზანოები","Floor":"სართული","Total floors in building":"სართულების რაოდენობა შენობაში","Furnishing":"ავეჯი","Furnished":"ავეჯით","Unfurnished":"ავეჯის გარეშე","Partly furnished":"ნაწილობრივ ავეჯით","District / neighbourhood":"უბანი / რაიონი","e.g. Old Boulevard":"მაგ. ძველი ბულვარი","Street / address":"ქუჩა / მისამართი","Street or nearby landmark":"ქუჩა ან ახლომდებარე ორიენტირი","Features":"მახასიათებლები","Balcony, parking, elevator, heating...":"აივანი, პარკინგი, ლიფტი, გათბობა...","Describe the role and responsibilities...":"აღწერეთ სამუშაო და პასუხისმგებლობები...","Describe the property...":"აღწერეთ უძრავი ქონება...","Tell buyers about your item...":"მოუყევით მყიდველებს თქვენი ნივთის შესახებ...","Photos (up to 5, max 5 MB each)":"ფოტოები (მაქს. 5, თითოეული 5 მბ-მდე)","Only JPG, PNG or WebP photos up to 5 MB are allowed.":"დაშვებულია მხოლოდ JPG, PNG ან WebP ფოტოები 5 მბ-მდე.","Only {count} additional photo(s) fit this listing.":"ამ განცხადებაში მხოლოდ {count} დამატებითი ფოტოს დამატებაა შესაძლებელი.","new photo(s) selected":"ახალი ფოტო არჩეულია","existing photo(s) will be kept.":"არსებული ფოტოები შენარჩუნდება.","Add clear, genuine photos of the item. Listings with photos get more attention.":"დაამატეთ ნივთის მკაფიო და ნამდვილი ფოტოები. ფოტოიანი განცხადებები მეტ ყურადღებას იპყრობს.","Remove selected photo":"არჩეული ფოტოს წაშლა","Saving…":"ინახება…","Save changes":"ცვლილებების შენახვა","Your seller profile":"თქვენი გამყიდველის პროფილი","View seller profile":"გამყიდველის პროფილის ნახვა","Member information and verification status":"მომხმარებლის ინფორმაცია და ვერიფიკაციის სტატუსი","Company:":"კომპანია:","Not specified":"მითითებული არ არის","Employment:":"დასაქმება:","Experience:":"გამოცდილება:","Schedule:":"გრაფიკი:","Contact:":"კონტაქტი:","Message the employer":"დაუკავშირდით დამსაქმებელს","Requirements:":"მოთხოვნები:","Offer:":"შეთავაზება:","Area:":"ფართობი:","Bedrooms:":"საძინებლები:","Bathrooms:":"სააბაზანოები:","Floor:":"სართული:","Furnishing:":"ავეჯი:","Location:":"მდებარეობა:","Features:":"მახასიათებლები:","Contact the seller for more information.":"დამატებითი ინფორმაციისთვის დაუკავშირდით გამყიდველს.","Your listing":"თქვენი განცხადება","Message seller":"მისწერეთ გამყიდველს","Report this listing":"ამ განცხადების გასაჩივრება","A listing can have up to 5 photos in total. Remove some existing photos before adding more.":"განცხადებას ჯამში მაქსიმუმ 5 ფოტო შეიძლება ჰქონდეს. ახლის დამატებამდე წაშალეთ არსებული ფოტოები.","Your ad has been updated.":"თქვენი განცხადება განახლდა.","Could not save your ad. Please try again.":"განცხადების შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.","This is your own listing.":"ეს თქვენი განცხადებაა.","Messaging is available on seller-published ads.":"მიმოწერა ხელმისაწვდომია გამყიდველის მიერ გამოქვეყნებულ განცხადებებზე.","Could not start this conversation. Please try again.":"საუბრის დაწყება ვერ მოხერხდა. სცადეთ ხელახლა.","Could not load your ads.":"თქვენი განცხადებები ვერ ჩაიტვირთა.","Could not update this ad.":"განცხადების განახლება ვერ მოხერხდა.","Your ad is marked as sold.":"თქვენი განცხადება გაყიდულად მოინიშნა.","Your ad is active again.":"თქვენი განცხადება კვლავ აქტიურია.","This cannot be undone.":"ამ მოქმედების გაუქმება შეუძლებელია.","Could not delete this ad.":"განცხადების წაშლა ვერ მოხერხდა.","Your ad has been deleted.":"თქვენი განცხადება წაიშალა.","Could not remove saved ad.":"შენახული განცხადების წაშლა ვერ მოხერხდა.","Removed from saved ads.":"განცხადება შენახულებიდან წაიშალა.","Could not save this ad.":"განცხადების შენახვა ვერ მოხერხდა.","Saved to your favourites.":"რჩეულებში დაემატა.","Thank you. Your report has been sent to the moderation team.":"გმადლობთ. თქვენი საჩივარი მოდერაციის გუნდს გაეგზავნა.","Security check is temporarily unavailable. Please refresh the page and try again.":"უსაფრთხოების შემოწმება დროებით მიუწვდომელია. განაახლეთ გვერდი და სცადეთ ხელახლა.","Your password has been updated. You are now signed in.":"თქვენი პაროლი განახლდა. ახლა სისტემაში შესული ხართ.","CAPTCHA is not configured yet. Please try again later.":"CAPTCHA ჯერ არ არის კონფიგურირებული. სცადეთ მოგვიანებით.","Please complete the CAPTCHA verification.":"გთხოვთ, დაასრულოთ CAPTCHA შემოწმება.","Password reset email sent. Check your inbox and follow the link to choose a new password.":"პაროლის აღდგენის წერილი გაიგზავნა. შეამოწმეთ ელფოსტა და მიჰყევით ბმულს ახალი პაროლის ასარჩევად.","Account created. Check your email to confirm your account.":"ანგარიში შეიქმნა. ანგარიშის დასადასტურებლად შეამოწმეთ ელფოსტა.","Something went wrong. Please try again.":"რაღაც შეცდომა მოხდა. სცადეთ ხელახლა.","Remembered your password?":"პაროლი გაგახსენდათ?","Already registered?":"უკვე დარეგისტრირებული ხართ?","Don't have an account?":"ანგარიში არ გაქვთ?"});
-Object.assign(words.RU, {"GoMarket home":"Главная GoMarket","Search products in Georgia":"Поиск товаров в Грузии","Search":"Поиск","City":"Город","All Georgia":"Вся Грузия","Language":"Язык","Log out":"Выйти","Log in / Sign up":"Войти / Регистрация","Saved":"Избранное","My profile":"Мой профиль","My Ads":"Мои объявления","Admin":"Администратор","YOUR GEORGIA MARKETPLACE":"ВАША ТОРГОВАЯ ПЛОЩАДКА В ГРУЗИИ","Search listings":"Поиск объявлений","Clear search":"Очистить поиск","Georgia":"Грузия","EXPLORE":"ОБЗОР","JUST LISTED":"НОВЫЕ ОБЪЯВЛЕНИЯ","listings":"объявлений","Filters":"Фильтры","Category":"Категория","All categories":"Все категории","Condition":"Состояние","Any condition":"Любое состояние","New":"Новое","Used":"Б/у","Min price (₾)":"Мин. цена (₾)","Any":"Любая","Max price (₾)":"Макс. цена (₾)","Sort by":"Сортировать","Newest first":"Сначала новые","Price: low to high":"Цена: по возрастанию","Price: high to low":"Цена: по убыванию","Show all listings":"Показать все объявления","Reset filters":"Сбросить фильтры","Loading listings…":"Загрузка объявлений…","No saved listings yet.":"В избранном пока нет объявлений.","View":"Посмотреть","Remove from favourites":"Убрать из избранного","Save to favourites":"Добавить в избранное","Save listing":"Сохранить объявление","Employer":"Работодатель","Full-time":"Полная занятость","On-site":"На месте","For sale":"Продажа","Property":"Недвижимость","Monthly":"Ежемесячно","Salary negotiable":"Зарплата договорная","YOUR NEXT CUSTOMER IS HERE":"ВАШ СЛЕДУЮЩИЙ КЛИЕНТ ЗДЕСЬ","Have something to sell?":"Есть что продать?","Reach people across Georgia. Posting your first ad is simple.":"Находите покупателей по всей Грузии. Разместить первое объявление просто.","Mobile navigation":"Мобильная навигация","Home":"Главная","Categories":"Категории","Sell":"Продать","Please sign in to contact customer care.":"Войдите, чтобы связаться со службой поддержки.","Contact us":"Связаться с нами","Account":"Аккаунт","Close":"Закрыть","SELLER CENTER":"ЦЕНТР ПРОДАВЦА","You haven’t posted any ads yet.":"Вы ещё не публиковали объявления.","Post your first ad":"Разместить первое объявление","Relist":"Опубликовать снова","Mark sold":"Отметить как проданное","Edit":"Изменить","SELL ON GOMARKET":"ПРОДАВАЙТЕ НА GOMARKET","Edit your ad":"Изменить объявление","e.g. Samsung Galaxy S24":"например, Samsung Galaxy S24","Job vacancy details":"Детали вакансии","Company / employer name":"Название компании / работодателя","Company name":"Название компании","I am the employer or authorized to publish this vacancy on the employer’s behalf.":"Я являюсь работодателем или уполномочен разместить эту вакансию.","Employment type":"Тип занятости","Part-time":"Частичная занятость","Contract":"Контракт","Internship":"Стажировка","Temporary":"Временная работа","Work arrangement":"Формат работы","Remote":"Удалённо","Hybrid":"Гибридный","Minimum salary (₾)":"Минимальная зарплата (₾)","Maximum salary (₾)":"Максимальная зарплата (₾)","Salary period":"Период оплаты","Hourly":"Почасовая","Daily":"Ежедневная","Weekly":"Еженедельная","Yearly":"Ежегодная","Negotiable":"По договорённости","Experience":"Опыт","No experience":"Без опыта","1–3 years":"1–3 года","3–5 years":"3–5 лет","5+ years":"Более 5 лет","Schedule":"График","Day shift":"Дневная смена","Night shift":"Ночная смена","Flexible":"Гибкий","Rotating shifts":"Сменный график","Contact phone":"Контактный телефон","Contact email":"Контактная почта","Requirements / skills":"Требования / навыки","Skills, languages, qualifications...":"Навыки, языки, квалификация...","Property details":"Детали недвижимости","Offer type":"Тип предложения","For rent":"Аренда","Property type":"Тип недвижимости","Apartment":"Квартира","House":"Дом","Land":"Земельный участок","Commercial":"Коммерческая недвижимость","Office":"Офис","Hotel":"Отель","Rental period":"Срок аренды","Area (m²)":"Площадь (м²)","Bedrooms":"Спальни","Studio":"Студия","Bathrooms":"Ванные комнаты","Floor":"Этаж","Total floors in building":"Всего этажей в здании","Furnishing":"Меблировка","Furnished":"С мебелью","Unfurnished":"Без мебели","Partly furnished":"Частично меблирована","District / neighbourhood":"Район / микрорайон","e.g. Old Boulevard":"например, Старый бульвар","Street / address":"Улица / адрес","Street or nearby landmark":"Улица или ближайший ориентир","Features":"Особенности","Balcony, parking, elevator, heating...":"Балкон, парковка, лифт, отопление...","Describe the role and responsibilities...":"Опишите должность и обязанности...","Describe the property...":"Опишите недвижимость...","Tell buyers about your item...":"Расскажите покупателям о товаре...","Photos (up to 5, max 5 MB each)":"Фото (до 5, каждое до 5 МБ)","Only JPG, PNG or WebP photos up to 5 MB are allowed.":"Разрешены только фото JPG, PNG или WebP размером до 5 МБ.","Only {count} additional photo(s) fit this listing.":"Для этого объявления доступно ещё фото: {count}.","new photo(s) selected":"новых фото выбрано","existing photo(s) will be kept.":"существующие фото будут сохранены.","Add clear, genuine photos of the item. Listings with photos get more attention.":"Добавьте чёткие настоящие фото товара. Объявления с фотографиями привлекают больше внимания.","Remove selected photo":"Удалить выбранное фото","Saving…":"Сохранение…","Save changes":"Сохранить изменения","Your seller profile":"Ваш профиль продавца","View seller profile":"Посмотреть профиль продавца","Member information and verification status":"Информация о пользователе и статус проверки","Company:":"Компания:","Not specified":"Не указано","Employment:":"Занятость:","Experience:":"Опыт:","Schedule:":"График:","Contact:":"Контакты:","Message the employer":"Написать работодателю","Requirements:":"Требования:","Offer:":"Предложение:","Area:":"Площадь:","Bedrooms:":"Спальни:","Bathrooms:":"Ванные комнаты:","Floor:":"Этаж:","Furnishing:":"Меблировка:","Location:":"Местоположение:","Features:":"Особенности:","Contact the seller for more information.":"Свяжитесь с продавцом для получения подробной информации.","Your listing":"Ваше объявление","Message seller":"Написать продавцу","Report this listing":"Пожаловаться на объявление","A listing can have up to 5 photos in total. Remove some existing photos before adding more.":"В объявлении может быть не более 5 фото. Удалите часть старых фото перед добавлением новых.","Your ad has been updated.":"Ваше объявление обновлено.","Could not save your ad. Please try again.":"Не удалось сохранить объявление. Попробуйте ещё раз.","This is your own listing.":"Это ваше объявление.","Messaging is available on seller-published ads.":"Сообщения доступны для объявлений, опубликованных продавцом.","Could not start this conversation. Please try again.":"Не удалось начать переписку. Попробуйте ещё раз.","Could not load your ads.":"Не удалось загрузить ваши объявления.","Could not update this ad.":"Не удалось обновить объявление.","Your ad is marked as sold.":"Ваше объявление отмечено как проданное.","Your ad is active again.":"Ваше объявление снова активно.","This cannot be undone.":"Это действие нельзя отменить.","Could not delete this ad.":"Не удалось удалить объявление.","Your ad has been deleted.":"Ваше объявление удалено.","Could not remove saved ad.":"Не удалось удалить объявление из избранного.","Removed from saved ads.":"Объявление удалено из избранного.","Could not save this ad.":"Не удалось сохранить объявление.","Saved to your favourites.":"Добавлено в избранное.","Thank you. Your report has been sent to the moderation team.":"Спасибо. Ваша жалоба отправлена команде модерации.","Security check is temporarily unavailable. Please refresh the page and try again.":"Проверка безопасности временно недоступна. Обновите страницу и попробуйте снова.","Your password has been updated. You are now signed in.":"Ваш пароль обновлён. Вы вошли в систему.","CAPTCHA is not configured yet. Please try again later.":"CAPTCHA ещё не настроена. Попробуйте позже.","Please complete the CAPTCHA verification.":"Пройдите проверку CAPTCHA.","Password reset email sent. Check your inbox and follow the link to choose a new password.":"Письмо для сброса пароля отправлено. Проверьте почту и перейдите по ссылке, чтобы задать новый пароль.","Account created. Check your email to confirm your account.":"Аккаунт создан. Проверьте почту, чтобы подтвердить аккаунт.","Something went wrong. Please try again.":"Что-то пошло не так. Попробуйте ещё раз.","Remembered your password?":"Вспомнили пароль?","Already registered?":"Уже зарегистрированы?","Don't have an account?":"Нет аккаунта?"});
+Object.assign(words.KA, {"GoMarket home":"GoMarket-ის მთავარი გვერდი","Search products in Georgia":"მოძებნეთ პროდუქტები საქართველოში","Search":"ძებნა","City":"ქალაქი","All Georgia":"მთელი საქართველო","Language":"ენა","Log out":"გასვლა","Log in / Sign up":"შესვლა / რეგისტრაცია","Saved":"შენახული","My profile":"ჩემი პროფილი","My Ads":"ჩემი განცხადებები","Admin":"ადმინისტრატორი","YOUR GEORGIA MARKETPLACE":"თქვენი ქართული მარკეტპლეისი","Search listings":"განცხადებების ძებნა","Clear search":"ძიების გასუფთავება","Georgia":"საქართველო","EXPLORE":"აღმოაჩინეთ","JUST LISTED":"ახლახან გამოქვეყნებული","listings":"განცხადება","Filters":"ფილტრები","Category":"კატეგორია","All categories":"ყველა კატეგორია","Condition":"მდგომარეობა","Any condition":"ნებისმიერი მდგომარეობა","New":"ახალი","Used":"მეორადი","Min price (₾)":"მინ. ფასი (₾)","Any":"ნებისმიერი","Max price (₾)":"მაქს. ფასი (₾)","Sort by":"დალაგება","Newest first":"ჯერ უახლესი","Price: low to high":"ფასი: დაბლიდან მაღლისკენ","Price: high to low":"ფასი: მაღლიდან დაბლისკენ","Show all listings":"ყველა განცხადების ჩვენება","Reset filters":"ფილტრების განულება","Loading listings…":"განცხადებები იტვირთება…","No saved listings yet.":"შენახული განცხადებები ჯერ არ არის.","View":"ნახვა","Remove from favourites":"რჩეულებიდან ამოშლა","Save to favourites":"რჩეულებში შენახვა","Save listing":"განცხადების შენახვა","Employer":"დამსაქმებელი","Full-time":"სრული განაკვეთი","On-site":"ადგილზე","For sale":"იყიდება","Property":"უძრავი ქონება","Monthly":"თვეში","Salary negotiable":"ანაზღაურება შეთანხმებით","YOUR NEXT CUSTOMER IS HERE":"თქვენი შემდეგი მომხმარებელი აქ არის","Have something to sell?":"გაქვთ რამე გასაყიდი?","Reach people across Georgia. Posting your first ad is simple.":"მიაწვდინეთ ხმა ადამიანებს მთელ საქართველოში. პირველი განცხადების განთავსება მარტივია.","Mobile navigation":"მობილური ნავიგაცია","Home":"მთავარი","Categories":"კატეგორიები","Sell":"გაყიდვა","Please sign in to contact customer care.":"მხარდაჭერასთან დასაკავშირებლად შედით ანგარიშში.","Contact us":"დაგვიკავშირდით","Account":"ანგარიში","Close":"დახურვა","SELLER CENTER":"გამყიდველის ცენტრი","You haven’t posted any ads yet.":"ჯერ განცხადებები არ გამოგიქვეყნებიათ.","Post your first ad":"გამოაქვეყნეთ პირველი განცხადება","Relist":"ხელახლა გამოქვეყნება","Mark sold":"გაყიდულად მონიშვნა","Edit":"რედაქტირება","SELL ON GOMARKET":"გაყიდეთ GOMARKET-ზე","Edit your ad":"განცხადების რედაქტირება","e.g. Samsung Galaxy S24":"მაგ. Samsung Galaxy S24","Job vacancy details":"ვაკანსიის დეტალები","Company / employer name":"კომპანიის / დამსაქმებლის სახელი","Company name":"კომპანიის სახელი","I am the employer or authorized to publish this vacancy on the employer’s behalf.":"მე ვარ დამსაქმებელი ან მაქვს ამ ვაკანსიის გამოქვეყნების უფლებამოსილება.","Employment type":"დასაქმების ტიპი","Part-time":"ნახევარი განაკვეთი","Contract":"კონტრაქტი","Internship":"სტაჟირება","Temporary":"დროებითი","Work arrangement":"სამუშაო ფორმატი","Remote":"დისტანციური","Hybrid":"ჰიბრიდული","Minimum salary (₾)":"მინიმალური ხელფასი (₾)","Maximum salary (₾)":"მაქსიმალური ხელფასი (₾)","Salary period":"ხელფასის პერიოდი","Hourly":"საათობრივი","Daily":"დღიური","Weekly":"კვირეული","Yearly":"წლიური","Negotiable":"შეთანხმებით","Experience":"გამოცდილება","No experience":"გამოცდილების გარეშე","1–3 years":"1–3 წელი","3–5 years":"3–5 წელი","5+ years":"5+ წელი","Schedule":"გრაფიკი","Day shift":"დღის ცვლა","Night shift":"ღამის ცვლა","Flexible":"მოქნილი","Rotating shifts":"ცვლადი გრაფიკი","Contact phone":"საკონტაქტო ტელეფონი","Contact email":"საკონტაქტო ელფოსტა","Requirements / skills":"მოთხოვნები / უნარები","Skills, languages, qualifications...":"უნარები, ენები, კვალიფიკაცია...","Property details":"უძრავი ქონების დეტალები","Offer type":"შეთავაზების ტიპი","For rent":"ქირავდება","Property type":"ქონების ტიპი","Apartment":"ბინა","House":"სახლი","Land":"მიწის ნაკვეთი","Commercial":"კომერციული","Office":"ოფისი","Hotel":"სასტუმრო","Rental period":"ქირავნობის პერიოდი","Area (m²)":"ფართობი (მ²)","Bedrooms":"საძინებლები","Studio":"სტუდიო","Bathrooms":"სააბაზანოები","Floor":"სართული","Total floors in building":"სართულების რაოდენობა შენობაში","Furnishing":"ავეჯი","Furnished":"ავეჯით","Unfurnished":"ავეჯის გარეშე","Partly furnished":"ნაწილობრივ ავეჯით","District / neighbourhood":"უბანი / რაიონი","e.g. Old Boulevard":"მაგ. ძველი ბულვარი","Street / address":"ქუჩა / მისამართი","Street or nearby landmark":"ქუჩა ან ახლომდებარე ორიენტირი","Features":"მახასიათებლები","Balcony, parking, elevator, heating...":"აივანი, პარკინგი, ლიფტი, გათბობა...","Describe the role and responsibilities...":"აღწერეთ სამუშაო და პასუხისმგებლობები...","Describe the property...":"აღწერეთ უძრავი ქონება...","Tell buyers about your item...":"მოუყევით მყიდველებს თქვენი ნივთის შესახებ...","Photos (up to 5, max 5 MB each)":"ფოტოები (მაქს. 5, თითოეული 5 მბ-მდე)","Only JPG, PNG or WebP photos up to 5 MB are allowed.":"დაშვებულია მხოლოდ JPG, PNG ან WebP ფოტოები 5 მბ-მდე.","Only {count} additional photo(s) fit this listing.":"ამ განცხადებაში მხოლოდ {count} დამატებითი ფოტოს დამატებაა შესაძლებელი.","new photo(s) selected":"ახალი ფოტო არჩეულია","existing photo(s) will be kept.":"არსებული ფოტოები შენარჩუნდება.","Add clear, genuine photos of the item. Listings with photos get more attention.":"დაამატეთ ნივთის მკაფიო და ნამდვილი ფოტოები. ფოტოიანი განცხადებები მეტ ყურადღებას იპყრობს.","Remove selected photo":"არჩეული ფოტოს წაშლა","Saving…":"ინახება…","Save changes":"ცვლილებების შენახვა","Your seller profile":"თქვენი გამყიდველის პროფილი","View seller profile":"გამყიდველის პროფილის ნახვა","Member information and seller reputation":"ინფორმაცია მომხმარებლის შესახებ და რეპუტაცია გამყიდველის","Company:":"კომპანია:","Not specified":"მითითებული არ არის","Employment:":"დასაქმება:","Experience:":"გამოცდილება:","Schedule:":"გრაფიკი:","Contact:":"კონტაქტი:","Message the employer":"დაუკავშირდით დამსაქმებელს","Requirements:":"მოთხოვნები:","Offer:":"შეთავაზება:","Area:":"ფართობი:","Bedrooms:":"საძინებლები:","Bathrooms:":"სააბაზანოები:","Floor:":"სართული:","Furnishing:":"ავეჯი:","Location:":"მდებარეობა:","Features:":"მახასიათებლები:","Contact the seller for more information.":"დამატებითი ინფორმაციისთვის დაუკავშირდით გამყიდველს.","Your listing":"თქვენი განცხადება","Message seller":"მისწერეთ გამყიდველს","Report this listing":"ამ განცხადების გასაჩივრება","A listing can have up to 5 photos in total. Remove some existing photos before adding more.":"განცხადებას ჯამში მაქსიმუმ 5 ფოტო შეიძლება ჰქონდეს. ახლის დამატებამდე წაშალეთ არსებული ფოტოები.","Your ad has been updated.":"თქვენი განცხადება განახლდა.","Could not save your ad. Please try again.":"განცხადების შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.","This is your own listing.":"ეს თქვენი განცხადებაა.","Messaging is available on seller-published ads.":"მიმოწერა ხელმისაწვდომია გამყიდველის მიერ გამოქვეყნებულ განცხადებებზე.","Could not start this conversation. Please try again.":"საუბრის დაწყება ვერ მოხერხდა. სცადეთ ხელახლა.","Could not load your ads.":"თქვენი განცხადებები ვერ ჩაიტვირთა.","Could not update this ad.":"განცხადების განახლება ვერ მოხერხდა.","Your ad is marked as sold.":"თქვენი განცხადება გაყიდულად მოინიშნა.","Your ad is active again.":"თქვენი განცხადება კვლავ აქტიურია.","This cannot be undone.":"ამ მოქმედების გაუქმება შეუძლებელია.","Could not delete this ad.":"განცხადების წაშლა ვერ მოხერხდა.","Your ad has been deleted.":"თქვენი განცხადება წაიშალა.","Could not remove saved ad.":"შენახული განცხადების წაშლა ვერ მოხერხდა.","Removed from saved ads.":"განცხადება შენახულებიდან წაიშალა.","Could not save this ad.":"განცხადების შენახვა ვერ მოხერხდა.","Saved to your favourites.":"რჩეულებში დაემატა.","Thank you. Your report has been sent to the moderation team.":"გმადლობთ. თქვენი საჩივარი მოდერაციის გუნდს გაეგზავნა.","Security check is temporarily unavailable. Please refresh the page and try again.":"უსაფრთხოების შემოწმება დროებით მიუწვდომელია. განაახლეთ გვერდი და სცადეთ ხელახლა.","Your password has been updated. You are now signed in.":"თქვენი პაროლი განახლდა. ახლა სისტემაში შესული ხართ.","CAPTCHA is not configured yet. Please try again later.":"CAPTCHA ჯერ არ არის კონფიგურირებული. სცადეთ მოგვიანებით.","Please complete the CAPTCHA verification.":"გთხოვთ, დაასრულოთ CAPTCHA შემოწმება.","Password reset email sent. Check your inbox and follow the link to choose a new password.":"პაროლის აღდგენის წერილი გაიგზავნა. შეამოწმეთ ელფოსტა და მიჰყევით ბმულს ახალი პაროლის ასარჩევად.","Account created. Check your email to confirm your account.":"ანგარიში შეიქმნა. ანგარიშის დასადასტურებლად შეამოწმეთ ელფოსტა.","Something went wrong. Please try again.":"რაღაც შეცდომა მოხდა. სცადეთ ხელახლა.","Remembered your password?":"პაროლი გაგახსენდათ?","Already registered?":"უკვე დარეგისტრირებული ხართ?","Don't have an account?":"ანგარიში არ გაქვთ?"});
+Object.assign(words.RU, {"GoMarket home":"Главная GoMarket","Search products in Georgia":"Поиск товаров в Грузии","Search":"Поиск","City":"Город","All Georgia":"Вся Грузия","Language":"Язык","Log out":"Выйти","Log in / Sign up":"Войти / Регистрация","Saved":"Избранное","My profile":"Мой профиль","My Ads":"Мои объявления","Admin":"Администратор","YOUR GEORGIA MARKETPLACE":"ВАША ТОРГОВАЯ ПЛОЩАДКА В ГРУЗИИ","Search listings":"Поиск объявлений","Clear search":"Очистить поиск","Georgia":"Грузия","EXPLORE":"ОБЗОР","JUST LISTED":"НОВЫЕ ОБЪЯВЛЕНИЯ","listings":"объявлений","Filters":"Фильтры","Category":"Категория","All categories":"Все категории","Condition":"Состояние","Any condition":"Любое состояние","New":"Новое","Used":"Б/у","Min price (₾)":"Мин. цена (₾)","Any":"Любая","Max price (₾)":"Макс. цена (₾)","Sort by":"Сортировать","Newest first":"Сначала новые","Price: low to high":"Цена: по возрастанию","Price: high to low":"Цена: по убыванию","Show all listings":"Показать все объявления","Reset filters":"Сбросить фильтры","Loading listings…":"Загрузка объявлений…","No saved listings yet.":"В избранном пока нет объявлений.","View":"Посмотреть","Remove from favourites":"Убрать из избранного","Save to favourites":"Добавить в избранное","Save listing":"Сохранить объявление","Employer":"Работодатель","Full-time":"Полная занятость","On-site":"На месте","For sale":"Продажа","Property":"Недвижимость","Monthly":"Ежемесячно","Salary negotiable":"Зарплата договорная","YOUR NEXT CUSTOMER IS HERE":"ВАШ СЛЕДУЮЩИЙ КЛИЕНТ ЗДЕСЬ","Have something to sell?":"Есть что продать?","Reach people across Georgia. Posting your first ad is simple.":"Находите покупателей по всей Грузии. Разместить первое объявление просто.","Mobile navigation":"Мобильная навигация","Home":"Главная","Categories":"Категории","Sell":"Продать","Please sign in to contact customer care.":"Войдите, чтобы связаться со службой поддержки.","Contact us":"Связаться с нами","Account":"Аккаунт","Close":"Закрыть","SELLER CENTER":"ЦЕНТР ПРОДАВЦА","You haven’t posted any ads yet.":"Вы ещё не публиковали объявления.","Post your first ad":"Разместить первое объявление","Relist":"Опубликовать снова","Mark sold":"Отметить как проданное","Edit":"Изменить","SELL ON GOMARKET":"ПРОДАВАЙТЕ НА GOMARKET","Edit your ad":"Изменить объявление","e.g. Samsung Galaxy S24":"например, Samsung Galaxy S24","Job vacancy details":"Детали вакансии","Company / employer name":"Название компании / работодателя","Company name":"Название компании","I am the employer or authorized to publish this vacancy on the employer’s behalf.":"Я являюсь работодателем или уполномочен разместить эту вакансию.","Employment type":"Тип занятости","Part-time":"Частичная занятость","Contract":"Контракт","Internship":"Стажировка","Temporary":"Временная работа","Work arrangement":"Формат работы","Remote":"Удалённо","Hybrid":"Гибридный","Minimum salary (₾)":"Минимальная зарплата (₾)","Maximum salary (₾)":"Максимальная зарплата (₾)","Salary period":"Период оплаты","Hourly":"Почасовая","Daily":"Ежедневная","Weekly":"Еженедельная","Yearly":"Ежегодная","Negotiable":"По договорённости","Experience":"Опыт","No experience":"Без опыта","1–3 years":"1–3 года","3–5 years":"3–5 лет","5+ years":"Более 5 лет","Schedule":"График","Day shift":"Дневная смена","Night shift":"Ночная смена","Flexible":"Гибкий","Rotating shifts":"Сменный график","Contact phone":"Контактный телефон","Contact email":"Контактная почта","Requirements / skills":"Требования / навыки","Skills, languages, qualifications...":"Навыки, языки, квалификация...","Property details":"Детали недвижимости","Offer type":"Тип предложения","For rent":"Аренда","Property type":"Тип недвижимости","Apartment":"Квартира","House":"Дом","Land":"Земельный участок","Commercial":"Коммерческая недвижимость","Office":"Офис","Hotel":"Отель","Rental period":"Срок аренды","Area (m²)":"Площадь (м²)","Bedrooms":"Спальни","Studio":"Студия","Bathrooms":"Ванные комнаты","Floor":"Этаж","Total floors in building":"Всего этажей в здании","Furnishing":"Меблировка","Furnished":"С мебелью","Unfurnished":"Без мебели","Partly furnished":"Частично меблирована","District / neighbourhood":"Район / микрорайон","e.g. Old Boulevard":"например, Старый бульвар","Street / address":"Улица / адрес","Street or nearby landmark":"Улица или ближайший ориентир","Features":"Особенности","Balcony, parking, elevator, heating...":"Балкон, парковка, лифт, отопление...","Describe the role and responsibilities...":"Опишите должность и обязанности...","Describe the property...":"Опишите недвижимость...","Tell buyers about your item...":"Расскажите покупателям о товаре...","Photos (up to 5, max 5 MB each)":"Фото (до 5, каждое до 5 МБ)","Only JPG, PNG or WebP photos up to 5 MB are allowed.":"Разрешены только фото JPG, PNG или WebP размером до 5 МБ.","Only {count} additional photo(s) fit this listing.":"Для этого объявления доступно ещё фото: {count}.","new photo(s) selected":"новых фото выбрано","existing photo(s) will be kept.":"существующие фото будут сохранены.","Add clear, genuine photos of the item. Listings with photos get more attention.":"Добавьте чёткие настоящие фото товара. Объявления с фотографиями привлекают больше внимания.","Remove selected photo":"Удалить выбранное фото","Saving…":"Сохранение…","Save changes":"Сохранить изменения","Your seller profile":"Ваш профиль продавца","View seller profile":"Посмотреть профиль продавца","Member information and seller reputation":"Информация о пользователе и репутация продавца","Company:":"Компания:","Not specified":"Не указано","Employment:":"Занятость:","Experience:":"Опыт:","Schedule:":"График:","Contact:":"Контакты:","Message the employer":"Написать работодателю","Requirements:":"Требования:","Offer:":"Предложение:","Area:":"Площадь:","Bedrooms:":"Спальни:","Bathrooms:":"Ванные комнаты:","Floor:":"Этаж:","Furnishing:":"Меблировка:","Location:":"Местоположение:","Features:":"Особенности:","Contact the seller for more information.":"Свяжитесь с продавцом для получения подробной информации.","Your listing":"Ваше объявление","Message seller":"Написать продавцу","Report this listing":"Пожаловаться на объявление","A listing can have up to 5 photos in total. Remove some existing photos before adding more.":"В объявлении может быть не более 5 фото. Удалите часть старых фото перед добавлением новых.","Your ad has been updated.":"Ваше объявление обновлено.","Could not save your ad. Please try again.":"Не удалось сохранить объявление. Попробуйте ещё раз.","This is your own listing.":"Это ваше объявление.","Messaging is available on seller-published ads.":"Сообщения доступны для объявлений, опубликованных продавцом.","Could not start this conversation. Please try again.":"Не удалось начать переписку. Попробуйте ещё раз.","Could not load your ads.":"Не удалось загрузить ваши объявления.","Could not update this ad.":"Не удалось обновить объявление.","Your ad is marked as sold.":"Ваше объявление отмечено как проданное.","Your ad is active again.":"Ваше объявление снова активно.","This cannot be undone.":"Это действие нельзя отменить.","Could not delete this ad.":"Не удалось удалить объявление.","Your ad has been deleted.":"Ваше объявление удалено.","Could not remove saved ad.":"Не удалось удалить объявление из избранного.","Removed from saved ads.":"Объявление удалено из избранного.","Could not save this ad.":"Не удалось сохранить объявление.","Saved to your favourites.":"Добавлено в избранное.","Thank you. Your report has been sent to the moderation team.":"Спасибо. Ваша жалоба отправлена команде модерации.","Security check is temporarily unavailable. Please refresh the page and try again.":"Проверка безопасности временно недоступна. Обновите страницу и попробуйте снова.","Your password has been updated. You are now signed in.":"Ваш пароль обновлён. Вы вошли в систему.","CAPTCHA is not configured yet. Please try again later.":"CAPTCHA ещё не настроена. Попробуйте позже.","Please complete the CAPTCHA verification.":"Пройдите проверку CAPTCHA.","Password reset email sent. Check your inbox and follow the link to choose a new password.":"Письмо для сброса пароля отправлено. Проверьте почту и перейдите по ссылке, чтобы задать новый пароль.","Account created. Check your email to confirm your account.":"Аккаунт создан. Проверьте почту, чтобы подтвердить аккаунт.","Something went wrong. Please try again.":"Что-то пошло не так. Попробуйте ещё раз.","Remembered your password?":"Вспомнили пароль?","Already registered?":"Уже зарегистрированы?","Don't have an account?":"Нет аккаунта?"});
 
 Object.assign(words.KA, {"Use at least 8 characters.":"გამოიყენეთ მინიმუმ 8 სიმბოლო.","Loading security check…":"უსაფრთხოების შემოწმება იტვირთება…","Security check is temporarily unavailable.":"უსაფრთხოების შემოწმება დროებით მიუწვდომელია.","Are you sure you want to":"დარწმუნებული ხართ, რომ გსურთ"});
 Object.assign(words.RU, {"Use at least 8 characters.":"Используйте не менее 8 символов.","Loading security check…":"Загрузка проверки безопасности…","Security check is temporarily unavailable.":"Проверка безопасности временно недоступна.","Are you sure you want to":"Вы уверены, что хотите"});
@@ -21,15 +21,15 @@ Object.assign(words.RU, {"All":"Все","Tbilisi":"Тбилиси","Kutaisi":"К
 
 Object.assign(words.KA, {
   "Your feedback helps other buyers shop with confidence.":"თქვენი შეფასება სხვა მყიდველებს თავდაჯერებულად არჩევაში დაეხმარება.",
-  "Verified purchase":"დადასტურებული შენაძენი",
-  "We couldn't check your completed purchases. Please refresh and try again.":"დასრულებული შენაძენების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
-  "Select a completed purchase":"აირჩიეთ დასრულებული შენაძენი",
+  "Sold-listing review":"შეფასება გაყიდულ განცხადებაზე",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"შესაბამისი გაყიდული განცხადებების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "Select a sold listing":"აირჩიეთ გაყიდული განცხადება",
   "How was your experience?":"როგორი იყო თქვენი გამოცდილება?",
   "Choose a rating from 1 to 5 stars":"აირჩიეთ შეფასება 1-დან 5 ვარსკვლავამდე",
   "Poor":"ცუდი","Fair":"საშუალო","Good":"კარგი","Very good":"ძალიან კარგი","Excellent":"შესანიშნავი",
   "{count} stars":"{count} ვარსკვლავი",
   "Publish review":"შეფასების გამოქვეყნება",
-  "You've reviewed all eligible completed purchases with this seller.":"ამ გამყიდველთან ყველა შესაბამის დასრულებულ შენაძენს უკვე შეაფასეთ.",
+  "You've reviewed all eligible sold listings with this seller.":"ამ გამყიდველის ყველა შესაბამის გაყიდულ განცხადებაზე უკვე დატოვეთ შეფასება.",
   "You have already reviewed this completed conversation.":"ამ დასრულებულ მიმოწერაზე შეფასება უკვე დატოვებული გაქვთ.",
   "Review permission was denied. Please refresh and try again.":"შეფასების გამოქვეყნების უფლება არ გაქვთ. განაახლეთ გვერდი და სცადეთ ხელახლა.",
   "Your review could not be saved. Please check your connection and try again.":"შეფასების შენახვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.",
@@ -37,23 +37,23 @@ Object.assign(words.KA, {
 });
 Object.assign(words.RU, {
   "Your feedback helps other buyers shop with confidence.":"Ваш отзыв поможет другим покупателям увереннее выбирать товары.",
-  "Verified purchase":"Подтверждённая покупка",
-  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
-  "Select a completed purchase":"Выберите завершённую покупку",
+  "Sold-listing review":"Отзыв о проданном объявлении",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"Не удалось проверить подходящие проданные объявления. Обновите страницу и попробуйте снова.",
+  "Select a sold listing":"Выберите проданное объявление",
   "How was your experience?":"Как вам понравилась покупка?",
   "Choose a rating from 1 to 5 stars":"Выберите оценку от 1 до 5 звёзд",
   "Poor":"Плохо","Fair":"Удовлетворительно","Good":"Хорошо","Very good":"Очень хорошо","Excellent":"Отлично",
   "{count} stars":"{count} звёзд",
   "Publish review":"Опубликовать отзыв",
-  "You've reviewed all eligible completed purchases with this seller.":"Вы уже оставили отзывы обо всех подходящих завершённых покупках у этого продавца.",
+  "You've reviewed all eligible sold listings with this seller.":"Вы уже оставили отзывы обо всех подходящих проданных объявлениях этого продавца.",
   "You have already reviewed this completed conversation.":"Вы уже оставили отзыв об этой завершённой переписке.",
   "Review permission was denied. Please refresh and try again.":"Нет разрешения на публикацию отзыва. Обновите страницу и попробуйте снова.",
   "Your review could not be saved. Please check your connection and try again.":"Не удалось сохранить отзыв. Проверьте подключение и попробуйте снова.",
   "Your review has been published. Thank you!":"Ваш отзыв опубликован. Спасибо!"
 });
 
-Object.assign(words.KA, {"Checking your completed purchases…":"ვამოწმებთ თქვენს დასრულებულ შენაძენებს…"});
-Object.assign(words.RU, {"Checking your completed purchases…":"Проверяем ваши завершённые покупки…"});
+Object.assign(words.KA, {"Checking eligible sold listings…":"ვამოწმებთ შესაბამის გაყიდულ განცხადებებს…"});
+Object.assign(words.RU, {"Checking eligible sold listings…":"Проверяем подходящие проданные объявления…"});
 
 export function translate(language, value) {
   const locale = words[language] || words.EN;
@@ -156,7 +156,7 @@ Object.assign(words.KA, {
   "Total listing views":"განცხადებების ნახვების ჯამი",
   "views":"ნახვები",
   "Open seller profile":"გამყიდველის პროფილის გახსნა",
-  "We couldn't check your completed purchases. Please refresh and try again.":"შეძენილი ნივთების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"შეძენილი ნივთების შემოწმება ვერ მოხერხდა. განაახლეთ გვერდი და სცადეთ ხელახლა.",
   "WE'RE HERE TO HELP":"ჩვენ მზად ვართ დასახმარებლად",
   "You haven't sent a support request yet.":"მხარდაჭერის მოთხოვნა ჯერ არ გამოგიგზავნიათ."
 });
@@ -168,7 +168,7 @@ Object.assign(words.RU, {
   "Total listing views":"Всего просмотров объявлений",
   "views":"просмотров",
   "Open seller profile":"Открыть профиль продавца",
-  "We couldn't check your completed purchases. Please refresh and try again.":"Не удалось проверить завершённые покупки. Обновите страницу и попробуйте снова.",
+  "We couldn't check eligible sold listings. Please refresh and try again.":"Не удалось проверить подходящие проданные объявления. Обновите страницу и попробуйте снова.",
   "WE'RE HERE TO HELP":"МЫ ГОТОВЫ ПОМОЧЬ",
   "You haven't sent a support request yet.":"Вы ещё не отправляли запрос в поддержку."
 });
@@ -878,4 +878,690 @@ Object.assign(words.RU, {
   "User unblocked. You can message each other again unless they have blocked you.":"Пользователь разблокирован. Вы можете переписываться, если он не заблокировал вас.",
   "Please enter a report reason between 3 and 1000 characters.":"Укажите причину жалобы длиной от 3 до 1000 символов.",
   "Could not load your blocked users. Please try again.":"Не удалось загрузить список заблокированных пользователей. Попробуйте ещё раз."
+});
+
+
+// Chat voice upload preflight guidance.
+Object.assign(words.EN, {
+  "The voice recording is empty. Please record again.": "The voice recording is empty. Please record again.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "Voice recordings must be 10 MB or smaller. Please record a shorter message."
+});
+Object.assign(words.KA, {
+  "The voice recording is empty. Please record again.": "ხმოვანი ჩანაწერი ცარიელია. ჩაწერეთ ხელახლა.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "ხმოვანი ჩანაწერის ზომა არ უნდა აღემატებოდეს 10 მბ-ს. ჩაწერეთ უფრო მოკლე შეტყობინება."
+});
+Object.assign(words.RU, {
+  "The voice recording is empty. Please record again.": "Голосовая запись пуста. Запишите сообщение ещё раз.",
+  "Voice recordings must be 10 MB or smaller. Please record a shorter message.": "Размер голосовой записи не должен превышать 10 МБ. Запишите более короткое сообщение."
+});
+
+
+Object.assign(words.KA, {
+  "No matching listings on this page. Load more to continue searching.":"ამ გვერდზე შესაბამისი განცხადებები არ არის. ძიების გასაგრძელებლად ჩატვირთეთ მეტი."
+});
+Object.assign(words.RU, {
+  "No matching listings on this page. Load more to continue searching.":"На этой странице нет подходящих объявлений. Загрузите ещё, чтобы продолжить поиск."
+});
+
+
+// Batumi MVP public marketplace and listing-flow translations.
+Object.assign(words.KA, {
+  "Listing update":"განცხადების განახლება",
+  "GoMarket update":"GoMarket-ის განახლება",
+  "You may already have a similar active ad:":"შესაძლოა უკვე გაქვთ მსგავსი აქტიური განცხადება:",
+  "Do you still want to publish this ad?":"კვლავ გსურთ ამ განცხადების გამოქვეყნება?",
+  "We could not check for duplicate ads. You can still continue.":"მსგავსი განცხადებების შემოწმება ვერ მოხერხდა. გაგრძელება მაინც შეგიძლიათ.",
+  "Listing link copied. Share it with friends!":"განცხადების ბმული დაკოპირდა. გაუზიარეთ მეგობრებს!",
+  "Copy this listing link:":"დააკოპირეთ ამ განცხადების ბმული:",
+  "Could not share this listing. Please try again.":"განცხადების გაზიარება ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Renew this ad for another 30 days?":"გსურთ ამ განცხადების კიდევ 30 დღით განახლება?",
+  "Could not renew this ad.":"განცხადების განახლება ვერ მოხერხდა.",
+  "Your ad has been renewed for 30 days.":"თქვენი განცხადება განახლდა 30 დღით.",
+  "Skip to main content":"მთავარ შინაარსზე გადასვლა",
+  "Quick search":"სწრაფი ძიება",
+  "Browse categories":"კატეგორიების დათვალიერება",
+  "YOUR SAVED ADS":"თქვენი შენახული განცხადებები",
+  "Saved listings":"შენახული განცხადებები",
+  "Currency":"ვალუტა",
+  "All currencies":"ყველა ვალუტა",
+  "Min price":"მინიმალური ფასი",
+  "Max price":"მაქსიმალური ფასი",
+  "Loading…":"იტვირთება…",
+  "Load more listings":"მეტი განცხადების ჩატვირთვა",
+  "Continue as guest":"სტუმრად გაგრძელება",
+  "WELCOME TO GOMARKET":"მოგესალმებით GoMarket-ზე",
+  "Find it. Buy it. Sell it.":"იპოვე. იყიდე. გაყიდე.",
+  "Create a free account to message sellers, save favourites and post your own ads.":"შექმენით უფასო ანგარიში გამყიდველებთან მიმოწერისთვის, რჩეულებში განცხადებების შესანახად და საკუთარი განცხადებების გამოსაქვეყნებლად.",
+  "Basic information":"ძირითადი ინფორმაცია",
+  "Start with a clear title, price and location.":"დაიწყეთ მკაფიო სათაურით, ფასითა და მდებარეობით.",
+  "Category details":"კატეგორიის დეტალები",
+  "Choose the details that help buyers understand what you are offering.":"მიუთითეთ დეტალები, რომლებიც მყიდველებს თქვენი შეთავაზების უკეთ გაგებაში დაეხმარება.",
+  "Description and photos":"აღწერა და ფოტოები",
+  "Add useful details and clear photos. You can upload up to five images.":"დაამატეთ საჭირო დეტალები და მკაფიო ფოტოები. შეგიძლიათ ატვირთოთ მაქსიმუმ ხუთი სურათი.",
+  "Use bright, genuine photos. Show the full item or property and avoid screenshots or watermarks.":"გამოიყენეთ ნათელი, ნამდვილი ფოტოები. აჩვენეთ ნივთი ან უძრავი ქონება სრულად; მოერიდეთ ეკრანის სურათებსა და წყლის ნიშნებს.",
+  "Move photo left":"ფოტოს მარცხნივ გადატანა",
+  "Move photo right":"ფოტოს მარჯვნივ გადატანა",
+  "View photo full screen":"ფოტოს სრულ ეკრანზე ნახვა",
+  "Previous photo":"წინა ფოტო",
+  "Next photo":"შემდეგი ფოტო",
+  "Listing photos":"განცხადების ფოტოები",
+  "Open photo":"ფოტოს გახსნა",
+  "Share listing":"განცხადების გაზიარება",
+  "Buy safely on GoMarket":"იყიდეთ უსაფრთხოდ GoMarket-ზე",
+  "Never pay a deposit before seeing the item. Meet in a safe public place, inspect the item before paying, and never share passwords or verification codes.":"ნივთის ნახვამდე არასოდეს გადაიხადოთ ავანსი. შეხვდით უსაფრთხო საჯარო ადგილას, გადახდამდე შეამოწმეთ ნივთი და არასოდეს გააზიაროთ პაროლები ან დამადასტურებელი კოდები.",
+  "Photo preview":"ფოტოს წინასწარი ნახვა"
+});
+Object.assign(words.RU, {
+  "Listing update":"Обновление объявления",
+  "GoMarket update":"Обновление GoMarket",
+  "You may already have a similar active ad:":"Возможно, у вас уже есть похожее активное объявление:",
+  "Do you still want to publish this ad?":"Вы всё ещё хотите опубликовать это объявление?",
+  "We could not check for duplicate ads. You can still continue.":"Не удалось проверить объявления на дубликаты. Вы всё равно можете продолжить.",
+  "Listing link copied. Share it with friends!":"Ссылка на объявление скопирована. Поделитесь ею с друзьями!",
+  "Copy this listing link:":"Скопируйте ссылку на это объявление:",
+  "Could not share this listing. Please try again.":"Не удалось поделиться объявлением. Попробуйте ещё раз.",
+  "Renew this ad for another 30 days?":"Продлить это объявление ещё на 30 дней?",
+  "Could not renew this ad.":"Не удалось продлить объявление.",
+  "Your ad has been renewed for 30 days.":"Ваше объявление продлено на 30 дней.",
+  "Skip to main content":"Перейти к основному содержимому",
+  "Quick search":"Быстрый поиск",
+  "Browse categories":"Просмотреть категории",
+  "YOUR SAVED ADS":"ВАШИ СОХРАНЁННЫЕ ОБЪЯВЛЕНИЯ",
+  "Saved listings":"Сохранённые объявления",
+  "Currency":"Валюта",
+  "All currencies":"Все валюты",
+  "Min price":"Мин. цена",
+  "Max price":"Макс. цена",
+  "Loading…":"Загрузка…",
+  "Load more listings":"Загрузить ещё объявления",
+  "Continue as guest":"Продолжить как гость",
+  "WELCOME TO GOMARKET":"ДОБРО ПОЖАЛОВАТЬ В GOMARKET",
+  "Find it. Buy it. Sell it.":"Найди. Купи. Продай.",
+  "Create a free account to message sellers, save favourites and post your own ads.":"Создайте бесплатный аккаунт, чтобы писать продавцам, сохранять объявления в избранное и публиковать свои объявления.",
+  "Basic information":"Основная информация",
+  "Start with a clear title, price and location.":"Начните с понятного заголовка, цены и местоположения.",
+  "Category details":"Характеристики категории",
+  "Choose the details that help buyers understand what you are offering.":"Укажите характеристики, которые помогут покупателям понять ваше предложение.",
+  "Description and photos":"Описание и фотографии",
+  "Add useful details and clear photos. You can upload up to five images.":"Добавьте полезную информацию и чёткие фотографии. Можно загрузить до пяти изображений.",
+  "Use bright, genuine photos. Show the full item or property and avoid screenshots or watermarks.":"Используйте яркие подлинные фотографии. Покажите товар или недвижимость целиком; не используйте снимки экрана и изображения с водяными знаками.",
+  "Move photo left":"Переместить фото влево",
+  "Move photo right":"Переместить фото вправо",
+  "View photo full screen":"Открыть фото на весь экран",
+  "Previous photo":"Предыдущее фото",
+  "Next photo":"Следующее фото",
+  "Listing photos":"Фотографии объявления",
+  "Open photo":"Открыть фото",
+  "Share listing":"Поделиться объявлением",
+  "Buy safely on GoMarket":"Покупайте безопасно на GoMarket",
+  "Never pay a deposit before seeing the item. Meet in a safe public place, inspect the item before paying, and never share passwords or verification codes.":"Никогда не вносите предоплату до осмотра товара. Встречайтесь в безопасном общественном месте, проверяйте товар до оплаты и никому не сообщайте пароли или коды подтверждения.",
+  "Photo preview":"Предпросмотр фото"
+});
+
+
+// Batumi MVP messaging controls and in-chat safety translations.
+Object.assign(words.KA, {
+  "GoMarket Teal":"GoMarket-ის ლურჯ-მწვანე",
+  "Ocean Blue":"ოკეანის ლურჯი",
+  "Rose":"ვარდისფერი",
+  "GoMarket Orange":"GoMarket-ის ნარინჯისფერი",
+  "Forest Green":"ტყის მწვანე",
+  "GoMarket Navy":"GoMarket-ის მუქი ლურჯი",
+  "Midnight":"შუაღამისფერი",
+  "Classic":"კლასიკური",
+  "Your theme was changed on this device but could not sync to your account.":"თემა ამ მოწყობილობაზე შეიცვალა, თუმცა ანგარიშთან სინქრონიზაცია ვერ მოხერხდა.",
+  "This conversation is unavailable or you no longer have access to it.":"ეს საუბარი მიუწვდომელია ან მასზე წვდომა აღარ გაქვთ.",
+  "Voice recording is not supported. Please use an updated browser over HTTPS.":"ხმოვანი ჩანაწერის ფუნქცია მხარდაჭერილი არ არის. გამოიყენეთ განახლებული ბრაუზერი HTTPS კავშირით.",
+  "This message may contain a password or verification code. Never share these with anyone. Send anyway?":"ეს შეტყობინება შესაძლოა შეიცავდეს პაროლს ან დამადასტურებელ კოდს. არასოდეს გაუზიაროთ ისინი სხვას. მაინც გაგზავნოთ?",
+  "This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller.":"ეს შეტყობინება ეხება წინასწარ გადახდას ან თანხის გადარიცხვას. არასოდეს გადაიხადოთ ნივთის ნახვამდე და გამყიდველის გადამოწმებამდე.",
+  "Could not update reaction. Please try again.":"რეაქციის განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Message deleted, but an attachment could not be removed. Please contact support.":"შეტყობინება წაიშალა, თუმცა მიმაგრებული ფაილის წაშლა ვერ მოხერხდა. დაუკავშირდით მხარდაჭერას.",
+  "Default chat theme":"ჩატის ნაგულისხმევი თემა",
+  "Default theme":"ნაგულისხმევი თემა",
+  "Default theme for all chats":"ყველა ჩატის ნაგულისხმევი თემა",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.":"აირჩიეთ ყველა საუბრის საწყისი იერსახე. ცალკეულ ჩატებს კვლავ შეიძლება ჰქონდეს საკუთარი თემა.",
+  "All chats":"ყველა ჩატი",
+  "Unread":"წაუკითხავი",
+  "Conversation preview":"საუბრის წინასწარი ნახვა",
+  "Choose a conversation to open your chat.":"ჩატის გასახსნელად აირჩიეთ საუბარი.",
+  "Back to conversations":"საუბრები",
+  "Back":"უკან",
+  "Close menu":"მენიუს დახურვა",
+  "Unblock user":"მომხმარებლის განბლოკვა",
+  "Loading messages…":"შეტყობინებები იტვირთება…",
+  "Retry":"ხელახლა ცდა",
+  "Stay safe on GoMarket":"იყავით უსაფრთხოდ GoMarket-ზე",
+  "Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.":"არასოდეს გააზიაროთ პაროლები ან დამადასტურებელი კოდები. ნივთის ნახვამდე არ გადაიხადოთ ავანსი. ფრთხილად იყავით საბანკო გადარიცხვებისა და კრიპტოვალუტის გამოყენებისას.",
+  "Replying to":"პასუხი მომხმარებელს:",
+  "Original message":"თავდაპირველი შეტყობინება",
+  "Safety warning":"უსაფრთხოების გაფრთხილება",
+  "Never share passwords or one-time verification codes.":"არასოდეს გააზიაროთ პაროლები ან ერთჯერადი დამადასტურებელი კოდები.",
+  "Do not send deposits before seeing the item and verifying the seller.":"ნივთის ნახვამდე და გამყიდველის გადამოწმებამდე არ გადარიცხოთ ავანსი.",
+  "Use caution with transfers or cryptocurrency. Never send money to an unverified person.":"ფრთხილად იყავით გადარიცხვებისა და კრიპტოვალუტის გამოყენებისას. არასოდეს გაუგზავნოთ ფული გადაუმოწმებელ პირს.",
+  "Choose reaction":"აირჩიეთ რეაქცია",
+  "React":"რეაქციის დამატება",
+  "Deleting message":"შეტყობინება იშლება",
+  "You":"თქვენ",
+  "Photo":"ფოტო",
+  "Cancel reply":"პასუხის გაუქმება",
+  "Stickers and emoji":"სტიკერები და ემოჯი",
+  "Open stickers and emoji":"სტიკერებისა და ემოჯის გახსნა",
+  "Sticker packs":"სტიკერების ნაკრებები",
+  "Tap a sticker to add it to your message":"შეტყობინებაში დასამატებლად შეეხეთ სტიკერს",
+  "Close stickers":"სტიკერების დახურვა",
+  "Add sticker":"სტიკერის დამატება",
+  "Close photo":"ფოტოს დახურვა"
+});
+Object.assign(words.RU, {
+  "GoMarket Teal":"Бирюзовый GoMarket",
+  "Ocean Blue":"Океанский синий",
+  "Rose":"Розовый",
+  "GoMarket Orange":"Оранжевый GoMarket",
+  "Forest Green":"Лесной зелёный",
+  "GoMarket Navy":"Тёмно-синий GoMarket",
+  "Midnight":"Полуночный",
+  "Classic":"Классический",
+  "Your theme was changed on this device but could not sync to your account.":"Тема изменена на этом устройстве, но не удалось синхронизировать её с вашим аккаунтом.",
+  "This conversation is unavailable or you no longer have access to it.":"Этот разговор недоступен или у вас больше нет к нему доступа.",
+  "Voice recording is not supported. Please use an updated browser over HTTPS.":"Запись голосовых сообщений не поддерживается. Используйте обновлённый браузер с подключением по HTTPS.",
+  "This message may contain a password or verification code. Never share these with anyone. Send anyway?":"Это сообщение может содержать пароль или код подтверждения. Никогда не сообщайте их другим. Всё равно отправить?",
+  "This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller.":"В сообщении упоминается предоплата или денежный перевод. Никогда не платите до осмотра товара и проверки продавца.",
+  "Could not update reaction. Please try again.":"Не удалось обновить реакцию. Попробуйте ещё раз.",
+  "Message deleted, but an attachment could not be removed. Please contact support.":"Сообщение удалено, но не удалось удалить вложение. Обратитесь в службу поддержки.",
+  "Default chat theme":"Тема чата по умолчанию",
+  "Default theme":"Тема по умолчанию",
+  "Default theme for all chats":"Тема по умолчанию для всех чатов",
+  "Choose the starting look for every conversation. Individual chats can still have their own theme.":"Выберите начальное оформление для всех разговоров. Для отдельных чатов по-прежнему можно установить свою тему.",
+  "All chats":"Все чаты",
+  "Unread":"Непрочитанные",
+  "Conversation preview":"Предпросмотр разговора",
+  "Choose a conversation to open your chat.":"Выберите разговор, чтобы открыть переписку.",
+  "Back to conversations":"Назад к разговорам",
+  "Back":"Назад",
+  "Close menu":"Закрыть меню",
+  "Unblock user":"Разблокировать пользователя",
+  "Loading messages…":"Загрузка сообщений…",
+  "Retry":"Повторить",
+  "Stay safe on GoMarket":"Соблюдайте безопасность на GoMarket",
+  "Never share passwords or verification codes. Don’t pay deposits before seeing the item. Be cautious with bank transfers and crypto.":"Никогда не сообщайте пароли и коды подтверждения. Не вносите предоплату до осмотра товара. Будьте осторожны с банковскими переводами и криптовалютой.",
+  "Replying to":"Ответ на сообщение:",
+  "Original message":"Исходное сообщение",
+  "Safety warning":"Предупреждение о безопасности",
+  "Never share passwords or one-time verification codes.":"Никогда не сообщайте пароли и одноразовые коды подтверждения.",
+  "Do not send deposits before seeing the item and verifying the seller.":"Не переводите предоплату до осмотра товара и проверки продавца.",
+  "Use caution with transfers or cryptocurrency. Never send money to an unverified person.":"Будьте осторожны с переводами и криптовалютой. Никогда не отправляйте деньги непроверенным лицам.",
+  "Choose reaction":"Выберите реакцию",
+  "React":"Добавить реакцию",
+  "Deleting message":"Удаление сообщения",
+  "You":"Вы",
+  "Photo":"Фото",
+  "Cancel reply":"Отменить ответ",
+  "Stickers and emoji":"Стикеры и эмодзи",
+  "Open stickers and emoji":"Открыть стикеры и эмодзи",
+  "Sticker packs":"Наборы стикеров",
+  "Tap a sticker to add it to your message":"Нажмите на стикер, чтобы добавить его в сообщение",
+  "Close stickers":"Закрыть стикеры",
+  "Add sticker":"Добавить стикер",
+  "Close photo":"Закрыть фото"
+});
+
+
+// Batumi MVP seller profile and identity-verification translations.
+Object.assign(words.KA, {
+  "Choose a JPG, PNG, WebP or PDF document up to 5 MB.":"აირჩიეთ JPG, PNG, WebP ან PDF დოკუმენტი, მაქსიმუმ 5 მბ.",
+  "Could not upload your document. Please try again.":"დოკუმენტის ატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "You already have a verification request waiting for review.":"თქვენ უკვე გაქვთ გადამოწმების მოთხოვნა, რომელიც განხილვას ელოდება.",
+  "Could not submit your verification request. Please try again.":"გადამოწმების მოთხოვნის გაგზავნა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Your identity verification request was submitted securely for review.":"თქვენი პირადობის გადამოწმების მოთხოვნა უსაფრთხოდ გაიგზავნა განსახილველად.",
+  "Add a clear display name":"დაამატეთ მკაფიო სახელი",
+  "Add a profile photo":"დაამატეთ პროფილის ფოტო",
+  "Add your city or area":"მიუთითეთ ქალაქი ან რაიონი",
+  "Write a short introduction":"დაწერეთ მოკლე წარდგენა",
+  "This seller confirmed access to their email address.":"ამ გამყიდველმა დაადასტურა ელფოსტაზე წვდომა.",
+  "GoMarket reviewed this seller’s identity document.":"GoMarket-მა შეამოწმა ამ გამყიდველის პირადობის დამადასტურებელი დოკუმენტი.",
+  "Seller trust overview":"გამყიდველის სანდოობის მიმოხილვა",
+  "Identity check":"პირადობის შემოწმება",
+  "Not verified":"არ არის გადამოწმებული",
+  "Account age":"ანგარიშის ასაკი",
+  "Buyer feedback":"მყიდველების შეფასებები",
+  "These are separate trust indicators, not a guarantee. Reviews relate to chats about listings marked sold; GoMarket cannot independently confirm payment or delivery.":"ეს სანდოობის ცალკეული მაჩვენებლებია და არა გარანტია. შეფასებები ეხება იმ განცხადებებზე საუბრებს, რომლებიც გაყიდულად არის მონიშნული; GoMarket დამოუკიდებლად ვერ ადასტურებს გადახდას ან ნივთის მიწოდებას.",
+  "Profile completion":"პროფილის შევსება",
+  "Make your profile stand out":"გამოარჩიეთ თქვენი პროფილი",
+  "A complete profile helps buyers know who they are contacting.":"სრულყოფილი პროფილი მყიდველებს ეხმარება გაიგონ, ვის უკავშირდებიან.",
+  "Identity verification":"პირადობის გადამოწმება",
+  "Optional identity checks help buyers build trust. Your document is stored privately and can only be viewed by you and authorised GoMarket administrators.":"პირადობის ნებაყოფლობითი შემოწმება მყიდველებს ნდობის ჩამოყალიბებაში ეხმარება. თქვენი დოკუმენტი ინახება დაცულად და მისი ნახვა მხოლოდ თქვენ და GoMarket-ის უფლებამოსილ ადმინისტრატორებს შეგიძლიათ.",
+  "Request status":"მოთხოვნის სტატუსი",
+  "Your identity has been verified.":"თქვენი პირადობა გადამოწმებულია.",
+  "Your document is waiting for administrator review.":"თქვენი დოკუმენტი ადმინისტრატორის განხილვას ელოდება.",
+  "Document type":"დოკუმენტის ტიპი",
+  "Passport":"პასპორტი",
+  "National identity card":"პირადობის მოწმობა",
+  "Residence permit":"ბინადრობის ნებართვა",
+  "Upload identity document":"პირადობის დამადასტურებელი დოკუმენტის ატვირთვა",
+  "JPG, PNG, WebP or PDF · maximum 5 MB.":"JPG, PNG, WebP ან PDF · მაქსიმუმ 5 მბ.",
+  "By submitting, you consent to GoMarket administrators reviewing this document for identity verification. Do not submit if you do not agree.":"დოკუმენტის გაგზავნით ეთანხმებით, რომ GoMarket-ის ადმინისტრატორებმა ის პირადობის გადასამოწმებლად განიხილონ. თუ არ ეთანხმებით, დოკუმენტი არ გაგზავნოთ.",
+  "Submit for verification":"გადამოწმებისთვის გაგზავნა"
+});
+Object.assign(words.RU, {
+  "Choose a JPG, PNG, WebP or PDF document up to 5 MB.":"Выберите документ JPG, PNG, WebP или PDF размером до 5 МБ.",
+  "Could not upload your document. Please try again.":"Не удалось загрузить документ. Попробуйте ещё раз.",
+  "You already have a verification request waiting for review.":"Ваш запрос на проверку уже ожидает рассмотрения.",
+  "Could not submit your verification request. Please try again.":"Не удалось отправить запрос на проверку. Попробуйте ещё раз.",
+  "Your identity verification request was submitted securely for review.":"Ваш запрос на подтверждение личности безопасно отправлен на рассмотрение.",
+  "Add a clear display name":"Укажите понятное отображаемое имя",
+  "Add a profile photo":"Добавьте фото профиля",
+  "Add your city or area":"Укажите город или район",
+  "Write a short introduction":"Напишите краткое описание",
+  "This seller confirmed access to their email address.":"Этот продавец подтвердил доступ к своему адресу электронной почты.",
+  "GoMarket reviewed this seller’s identity document.":"GoMarket проверил документ, удостоверяющий личность этого продавца.",
+  "Seller trust overview":"Обзор надёжности продавца",
+  "Identity check":"Проверка личности",
+  "Not verified":"Не подтверждено",
+  "Account age":"Возраст аккаунта",
+  "Buyer feedback":"Отзывы покупателей",
+  "These are separate trust indicators, not a guarantee. Reviews relate to chats about listings marked sold; GoMarket cannot independently confirm payment or delivery.":"Это отдельные показатели доверия, а не гарантия. Отзывы относятся к перепискам по объявлениям, отмеченным как проданные; GoMarket не может самостоятельно подтвердить оплату или доставку.",
+  "Profile completion":"Заполнение профиля",
+  "Make your profile stand out":"Сделайте свой профиль заметнее",
+  "A complete profile helps buyers know who they are contacting.":"Заполненный профиль помогает покупателям понять, с кем они связываются.",
+  "Identity verification":"Подтверждение личности",
+  "Optional identity checks help buyers build trust. Your document is stored privately and can only be viewed by you and authorised GoMarket administrators.":"Добровольная проверка личности помогает укрепить доверие покупателей. Ваш документ хранится в закрытом доступе, и просматривать его можете только вы и уполномоченные администраторы GoMarket.",
+  "Request status":"Статус запроса",
+  "Your identity has been verified.":"Ваша личность подтверждена.",
+  "Your document is waiting for administrator review.":"Ваш документ ожидает проверки администратором.",
+  "Document type":"Тип документа",
+  "Passport":"Паспорт",
+  "National identity card":"Национальное удостоверение личности",
+  "Residence permit":"Вид на жительство",
+  "Upload identity document":"Загрузить документ, удостоверяющий личность",
+  "JPG, PNG, WebP or PDF · maximum 5 MB.":"JPG, PNG, WebP или PDF · максимум 5 МБ.",
+  "By submitting, you consent to GoMarket administrators reviewing this document for identity verification. Do not submit if you do not agree.":"Отправляя документ, вы соглашаетесь на его проверку администраторами GoMarket для подтверждения личности. Не отправляйте документ, если вы не согласны.",
+  "Submit for verification":"Отправить на проверку"
+});
+
+
+// GoMarket administrator moderation and evidence-workflow translations.
+Object.assign(words.KA, {
+  "Add an internal review note (optional):":"დაამატეთ შიდა განხილვის შენიშვნა (არასავალდებულო):",
+  "Could not update this risk flag. Please try again.":"რისკის ნიშნის განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "No linked conversation is available for this report.":"ამ საჩივრისთვის დაკავშირებული საუბარი ხელმისაწვდომი არ არის.",
+  "Could not record access to chat evidence. The evidence was not displayed.":"ჩატის მტკიცებულებაზე წვდომის აღრიცხვა ვერ მოხერხდა. მტკიცებულება არ გამოჩენილა.",
+  "Could not load the reported conversation.":"საჩივარში მითითებული საუბრის ჩატვირთვა ვერ მოხერხდა.",
+  "Could not load chat evidence.":"ჩატის მტკიცებულების ჩატვირთვა ვერ მოხერხდა.",
+  "Could not load the reported message.":"საჩივარში მითითებული შეტყობინების ჩატვირთვა ვერ მოხერხდა.",
+  "hide this listing":"ამ განცხადების დამალვა",
+  "restore this listing":"ამ განცხადების აღდგენა",
+  "Could not update this listing. Please try again.":"განცხადების განახლება ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "Listing moderation and audit were saved, but the seller notification could not be sent.":"განცხადების მოდერაცია და აუდიტის ჩანაწერი შენახულია, თუმცა გამყიდველისთვის შეტყობინების გაგზავნა ვერ მოხერხდა.",
+  "Listing hidden from the public marketplace and seller notified.":"განცხადება საჯარო ბაზრიდან დაიმალა და გამყიდველს ეცნობა.",
+  "Listing restored to the public marketplace and seller notified.":"განცხადება საჯარო ბაზარზე აღდგა და გამყიდველს ეცნობა.",
+  "Could not securely open this document.":"დოკუმენტის უსაფრთხოდ გახსნა ვერ მოხერხდა.",
+  "Please provide a reason when rejecting a verification request.":"გადამოწმების მოთხოვნის უარყოფისას მიუთითეთ მიზეზი.",
+  "Could not update this verification request.":"გადამოწმების მოთხოვნის განახლება ვერ მოხერხდა.",
+  "The verification decision and audit entry were saved, but the seller notification could not be sent.":"გადამოწმების გადაწყვეტილება და აუდიტის ჩანაწერი შენახულია, თუმცა გამყიდველისთვის შეტყობინების გაგზავნა ვერ მოხერხდა.",
+  "Decision and audit entry saved, but the identity document could not be fully removed from private storage.":"გადაწყვეტილება და აუდიტის ჩანაწერი შენახულია, თუმცა პირადობის დოკუმენტის დაცული საცავიდან სრულად წაშლა ვერ მოხერხდა.",
+  "restore this account":"ამ ანგარიშის აღდგენა",
+  "permanently ban this account":"ამ ანგარიშის სამუდამოდ დაბლოკვა",
+  "suspend this account":"ამ ანგარიშის შეჩერება",
+  "Enter the reason for this moderation action:":"მიუთითეთ ამ მოდერაციის მოქმედების მიზეზი:",
+  "A moderation reason is required.":"მოდერაციის მიზეზის მითითება აუცილებელია.",
+  "Could not update this account.":"ანგარიშის განახლება ვერ მოხერხდა.",
+  "Account moderation action completed.":"ანგარიშზე მოდერაციის მოქმედება შესრულდა.",
+  "The internal note must be 1,000 characters or fewer.":"შიდა შენიშვნა უნდა შეიცავდეს მაქსიმუმ 1 000 სიმბოლოს.",
+  "Could not record this warning.":"გაფრთხილების ჩანაწერის შენახვა ვერ მოხერხდა.",
+  "Total listings":"განცხადებების საერთო რაოდენობა",
+  "Hidden listings":"დამალული განცხადებები",
+  "Manage listings":"განცხადებების მართვა",
+  "Identity checks":"პირადობის შემოწმებები",
+  "Risk flags":"რისკის ნიშნები",
+  "Filter reports by status":"საჩივრების გაფილტვრა სტატუსის მიხედვით",
+  "Under review":"განხილვის პროცესში",
+  "Reported user ID:":"საჩივარში მითითებული მომხმარებლის ID:",
+  "Loading evidence…":"მტკიცებულება იტვირთება…",
+  "Hide chat evidence":"ჩატის მტკიცებულების დამალვა",
+  "View chat evidence":"ჩატის მტკიცებულების ნახვა",
+  "Mark reviewing":"განხილვის დაწყების მონიშვნა",
+  "Chat evidence":"ჩატის მტკიცებულება",
+  "messages loaded (maximum 200)":"შეტყობინება ჩაიტვირთა (მაქსიმუმ 200)",
+  "Image attachment":"სურათის დანართი",
+  "Voice message attachment":"ხმოვანი შეტყობინების დანართი",
+  "Attachment":"დანართი",
+  "No reports match these filters.":"ამ ფილტრებს საჩივრები არ შეესაბამება.",
+  "Listing ID:":"განცხადების ID:",
+  "Seller:":"გამყიდველი:",
+  "Hide listing":"განცხადების დამალვა",
+  "Restore listing":"განცხადების აღდგენა",
+  "No listings found.":"განცხადებები ვერ მოიძებნა.",
+  "Admins":"ადმინისტრატორები",
+  "Users with reports":"საჩივრებში მითითებული მომხმარებლები",
+  "Permanently banned":"სამუდამოდ დაბლოკილი",
+  "Suspended until":"შეჩერებულია თარიღამდე",
+  "Administrator":"ადმინისტრატორი",
+  "User ID:":"მომხმარებლის ID:",
+  "Listings:":"განცხადებები:",
+  "active":"აქტიური",
+  "Moderation reason:":"მოდერაციის მიზეზი:",
+  "Joined:":"რეგისტრაციის თარიღი:",
+  "Restore account":"ანგარიშის აღდგენა",
+  "Suspend 24h":"შეჩერება 24 საათით",
+  "Suspend 7d":"შეჩერება 7 დღით",
+  "Suspend 30d":"შეჩერება 30 დღით",
+  "Ban permanently":"სამუდამოდ დაბლოკვა",
+  "No users found.":"მომხმარებლები ვერ მოიძებნა.",
+  "Signal":"სიგნალი",
+  "Severity":"სიმძიმე",
+  "Listing status":"განცხადების სტატუსი",
+  "Detected":"აღმოჩენილია",
+  "Note":"შენიშვნა",
+  "Dismiss false positive":"ცრუ დადებითი შედეგის უარყოფა",
+  "Mark reviewed":"განხილულად მონიშვნა",
+  "No suspicious listings have been flagged.":"საეჭვო განცხადებები მონიშნული არ არის.",
+  "Submitted":"გაგზავნილია",
+  "View private document":"პირადი დოკუმენტის ნახვა",
+  "Document deleted after review":"დოკუმენტი განხილვის შემდეგ წაიშალა",
+  "Approve":"დამტკიცება",
+  "No identity verification requests yet.":"პირადობის გადამოწმების მოთხოვნები ჯერ არ არის.",
+  "Admins can hide listings and suspend, ban, or restore user accounts. These actions are recorded in the audit log.":"ადმინისტრატორებს შეუძლიათ განცხადებების დამალვა და მომხმარებლის ანგარიშების შეჩერება, დაბლოკვა ან აღდგენა. ეს მოქმედებები აუდიტის ჟურნალში აღირიცხება.",
+  "Account restrictions block sign-in and token refresh; an already-issued access token may remain valid until it expires.":"ანგარიშზე შეზღუდვები ბლოკავს შესვლასა და ტოკენის განახლებას; უკვე გაცემული წვდომის ტოკენი შესაძლოა ვადის ამოწურვამდე მოქმედებდეს."
+});
+Object.assign(words.RU, {
+  "Add an internal review note (optional):":"Добавить внутреннюю заметку для проверки (необязательно):",
+  "Could not update this risk flag. Please try again.":"Не удалось обновить отметку риска. Попробуйте ещё раз.",
+  "No linked conversation is available for this report.":"Для этой жалобы нет связанного разговора.",
+  "Could not record access to chat evidence. The evidence was not displayed.":"Не удалось зарегистрировать доступ к доказательствам из чата. Доказательства не были показаны.",
+  "Could not load the reported conversation.":"Не удалось загрузить разговор, указанный в жалобе.",
+  "Could not load chat evidence.":"Не удалось загрузить доказательства из чата.",
+  "Could not load the reported message.":"Не удалось загрузить сообщение, указанное в жалобе.",
+  "hide this listing":"скрыть это объявление",
+  "restore this listing":"восстановить это объявление",
+  "Could not update this listing. Please try again.":"Не удалось обновить объявление. Попробуйте ещё раз.",
+  "Listing moderation and audit were saved, but the seller notification could not be sent.":"Модерация объявления и запись аудита сохранены, но уведомление продавцу отправить не удалось.",
+  "Listing hidden from the public marketplace and seller notified.":"Объявление скрыто с публичной площадки, продавец уведомлён.",
+  "Listing restored to the public marketplace and seller notified.":"Объявление восстановлено на публичной площадке, продавец уведомлён.",
+  "Could not securely open this document.":"Не удалось безопасно открыть документ.",
+  "Please provide a reason when rejecting a verification request.":"Укажите причину отклонения запроса на проверку.",
+  "Could not update this verification request.":"Не удалось обновить запрос на проверку.",
+  "The verification decision and audit entry were saved, but the seller notification could not be sent.":"Решение по проверке и запись аудита сохранены, но уведомление продавцу отправить не удалось.",
+  "Decision and audit entry saved, but the identity document could not be fully removed from private storage.":"Решение и запись аудита сохранены, но документ, удостоверяющий личность, не удалось полностью удалить из закрытого хранилища.",
+  "restore this account":"восстановить этот аккаунт",
+  "permanently ban this account":"заблокировать этот аккаунт навсегда",
+  "suspend this account":"приостановить действие этого аккаунта",
+  "Enter the reason for this moderation action:":"Укажите причину этого действия модерации:",
+  "A moderation reason is required.":"Необходимо указать причину модерации.",
+  "Could not update this account.":"Не удалось обновить аккаунт.",
+  "Account moderation action completed.":"Действие модерации аккаунта выполнено.",
+  "The internal note must be 1,000 characters or fewer.":"Внутренняя заметка должна содержать не более 1 000 символов.",
+  "Could not record this warning.":"Не удалось сохранить это предупреждение.",
+  "Total listings":"Всего объявлений",
+  "Hidden listings":"Скрытые объявления",
+  "Manage listings":"Управление объявлениями",
+  "Identity checks":"Проверки личности",
+  "Risk flags":"Метки риска",
+  "Filter reports by status":"Фильтровать жалобы по статусу",
+  "Under review":"На рассмотрении",
+  "Reported user ID:":"ID пользователя, указанного в жалобе:",
+  "Loading evidence…":"Загрузка доказательств…",
+  "Hide chat evidence":"Скрыть доказательства из чата",
+  "View chat evidence":"Просмотреть доказательства из чата",
+  "Mark reviewing":"Отметить как рассматриваемое",
+  "Chat evidence":"Доказательства из чата",
+  "messages loaded (maximum 200)":"сообщений загружено (максимум 200)",
+  "Image attachment":"Вложенное изображение",
+  "Voice message attachment":"Вложенное голосовое сообщение",
+  "Attachment":"Вложение",
+  "No reports match these filters.":"Нет жалоб, соответствующих этим фильтрам.",
+  "Listing ID:":"ID объявления:",
+  "Seller:":"Продавец:",
+  "Hide listing":"Скрыть объявление",
+  "Restore listing":"Восстановить объявление",
+  "No listings found.":"Объявления не найдены.",
+  "Admins":"Администраторы",
+  "Users with reports":"Пользователи, на которых поступили жалобы",
+  "Permanently banned":"Заблокированы навсегда",
+  "Suspended until":"Приостановлено до",
+  "Administrator":"Администратор",
+  "User ID:":"ID пользователя:",
+  "Listings:":"Объявления:",
+  "active":"активно",
+  "Moderation reason:":"Причина модерации:",
+  "Joined:":"Дата регистрации:",
+  "Restore account":"Восстановить аккаунт",
+  "Suspend 24h":"Приостановить на 24 часа",
+  "Suspend 7d":"Приостановить на 7 дней",
+  "Suspend 30d":"Приостановить на 30 дней",
+  "Ban permanently":"Заблокировать навсегда",
+  "No users found.":"Пользователи не найдены.",
+  "Signal":"Сигнал",
+  "Severity":"Степень серьёзности",
+  "Listing status":"Статус объявления",
+  "Detected":"Обнаружено",
+  "Note":"Заметка",
+  "Dismiss false positive":"Отклонить ложное срабатывание",
+  "Mark reviewed":"Отметить как проверенное",
+  "No suspicious listings have been flagged.":"Подозрительные объявления не отмечены.",
+  "Submitted":"Отправлено",
+  "View private document":"Просмотреть закрытый документ",
+  "Document deleted after review":"Документ удалён после проверки",
+  "Approve":"Одобрить",
+  "No identity verification requests yet.":"Запросов на подтверждение личности пока нет.",
+  "Admins can hide listings and suspend, ban, or restore user accounts. These actions are recorded in the audit log.":"Администраторы могут скрывать объявления, приостанавливать действие аккаунтов, блокировать их или восстанавливать. Эти действия фиксируются в журнале аудита.",
+  "Account restrictions block sign-in and token refresh; an already-issued access token may remain valid until it expires.":"Ограничения аккаунта блокируют вход и обновление токена; уже выданный токен доступа может оставаться действительным до истечения срока."
+});
+
+
+// Russian translations for remaining public marketplace, inbox and moderation labels.
+Object.assign(words.RU, {
+  "New message on GoMarket":"Новое сообщение GoMarket",
+  "Open GoMarket to read your new message.":"Откройте GoMarket, чтобы прочитать новое сообщение.",
+  "Messages":"Сообщения",
+  "Featured":"Рекомендуемое",
+  "Help center":"Центр помощи",
+  "Customer care":"Служба поддержки",
+  "Followers":"Подписчики",
+  "GOMARKET GUIDE":"РУКОВОДСТВО GOMARKET",
+  "Find quick answers to common questions about using GoMarket.":"Найдите быстрые ответы на часто задаваемые вопросы об использовании GoMarket.",
+  "Buying and contacting sellers":"Покупка и связь с продавцами",
+  "Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.":"Откройте объявление и выберите «Написать продавцу», чтобы связаться с ним. По возможности ведите переписку и обсуждайте оплату внутри GoMarket.",
+  "Posting and managing ads":"Публикация и управление объявлениями",
+  "Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.":"Войдите в аккаунт, выберите «Продать», добавьте точную информацию и настоящие фотографии, затем опубликуйте объявление. В разделе «Мои объявления» можно редактировать, отмечать как проданные или удалять объявления.",
+  "Account and login":"Аккаунт и вход",
+  "Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.":"Подтвердите электронную почту после регистрации. Если не удаётся войти, воспользуйтесь функцией «Забыли пароль». Никогда не сообщайте пароль и коды подтверждения.",
+  "Safety and reporting":"Безопасность и жалобы",
+  "Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.":"Встречайтесь в безопасном общественном месте, проверяйте товар до оплаты и не переводите деньги заранее незнакомым продавцам. Если что-то кажется подозрительным, воспользуйтесь функцией «Пожаловаться на объявление» или заблокируйте пользователя.",
+  "Still need help? Contact customer care":"Нужна дополнительная помощь? Свяжитесь со службой поддержки",
+  "Lavender":"Лавандовый",
+  "Hide this conversation from your inbox on this device? The other person will keep the chat and its messages.":"Скрыть этот разговор из списка чатов на этом устройстве? У другого участника чат и сообщения сохранятся.",
+  "Could not load older messages. Please try again.":"Не удалось загрузить предыдущие сообщения. Попробуйте ещё раз.",
+  "GOMARKET INBOX":"ВХОДЯЩИЕ GOMARKET",
+  "Close messages":"Закрыть сообщения",
+  "Search conversations":"Поиск разговоров",
+  "Search chats…":"Поиск чатов…",
+  "Loading conversations…":"Загрузка разговоров…",
+  "No hidden conversations.":"Скрытых разговоров нет.",
+  "No conversations yet.":"Пока нет разговоров.",
+  "Click to restore":"Нажмите, чтобы восстановить",
+  "Your conversations":"Ваши разговоры",
+  "typing…":"печатает…",
+  "online":"в сети",
+  "offline":"не в сети",
+  "Marketplace listing":"Объявление на площадке",
+  "Theme":"Тема",
+  "Conversation options":"Настройки разговора",
+  "Notifications on":"Уведомления включены",
+  "Enable notifications":"Включить уведомления",
+  "Edit my contact":"Изменить мои контакты",
+  "Report user":"Пожаловаться на пользователя",
+  "Hide conversation":"Скрыть разговор",
+  "Block user":"Заблокировать пользователя",
+  "Personal chat theme":"Персональная тема чата",
+  "Apply this theme to all chats":"Применить эту тему ко всем чатам",
+  "Use default theme for this chat":"Использовать тему по умолчанию для этого чата",
+  "Hide contact details":"Скрыть контактные данные",
+  "View contact details":"Посмотреть контактные данные",
+  "Seller’s contact details":"Контактные данные продавца",
+  "Buyer’s contact details":"Контактные данные покупателя",
+  "Phone":"Телефон",
+  "WhatsApp":"WhatsApp",
+  "Email":"Электронная почта",
+  "This person has not shared contact details yet.":"Этот пользователь пока не поделился контактными данными.",
+  "Phone number":"Номер телефона",
+  "WhatsApp number (with country code)":"Номер WhatsApp (с кодом страны)",
+  "Save contact details":"Сохранить контактные данные",
+  "Chat messages":"Сообщения чата",
+  "Loading older messages…":"Загрузка предыдущих сообщений…",
+  "Load older messages":"Загрузить предыдущие сообщения",
+  "Say hello and start the conversation.":"Поздоровайтесь и начните разговор.",
+  "Shared chat attachment":"Вложение в чате",
+  "Delete message":"Удалить сообщение",
+  "Deleting…":"Удаление…",
+  "Seen":"Просмотрено",
+  "Sent":"Отправлено",
+  "Attach photo":"Прикрепить фото",
+  "Messaging blocked":"Переписка заблокирована",
+  "Write a message…":"Напишите сообщение…",
+  "Stop recording":"Остановить запись",
+  "Record voice message":"Записать голосовое сообщение",
+  "Sending…":"Отправка…",
+  "Send":"Отправить",
+  "Recording…":"Идёт запись…",
+  "Stop":"Остановить",
+  "Preview voice message":"Прослушать голосовое сообщение",
+  "Preparing audio…":"Подготовка аудио…",
+  "Discard":"Отменить",
+  "Send voice":"Отправить голосовое сообщение",
+  "Remove":"Удалить",
+  "Shared photo preview":"Предпросмотр общего фото",
+  "This seller has completed phone verification.":"Этот продавец прошёл проверку номера телефона.",
+  "Promotions":"Продвижение",
+  "All statuses":"Все статусы",
+  "Seller":"Продавец",
+  "Reject":"Отклонить"
+});
+
+
+// My Ads lifecycle labels.
+Object.assign(words.KA, {
+  "Expires":"ვადა იწურება",
+  "Renew 30 days":"ვადის გაგრძელება 30 დღით"
+});
+Object.assign(words.RU, {
+  "Expires":"Истекает",
+  "Renew 30 days":"Продлить на 30 дней"
+});
+
+
+Object.assign(words.KA, {
+  "Operation ID:": "ოპერაციის ID:"
+});
+Object.assign(words.RU, {
+  "Operation ID:": "ID операции:"
+});
+
+
+Object.assign(words.KA, {
+  "Unresolved moderation operations": "მოუგვარებელი მოდერაციის ოპერაციები",
+  "These are durable operation locks, not proof that an Auth request has stopped. Do not start another action or retry with a new operation ID while a lock is present.": "ეს არის შენახული ოპერაციის ბლოკირებები და არა დასტური, რომ Auth მოთხოვნა შეჩერდა. ბლოკირების არსებობისას არ დაიწყოთ სხვა მოქმედება და არ სცადოთ ხელახლა ახალი ოპერაციის ID-ით.",
+  "Moderation lock status could not be loaded. Refresh the dashboard; do not assume there are no pending operations.": "მოდერაციის ბლოკირების სტატუსის ჩატვირთვა ვერ მოხერხდა. განაახლეთ პანელი; არ ჩათვალოთ, რომ მომლოდინე ოპერაციები არ არსებობს.",
+  "No pending moderation operations.": "მომლოდინე მოდერაციის ოპერაციები არ არის.",
+  "Needs reconciliation": "საჭიროებს შეჯერებას",
+  "Reconciliation in progress": "შეჯერება მიმდინარეობს",
+  "In progress": "მიმდინარეობს",
+  "Target user ID:": "სამიზნე მომხმარებლის ID:",
+  "Original admin:": "თავდაპირველი ადმინისტრატორი:",
+  "Recovery admin:": "აღდგენის ადმინისტრატორი:",
+  "Started:": "დაწყებულია:",
+  "Updated:": "განახლებულია:",
+  "Last error:": "ბოლო შეცდომა:"
+});
+Object.assign(words.RU, {
+  "Unresolved moderation operations": "Незавершённые операции модерации",
+  "These are durable operation locks, not proof that an Auth request has stopped. Do not start another action or retry with a new operation ID while a lock is present.": "Это сохранённые блокировки операций, а не доказательство остановки запроса Auth. Пока блокировка существует, не запускайте другое действие и не повторяйте запрос с новым ID операции.",
+  "Moderation lock status could not be loaded. Refresh the dashboard; do not assume there are no pending operations.": "Не удалось загрузить состояние блокировок модерации. Обновите панель; не считайте, что незавершённых операций нет.",
+  "No pending moderation operations.": "Нет незавершённых операций модерации.",
+  "Needs reconciliation": "Требуется согласование",
+  "Reconciliation in progress": "Согласование выполняется",
+  "In progress": "Выполняется",
+  "Target user ID:": "ID целевого пользователя:",
+  "Original admin:": "Исходный администратор:",
+  "Recovery admin:": "Администратор восстановления:",
+  "Started:": "Начато:",
+  "Updated:": "Обновлено:",
+  "Last error:": "Последняя ошибка:"
+});
+
+Object.assign(words.KA, {
+  "You've reached the report limit for this hour. Please try again later.": "ამ საათის საჩივრების ლიმიტი ამოიწურა. სცადეთ მოგვიანებით."
+});
+Object.assign(words.KA, { "Unknown": "უცნობი" });
+Object.assign(words.RU, {
+  "You've reached the report limit for this hour. Please try again later.": "Вы достигли лимита жалоб на этот час. Попробуйте позже."
+});
+Object.assign(words.RU, { "Unknown": "Неизвестно" });
+
+Object.assign(words.KA, { "Suspend": "შეჩერება" });
+Object.assign(words.RU, { "Suspend": "Приостановить" });
+
+
+Object.assign(words.KA, {
+  "Refresh lock status": "ბლოკირების სტატუსის განახლება",
+  "Refreshing…": "მიმდინარეობს განახლება…",
+  "Could not refresh moderation lock status.": "მოდერაციის ბლოკირების სტატუსის განახლება ვერ მოხერხდა."
+});
+Object.assign(words.RU, {
+  "Refresh lock status": "Обновить статус блокировки",
+  "Refreshing…": "Обновление…",
+  "Could not refresh moderation lock status.": "Не удалось обновить статус блокировки модерации."
+});
+
+
+Object.assign(words.KA, {
+  "Cannot verify moderation locks. Refresh the dashboard before trying again.": "მოდერაციის ბლოკირების შემოწმება ვერ ხერხდება. ხელახლა ცდამდე განაახლეთ პანელი.",
+  "This account has an unresolved moderation operation. Do not start another action.": "ამ ანგარიშზე არის გადაუჭრელი მოდერაციის ოპერაცია. სხვა მოქმედებას ნუ დაიწყებთ.",
+  "Status:": "სტატუსი:"
+});
+Object.assign(words.RU, {
+  "Cannot verify moderation locks. Refresh the dashboard before trying again.": "Не удалось проверить блокировки модерации. Перед повторной попыткой обновите панель.",
+  "This account has an unresolved moderation operation. Do not start another action.": "Для этой учётной записи есть незавершённая операция модерации. Не запускайте другое действие.",
+  "Status:": "Статус:"
+});
+
+
+Object.assign(words.KA, {
+  "This browser cannot verify the original moderation reason. Do not retry this operation from this device.": "ამ ბრაუზერს არ შეუძლია მოდერაციის თავდაპირველი მიზეზის გადამოწმება. ამ მოწყობილობიდან ეს ოპერაცია ხელახლა არ სცადოთ.",
+  "The reason does not match the original pending operation. Use the original reason; do not create a new operation.": "მიზეზი არ ემთხვევა თავდაპირველ მიმდინარე ოპერაციას. გამოიყენეთ თავდაპირველი მიზეზი; ნუ შექმნით ახალ ოპერაციას."
+});
+Object.assign(words.RU, {
+  "This browser cannot verify the original moderation reason. Do not retry this operation from this device.": "Этот браузер не может проверить исходную причину модерации. Не повторяйте эту операцию с этого устройства.",
+  "The reason does not match the original pending operation. Use the original reason; do not create a new operation.": "Причина не совпадает с исходной ожидающей операцией. Используйте первоначальную причину; не создавайте новую операцию."
+});
+
+
+Object.assign(words.KA, {
+  "This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it.": "ეს მიმდინარე ოპერაცია მიზეზის გადამოწმების ფუნქციის დამატებამდე შეიქმნა. შეამოწმეთ მოდერაციის გადაუჭრელი ოპერაციების პანელი; ხელახლა ნუ სცდით.",
+  "Could not safely save this moderation operation for retry. Enable session storage before trying again.": "მოდერაციის ოპერაციის ხელახლა ცდისთვის უსაფრთხოდ შენახვა ვერ მოხერხდა. ცდამდე ჩართეთ სესიის საცავი."
+});
+Object.assign(words.RU, {
+  "This pending operation predates reason verification. Check the unresolved moderation operations panel; do not retry it.": "Эта ожидающая операция создана до появления проверки причины. Проверьте панель незавершённых операций модерации; не повторяйте её.",
+  "Could not safely save this moderation operation for retry. Enable session storage before trying again.": "Не удалось безопасно сохранить операцию модерации для повтора. Включите хранилище сеанса перед повторной попыткой."
+});
+
+
+Object.assign(words.KA, {"Public support":"საჯარო მხარდაჭერა"});
+Object.assign(words.RU, {"Public support":"Публичная поддержка"});
+
+
+Object.assign(words.KA, {
+  "Save draft": "მონახაზის შენახვა",
+  "Discard draft": "მონახაზის წაშლა",
+  "Draft saved on this device. Photos are not saved; add them again when you publish.": "მონახაზი შენახულია ამ მოწყობილობაზე. ფოტოები არ ინახება; გამოქვეყნებამდე ხელახლა დაამატეთ.",
+  "Draft restored. Photos must be selected again before publishing.": "მონახაზი აღდგენილია. გამოქვეყნებამდე ფოტოები ხელახლა აირჩიეთ.",
+  "Could not save your draft on this device.": "მონახაზის ამ მოწყობილობაზე შენახვა ვერ მოხერხდა.",
+  "Draft discarded.": "მონახაზი წაიშალა."
+});
+Object.assign(words.RU, {
+  "Save draft": "Сохранить черновик",
+  "Discard draft": "Удалить черновик",
+  "Draft saved on this device. Photos are not saved; add them again when you publish.": "Черновик сохранён на этом устройстве. Фотографии не сохраняются; добавьте их снова перед публикацией.",
+  "Draft restored. Photos must be selected again before publishing.": "Черновик восстановлен. Перед публикацией выберите фотографии заново.",
+  "Could not save your draft on this device.": "Не удалось сохранить черновик на этом устройстве.",
+  "Draft discarded.": "Черновик удалён."
 });

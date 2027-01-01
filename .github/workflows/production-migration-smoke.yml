@@ -1,0 +1,269 @@
+name: Production schema migration smoke
+
+on:
+  push:
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/**"
+      - "scripts/ci/production-baseline-*.sql"
+      - "scripts/ci/production-privilege-assertions.sql"
+      - "scripts/ci/message-insert-unread-assertions.sql"
+      - "scripts/ci/conversation-listing-rls-recursion-assertions.sql"
+      - "scripts/ci/user-report-message-integrity-assertions.sql"
+      - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/listing-photo-reference-concurrency.sh"
+      - "scripts/ci/report-rate-limit-assertions.sql"
+      - "scripts/ci/report-rate-limit-behavior-assertions.sql"
+      - "scripts/ci/search-public-listings-assertions.sql"
+      - "scripts/ci/pg-cron-compatibility-shim.sql"
+      - "scripts/ci/report-rate-limit-cron-assertions.sql"
+      - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"
+      - "tests/admin-audit-fk-compatible-trigger-experiment.test.js"
+      - "tests/admin-audit-append-only-fk-behavior.test.js"
+      - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
+      - "scripts/ci/production-admin-audit-preflight-fixture.sql"
+      - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
+      - "tests/production-admin-audit-preflight.test.js"
+      - "scripts/preflight/production-seller-verification-intake-preflight.sql"
+      - "scripts/ci/production-seller-verification-preflight-fixture.sql"
+      - "tests/production-seller-verification-preflight.test.js"
+      - "scripts/ci/production-listing-photo-preflight-fixture.sql"
+      - "scripts/preflight/production-listing-photo-guard-preflight.sql"
+      - "scripts/preflight/production-report-rate-limit-preflight.sql"
+      - "tests/production-report-rate-limit-preflight.test.js"
+      - "tests/production-listing-photo-preflight.test.js"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
+      - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
+      - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
+      - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
+      - "scripts/ci/moderation-lock-order-concurrency.sh"
+      - "scripts/ci/postgres-backup-restore-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
+      - ".github/workflows/production-migration-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/production-schema-baseline.sql"
+      - "supabase/migrations/**"
+      - "scripts/ci/production-baseline-*.sql"
+      - "scripts/ci/production-privilege-assertions.sql"
+      - "scripts/ci/message-insert-unread-assertions.sql"
+      - "scripts/ci/user-report-message-integrity-assertions.sql"
+      - "scripts/ci/listing-photo-guard-assertions.sql"
+      - "scripts/ci/listing-photo-reference-concurrency.sh"
+      - "scripts/ci/report-rate-limit-assertions.sql"
+      - "scripts/ci/report-rate-limit-behavior-assertions.sql"
+      - "scripts/ci/search-public-listings-assertions.sql"
+      - "scripts/ci/pg-cron-compatibility-shim.sql"
+      - "scripts/ci/report-rate-limit-cron-assertions.sql"
+      - "scripts/ci/admin-moderation-policy-assertions.sql"
+      - "scripts/ci/admin-audit-append-only-fk-behavior.sql"
+      - "scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql"
+      - "tests/admin-audit-fk-compatible-trigger-experiment.test.js"
+      - "tests/admin-audit-append-only-fk-behavior.test.js"
+      - "scripts/ci/admin-rpc-negative-authz-assertions.sql"
+      - "scripts/ci/production-admin-audit-preflight-fixture.sql"
+      - "scripts/preflight/production-admin-audit-boundary-preflight.sql"
+      - "tests/production-admin-audit-preflight.test.js"
+      - "scripts/preflight/production-seller-verification-intake-preflight.sql"
+      - "scripts/ci/production-seller-verification-preflight-fixture.sql"
+      - "tests/production-seller-verification-preflight.test.js"
+      - "scripts/ci/production-listing-photo-preflight-fixture.sql"
+      - "scripts/preflight/production-listing-photo-guard-preflight.sql"
+      - "scripts/preflight/production-report-rate-limit-preflight.sql"
+      - "tests/production-report-rate-limit-preflight.test.js"
+      - "tests/production-listing-photo-preflight.test.js"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql"
+      - "supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql"
+      - "supabase/reconciliation-candidates/20261228_retry_stale_reconciling_moderation_locks.sql"
+      - "supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql"
+      - "scripts/ci/moderation-lifecycle-behavior-assertions.sql"
+      - "scripts/ci/moderation-lock-order-concurrency.sh"
+      - "scripts/ci/postgres-backup-restore-smoke.sh"
+      - "scripts/backup-local.ps1"
+      - "scripts/backup-storage.ps1"
+      - "tests/backup-storage-script-contract.test.js"
+      - ".github/workflows/production-migration-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-schema-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gomarket_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gomarket_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: gomarket_smoke
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client jq
+
+      - name: Create disposable Supabase Auth compatibility layer
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-bootstrap.sql
+
+      - name: Load schema-only production baseline
+        run: psql -v ON_ERROR_STOP=1 -f supabase/production-schema-baseline.sql
+
+      - name: Restore the trusted auth.users trigger contract
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-baseline-auth-trigger.sql
+
+      - name: Seed disposable legacy admin-audit column grants for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-admin-audit-preflight-fixture.sql
+
+      - name: Verify read-only production admin-audit baseline preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-admin-audit-boundary-preflight.sql
+
+      - name: Seed disposable legacy listing-photo Storage policy for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-listing-photo-preflight-fixture.sql
+
+      - name: Verify read-only production listing-photo baseline preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-listing-photo-guard-preflight.sql
+
+      - name: Verify read-only production moderation baseline preflight
+        run: |
+          set -euo pipefail
+          psql -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261228_production_moderation_baseline_preflight.sql | tee /tmp/moderation-preflight.txt
+          if grep -Eq '^[^|]+[|]f[|]' /tmp/moderation-preflight.txt; then
+            echo "::error::Production moderation baseline preflight detected schema drift."
+            cat /tmp/moderation-preflight.txt
+            exit 1
+          fi
+
+      - name: Prepare disposable pg_cron compatibility layer for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/pg-cron-compatibility-shim.sql
+
+      - name: Verify read-only production report rate-limit preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-report-rate-limit-preflight.sql
+
+      - name: Seed disposable legacy seller-verification Storage policy for preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-seller-verification-preflight-fixture.sql
+
+      - name: Verify read-only production seller-verification intake preflight
+        run: psql -v ON_ERROR_STOP=1 -f scripts/preflight/production-seller-verification-intake-preflight.sql
+
+      - name: Apply selected forward-only privilege migrations
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261227170000_restrict_public_default_ddl_privileges.sql \
+            supabase/migrations/20261227190000_restrict_profile_client_insert.sql \
+            supabase/migrations/20261227200000_restrict_user_moderation_browser_writes.sql \
+            supabase/migrations/20261227210000_restrict_favorites_and_listing_view_grants.sql \
+            supabase/migrations/20261227220000_restrict_conversation_and_message_insert_grants.sql \
+            supabase/migrations/20261229200000_fix_conversation_listing_rls_recursion.sql \
+            supabase/migrations/20261227250000_require_unread_message_insert.sql \
+            supabase/migrations/20261227230000_restrict_user_report_insert_columns.sql \
+            supabase/migrations/20261227240000_restrict_user_notification_writes.sql \
+            supabase/migrations/20261227260000_align_user_report_message_integrity.sql \
+            supabase/migrations/20261229210000_fix_chat_report_rls_recursion.sql \
+            supabase/migrations/20261228200000_restrict_listing_report_insert_columns.sql \
+            supabase/migrations/20261227130000_guard_shared_listing_photo_references.sql \
+            supabase/migrations/20261227150000_add_report_rate_limits.sql \
+            supabase/migrations/20261227110000_search_public_listings_title_relevance.sql \
+            supabase/migrations/20261229230000_sort_job_listings_by_salary.sql \
+            supabase/migrations/20261227160000_admin_audit_rpc_and_write_hardening.sql \
+            supabase/migrations/20261230010000_disable_seller_verification_browser_intake.sql \
+            supabase/migrations/20261229220000_require_chat_evidence_for_report_audit.sql
+          do
+            echo "::group::Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+
+      - name: Apply production-specific moderation lifecycle candidate (disposable database only)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261229_production_moderation_lifecycle_forward_port.sql
+
+      - name: Assert production moderation lifecycle postflight
+        run: |
+          set -euo pipefail
+          psql -A -t -F '|' -v ON_ERROR_STOP=1 -f supabase/reconciliation-candidates/20261228_production_moderation_postflight.sql | tee /tmp/moderation-postflight.txt
+          if grep -Eq '^[^|]+[|]f[|]' /tmp/moderation-postflight.txt; then
+            echo "::error::Production moderation lifecycle postflight detected schema drift."
+            cat /tmp/moderation-postflight.txt
+            exit 1
+          fi
+
+      - name: Exercise moderation lifecycle and recovery behavior
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/moderation-lifecycle-behavior-assertions.sql
+
+      - name: Verify listing/moderation advisory-lock order under concurrent sessions
+        run: bash scripts/ci/moderation-lock-order-concurrency.sh
+
+      - name: Assert conversation/listing RLS recursion contract
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/conversation-listing-rls-recursion-assertions.sql
+
+      - name: Assert final production privilege contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/production-privilege-assertions.sql
+
+      - name: Assert administrator writes use audited RPCs only
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-moderation-policy-assertions.sql
+
+      - name: Diagnose append-only audit foreign-key delete behavior (disposable only)
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-audit-append-only-fk-behavior.sql
+
+      - name: Experiment with FK-compatible immutable audit trigger (disposable only)
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-audit-fk-compatible-trigger-experiment.sql
+
+      - name: Exercise non-admin and anonymous denial for every admin RPC
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/admin-rpc-negative-authz-assertions.sql
+
+      - name: Assert message INSERT unread-state policy
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/message-insert-unread-assertions.sql
+
+      - name: Assert user-report message integrity contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/user-report-message-integrity-assertions.sql
+
+      - name: Assert shared listing-photo guard contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/listing-photo-guard-assertions.sql
+
+      - name: Exercise shared listing-photo reference races under concurrent sessions
+        run: bash scripts/ci/listing-photo-reference-concurrency.sh
+
+      - name: Assert private report rate-limit contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-assertions.sql
+
+      - name: Exercise shared report rate limit across report types
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-behavior-assertions.sql
+
+      - name: Assert public search relevance contracts
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/search-public-listings-assertions.sql
+
+      - name: Apply report rate-limit cleanup schedule migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228200100_schedule_report_rate_limit_cleanup.sql
+
+      - name: Assert report rate-limit cleanup schedule
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci/report-rate-limit-cron-assertions.sql
+
+      - name: Rehearse disposable PostgreSQL backup and restore
+        run: bash scripts/ci/postgres-backup-restore-smoke.sh

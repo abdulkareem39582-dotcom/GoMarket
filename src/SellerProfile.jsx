@@ -1,14 +1,23 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { supabase } from "./lib/supabase";
 import { translate as tr } from "./i18n";
+import { SELLER_IDENTITY_VERIFICATION_ENABLED } from "./lib/feature-flags.js";
 
 function initials(name) {
   return (name || "GoMarket user").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "G";
 }
 
-export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect }) {
+export default function SellerProfile({ language = "EN", sellerId, user, onClose, onUpdated, onListingSelect, onRequireLogin }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const isOwn = Boolean(user?.id && user.id === sellerId);
+  const profileRequestId = useRef(0);
+  const profileSaveRequestId = useRef(0);
+  const currentProfileContextRef = useRef({ sellerId, userId: user?.id || null });
+  currentProfileContextRef.current = { sellerId, userId: user?.id || null };
+  const sellerListingsRequestId = useRef(0);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -24,206 +33,383 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSaving, setReviewSaving] = useState(false);
+  const reviewSubmitInFlightRef = useRef(false);
+  const currentReviewContextRef = useRef({ sellerId, reviewerId: user?.id || null });
+  currentReviewContextRef.current = { sellerId, reviewerId: user?.id || null };
   const [reviewLoadError, setReviewLoadError] = useState(false);
   const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(true);
   const [verificationRequest, setVerificationRequest] = useState(null);
   const [verificationFile, setVerificationFile] = useState(null);
   const [verificationType, setVerificationType] = useState("passport");
   const [verificationSubmitting, setVerificationSubmitting] = useState(false);
+  const verificationSubmitInFlightRef = useRef(false);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followError, setFollowError] = useState("");
+  const followMutationInFlightRef = useRef(false);
+  const followLoadRequestRef = useRef(0);
+  const verificationRequestId = useRef(0);
+  const reviewsRequestId = useRef(0);
+  const soldCountRequestId = useRef(0);
+  const eligibleChatsRequestId = useRef(0);
 
 
   async function loadFollowState() {
+    const requestId = ++followLoadRequestRef.current;
+    const requestedSellerId = sellerId;
+    const requestedUserId = user?.id || null;
     setFollowError("");
-    const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
-      user?.id && !isOwn
-        ? supabase.from("seller_follows").select("id").eq("follower_id", user.id).eq("seller_id", sellerId).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-      supabase.rpc("get_seller_follower_count", { p_seller_id: sellerId })
-    ]);
-    if (followError || countError) {
-      setFollowError(t("Could not load follow information. Please try again."));
-      return;
+    try {
+      const [{ data: followRow, error: followError }, { data: count, error: countError }] = await Promise.all([
+        requestedUserId && !isOwn
+          ? supabase.from("seller_follows").select("id").eq("follower_id", requestedUserId).eq("seller_id", requestedSellerId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        supabase.rpc("get_seller_follower_count", { p_seller_id: requestedSellerId })
+      ]);
+      if (requestId !== followLoadRequestRef.current) return;
+      if (followError || countError) {
+        setFollowError(t("Could not load follow information. Please try again."));
+        return;
+      }
+      setIsFollowing(Boolean(followRow));
+      setFollowerCount(Number(count || 0));
+    } catch {
+      if (requestId === followLoadRequestRef.current) {
+        setFollowError(t("Could not load follow information. Please try again."));
+      }
     }
-    setIsFollowing(Boolean(followRow));
-    setFollowerCount(Number(count || 0));
   }
 
   async function toggleFollowSeller() {
-    if (!user?.id || isOwn || followLoading) return;
+    if (!user?.id || isOwn || followMutationInFlightRef.current) return;
+    followMutationInFlightRef.current = true;
+    const requestedUserId = user.id;
+    const requestedSellerId = sellerId;
+    const shouldFollow = !isFollowing;
     setFollowLoading(true);
     setFollowError("");
-    const result = isFollowing
-      ? await supabase.from("seller_follows").delete().eq("follower_id", user.id).eq("seller_id", sellerId)
-      : await supabase.from("seller_follows").insert({ follower_id: user.id, seller_id: sellerId });
-    if (result.error && result.error.code !== "23505") {
-      setFollowError(t("Could not update your followed sellers. Please try again."));
-    } else {
+    try {
+      const result = shouldFollow
+        ? await supabase.from("seller_follows").insert({ follower_id: requestedUserId, seller_id: requestedSellerId })
+        : await supabase.from("seller_follows").delete().eq("follower_id", requestedUserId).eq("seller_id", requestedSellerId);
+      if (user?.id !== requestedUserId || sellerId !== requestedSellerId) return;
+      if (result.error && !(shouldFollow && result.error.code === "23505")) {
+        setFollowError(t("Could not update your followed sellers. Please try again."));
+        return;
+      }
       await loadFollowState();
+    } catch {
+      if (user?.id === requestedUserId && sellerId === requestedSellerId) {
+        setFollowError(t("Could not update your followed sellers. Please try again."));
+      }
+    } finally {
+      followMutationInFlightRef.current = false;
+      setFollowLoading(false);
     }
-    setFollowLoading(false);
   }
 
   async function loadVerificationRequest() {
-    if (!isOwn) return;
-    const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
-    setVerificationRequest(data || null);
+    const requestId = ++verificationRequestId.current;
+    if (!isOwn) { setVerificationRequest(null); return; }
+    try {
+      const { data } = await supabase.from("seller_verification_requests").select("id,status,document_type,submitted_at,reviewed_at,admin_note").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      if (requestId === verificationRequestId.current) setVerificationRequest(data || null);
+    } catch {
+      if (requestId === verificationRequestId.current) setVerificationRequest(null);
+    }
   }
 
   async function submitVerificationRequest(event) {
     event.preventDefault();
-    if (!isOwn || !verificationFile || verificationSubmitting) return;
+    if (!isOwn || !verificationFile || verificationSubmitInFlightRef.current) return;
     const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowed.includes(verificationFile.type) || verificationFile.size > 5 * 1024 * 1024) { setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB.")); return; }
-    setVerificationSubmitting(true); setMessage("");
-    const extension = verificationFile.type === "application/pdf" ? "pdf" : verificationFile.type === "image/png" ? "png" : verificationFile.type === "image/webp" ? "webp" : "jpg";
-    const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, verificationFile, { cacheControl: "0", upsert: false, contentType: verificationFile.type });
-    if (uploadError) {
-      const message = String(uploadError.message || "");
-      setMessage(message.includes("You have reached the identity document upload limit")
-        ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
-        : t("Could not upload your document. Please try again."));
-      setVerificationSubmitting(false);
+    if (!allowed.includes(verificationFile.type) || verificationFile.size <= 0 || verificationFile.size > 5 * 1024 * 1024) {
+      setMessage(t("Choose a JPG, PNG, WebP or PDF document up to 5 MB."));
       return;
     }
-    const { error: insertError } = await supabase.from("seller_verification_requests").insert({ user_id: user.id, document_path: path, document_type: verificationType });
-    if (insertError) { await supabase.storage.from("seller-verification").remove([path]); setMessage(insertError.code === "23505" ? t("You already have a verification request waiting for review.") : t("Could not submit your verification request. Please try again.")); }
-    else { setVerificationFile(null); setMessage(t("Your identity verification request was submitted securely for review.")); await loadVerificationRequest(); }
-    setVerificationSubmitting(false);
+
+    verificationSubmitInFlightRef.current = true;
+    const ownerId = user.id;
+    const requestedSellerId = sellerId;
+    const requestedFile = verificationFile;
+    const requestedType = verificationType;
+    const isCurrentContext = () =>
+      currentReviewContextRef.current.reviewerId === ownerId &&
+      currentReviewContextRef.current.sellerId === requestedSellerId &&
+      requestedSellerId === ownerId;
+    setVerificationSubmitting(true);
+    setMessage("");
+
+    const extension = requestedFile.type === "application/pdf" ? "pdf" : requestedFile.type === "image/png" ? "png" : requestedFile.type === "image/webp" ? "webp" : "jpg";
+    const path = `${ownerId}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    let uploaded = false;
+    let submitted = false;
+    let cleanupAttempted = false;
+    const cleanupUnsubmittedUpload = async () => {
+      if (!uploaded || submitted || cleanupAttempted) return;
+      cleanupAttempted = true;
+      try {
+        const { error: cleanupError } = await supabase.storage.from("seller-verification").remove([path]);
+        if (cleanupError) console.warn("GoMarket could not clean up an unsubmitted verification document.");
+      } catch {
+        console.warn("GoMarket could not clean up an unsubmitted verification document.");
+      }
+    };
+
+    try {
+      const { error: uploadError } = await supabase.storage.from("seller-verification").upload(path, requestedFile, {
+        cacheControl: "0", upsert: false, contentType: requestedFile.type
+      });
+      if (uploadError) {
+        if (isCurrentContext()) {
+          const uploadMessage = String(uploadError.message || "");
+          setMessage(uploadMessage.includes("You have reached the identity document upload limit")
+            ? t("You have reached the identity document upload limit. Please try again in 24 hours.")
+            : t("Could not upload your document. Please try again."));
+        }
+        return;
+      }
+      uploaded = true;
+
+      if (!isCurrentContext()) {
+        await cleanupUnsubmittedUpload();
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("seller_verification_requests").insert({
+        user_id: ownerId, document_path: path, document_type: requestedType
+      });
+      if (insertError) {
+        await cleanupUnsubmittedUpload();
+        if (isCurrentContext()) {
+          setMessage(insertError.code === "23505"
+            ? t("You already have a verification request waiting for review.")
+            : t("Could not submit your verification request. Please try again."));
+        }
+        return;
+      }
+
+      submitted = true;
+      if (isCurrentContext()) {
+        setVerificationFile(null);
+        setMessage(t("Your identity verification request was submitted securely for review."));
+        await loadVerificationRequest();
+      }
+    } catch {
+      await cleanupUnsubmittedUpload();
+      if (isCurrentContext()) setMessage(t("Could not submit your verification request. Please try again."));
+    } finally {
+      verificationSubmitInFlightRef.current = false;
+      setVerificationSubmitting(false);
+    }
   }
 
   async function loadProfile() {
+    const requestId = ++profileRequestId.current;
     setLoading(true);
-    const { data, error } = await supabase.from("profiles")
-      .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
-      .eq("id", sellerId).maybeSingle();
-    if (error) setMessage(t("Could not load this seller profile. Please try again."));
-    setProfile(data || null);
-    if (data) setForm({
-      display_name: data.display_name || "",
-      avatar_url: data.avatar_url || "",
-      bio: data.bio || "",
-      location: data.location || ""
-    });
-    setLoading(false);
+    try {
+      const { data, error } = await supabase.from("profiles")
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
+        .eq("id", sellerId).maybeSingle();
+      if (requestId !== profileRequestId.current) return;
+      if (error) setMessage(t("Could not load this seller profile. Please try again."));
+      setProfile(data || null);
+      if (data) setForm({
+        display_name: data.display_name || "",
+        avatar_url: data.avatar_url || "",
+        bio: data.bio || "",
+        location: data.location || ""
+      });
+    } catch {
+      if (requestId === profileRequestId.current) {
+        setProfile(null);
+        setMessage(t("Could not load this seller profile. Please try again."));
+      }
+    } finally {
+      if (requestId === profileRequestId.current) setLoading(false);
+    }
   }
 
 
   async function loadSellerListings() {
+    const requestId = ++sellerListingsRequestId.current;
     setListingsLoading(true);
-    const rows = [];
-    const pageSize = 500;
-    let failed = false;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("listings")
-        .select("*")
-        .eq("user_id", sellerId)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { failed = true; break; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("listings")
+          .select("*")
+          .eq("user_id", sellerId)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== sellerListingsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      if (requestId !== sellerListingsRequestId.current) return;
+      const now = Date.now();
+      const visibleRows = rows.filter(item =>
+        !item.expires_at || new Date(item.expires_at).getTime() > now
+      );
+      setSellerListings(visibleRows.map(item => ({
+        ...item,
+        emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
+      })));
+    } catch {
+      if (requestId === sellerListingsRequestId.current) setSellerListings([]);
+    } finally {
+      if (requestId === sellerListingsRequestId.current) setListingsLoading(false);
     }
-    const now = Date.now();
-    const visibleRows = failed ? [] : rows.filter(item =>
-      !item.expires_at || new Date(item.expires_at).getTime() > now
-    );
-    setSellerListings(visibleRows.map(item => ({
-      ...item,
-      emoji: ({ Electronics: "📱", Vehicles: "🚗", "Real Estate": "🏠", "Home & Garden": "🛋️", Fashion: "👕", Jobs: "💼" })[item.category] || "📦"
-    })));
-    setListingsLoading(false);
   }
 
   async function loadSoldListingsCount() {
-    const { count, error } = await supabase.from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", sellerId)
-      .eq("status", "sold");
-    setSoldListingsCount(error ? 0 : (count || 0));
+    const requestId = ++soldCountRequestId.current;
+    try {
+      const { count, error } = await supabase.from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", sellerId)
+        .eq("status", "sold");
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(error ? 0 : (count || 0));
+    } catch {
+      if (requestId === soldCountRequestId.current) setSoldListingsCount(0);
+    }
   }
 
   async function loadReviews() {
-    const rows = [];
-    const pageSize = 500;
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from("seller_reviews")
-        .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
-        .eq("seller_id", sellerId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
-      if (error) { setReviews([]); return; }
-      const page = data || [];
-      rows.push(...page);
-      if (page.length < pageSize) break;
-    }
+    const requestId = ++reviewsRequestId.current;
+    try {
+      const rows = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("seller_reviews")
+          .select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at")
+          .eq("seller_id", sellerId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (requestId !== reviewsRequestId.current) return;
+        if (error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
 
-    const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
-    const reviewerMap = {};
-    for (let offset = 0; offset < reviewerIds.length; offset += 100) {
-      const batch = reviewerIds.slice(offset, offset + 100);
-      const { data: people, error } = await supabase.from("profiles")
-        .select("id,display_name,avatar_url").in("id", batch);
-      if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      const reviewerIds = [...new Set(rows.map(row => row.reviewer_id))];
+      const reviewerMap = {};
+      for (let offset = 0; offset < reviewerIds.length; offset += 100) {
+        const batch = reviewerIds.slice(offset, offset + 100);
+        const { data: people, error } = await supabase.from("profiles")
+          .select("id,display_name,avatar_url").in("id", batch);
+        if (requestId !== reviewsRequestId.current) return;
+        if (!error) (people || []).forEach(person => { reviewerMap[person.id] = person; });
+      }
+      if (requestId === reviewsRequestId.current) setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
+    } catch {
+      if (requestId === reviewsRequestId.current) setReviews([]);
     }
-    setReviews(rows.map(row => ({ ...row, reviewer: reviewerMap[row.reviewer_id] || null })));
   }
 
   async function loadEligibleChats() {
+    const requestId = ++eligibleChatsRequestId.current;
     setReviewEligibilityLoading(true);
-    if (!user?.id || isOwn) { setEligibleChats([]); setReviewEligibilityLoading(false); return; }
-    const { data, error } = await supabase.from("conversations")
-      .select("id,listing_id,listings!inner(id,title,status)")
-      .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
-    if (error) { setEligibleChats([]); setReviewLoadError(true); setReviewEligibilityLoading(false); return; }
-    setReviewLoadError(false);
-    const reviewed = new Set(reviews.map(review => review.conversation_id));
-    setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
-    setReviewEligibilityLoading(false);
+    if (!user?.id || isOwn) {
+      setEligibleChats([]);
+      setReviewEligibilityLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.from("conversations")
+        .select("id,listing_id,listings!inner(id,title,status)")
+        .eq("seller_id", sellerId).eq("buyer_id", user.id).eq("listings.status", "sold");
+      if (requestId !== eligibleChatsRequestId.current) return;
+      if (error) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+        return;
+      }
+      setReviewLoadError(false);
+      const reviewed = new Set(reviews.map(review => review.conversation_id));
+      setEligibleChats((data || []).filter(chat => !reviewed.has(chat.id)));
+    } catch {
+      if (requestId === eligibleChatsRequestId.current) {
+        setEligibleChats([]);
+        setReviewLoadError(true);
+      }
+    } finally {
+      if (requestId === eligibleChatsRequestId.current) setReviewEligibilityLoading(false);
+    }
   }
 
   async function submitReview(event) {
     event.preventDefault();
-    if (!user?.id || !reviewConversation || reviewSaving) return;
+    if (!user?.id || !reviewConversation || reviewSubmitInFlightRef.current) return;
     const chat = eligibleChats.find(item => item.id === reviewConversation);
     if (!chat) return;
+    const submitContext = { sellerId, reviewerId: user.id };
+    reviewSubmitInFlightRef.current = true;
     setReviewSaving(true);
     setMessage("");
-    const { data, error } = await supabase.from("seller_reviews").insert({
-      seller_id: sellerId, reviewer_id: user.id, listing_id: chat.listing_id,
-      conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
-    }).select("id,reviewer_id,listing_id,conversation_id,rating,comment,created_at").single();
-    if (error) {
-      if (error.code === "23505") {
-        setMessage(t("You have already reviewed this completed conversation."));
-        setEligibleChats(current => current.filter(item => item.id !== chat.id));
-      } else if (error.code === "42501") {
-        setMessage(t("Review permission was denied. Please refresh and try again."));
-      } else {
-        setMessage(t("Your review could not be saved. Please check your connection and try again."));
+    try {
+      const { error } = await supabase.from("seller_reviews").insert({
+        seller_id: submitContext.sellerId, reviewer_id: submitContext.reviewerId, listing_id: chat.listing_id,
+        conversation_id: chat.id, rating: reviewRating, comment: reviewComment.trim()
+      });
+      const contextIsCurrent = currentReviewContextRef.current.sellerId === submitContext.sellerId
+        && currentReviewContextRef.current.reviewerId === submitContext.reviewerId;
+      if (!contextIsCurrent) return;
+      if (error) {
+        if (error.code === "23505") {
+          setMessage(t("You have already reviewed this completed conversation."));
+          setEligibleChats(current => current.filter(item => item.id !== chat.id));
+        } else if (error.code === "42501") {
+          setMessage(t("Review permission was denied. Please refresh and try again."));
+        } else {
+          setMessage(t("Your review could not be saved. Please check your connection and try again."));
+        }
+        return;
       }
-    } else {
       setMessage(t("Your review has been published. Thank you!"));
       setEligibleChats(current => current.filter(item => item.id !== chat.id));
       setReviewConversation("");
       setReviewRating(5);
       setReviewComment("");
       await loadReviews();
+    } catch (error) {
+      if (currentReviewContextRef.current.sellerId === submitContext.sellerId
+        && currentReviewContextRef.current.reviewerId === submitContext.reviewerId) {
+        console.warn("Could not submit seller review:", error);
+        setMessage(t("Your review could not be saved. Please check your connection and try again."));
+      }
+    } finally {
+      reviewSubmitInFlightRef.current = false;
+      setReviewSaving(false);
     }
-    setReviewSaving(false);
   }
 
-  useEffect(() => { loadFollowState(); }, [sellerId, user?.id]);
+  useEffect(() => {
+    loadFollowState();
+    return () => {
+      followLoadRequestRef.current += 1;
+      profileRequestId.current += 1;
+      sellerListingsRequestId.current += 1;
+      verificationRequestId.current += 1;
+      reviewsRequestId.current += 1;
+      soldCountRequestId.current += 1;
+      eligibleChatsRequestId.current += 1;
+    };
+  }, [sellerId, user?.id]);
+  useEffect(() => {
+    profileSaveRequestId.current += 1;
+    setSaving(false);
+  }, [sellerId, user?.id]);
   useEffect(() => { loadProfile(); }, [sellerId]);
-  useEffect(() => { loadVerificationRequest(); }, [sellerId, user?.id]);
+  useEffect(() => { if (SELLER_IDENTITY_VERIFICATION_ENABLED) void loadVerificationRequest(); }, [sellerId, user?.id]);
   useEffect(() => { loadReviews(); }, [sellerId]);
   useEffect(() => { loadSoldListingsCount(); }, [sellerId]);
   useEffect(() => { loadSellerListings(); }, [sellerId]);
@@ -231,17 +417,31 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
 
   async function saveProfile(event) {
     event.preventDefault();
-    if (!isOwn || saving) return;
+    if (!isOwn || saving || !user?.id) return;
+    const ownerId = user.id;
+    const requestedSellerId = sellerId;
+    const requestId = ++profileSaveRequestId.current;
+    const contextIsCurrent = () =>
+      requestId === profileSaveRequestId.current &&
+      currentProfileContextRef.current.userId === ownerId &&
+      currentProfileContextRef.current.sellerId === requestedSellerId;
     setSaving(true);
     setMessage("");
     let avatarUrl = form.avatar_url.trim() || null;
     try {
+      if (avatarFile && (
+        !["image/jpeg", "image/png", "image/webp"].includes(avatarFile.type) ||
+        avatarFile.size <= 0 || avatarFile.size > 5 * 1024 * 1024
+      )) {
+        throw new Error("Invalid profile image");
+      }
       if (avatarFile) {
         const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
-        const path = `${user.id}/profile-avatar-${Date.now()}.${extension}`;
+        const path = `${ownerId}/profile-avatar-${Date.now()}-${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await supabase.storage.from("listing-photos")
           .upload(path, avatarFile, { cacheControl: "3600", upsert: false, contentType: avatarFile.type });
         if (uploadError) throw uploadError;
+        if (!contextIsCurrent()) return;
         avatarUrl = supabase.storage.from("listing-photos").getPublicUrl(path).data.publicUrl;
       }
       const { data, error } = await supabase.from("profiles")
@@ -251,19 +451,21 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           bio: form.bio.trim(),
           location: form.location.trim()
         })
-        .eq("id", user.id)
-        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,identity_verified,created_at")
+        .eq("id", ownerId)
+        .select("id,display_name,avatar_url,bio,location,phone_verified,email_verified,created_at")
         .single();
+      if (!contextIsCurrent()) return;
       if (error) throw error;
       setProfile(data);
       setForm(current => ({ ...current, avatar_url: data.avatar_url || "" }));
       setAvatarFile(null);
       setMessage(t("Your seller profile has been saved."));
       onUpdated?.(data);
-    } catch (error) {
-      setMessage(t("Could not save your seller profile. Please try again."));
+    } catch {
+      if (contextIsCurrent()) setMessage(t("Could not save your seller profile. Please try again."));
+    } finally {
+      if (contextIsCurrent()) setSaving(false);
     }
-    setSaving(false);
   }
 
   const profileCompletionItems = [
@@ -286,7 +488,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
   const accountAgeLabel = accountAgeDays === null ? "—" : accountAgeDays < 30 ? t("New account") : accountAgeDays < 365 ? t("{count} months").replace("{count}", String(Math.max(1, Math.floor(accountAgeDays / 30)))) : t("{count} years").replace("{count}", String(Math.floor(accountAgeDays / 365)));
 
   return <div className="modal-backdrop profile-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
+    <section ref={dialogRef} tabIndex={-1} className="modal seller-profile-modal" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
       <div className="modal-heading">
         <div><span className="eyebrow">{isOwn ? t("YOUR SELLER ACCOUNT") : t("SELLER INFORMATION")}</span><h2 id="seller-profile-title">{isOwn ? t("My profile") : t("Seller profile")}</h2></div>
         <button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button>
@@ -297,7 +499,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
           <div className="seller-profile-summary">
             <h3>{profile.display_name || t("GoMarket seller")}</h3>
             <div className="seller-badges">
-              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.identity_verified && <span className="verification-badge" title={t("GoMarket reviewed this seller’s identity document.")}>✓ {t("Identity verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
+              {profile.email_verified && <span className="verification-badge" title={t("This seller confirmed access to their email address.")}>✓ {t("Email verified")}</span>}{profile.phone_verified && <span className="verification-badge" title={t("This seller has completed phone verification.")}>✓ {t("Phone verified")}</span>}
               {isWellReviewed && <span className="top-seller-badge" title={t("Based on at least 3 buyer reviews averaging 4.5 stars or higher. Reviews require a GoMarket conversation about a listing marked sold; payment and delivery are not independently verified.")}>★ {t("Well reviewed")}</span>}
               <span className="seller-member-since">{t("Member since")} {joined}</span>
             </div>
@@ -313,7 +515,6 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
         <section className="seller-trust-overview" aria-label={t("Seller trust overview")}>
           <h3>{t("Seller trust overview")}</h3>
           <div className="seller-trust-indicators">
-            <div className="seller-trust-indicator"><span>{t("Identity check")}</span><strong className={profile.identity_verified ? "is-confirmed" : ""}>{profile.identity_verified ? "✓ " + t("Verified") : t("Not verified")}</strong></div>
             <div className="seller-trust-indicator"><span>{t("Account age")}</span><strong>{accountAgeLabel}</strong><small>{t("Member since")} {joined}</small></div>
             <div className="seller-trust-indicator"><span>{t("Buyer feedback")}</span><strong>{reviews.length ? "★ " + averageRating.toFixed(1) + " / 5" : t("No reviews yet")}</strong><small>{reviews.length} {t("reviews")}</small></div>
           </div>
@@ -369,11 +570,11 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             </article>)}
           </div>}
           {user?.id && !isOwn && <div className="seller-review-form-wrap">
-            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Verified purchase")}</span></div>
-            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking your completed purchases…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check your completed purchases. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
+            <div className="seller-review-form-heading"><div><h4>{t("Review this seller")}</h4><p>{t("Your feedback helps other buyers shop with confidence.")}</p></div><span className="seller-review-verified">{t("Sold-listing review")}</span></div>
+            {reviewEligibilityLoading ? <p className="seller-review-hint">{t("Checking eligible sold listings…")}</p> : reviewLoadError ? <p className="seller-review-hint" role="status">{t("We couldn't check eligible sold listings. Please refresh and try again.")}</p> : eligibleChats.length > 0 ? <form className="seller-review-form" onSubmit={submitReview}>
               <label>{t("Sold listing")}
                 <select value={reviewConversation} onChange={event => setReviewConversation(event.target.value)} required>
-                  <option value="">{t("Select a completed purchase")}</option>
+                  <option value="">{t("Select a sold listing")}</option>
                   {eligibleChats.map(chat => <option key={chat.id} value={chat.id}>{chat.listings?.title || t("Sold listing")}</option>)}
                 </select>
               </label>
@@ -389,7 +590,7 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
                 <small>{reviewComment.length}/1000</small>
               </label>
               <button className="primary-button seller-review-submit" type="submit" disabled={reviewSaving || !reviewConversation}>{reviewSaving ? t("Submitting…") : t("Publish review")}</button>
-            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible completed purchases with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
+            </form> : <p className="seller-review-hint">{t(reviews.some(review => review.reviewer_id === user.id) ? "You've reviewed all eligible sold listings with this seller." : "You can review this seller after chatting about a listing that is marked as sold.")}</p>}
             {message && <p className="seller-review-status" role="status">{message}</p>}
           </div>}
         </section>
@@ -431,17 +632,17 @@ export default function SellerProfile({ language = "EN", sellerId, user, onClose
             <p>{t("Phone verification is temporarily unavailable. You can continue using GoMarket with your email-verified account. No phone number is required.")}</p>
           </div>
 
-          <section className="phone-verification-panel seller-identity-verification">
+          {SELLER_IDENTITY_VERIFICATION_ENABLED && <section className="phone-verification-panel seller-identity-verification">
             <h3>{t("Identity verification")}</h3>
             <p>{t("Optional identity checks help buyers build trust. Your document is stored privately and can only be viewed by you and authorised GoMarket administrators.")}</p>
             {verificationRequest && <p className="seller-review-hint">{t("Request status")}: <strong>{t(verificationRequest.status === "approved" ? "Approved" : verificationRequest.status === "rejected" ? "Not approved" : "Under review")}</strong>{verificationRequest.admin_note ? <> · {verificationRequest.admin_note}</> : null}</p>}
-            {profile.identity_verified ? <p className="seller-review-hint">✓ {t("Your identity has been verified.")}</p> : verificationRequest?.status === "pending" ? <p className="seller-review-hint">{t("Your document is waiting for administrator review.")}</p> : <form onSubmit={submitVerificationRequest}>
+            {verificationRequest?.status === "pending" ? <p className="seller-review-hint">{t("Your document is waiting for administrator review.")}</p> : <form onSubmit={submitVerificationRequest}>
               <label>{t("Document type")}<select value={verificationType} onChange={event => setVerificationType(event.target.value)}><option value="passport">{t("Passport")}</option><option value="national_id">{t("National identity card")}</option><option value="residence_permit">{t("Residence permit")}</option></select></label>
               <label>{t("Upload identity document")}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setVerificationFile(event.target.files?.[0] || null)} required /><small>{t("JPG, PNG, WebP or PDF · maximum 5 MB.")}</small></label>
               <p className="seller-review-hint">{t("By submitting, you consent to GoMarket administrators reviewing this document for identity verification. Do not submit if you do not agree.")}</p>
               <button className="primary-button" type="submit" disabled={verificationSubmitting || !verificationFile}>{verificationSubmitting ? t("Submitting…") : t("Submit for verification")}</button>
             </form>}
-          </section>
+          </section>}
         </>}
         {isOwn && message && <p className="auth-message" role="status">{message}</p>}
       </>}

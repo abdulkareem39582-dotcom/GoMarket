@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { getReportSubmissionError } from "./lib/report-submit-error.js";
 import { translate as tr } from "./i18n";
 import { encodeAudioBufferToWav } from "./lib/chat-audio";
+import { CHAT_THEMES_ENABLED, VOICE_MESSAGE_RECORDING_ENABLED } from "./lib/feature-flags.js";
+import { DIALOG_FOCUSABLE_SELECTOR, isFocusableDialogElement, restoreDialogFocus } from "./lib/use-dialog-focus";
 
 function getChatUploadError(error, t, fallback) {
   const message = String(error?.message || "");
@@ -197,12 +200,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
   ];
   const validThemeIds = new Set(themeOptions.map(theme => theme.id));
   const [globalTheme, setGlobalTheme] = useState(() => {
+    if (!CHAT_THEMES_ENABLED) return "teal";
     try {
       const cached = localStorage.getItem(`gomarket-chat-theme:${themeStorageKey}`);
       return validThemeIds.has(cached) ? cached : "teal";
     } catch { return "teal"; }
   });
   const [chatThemes, setChatThemes] = useState(() => {
+    if (!CHAT_THEMES_ENABLED) return {};
     try {
       const cached = JSON.parse(localStorage.getItem(`gomarket-chat-themes:${themeStorageKey}`) || "{}");
       return cached && typeof cached === "object" && !Array.isArray(cached) ? cached : {};
@@ -212,10 +217,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [showGlobalThemePicker, setShowGlobalThemePicker] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(initialConversationId || null);
-  const activeThemeId = chatThemes[selectedId] || globalTheme;
+  const activeThemeId = CHAT_THEMES_ENABLED ? (chatThemes[selectedId] || globalTheme) : "teal";
   const activeTheme = themeOptions.find(theme => theme.id === activeThemeId) || themeOptions[0];
 
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) {
+      setGlobalTheme("teal");
+      setChatThemes({});
+      return;
+    }
     const metadata = user?.user_metadata || {};
     let deviceGlobal = "teal";
     let deviceByChat = {};
@@ -238,6 +248,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }, [user?.id]);
 
   async function persistChatThemePreferences(nextGlobal, nextByChat) {
+    if (!CHAT_THEMES_ENABLED) return;
     try {
       localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, nextGlobal);
       localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(nextByChat));
@@ -253,7 +264,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   function chooseChatTheme(themeId, applyEverywhere = false) {
-    if (!validThemeIds.has(themeId)) return;
+    if (!CHAT_THEMES_ENABLED || !validThemeIds.has(themeId)) return;
     if (applyEverywhere) {
       setGlobalTheme(themeId);
       setChatThemes({});
@@ -267,7 +278,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   function resetSelectedChatTheme() {
-    if (!selectedId) return;
+    if (!CHAT_THEMES_ENABLED || !selectedId) return;
     const next = { ...chatThemes };
     delete next[selectedId];
     setChatThemes(next);
@@ -275,9 +286,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) return;
     try { localStorage.setItem(`gomarket-chat-theme:${themeStorageKey}`, globalTheme); } catch {}
   }, [globalTheme]);
   useEffect(() => {
+    if (!CHAT_THEMES_ENABLED) return;
     try { localStorage.setItem(`gomarket-chat-themes:${themeStorageKey}`, JSON.stringify(chatThemes)); } catch {}
   }, [chatThemes]);
   const [messages, setMessages] = useState([]);
@@ -295,6 +308,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const pendingHistoryScrollRef = useRef(null);
   const messageHistoryPageSize = 50;
   const [sendingConversationIds, setSendingConversationIds] = useState([]);
+  const sendMessageInFlightRef = useRef(new Set());
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [error, setError] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
@@ -321,11 +335,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const [otherContact, setOtherContact] = useState(null);
   const [myContact, setMyContact] = useState({ phone: "", whatsapp: "", contact_email: "" });
   const [showContactEditor, setShowContactEditor] = useState(false);
+  const saveContactInFlightRef = useRef(false);
   const [showChatMenu, setShowChatMenu] = useState(false);
   const [showContactDetails, setShowContactDetails] = useState(false);
   const [blockedPairs, setBlockedPairs] = useState([]);
   const [blockRelationshipsLoaded, setBlockRelationshipsLoaded] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState([]);
+  const reportUserInFlightRef = useRef(false);
+  const blockUserInFlightRef = useRef(false);
+  const unblockUserInFlightRef = useRef(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -342,10 +360,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
   const recordingCancelledRef = useRef(false);
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
+  const currentUserIdRef = useRef(user.id);
+  currentUserIdRef.current = user.id;
   const conversationLoadSequenceRef = useRef(0);
+  const blockRelationshipsRequestIdRef = useRef(0);
   const componentMountedRef = useRef(true);
   const activeAudioRef = useRef(null);
   const dialogRef = useRef(null);
+  const imageLightboxRef = useRef(null);
   const keyboardOverlayStateRef = useRef({});
   const chatMessagesRef = useRef(null);
   const shouldAutoScrollRef = useRef(true);
@@ -363,6 +385,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function loadConversations({ silent = false } = {}) {
     const requestId = ++conversationLoadSequenceRef.current;
+    const ownerId = user.id;
+    const isCurrentLoad = () =>
+      requestId === conversationLoadSequenceRef.current &&
+      currentUserIdRef.current === ownerId;
     if (!silent) setLoading(true);
     setConversationLoadError("");
 
@@ -371,14 +397,15 @@ export default function Messages({ language = "EN", user, initialConversationId,
       const rows = [];
       for (let offset = 0; ; offset += pageSize) {
         const { data, error: conversationError } = await supabase.from("conversations").select("*")
-          .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+          .or(`buyer_id.eq.${ownerId},seller_id.eq.${ownerId}`)
           .order("created_at", { ascending: false })
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentLoad()) return;
         if (conversationError) throw conversationError;
         rows.push(...(data || []));
         if (!data || data.length < pageSize) break;
       }
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentLoad()) return;
 
       const ids = rows.map(row => row.id);
       const userIds = [...new Set(rows.flatMap(row => [row.buyer_id, row.seller_id]))];
@@ -390,6 +417,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const batch = listingIds.slice(index, index + 100);
         const { data, error } = await supabase.from("listings")
           .select("id,title,city,price").in("id", batch);
+        if (!isCurrentLoad()) return;
         if (error) throw error;
         (data || []).forEach(row => listingMap.set(row.id, row));
       }
@@ -397,12 +425,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
         const batch = userIds.slice(index, index + 100);
         const { data, error } = await supabase.from("profiles")
           .select("id,display_name,avatar_url,identity_verified").in("id", batch);
+        if (!isCurrentLoad()) return;
         if (error) throw error;
         (data || []).forEach(row => profileMap.set(row.id, row));
       }
 
       const { data: ownContact, error: contactError } = await supabase.from("user_contact_details")
-        .select("user_id,phone,whatsapp,contact_email").eq("user_id", user.id).maybeSingle();
+        .select("user_id,phone,whatsapp,contact_email").eq("user_id", ownerId).maybeSingle();
+      if (!isCurrentLoad()) return;
       if (contactError) throw contactError;
 
       const latest = new Map();
@@ -416,6 +446,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .range(offset, offset + pageSize - 1);
+          if (!isCurrentLoad()) return;
           if (error) throw error;
           (data || []).forEach(message => {
             if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message);
@@ -427,20 +458,21 @@ export default function Messages({ language = "EN", user, initialConversationId,
           const { data, error } = await supabase.from("messages")
             .select("conversation_id")
             .in("conversation_id", conversationIds)
-            .neq("sender_id", user.id)
+            .neq("sender_id", ownerId)
             .is("read_at", null)
             .range(offset, offset + pageSize - 1);
+          if (!isCurrentLoad()) return;
           if (error) throw error;
           (data || []).forEach(message => {
             unread.set(message.conversation_id, (unread.get(message.conversation_id) || 0) + 1);
           });
           if (!data || data.length < pageSize) break;
         }
-        if (requestId !== conversationLoadSequenceRef.current) return;
+        if (!isCurrentLoad()) return;
       }
 
       const enriched = rows.map(row => {
-        const other = row.buyer_id === user.id ? row.seller_id : row.buyer_id;
+        const other = row.buyer_id === ownerId ? row.seller_id : row.buyer_id;
         return {
           ...row,
           listing: listingMap.get(row.listing_id),
@@ -453,7 +485,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         };
       }).sort((a, b) => new Date(b.lastMessage?.created_at || b.created_at) - new Date(a.lastMessage?.created_at || a.created_at));
 
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentLoad()) return;
       setConversations(enriched);
       setMyContact(ownContact || { phone: "", whatsapp: "", contact_email: user.email || "" });
       setLoading(false);
@@ -467,7 +499,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
         }
       }
     } catch (conversationError) {
-      if (requestId !== conversationLoadSequenceRef.current) return;
+      if (!isCurrentLoad()) return;
       setConversationLoadError(t("Could not load conversations. Please try again."));
       if (!silent) setConversations([]);
       setLoading(false);
@@ -475,9 +507,13 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
   useEffect(() => { loadConversations(); }, [user.id]);
   async function loadBlockRelationships() {
+    const ownerId = user.id;
+    const requestId = ++blockRelationshipsRequestIdRef.current;
+    const isCurrentRequest = () => requestId === blockRelationshipsRequestIdRef.current;
     const { data, error: blockError } = await supabase.from("user_blocks")
       .select("blocker_id,blocked_id")
-      .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`);
+      .or(`blocker_id.eq.${ownerId},blocked_id.eq.${ownerId}`);
+    if (!isCurrentRequest()) return;
     if (blockError) {
       setError(t("Could not load your blocked users. Please try again."));
       return;
@@ -485,7 +521,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const rows = data || [];
     setBlockedPairs(rows);
     setBlockRelationshipsLoaded(true);
-    const blockedIds = rows.filter(row => row.blocker_id === user.id).map(row => row.blocked_id);
+    const blockedIds = rows.filter(row => row.blocker_id === ownerId).map(row => row.blocked_id);
     if (!blockedIds.length) {
       setBlockedUsers([]);
       return;
@@ -493,6 +529,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const { data: profiles, error: profileError } = await supabase.from("profiles")
       .select("id,display_name,avatar_url")
       .in("id", blockedIds);
+    if (!isCurrentRequest()) return;
     if (profileError) {
       setBlockedUsers(blockedIds.map(id => ({ id, name: t("GoMarket user"), avatar: "" })));
       return;
@@ -505,7 +542,14 @@ export default function Messages({ language = "EN", user, initialConversationId,
     })));
   }
 
-  useEffect(() => { loadBlockRelationships(); }, [user.id]);
+  useEffect(() => {
+    blockRelationshipsRequestIdRef.current += 1;
+    setBlockedPairs([]);
+    setBlockedUsers([]);
+    setBlockRelationshipsLoaded(false);
+    loadBlockRelationships();
+    return () => { blockRelationshipsRequestIdRef.current += 1; };
+  }, [user.id]);
   useEffect(() => { try { localStorage.setItem(`gomarket-hidden-chats:${user.id}`, JSON.stringify(hiddenConversationIds)); } catch {} }, [hiddenConversationIds, user.id]);
   function hideSelectedConversation() {
     if (!selectedId || !window.confirm(t("Hide this conversation from your inbox on this device? The other person will keep the chat and its messages."))) return;
@@ -610,8 +654,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   conversationsRef.current = conversations;
 
   async function markConversationSeen(conversationId, list) {
-    const unseen = list.filter(m => m.sender_id !== user.id && !m.read_at).map(m => m.id);
+    const readerId = user.id;
+    const unseen = list.filter(m => m.sender_id !== readerId && !m.read_at).map(m => m.id);
     if (!unseen.length) return;
+    const isCurrentAccount = () => currentUserIdRef.current === readerId;
 
     // Keep each update bounded and scoped to the conversation, using one
     // timestamp so all receipts in this batch are consistent.
@@ -622,19 +668,24 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .update({ read_at: readAt })
         .eq("conversation_id", conversationId)
         .in("id", batch)
+        .neq("sender_id", readerId)
         .is("read_at", null);
+      if (!isCurrentAccount()) return;
       if (readError) {
         setError(t("Could not update message status. Please try again."));
         return;
       }
     }
+    if (!isCurrentAccount()) return;
 
     const seenIds = new Set(unseen);
-    setMessages(current => current.map(message =>
-      seenIds.has(message.id) && !message.read_at
-        ? { ...message, read_at: readAt }
-        : message
-    ));
+    if (selectedIdRef.current === conversationId) {
+      setMessages(current => current.map(message =>
+        seenIds.has(message.id) && !message.read_at
+          ? { ...message, read_at: readAt }
+          : message
+      ));
+    }
     setConversations(current => current.map(conversation =>
       conversation.id === conversationId
         ? { ...conversation, unreadCount: 0 }
@@ -932,6 +983,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function startVoiceRecording() {
+    if (!VOICE_MESSAGE_RECORDING_ENABLED) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError(t("Voice recording is not supported. Please use an updated browser over HTTPS."));
       return;
@@ -1066,6 +1118,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
   }
 
   async function sendVoiceMessage() {
+    if (!VOICE_MESSAGE_RECORDING_ENABLED) return;
     const conversationId = selectedId;
     const preview = voicePreview;
     if (!preview || !conversationId || voiceBusy || blocked) return;
@@ -1076,6 +1129,8 @@ export default function Messages({ language = "EN", user, initialConversationId,
     try {
       if (preview.preparing) throw new Error(t("Please wait until the voice preview is ready."));
       if (preview.conversionError) throw new Error(preview.conversionError);
+      if (!(preview.blob instanceof Blob) || !preview.blob.size) throw new Error(t("The voice recording is empty. Please record again."));
+      if (preview.blob.size > 10 * 1024 * 1024) throw new Error(t("Voice recordings must be 10 MB or smaller. Please record a shorter message."));
       const extension = "wav";
       audioPath = user.id + "/" + conversationId + "/" + Date.now() + "." + extension;
       const { error: uploadError } = await supabase.storage.from("chat-audio").upload(audioPath, preview.blob, { contentType: "audio/wav", upsert: false });
@@ -1126,6 +1181,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
   // Fetch private contact details only for the selected, unblocked conversation.
   useEffect(() => {
     let active = true;
+    const accountId = user.id;
+    const conversationId = selectedId;
+    const isCurrentContactRequest = () =>
+      active && currentUserIdRef.current === accountId && selectedIdRef.current === conversationId;
     setOtherContact(null);
     setShowContactDetails(false);
     setShowContactEditor(false);
@@ -1138,9 +1197,9 @@ export default function Messages({ language = "EN", user, initialConversationId,
         .select("user_id,phone,whatsapp,contact_email")
         .eq("user_id", otherParticipantId)
         .maybeSingle();
-      if (!active) return;
+      if (!isCurrentContactRequest()) return;
       if (contactError) setError(t("Could not load contact details. Please try again."));
-      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== user.id ? data : null);
+      setOtherContact(data && data.user_id === otherParticipantId && data.user_id !== accountId ? data : null);
     }
     loadOtherContact();
     return () => { active = false; };
@@ -1152,38 +1211,73 @@ export default function Messages({ language = "EN", user, initialConversationId,
     const draftToSend = draft;
     const photoToSend = photo;
     const replyToSend = replyingTo;
-    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked) return;
+    const senderId = user.id;
+    const lockKey = `${senderId}:${conversationId}`;
+    if ((!draftToSend.trim() && !photoToSend) || !conversationId || sending || blocked || sendMessageInFlightRef.current.has(lockKey)) return;
+    sendMessageInFlightRef.current.add(lockKey);
     const draftRisk = detectChatSafetyRisk(draftToSend);
-    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) return;
-    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller. Send anyway?"))) return;
+    if (draftRisk === "code" && !window.confirm(t("This message may contain a password or verification code. Never share these with anyone. Send anyway?"))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
+    if ((draftRisk === "deposit" || draftRisk === "transfer") && !window.confirm(t("This message mentions advance payment or money transfers. Never pay before seeing the item and verifying the seller."))) {
+      sendMessageInFlightRef.current.delete(lockKey);
+      return;
+    }
     setSendingConversationIds(current => current.includes(conversationId) ? current : [...current, conversationId]);setError("");
     let imagePath=null;
     let messageInserted = false;
     try {
       if(photoToSend){
         if(!["image/jpeg","image/png","image/webp"].includes(photoToSend.type)||photoToSend.size>5*1024*1024) throw new Error(t("Choose a JPG, PNG or WebP image under 5 MB."));
-        const path=`${user.id}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+        const path=`${senderId}/${conversationId}/${Date.now()}-${photoToSend.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
         const {error:uploadError}=await supabase.storage.from("chat-photos").upload(path,photoToSend,{contentType:photoToSend.type,upsert:false});
         if(uploadError) throw uploadError;
         imagePath=path;
       }
-      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id:conversationId,sender_id:user.id,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
+      const {data,error:sendError}=await supabase.from("messages").insert({conversation_id: conversationId, sender_id: senderId,body:draftToSend.trim()||"📷 Photo",image_url:imagePath,reply_to_id:replyToSend?.id||null}).select().single();
       if(sendError) throw sendError;
       messageInserted = true;
-      let next=data;
-      if(imagePath){const {data:signed}=await supabase.storage.from("chat-photos").createSignedUrl(imagePath,3600);next={...data,signedImage:signed?.signedUrl||""};}
-      if (selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
-      setDraftsByConversation(current=>{
+      let next = data;
+      if (imagePath) {
+        try {
+          const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(imagePath, 3600);
+          next = { ...data, signedImage: signed?.signedUrl || "" };
+        } catch {
+          // The message is already persisted; signing failure must not report a failed send.
+          next = { ...data, signedImage: "" };
+        }
+      }
+      if (user?.id === senderId && selectedIdRef.current === conversationId) setMessages(current=>current.some(m=>m.id===next.id)?current:[...current,next]);
+      if (user?.id === senderId) {
+        setDraftsByConversation(current=>{
         if (current[conversationId] !== draftToSend) return current;
         const next={...current};delete next[conversationId];return next;
-      });
-      if (selectedIdRef.current === conversationId) {
+        });
+      }
+      if (user?.id === senderId && selectedIdRef.current === conversationId) {
         if (photoToSend) setPhoto(current => current === photoToSend ? null : current);
         setReplyingTo(current => (current?.id || null) === (replyToSend?.id || null) ? null : current);
       }
-      loadConversations();
-    } catch(e){if(imagePath && !messageInserted) await supabase.storage.from("chat-photos").remove([imagePath]);if(selectedIdRef.current===conversationId)setError(getChatUploadError(e, t, t("Could not send message. Please try again.")));}
-    finally{setSendingConversationIds(current => current.filter(id => id !== conversationId));}
+      if (user?.id === senderId) loadConversations();
+    } catch (error) {
+      if (imagePath && !messageInserted) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from("chat-photos").remove([imagePath]);
+          if (cleanupError) console.warn("Could not clean up an unsent chat photo upload.");
+        } catch {
+          console.warn("Could not clean up an unsent chat photo upload.");
+        }
+      }
+      if (user?.id === senderId && selectedIdRef.current === conversationId) {
+        setError(getChatUploadError(error, t, t("Could not send message. Please try again.")));
+      }
+    } finally {
+      sendMessageInFlightRef.current.delete(lockKey);
+      if (user?.id === senderId) {
+        setSendingConversationIds(current => current.filter(id => id !== conversationId));
+      }
+    }
   }
 
   async function toggleReaction(message, reaction) {
@@ -1247,68 +1341,158 @@ export default function Messages({ language = "EN", user, initialConversationId,
 
   async function saveContact(event){
     event.preventDefault();
-    const payload={user_id:user.id,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
-    const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
-    if(saveError)setError(t("Could not save your contact details. Please try again."));else{setShowContactEditor(false);}
+    if (!user?.id || saveContactInFlightRef.current) return;
+    const accountId = user.id;
+    const payload={user_id:accountId,phone:myContact.phone.trim(),whatsapp:myContact.whatsapp.trim(),contact_email:myContact.contact_email.trim()};
+    saveContactInFlightRef.current = true;
+    try {
+      const {error:saveError}=await supabase.from("user_contact_details").upsert(payload,{onConflict:"user_id"});
+      if (user?.id !== accountId) return;
+      if(saveError)setError(t("Could not save your contact details. Please try again."));
+      else{setShowContactEditor(false);}
+    } catch {
+      if (user?.id === accountId) setError(t("Could not save your contact details. Please try again."));
+    } finally {
+      saveContactInFlightRef.current = false;
+    }
   }
 
   async function reportUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id) return;
-    const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
-    if (reason === null) return;
-    const cleanReason = reason.trim();
-    if (cleanReason.length < 3 || cleanReason.length > 1000) {
-      setError(t("Please enter a report reason between 3 and 1000 characters."));
-      return;
+    if (!selected?.otherUserId || selected.otherUserId === user.id || reportUserInFlightRef.current) return;
+    const reporterId = user.id;
+    const conversationId = selected.id;
+    const reportedUserId = selected.otherUserId;
+    reportUserInFlightRef.current = true;
+    try {
+      const reason = window.prompt(t("Tell us why you are reporting this user (spam, scam, harassment, etc.):"));
+      if (reason === null) return;
+      const cleanReason = reason.trim();
+      if (cleanReason.length < 3 || cleanReason.length > 1000) {
+        if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+          setError(t("Please enter a report reason between 3 and 1000 characters."));
+        }
+        return;
+      }
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      const { error: reportError } = await supabase.from("user_reports").insert({
+        reporter_id: reporterId,
+        reported_user_id: reportedUserId,
+        conversation_id: conversationId,
+        reason: cleanReason
+      });
+      if (user?.id !== reporterId || selectedIdRef.current !== conversationId) return;
+      setError(reportError
+        ? getReportSubmissionError(reportError, t)
+        : t("Report submitted. Thank you for helping keep GoMarket safe."));
+    } catch {
+      if (user?.id === reporterId && selectedIdRef.current === conversationId) {
+        setError(t("Could not submit your report. Please try again."));
+      }
+    } finally {
+      reportUserInFlightRef.current = false;
     }
-    const { error: reportError } = await supabase.from("user_reports").insert({
-      reporter_id: user.id,
-      reported_user_id: selected.otherUserId,
-      conversation_id: selected.id,
-      reason: cleanReason
-    });
-    setError(reportError
-      ? t("Could not submit your report. Please try again.")
-      : t("Report submitted. Thank you for helping keep GoMarket safe."));
   }
 
   async function blockUser(){
-    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe) return;
-    if (!window.confirm(`${t("Block")} ${selected.otherName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
-    const { error: blockError } = await supabase.from("user_blocks")
-      .upsert({ blocker_id: user.id, blocked_id: selected.otherUserId }, { onConflict: "blocker_id,blocked_id" });
-    if (blockError) {
-      setError(t("Could not block this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.some(row => row.blocker_id === user.id && row.blocked_id === selected.otherUserId)
-        ? current
-        : [...current, { blocker_id: user.id, blocked_id: selected.otherUserId }]);
-      setBlockedUsers(current => current.some(person => person.id === selected.otherUserId)
-        ? current
-        : [...current, { id: selected.otherUserId, name: selected.otherName, avatar: selected.otherAvatar || "" }]);
-      setOtherContact(null);
-      setShowContactDetails(false);
-      setShowContactEditor(false);
-      setError(t("User blocked. Messaging is disabled for this conversation."));
+    if (!selected?.otherUserId || selected.otherUserId === user.id || blockedByMe || blockUserInFlightRef.current) return;
+    const blockerId = user.id;
+    const conversationId = selected.id;
+    const blockedId = selected.otherUserId;
+    const blockedName = selected.otherName;
+    const blockedAvatar = selected.otherAvatar || "";
+    blockUserInFlightRef.current = true;
+    try {
+      if (!window.confirm(`${t("Block")} ${blockedName}? ${t("You will no longer be able to exchange messages in this conversation.")}`)) return;
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      const { error: blockError } = await supabase.from("user_blocks")
+        .upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: "blocker_id,blocked_id" });
+      if (user?.id !== blockerId || selectedIdRef.current !== conversationId) return;
+      if (blockError) {
+        setError(t("Could not block this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.some(row => row.blocker_id === blockerId && row.blocked_id === blockedId)
+          ? current
+          : [...current, { blocker_id: blockerId, blocked_id: blockedId }]);
+        setBlockedUsers(current => current.some(person => person.id === blockedId)
+          ? current
+          : [...current, { id: blockedId, name: blockedName, avatar: blockedAvatar }]);
+        setOtherContact(null);
+        setShowContactDetails(false);
+        setShowContactEditor(false);
+        setError(t("User blocked. Messaging is disabled for this conversation."));
+      }
+    } catch {
+      if (user?.id === blockerId && selectedIdRef.current === conversationId) {
+        setError(t("Could not block this user. Please try again."));
+      }
+    } finally {
+      blockUserInFlightRef.current = false;
     }
   }
 
   async function unblockUser(targetUserId = selected?.otherUserId){
-    if (!targetUserId || !blockedPairs.some(row => row.blocker_id === user.id && row.blocked_id === targetUserId)) return;
-    const { error: unblockError } = await supabase.from("user_blocks").delete()
-      .eq("blocker_id", user.id)
-      .eq("blocked_id", targetUserId);
-    if (unblockError) {
-      setError(t("Could not unblock this user. Please try again."));
-    } else {
-      setBlockedPairs(current => current.filter(row =>
-        !(row.blocker_id === user.id && row.blocked_id === targetUserId)
-      ));
-      setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
-      setError(t("User unblocked. You can message each other again unless they have blocked you."));
-      void loadConversations();
+    const blockerId = user.id;
+    if (!targetUserId || unblockUserInFlightRef.current || !blockedPairs.some(row => row.blocker_id === blockerId && row.blocked_id === targetUserId)) return;
+    unblockUserInFlightRef.current = true;
+    try {
+      const { error: unblockError } = await supabase.from("user_blocks").delete()
+        .eq("blocker_id", blockerId)
+        .eq("blocked_id", targetUserId);
+      if (user?.id !== blockerId) return;
+      if (unblockError) {
+        setError(t("Could not unblock this user. Please try again."));
+      } else {
+        setBlockedPairs(current => current.filter(row =>
+          !(row.blocker_id === blockerId && row.blocked_id === targetUserId)
+        ));
+        setBlockedUsers(current => current.filter(person => person.id !== targetUserId));
+        setError(t("User unblocked. You can message each other again unless they have blocked you."));
+        void loadConversations();
+      }
+    } catch {
+      if (user?.id === blockerId) setError(t("Could not unblock this user. Please try again."));
+    } finally {
+      unblockUserInFlightRef.current = false;
     }
   }
+  useEffect(() => {
+    if (!previewImage) return undefined;
+    const lightbox = imageLightboxRef.current;
+    if (!lightbox) return undefined;
+    const previousActiveElement = document.activeElement;
+    const getFocusable = () => [...lightbox.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)]
+      .filter(isFocusableDialogElement);
+    const focusFirst = () => (getFocusable()[0] || lightbox).focus();
+    focusFirst();
+    const handleKeyDown = event => {
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        lightbox.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === lightbox || document.activeElement === first || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !lightbox.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const handleFocusIn = event => {
+      if (!lightbox.contains(event.target)) focusFirst();
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("focusin", handleFocusIn, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("focusin", handleFocusIn, true);
+      restoreDialogFocus(previousActiveElement);
+    };
+  }, [previewImage]);
 
   // Keep keyboard focus inside the inbox and let Escape close the topmost panel.
   // State is read from a ref so opening a picker does not reset keyboard focus.
@@ -1337,12 +1521,11 @@ export default function Messages({ language = "EN", user, initialConversationId,
         else state.onClose?.();
         return;
       }
+      if (state.previewImage) return;
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const focusable = [...dialog.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )].filter(element => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      const focusable = [...dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)].filter(isFocusableDialogElement);
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
@@ -1350,7 +1533,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      if (event.shiftKey && (document.activeElement === dialog || document.activeElement === first || !dialog.contains(document.activeElement))) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
@@ -1358,15 +1541,22 @@ export default function Messages({ language = "EN", user, initialConversationId,
         first.focus();
       }
     };
+    const handleDialogFocusIn = event => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(event.target)) dialog.focus();
+    };
     document.addEventListener("keydown", handleDialogKeyDown);
+    document.addEventListener("focusin", handleDialogFocusIn, true);
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
-      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+      document.removeEventListener("focusin", handleDialogFocusIn, true);
+      restoreDialogFocus(previousActiveElement);
     };
   }, []);
 
   return <div className="messages-backdrop"><section ref={dialogRef} tabIndex={-1} className="messages-window" role="dialog" aria-modal="true" aria-label={t("Messages")}>
-    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions"><div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div><button type="button" className="messages-global-theme-button" onClick={()=>setShowBlockedUsers(value=>!value)} aria-expanded={showBlockedUsers} aria-controls="messages-blocked-users-panel">{t("People you blocked")}</button><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
+    <header className={selected ? "messages-header chat-open-header" : "messages-header"}><div><span className="eyebrow">{t("GOMARKET INBOX")}</span><h2>{t("Messages")}</h2></div><div className="messages-header-actions">{CHAT_THEMES_ENABLED && (<div className="messages-global-theme-wrap"><button type="button" className="messages-global-theme-button" onClick={()=>setShowGlobalThemePicker(v=>!v)} aria-expanded={showGlobalThemePicker} aria-label={t("Default chat theme")}>◐ <span>{t("Default theme")}</span></button>{showGlobalThemePicker&&<div className="messages-global-theme-picker"><strong>{t("Default theme for all chats")}</strong><p>{t("Choose the starting look for every conversation. Individual chats can still have their own theme.")}</p><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={globalTheme===theme.id?"active":""} aria-pressed={globalTheme===theme.id} onClick={()=>{chooseChatTheme(theme.id,true);setShowGlobalThemePicker(false);}}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div></div>}</div>)}
+<button type="button" className="messages-global-theme-button" onClick={()=>setShowBlockedUsers(value=>!value)} aria-expanded={showBlockedUsers} aria-controls="messages-blocked-users-panel">{t("People you blocked")}</button><button className="close-button" onClick={onClose} aria-label={t("Close messages")} title={t("Close messages")}>×</button></div></header>
     {showBlockedUsers&&<div id="messages-blocked-users-panel" className="messages-blocked-users-panel" style={{padding:"12px 18px",borderBottom:"1px solid var(--border-color, #e5e7eb)",background:"var(--surface, #fff)"}}><strong>{t("People you blocked")}</strong>{blockedUsers.length===0?<p>{t("You have not blocked anyone.")}</p>:blockedUsers.map(person=><div key={person.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"8px 0"}}><span style={{display:"flex",alignItems:"center",gap:8}}>{person.avatar?<img src={person.avatar} alt="" style={{width:32,height:32,borderRadius:"50%",objectFit:"cover"}}/>:<span aria-hidden="true">👤</span>}<span>{person.name}</span></span><button type="button" className="secondary-button" onClick={()=>unblockUser(person.id)}>{t("Unblock")}</button></div>)}</div>}
     <div className={selected ? "messages-layout chat-only" : "messages-layout conversation-only"}><aside className="conversation-list">
       <input type="search" className="conversation-search" aria-label={t("Search conversations")} value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder={t("Search chats…")}/><div className="conversation-filters"><button type="button" className={!showHiddenConversations&&!unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&!unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(false);}}>{t("All chats")}</button><button type="button" className={!showHiddenConversations&&unreadOnly?"active":""} aria-pressed={!showHiddenConversations&&unreadOnly} onClick={()=>{setShowHiddenConversations(false);setUnreadOnly(true);}}>{t("Unread")}{conversations.reduce((sum,c)=>sum+c.unreadCount,0)>0&&<i>{conversations.reduce((sum,c)=>sum+c.unreadCount,0)}</i>}</button><button type="button" className={showHiddenConversations?"active":""} aria-pressed={showHiddenConversations} onClick={()=>{setShowHiddenConversations(true);setUnreadOnly(false);}}>{t("Hidden")} {hiddenConversationIds.length>0&&<i>{hiddenConversationIds.length}</i>}</button></div>
@@ -1376,7 +1566,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       </button>)}
     </aside>{!selected&&<section className="chat-panel chat-empty-panel" aria-label={t("Conversation preview")}><div className="messages-empty"><span>💬</span><h3>{t("Your conversations")}</h3><p>{t("Choose a conversation to open your chat.")}</p></div></section>}{selected&&<section className="chat-panel" data-chat-theme={activeTheme.id} style={{"--chat-wallpaper":activeTheme.bg,"--chat-mine":activeTheme.mine,"--chat-theirs":activeTheme.theirs}}><div className="chat-title">
       <div className="chat-titlebar"><button type="button" className="chat-back-button" onClick={()=>setSelectedId(null)} aria-label={t("Back to conversations")}>‹ <span>{t("Back")}</span></button><button type="button" className="chat-person chat-person-profile-button" onClick={() => onOpenSellerProfile?.(selected.otherUserId)} aria-label={t("Open seller profile")}><span className="chat-person-avatar">{selected.otherAvatar?<img src={selected.otherAvatar} alt="" />:(selected.otherName||"G").trim().charAt(0).toUpperCase()}</span><span className="chat-person-details"><strong>{selected.otherName}{selected.otherIdentityVerified&&<VerifiedBadge language={language} />}</strong><span className={isOnline?"presence-online":""}>{isTyping?t("typing…"):isOnline?t("online"):t("offline")} · {selected.listing?.title||t("Marketplace listing")}</span><small>{t("View seller profile")}</small></span></button>
-      <div className="chat-menu-wrap"><button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button><button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
+      <div className="chat-menu-wrap">{CHAT_THEMES_ENABLED && <button type="button" className="chat-theme-button" onClick={()=>setShowThemePicker(v=>!v)} aria-expanded={showThemePicker}>{t("Theme")}</button>}<button type="button" className="chat-menu-button" aria-label={t("Conversation options")} aria-expanded={showChatMenu} onClick={()=>setShowChatMenu(v=>!v)}>⋮</button>{showChatMenu&&<div className="chat-menu" role="dialog" aria-label={t("Conversation options")}><div className="chat-menu-heading"><strong>{t("Conversation options")}</strong><button type="button" className="chat-menu-close" onClick={()=>setShowChatMenu(false)} aria-label={t("Close menu")} title={t("Close")}>×</button></div>
         <button type="button" onClick={()=>{enableNotifications();setShowChatMenu(false);}}>{notificationsEnabled?t("Notifications on"):t("Enable notifications")}</button>
         <button type="button" aria-expanded={showContactEditor} onClick={()=>{setShowContactEditor(v=>!v);setShowChatMenu(false);}}>{t("Edit my contact")}</button>
         <button type="button" onClick={()=>{reportUser();setShowChatMenu(false);}}>{t("Report user")}</button>
@@ -1387,7 +1577,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
             ? <button type="button" disabled>{t("This user has blocked you")}</button>
             : <button type="button" className="danger-button" onClick={()=>{blockUser();setShowChatMenu(false);}}>{t("Block user")}</button>}
       </div>}</div>
-      {showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
+      {CHAT_THEMES_ENABLED && showThemePicker&&<div className="chat-theme-picker"><strong>{t("Personal chat theme")}</strong><div className="chat-theme-swatches">{themeOptions.map(theme=><button type="button" key={theme.id} className={activeTheme.id===theme.id?"active":""} aria-pressed={activeTheme.id===theme.id} onClick={()=>chooseChatTheme(theme.id)}><span style={{background:theme.bg}}><i style={{background:theme.mine}}/><i style={{background:theme.theirs}}/></span>{t(theme.label)}</button>)}</div><button type="button" className="chat-theme-global" onClick={()=>{chooseChatTheme(activeTheme.id,true);setShowThemePicker(false);}}>{t("Apply this theme to all chats")}</button><button type="button" className="chat-theme-global" onClick={()=>{resetSelectedChatTheme();setShowThemePicker(false);}}>{t("Use default theme for this chat")}</button></div>}
     </div>
     <button type="button" className="contact-details-toggle" aria-expanded={showContactDetails} onClick={()=>setShowContactDetails(v=>!v)}>{showContactDetails?t("Hide contact details"):t("View contact details")} <span>{showContactDetails?"−":"+"}</span></button>
     {showContactDetails&&<div className="contact-card"><b>{selected.buyer_id === user.id ? t("Seller’s contact details") : t("Buyer’s contact details")}</b>{otherContact?.phone&&<a href={`tel:${otherContact.phone}`}>{t("Phone")}: {otherContact.phone}</a>}{otherContact?.whatsapp&&<a href={`https://wa.me/${otherContact.whatsapp.replace(/\D/g,"")}`} target="_blank" rel="noreferrer">{t("WhatsApp")}: {otherContact.whatsapp}</a>}{otherContact?.contact_email&&<a href={`mailto:${otherContact.contact_email}`}>{t("Email")}: {otherContact.contact_email}</a>}{!otherContact&&<span>{t("This person has not shared contact details yet.")}</span>}</div>}
@@ -1401,7 +1591,7 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <label className="chat-photo-picker" title={t("Attach photo")}>＋<input type="file" aria-label={t("Attach photo")} accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={e=>{setPhoto(e.target.files?.[0]||null);e.target.value="";}}/></label>
       <button type="button" className="chat-emoji-toggle" title={t("Stickers and emoji")} aria-label={t("Open stickers and emoji")} aria-expanded={showEmojiPicker} onClick={()=>setShowEmojiPicker(v=>!v)}>🌟</button>
       <input value={draft} onChange={e=>handleDraftChange(e.target.value)} maxLength={4000} enterKeyHint="send" autoCapitalize="sentences" placeholder={blocked?t("Messaging blocked"):t("Write a message…")} aria-label={t("Write a message…")} disabled={blocked}/>
-      <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>
+      {VOICE_MESSAGE_RECORDING_ENABLED && <button type="button" className={recording?"voice-record-button recording":"voice-record-button"} onClick={recording?stopVoiceRecording:startVoiceRecording} disabled={blocked||voiceBusy||Boolean(voicePreview)} aria-pressed={recording} aria-label={recording?t("Stop recording"):t("Record voice message")}>{recording?"■":voiceBusy?"…":"🎤"}</button>}
       <button className="primary-button" type="submit" disabled={sending||blocked||(!draft.trim()&&!photo)}>{sending?t("Sending…"):t("Send")}</button>
     </form>
     {showEmojiPicker&&<div className="chat-emoji-picker sticker-picker" role="group" aria-label={t("Sticker packs")}>
@@ -1409,10 +1599,10 @@ export default function Messages({ language = "EN", user, initialConversationId,
       <div className="sticker-pack-tabs">{Object.keys(stickerPacks).map(pack=><button key={pack} type="button" className={activeStickerPack===pack?"active":""} aria-pressed={activeStickerPack===pack} onClick={()=>setActiveStickerPack(pack)}>{t(pack)}</button>)}</div>
       <div className="sticker-pack-grid">{(stickerPacks[activeStickerPack]||[]).map((emoji,index)=><button key={emoji} type="button" className={"sticker-tile sticker-tile-"+(index%6)} aria-label={t("Add sticker")+": "+emoji} title={t("Add sticker")} onClick={()=>setDraftsByConversation(current=>({...current,[selectedId]:(current[selectedId]||"")+emoji}))}><span>{emoji}</span></button>)}</div>
     </div>}
-    {recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
-    {voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
+    {VOICE_MESSAGE_RECORDING_ENABLED && recording&&<p className="voice-recording-status">● {t("Recording…")} {recordingSeconds}s <button type="button" onClick={stopVoiceRecording}>{t("Stop")}</button></p>}
+    {VOICE_MESSAGE_RECORDING_ENABLED && voicePreview&&<div className="voice-preview"><span>{t("Preview voice message")} ({voicePreview.seconds}s)</span>{voicePreview.preparing&&<small>{t("Preparing audio…")}</small>}{voicePreview.conversionError&&<small>{voicePreview.conversionError}</small>}<ChatAudioPlayer src={voicePreview.url} label={t("Preview voice message")} activeAudioRef={activeAudioRef} /><button type="button" onClick={discardVoiceMessage}>{t("Discard")}</button><button type="button" className="primary-button" onClick={sendVoiceMessage} disabled={voiceBusy||voicePreview.preparing||Boolean(voicePreview.conversionError)}>{voiceBusy?t("Sending…"):t("Send voice")}</button></div>}
     {photo&&<div className="chat-selected-photo"><img src={photoPreviewUrl} alt={t("Photo preview")}/><span>{photo.name}</span><button onClick={()=>setPhoto(null)} type="button">{t("Remove")}</button></div>}</section>}</div>
-    {previewImage&&<div className="chat-image-lightbox" role="dialog" aria-modal="true" onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
+    {previewImage&&<div ref={imageLightboxRef} tabIndex={-1} className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={t("Shared photo preview")} onClick={()=>setPreviewImage("")}><button type="button" onClick={()=>setPreviewImage("")} aria-label={t("Close photo")}>×</button><img src={previewImage} alt={t("Shared chat attachment")} onClick={event=>event.stopPropagation()}/></div>}
     {error&&<p className="messages-error" role="alert">{error}</p>}
   </section></div>;
 }

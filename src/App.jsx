@@ -7,6 +7,7 @@ import { supabase } from "./lib/supabase";
 import Messages from "./Messages";
 import AdminDashboard from "./AdminDashboard";
 import SellerPromotions from "./SellerPromotions";
+import { LISTING_PROMOTIONS_ENABLED, SERVICE_PAYMENTS_ENABLED } from "./lib/feature-flags.js";
 import SellerProfile from "./SellerProfile";
 import ReportListing from "./ReportListing";
 import SupportCenter from "./SupportCenter";
@@ -15,15 +16,17 @@ import CategoryFilterFields from "./CategoryFilterFields.js";
 import { matchesCategoryFilters, validateCategoryDetails, formatJobSalary, getComparableListingPrice, getVehicleDetailFields, getRentalPeriod } from "./lib/category-marketplace.js";
 import { formatSellerTenure } from "./lib/seller-reputation-utils.js";
 import MyAdRow from "./MyAdRow.js";
-import { formatListingPrice, getRemovedListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
+import { formatListingPrice, getRemovedListingStoragePaths, getListingStoragePaths, buildListingPayload, cleanupRemovedListingPhotos, cleanupUploadedListingPhotos, getSellerPauseUpdate, isSellerPaused, getActivePublicListings } from "./lib/my-ads-utils.js";
 import { matchesPriceFilters } from "./lib/market-filter-utils.js";
 import { addSavedSearch, getSavedSearchStorageKey, hasSearchCriteria, mergeSavedSearches, readSavedSearches, removeSavedSearch, restoreSearchSnapshot, writeSavedSearches } from "./lib/saved-searches.js";
 import { matchesListingSearch, getListingSearchScore } from "./lib/search-utils.js";
 import { parseListingFiltersFromUrl, serializeListingFiltersToSearch } from "./lib/listing-url-state.js";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
+import { clearListingDraft, readListingDraft, writeListingDraft } from "./lib/listing-drafts.js";
 
 const translations = {
   EN: {
-    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller verification", sellerTrustDesc: "Look for verification badges on seller profiles", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
+    tagline: "Buy and sell across Georgia", heroTitle: "Buy and sell in Georgia, fast and easy", heroDescription: "Find great local deals, discover trusted sellers and give your things a new home.", search: "Search products in Georgia...", searchButton: "Search", listingLoadError: "We could not load listings. Check your connection and try again.", retry: "Try again", browseAll: "Browse all", postFreeAd: "Post free ad", popular: "Popular:", sellerTrust: "Seller reputation", sellerTrustDesc: "Review seller ratings and account history", safeMessaging: "Safe messaging", safeMessagingDesc: "Keep buyer and seller conversations in GoMarket", freePost: "Free to post", freePostDesc: "Share your listing with people across Georgia", heroNoteTitle: "Good finds, close by", heroNoteText: "Discover more around Georgia", heroPin: "Batumi & beyond",
     location: "All Georgia", sell: "Post an ad", categories: "Browse categories",
     featured: "Fresh finds across Georgia", all: "All", view: "View details",
     noResults: "No listings found. Try another search.", postTitle: "Post your ad",
@@ -33,7 +36,7 @@ const translations = {
     condition: "Condition", used: "Used", new: "New", footer: "A simpler way to buy and sell in Georgia."
   },
   KA: {
-    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტები საქართველოში...", searchButton: "ძებნა", browseAll: "ყველას ნახვა", postFreeAd: "უფასო განცხადება", popular: "პოპულარული:", sellerTrust: "გამყიდველის ვერიფიკაცია", sellerTrustDesc: "შეამოწმე ვერიფიკაციის ნიშანი პროფილზე", safeMessaging: "უსაფრთხო მიმოწერა", safeMessagingDesc: "ესაუბრე მყიდველებსა და გამყიდველებს GoMarket-ში", freePost: "უფასო განთავსება", freePostDesc: "გააზიარე განცხადება მთელ საქართველოში", heroNoteTitle: "კარგი შეთავაზებები ახლოს", heroNoteText: "აღმოაჩინე მეტი საქართველოში", heroPin: "ბათუმი და სხვა ქალაქები",
+    tagline: "იყიდე და გაყიდე საქართველოს მასშტაბით", heroTitle: "იყიდე და გაყიდე საქართველოში მარტივად და სწრაფად", heroDescription: "იპოვე კარგი შეთავაზებები ადგილობრივებისგან და აღმოაჩინე სანდო გამყიდველები.", search: "მოძებნე პროდუქტები საქართველოში...", searchButton: "ძებნა", listingLoadError: "განცხადებების ჩატვირთვა ვერ მოხერხდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა.", retry: "ხელახლა ცდა", browseAll: "ყველას ნახვა", postFreeAd: "უფასო განცხადება", popular: "პოპულარული:", sellerTrust: "გამყიდველის რეპუტაცია", sellerTrustDesc: "ნახე გამყიდველის შეფასებები და ანგარიშის ისტორია", safeMessaging: "უსაფრთხო მიმოწერა", safeMessagingDesc: "ესაუბრე მყიდველებსა და გამყიდველებს GoMarket-ში", freePost: "უფასო განთავსება", freePostDesc: "გააზიარე განცხადება მთელ საქართველოში", heroNoteTitle: "კარგი შეთავაზებები ახლოს", heroNoteText: "აღმოაჩინე მეტი საქართველოში", heroPin: "ბათუმი და სხვა ქალაქები",
     location: "მთელი საქართველო", sell: "განათავსე განცხადება", categories: "კატეგორიები",
     featured: "ახალი განცხადებები საქართველოში", all: "ყველა", view: "დეტალების ნახვა",
     noResults: "განცხადებები ვერ მოიძებნა.", postTitle: "განათავსე განცხადება",
@@ -43,7 +46,7 @@ const translations = {
     condition: "მდგომარეობა", used: "მეორადი", new: "ახალი", footer: "იყიდე და გაყიდე მარტივად საქართველოში."
   },
   RU: {
-    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров в Грузии...", searchButton: "Найти", browseAll: "Смотреть все", postFreeAd: "Подать объявление", popular: "Популярное:", sellerTrust: "Проверка продавцов", sellerTrustDesc: "Ищите отметки проверки в профилях продавцов", safeMessaging: "Безопасные сообщения", safeMessagingDesc: "Общайтесь с покупателями и продавцами в GoMarket", freePost: "Бесплатное размещение", freePostDesc: "Разместите объявление для всей Грузии", heroNoteTitle: "Отличные находки рядом", heroNoteText: "Откройте больше по всей Грузии", heroPin: "Батуми и другие города",
+    tagline: "Покупайте и продавайте по всей Грузии", heroTitle: "Покупайте и продавайте в Грузии быстро и просто", heroDescription: "Находите выгодные предложения рядом и знакомьтесь с местными продавцами.", search: "Поиск товаров в Грузии...", searchButton: "Найти", listingLoadError: "Не удалось загрузить объявления. Проверьте подключение и попробуйте ещё раз.", retry: "Повторить", browseAll: "Смотреть все", postFreeAd: "Подать объявление", popular: "Популярное:", sellerTrust: "Репутация продавца", sellerTrustDesc: "Смотрите оценки продавца и историю аккаунта", safeMessaging: "Безопасные сообщения", safeMessagingDesc: "Общайтесь с покупателями и продавцами в GoMarket", freePost: "Бесплатное размещение", freePostDesc: "Разместите объявление для всей Грузии", heroNoteTitle: "Отличные находки рядом", heroNoteText: "Откройте больше по всей Грузии", heroPin: "Батуми и другие города",
     location: "Вся Грузия", sell: "Разместить объявление", categories: "Категории",
     featured: "Новые объявления по всей Грузии", all: "Все", view: "Подробнее",
     noResults: "Объявления не найдены.", postTitle: "Новое объявление",
@@ -189,10 +192,13 @@ export default function App() {
   const urlInitialized = useRef(false);
   const [listings, setListings] = useState([]);
   const [loadingListings, setLoadingListings] = useState(true);
+  const [listingLoadError, setListingLoadError] = useState(false);
   const [loadingMoreListings, setLoadingMoreListings] = useState(false);
   const [hasMoreListings, setHasMoreListings] = useState(false);
   const [totalListingCount, setTotalListingCount] = useState(0);
   const listingRequestId = useRef(0);
+  const loadMoreRequestRef = useRef(null);
+  const listingNextOffsetRef = useRef(0);
   const LISTING_PAGE_SIZE = 24;
   const [sellerTrust, setSellerTrust] = useState({});
   const [search, setSearch] = useState(initialUrlFilters.search);
@@ -217,15 +223,19 @@ export default function App() {
   const [featuredListingIds, setFeaturedListingIds] = useState([]);
   const [editingListing, setEditingListing] = useState(null);
   const [savingListing, setSavingListing] = useState(false);
+  const listingSubmitInFlight = useRef(false);
+  const conversationStartInFlightRef = useRef(new Set());
   const [selectedListing, setSelectedListing] = useState(null);
   const lastSyncedRouteRef = useRef("");
   const routeSyncRequestRef = useRef(0);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
-  const photoTouchStartX = useRef(0);
+  
+  const photoTouchStartX = useRef(null);
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
   const [categoryDetails, setCategoryDetails] = useState({});
+  const [hasListingDraft, setHasListingDraft] = useState(false);
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
@@ -237,6 +247,7 @@ export default function App() {
   const [reportingListing, setReportingListing] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const authUserIdRef = useRef(null);
+  const myAdsLoadRequestRef = useRef(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [selectedPhotos, setSelectedPhotos] = useState([]);
@@ -245,6 +256,9 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoriteListings, setFavoriteListings] = useState([]);
   const favoriteMutationsRef = useRef(new Set());
+  const listingDeleteInFlightRef = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
   const [loadingFavoriteListings, setLoadingFavoriteListings] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [filterCity, setFilterCity] = useState(initialUrlFilters.filterCity);
@@ -260,6 +274,20 @@ export default function App() {
   const [accessibilityMotion, setAccessibilityMotion] = useState(() => { try { return localStorage.getItem("gomarket-accessibility-motion") === "true"; } catch { return false; } });
   const [savedSearches, setSavedSearches] = useState([]);
   const [selectedSavedSearchId, setSelectedSavedSearchId] = useState("");
+
+  const authDialogRef = useRef(null);
+  const myAdsDialogRef = useRef(null);
+  const formDialogRef = useRef(null);
+  const listingDialogRef = useRef(null);
+  const photoViewerDialogRef = useRef(null);
+  const helpDialogRef = useRef(null);
+  useDialogFocus(authDialogRef, showAuth && !user);
+  useDialogFocus(myAdsDialogRef, showMyAds && !showForm && !showAdmin && !showSupport && !sellerProfileId);
+  useDialogFocus(formDialogRef, showForm);
+  useDialogFocus(listingDialogRef, Boolean(selectedListing) && !showPhotoViewer && !sellerProfileId && !reportingListing && !showAuth && !showForm && !showMessages && !showAdmin && !showSupport);
+  useDialogFocus(photoViewerDialogRef, showPhotoViewer);
+  useDialogFocus(helpDialogRef, showHelp);
+
 
   useEffect(() => {
     let active = true;
@@ -329,6 +357,12 @@ export default function App() {
   }, [user?.id]);
 
   useEffect(() => {
+    if (!SERVICE_PAYMENTS_ENABLED) {
+      setServicePaymentsLoading(false);
+      setServicePaymentsAvailable(false);
+      setServicePaymentOrders([]);
+      return undefined;
+    }
     if (!showMyAds || !user?.id) return undefined;
     let active = true;
     setServicePaymentsLoading(true);
@@ -398,6 +432,10 @@ export default function App() {
   }, [showPhotoViewer, showAccessibility, showNotifications, reportingListing, sellerProfileId, showMessages, showAdmin, showSupport, showHelp, showForm, selectedListing, showMyAds, showAuth, showFavorites]);
 
   useEffect(() => {
+    if (!LISTING_PROMOTIONS_ENABLED) {
+      setFeaturedListingIds([]);
+      return undefined;
+    }
     let active = true;
     supabase.from("listing_promotions").select("listing_id")
       .eq("status", "active").lte("starts_at", new Date().toISOString()).gt("expires_at", new Date().toISOString())
@@ -469,6 +507,7 @@ export default function App() {
     // source avoids a getSession() race overwriting a newer auth event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUserId = session?.user?.id ?? null;
+      if (authUserIdRef.current !== nextUserId) myAdsLoadRequestRef.current += 1;
       if (authUserIdRef.current !== null && authUserIdRef.current !== nextUserId) {
         // Never keep the previous account's privileged dashboard visible while
         // the next account's admin allowlist check is still in flight.
@@ -477,6 +516,40 @@ export default function App() {
         setShowMessages(false);
         setShowSupport(false);
         setActiveConversationId(null);
+        // Clear account-scoped data and drafts before the next account renders.
+        setShowMyAds(false);
+        setMyAds([]);
+        setServicePaymentOrders([]);
+        setServicePaymentsLoading(false);
+        setServicePaymentsAvailable(null);
+        setSellerStats({ active: 0, sold: 0, conversations: 0, messages: 0, views: 0 });
+        setSellerFollowers(0);
+        setFeaturedListingIds([]);
+        setNotifications([]);
+        setUnreadMessages(0);
+        setShowNotifications(false);
+        setShowFavorites(false);
+        setFavoriteIds([]);
+        setFavoriteListings([]);
+        setLoadingFavoriteListings(false);
+        setSavedSearches([]);
+        setSelectedSavedSearchId("");
+        setSellerTrust({});
+        setSelectedListing(null);
+        setSellerProfileId(null);
+        setReportingListing(null);
+        setShowPhotoViewer(false);
+        setSelectedPhotoIndex(0);
+        setSelectedPhotos([]);
+        setRemainingEditPhotos([]);
+        setCategoryDetails({});
+        setForm({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+        setHasListingDraft(false);
+        setSavingListing(false);
+        setShowHelp(false);
+        setNotice("");
+        setEditingListing(null);
+        setShowForm(false);
       }
       authUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
@@ -505,6 +578,21 @@ export default function App() {
     });
 
     return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get("error_code");
+    if (errorCode !== "otp_expired" && errorCode !== "invalid_token") return;
+
+    setPasswordRecovery(false);
+    setShowAuth(true);
+    setNotice(language === "KA"
+      ? "პაროლის აღდგენის ბმული არასწორია ან ვადა გაუვიდა. მოითხოვეთ აღდგენის ახალი წერილი."
+      : language === "RU"
+        ? "Ссылка для сброса пароля недействительна или срок её действия истёк. Запросите новое письмо для сброса."
+        : "This password reset link is invalid or has expired. Request a new reset email.");
+    window.history.replaceState({}, document.title, window.location.pathname);
   }, []);
 
   // Record privacy-minimal activity while a signed-in user is actively using the app.
@@ -708,13 +796,13 @@ export default function App() {
     if (!sellerIds.length) { setSellerTrust({}); return () => { active = false; }; }
     async function loadSellerTrust() {
       const [profilesResult, reviewsResult] = await Promise.all([
-        supabase.from("profiles").select("id,phone_verified,email_verified,identity_verified,created_at").in("id", sellerIds),
+        supabase.from("profiles").select("id,phone_verified,email_verified,created_at").in("id", sellerIds),
         supabase.from("seller_reviews").select("seller_id,rating").in("seller_id", sellerIds)
       ]);
       if (!active) return;
       const trust = {};
       (profilesResult.data || []).forEach(profile => {
-        trust[profile.id] = { phoneVerified: Boolean(profile.phone_verified), emailVerified: Boolean(profile.email_verified), identityVerified: Boolean(profile.identity_verified), createdAt: profile.created_at || null, reviewCount: 0, averageRating: 0 };
+        trust[profile.id] = { phoneVerified: Boolean(profile.phone_verified), emailVerified: Boolean(profile.email_verified), createdAt: profile.created_at || null, reviewCount: 0, averageRating: 0 };
       });
       const totals = {};
       (reviewsResult.data || []).forEach(review => {
@@ -724,7 +812,7 @@ export default function App() {
       });
       Object.entries(totals).forEach(([sellerId, summary]) => {
         trust[sellerId] = {
-          ...(trust[sellerId] || { phoneVerified: false, emailVerified: false, identityVerified: false, createdAt: null }),
+          ...(trust[sellerId] || { phoneVerified: false, emailVerified: false, createdAt: null }),
           reviewCount: summary.count,
           averageRating: summary.count ? summary.total / summary.count : 0
         };
@@ -785,6 +873,7 @@ export default function App() {
   }, [debouncedSearch, selectedCategory, filterCity, filterCondition, filterCurrency, minPrice, maxPrice, sortBy, detailFilters]);
 
   async function requestListingPage(offset, append, requestId) {
+    setListingLoadError(false);
     if (append) setLoadingMoreListings(true);
     else setLoadingListings(true);
 
@@ -807,6 +896,7 @@ export default function App() {
 
       const count = Number(data?.[0]?.total_count || 0);
       const page = (data || []).map((row) => row.listing).filter(Boolean);
+      listingNextOffsetRef.current = offset + page.length;
       const activePage = getActivePublicListings(page).map((item) => ({
         ...item,
         emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
@@ -818,10 +908,11 @@ export default function App() {
         return [...current, ...activePage.filter((item) => !seen.has(String(item.id)))];
       });
       setTotalListingCount(count);
-      setHasMoreListings(offset + activePage.length < count);
+      setHasMoreListings(listingNextOffsetRef.current < count);
     } catch (error) {
       if (requestId === listingRequestId.current) {
         console.error("Could not load GoMarket listings:", error.message);
+        setListingLoadError(true);
       }
     } finally {
       if (requestId === listingRequestId.current) {
@@ -833,7 +924,10 @@ export default function App() {
 
   useEffect(() => {
     const requestId = ++listingRequestId.current;
+    loadMoreRequestRef.current = null;
+    listingNextOffsetRef.current = 0;
     setListings([]);
+    setListingLoadError(false);
     setHasMoreListings(false);
     setLoadingMoreListings(false);
     requestListingPage(0, false, requestId);
@@ -845,7 +939,13 @@ export default function App() {
   async function loadMoreListings() {
     if (!hasMoreListings || loadingMoreListings || loadingListings) return;
     const requestId = listingRequestId.current;
-    await requestListingPage(listings.length, true, requestId);
+    if (loadMoreRequestRef.current === requestId) return;
+    loadMoreRequestRef.current = requestId;
+    try {
+      await requestListingPage(listingNextOffsetRef.current, true, requestId);
+    } finally {
+      if (loadMoreRequestRef.current === requestId) loadMoreRequestRef.current = null;
+    }
   }
 
   useEffect(() => {
@@ -1051,22 +1151,42 @@ export default function App() {
     const categoryError = validateCategoryDetails(form.category, categoryDetails);
     if (categoryError) { setNotice(ui(categoryError)); return; }
 
+    const invalidPhoto = selectedPhotos.some(file =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size <= 0 || file.size > 5 * 1024 * 1024
+    );
+    if (invalidPhoto) {
+      setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
+      return;
+    }
     const keptPhotoUrls = editingListing ? remainingEditPhotos : [];
     if (selectedPhotos.length + keptPhotoUrls.length > 5) {
       setNotice(ui("A listing can have up to 5 photos in total. Remove some existing photos before adding more."));
       return;
     }
-    if (savingListing) return;
+    if (savingListing || listingSubmitInFlight.current) return;
+    // Lock before the duplicate lookup so rapid taps cannot start parallel publishes.
+    listingSubmitInFlight.current = true;
+    setSavingListing(true);
+
+    const ownerId = user.id;
+    const isCurrentOwner = () => currentUserIdRef.current === ownerId;
+    const staleAccountError = () => Object.assign(new Error("Listing submission cancelled after account change."), { code: "STALE_LISTING_SUBMISSION" });
 
     // Warn about likely duplicate active ads from this seller before uploading photos.
     try {
       const { data: existingAds, error: duplicateLookupError } = await supabase
         .from("listings")
         .select("id,title,price,category,city,status")
-        .eq("user_id", user.id)
+        .eq("user_id", ownerId)
         .eq("category", form.category)
         .eq("status", "active")
         .limit(100);
+      if (!isCurrentOwner()) {
+        listingSubmitInFlight.current = false;
+        setSavingListing(false);
+        return;
+      }
       if (duplicateLookupError) throw duplicateLookupError;
       const newTitle = normalizeSearchText(form.title);
       const newWords = new Set(newTitle.split(" ").filter((word) => word.length > 2));
@@ -1082,15 +1202,23 @@ export default function App() {
         return similarity >= 0.8 && (samePrice || normalizeCityName(item.city) === normalizeCityName(form.city));
       });
       if (possibleDuplicate && !window.confirm(ui("You may already have a similar active ad:") + " “" + possibleDuplicate.title + "”. " + ui("Do you still want to publish this ad?"))) {
+        listingSubmitInFlight.current = false;
+        setSavingListing(false);
         return;
       }
     } catch (duplicateError) {
       console.warn("Duplicate listing check could not be completed:", duplicateError.message);
-      setNotice(ui("We could not check for duplicate ads. You can still continue."));
-      window.setTimeout(() => setNotice(""), 3500);
+      if (isCurrentOwner()) {
+        setNotice(ui("We could not check for duplicate ads. You can still continue."));
+        window.setTimeout(() => setNotice(""), 3500);
+      }
     }
 
-    setSavingListing(true);
+    if (!isCurrentOwner()) {
+      listingSubmitInFlight.current = false;
+      setSavingListing(false);
+      return;
+    }
 
     const photoUrls = [];
     const uploadedPaths = [];
@@ -1099,13 +1227,14 @@ export default function App() {
       for (let index = 0; index < selectedPhotos.length; index += 1) {
         const file = selectedPhotos[index];
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${user.id}/${Date.now()}-${index}-${safeName}`;
+        const path = `${ownerId}/${Date.now()}-${index}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from("listing-photos")
           .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
 
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
+        if (!isCurrentOwner()) throw staleAccountError();
 
         const { data: publicData } = supabase.storage.from("listing-photos").getPublicUrl(path);
         photoUrls.push(publicData.publicUrl);
@@ -1113,15 +1242,15 @@ export default function App() {
 
       const listingPayload = buildListingPayload(form, categoryDetails, keptPhotoUrls, photoUrls);
       const query = editingListing
-        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", user.id)
-        : supabase.from("listings").insert({ ...listingPayload, user_id: user.id, expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+        ? supabase.from("listings").update(listingPayload).eq("id", editingListing.id).eq("user_id", ownerId)
+        : supabase.from("listings").insert({ ...listingPayload, user_id: ownerId });
       const { data, error } = await query.select().single();
 
       if (error) throw error;
 
       // Clean up removed objects only after the listing update has succeeded.
       if (editingListing) {
-        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, user.id);
+        const removedPaths = getRemovedListingStoragePaths(editingListing.photo_urls || [], keptPhotoUrls, ownerId);
         if (removedPaths.length) {
           const cleanupResult = await cleanupRemovedListingPhotos({
             supabase, listingId: editingListing.id, updatedDetails: data.details, removedPaths
@@ -1129,6 +1258,8 @@ export default function App() {
           if (cleanupResult.error) console.warn("Listing updated, but photo cleanup was skipped or incomplete:", cleanupResult.error.message);
         }
       }
+
+      if (!isCurrentOwner()) return;
 
       const newListing = {
         ...data,
@@ -1141,6 +1272,10 @@ export default function App() {
       setMyAds((current) => editingListing
         ? current.map((item) => String(item.id) === String(newListing.id) ? newListing : item)
         : [newListing, ...current]);
+      if (!editingListing) {
+        clearListingDraft(window.localStorage, ownerId);
+        setHasListingDraft(false);
+      }
       setShowForm(false);
       setEditingListing(null);
       setSelectedCategory("All");
@@ -1156,11 +1291,12 @@ export default function App() {
       if (cleanupResult.error) {
         console.warn("GoMarket could not safely clean up photos after a failed listing save:", cleanupResult.error);
       }
-      setNotice(ui(cleanupResult.error
+      if (currentUserIdRef.current === ownerId) setNotice(ui(cleanupResult.error
         ? "Your ad could not be saved. Some uploaded photos may remain temporarily; please contact support if this continues."
         : "Could not save your ad. Please try again."));
-      window.setTimeout(() => setNotice(""), 5000);
+      if (currentUserIdRef.current === ownerId) window.setTimeout(() => setNotice(""), 5000);
     } finally {
+      listingSubmitInFlight.current = false;
       setSavingListing(false);
     }
   }
@@ -1174,60 +1310,93 @@ export default function App() {
       return;
     }
 
-    if (!listing.user_id || listing.user_id === user.id) {
-      setNotice(listing.user_id === user?.id ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
+    const ownerId = user.id;
+    if (!listing.user_id || listing.user_id === ownerId) {
+      setNotice(listing.user_id === ownerId ? ui("This is your own listing.") : ui("Messaging is available on seller-published ads."));
       window.setTimeout(() => setNotice(""), 3500);
       return;
     }
 
-    const { data: existing, error: lookupError } = await supabase
-      .from("conversations")
-      .select("id")
-      .eq("listing_id", listing.id)
-      .eq("buyer_id", user.id)
-      .maybeSingle();
-
-    if (lookupError) {
+    const requestKey = `${ownerId}:${listing.id}`;
+    if (conversationStartInFlightRef.current.has(requestKey)) return;
+    conversationStartInFlightRef.current.add(requestKey);
+    const isCurrentOwner = () => currentUserIdRef.current === ownerId;
+    const showStartError = () => {
+      if (!isCurrentOwner()) return;
       setNotice(ui("Could not start this conversation. Please try again."));
       window.setTimeout(() => setNotice(""), 5000);
-      return;
-    }
+    };
 
-    let conversationId = existing?.id;
-    if (!conversationId) {
-      const { data: created, error: createError } = await supabase
+    try {
+      const { data: existing, error: lookupError } = await supabase
         .from("conversations")
-        .insert({
-          listing_id: listing.id,
-          buyer_id: user.id,
-          seller_id: listing.user_id
-        })
         .select("id")
-        .single();
+        .eq("listing_id", listing.id)
+        .eq("buyer_id", ownerId)
+        .maybeSingle();
 
-      if (createError) {
-        setNotice(ui("Could not start this conversation. Please try again."));
-        window.setTimeout(() => setNotice(""), 5000);
+      if (!isCurrentOwner()) return;
+      if (lookupError) {
+        showStartError();
         return;
       }
-      conversationId = created.id;
-    }
 
-    if (starterMessage) {
-      const { error: messageError } = await supabase.from("messages").insert({
-        conversation_id: conversationId,
-        sender_id: user.id,
-        body: starterMessage
-      });
-      if (messageError) {
-        setNotice(ui("Chat opened, but your starter message could not be sent. Please try again."));
-        window.setTimeout(() => setNotice(""), 5000);
+      let conversationId = existing?.id;
+      if (!conversationId) {
+        const { data: created, error: createError } = await supabase
+          .from("conversations")
+          .insert({
+            listing_id: listing.id,
+            buyer_id: ownerId,
+            seller_id: listing.user_id
+          })
+          .select("id")
+          .single();
+
+        if (!isCurrentOwner()) return;
+        if (createError || !created?.id) {
+          // A concurrent tab/request may have created the unique conversation first.
+          const { data: recovered, error: recoveryError } = await supabase
+            .from("conversations")
+            .select("id")
+            .eq("listing_id", listing.id)
+            .eq("buyer_id", ownerId)
+            .maybeSingle();
+
+          if (!isCurrentOwner()) return;
+          if (recoveryError || !recovered?.id) {
+            showStartError();
+            return;
+          }
+          conversationId = recovered.id;
+        } else {
+          conversationId = created.id;
+        }
       }
-    }
 
-    closeListingDetails();
-    setActiveConversationId(conversationId);
-    setShowMessages(true);
+      if (starterMessage) {
+        const { error: messageError } = await supabase.from("messages").insert({
+          conversation_id: conversationId,
+          sender_id: ownerId,
+          body: starterMessage
+        });
+        if (!isCurrentOwner()) return;
+        if (messageError) {
+          setNotice(ui("Chat opened, but your starter message could not be sent. Please try again."));
+          window.setTimeout(() => setNotice(""), 5000);
+        }
+      }
+
+      if (!isCurrentOwner()) return;
+      closeListingDetails();
+      setActiveConversationId(conversationId);
+      setShowMessages(true);
+    } catch (error) {
+      console.warn("Could not start GoMarket conversation:", error?.message || error);
+      showStartError();
+    } finally {
+      conversationStartInFlightRef.current.delete(requestKey);
+    }
   }
 
   function openListingDetails(item) {
@@ -1282,15 +1451,33 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!showPhotoViewer) return;
-    const handlePhotoKeys = (event) => {
-      if (event.key === "Escape") setShowPhotoViewer(false);
-      if (event.key === "ArrowRight") changeListingPhoto(1);
-      if (event.key === "ArrowLeft") changeListingPhoto(-1);
+    const handleDialogKeys = (event) => {
+      if (event.key !== "Escape") {
+        if (showPhotoViewer && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+          event.preventDefault();
+          changeListingPhoto(event.key === "ArrowRight" ? 1 : -1);
+        }
+        return;
+      }
+      if (showMessages) return; // Messages manages its own topmost overlays and focus trap.
+      event.preventDefault();
+      if (showPhotoViewer) setShowPhotoViewer(false);
+      else if (showAccessibility) setShowAccessibility(false);
+      else if (showNotifications) setShowNotifications(false);
+      else if (reportingListing) setReportingListing(null);
+      else if (sellerProfileId) setSellerProfileId(null);
+      else if (showAdmin) setShowAdmin(false);
+      else if (showSupport) setShowSupport(false);
+      else if (showHelp) setShowHelp(false);
+      else if (showForm) { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); }
+      else if (selectedListing) closeListingDetails();
+      else if (showMyAds) setShowMyAds(false);
+      else if (showAuth) { setShowAuth(false); setPasswordRecovery(false); }
+      else if (showFavorites) setShowFavorites(false);
     };
-    window.addEventListener("keydown", handlePhotoKeys);
-    return () => window.removeEventListener("keydown", handlePhotoKeys);
-  }, [showPhotoViewer, selectedListing?.photo_urls?.length]);
+    window.addEventListener("keydown", handleDialogKeys);
+    return () => window.removeEventListener("keydown", handleDialogKeys);
+  }, [showPhotoViewer, showMessages, showAccessibility, showNotifications, reportingListing, sellerProfileId, showAdmin, showSupport, showHelp, showForm, selectedListing, showMyAds, showAuth, showFavorites]);
 
   async function shareListing(listing) {
     const shareUrl = new URL(seoListingPath(listing), window.location.origin);
@@ -1381,6 +1568,10 @@ export default function App() {
       if (adMatch || queryListingId) {
         let id = adMatch ? adMatch[1] : queryListingId;
         try { id = decodeURIComponent(id); } catch {}
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+          setSelectedListing(null);
+          return;
+        }
         let item = listings.find(listing => String(listing.id) === id);
         if (!item) {
           const { data, error } = await supabase.from("listings").select("*")
@@ -1439,27 +1630,70 @@ export default function App() {
       setShowAuth(true);
       return;
     }
+    const draft = readListingDraft(window.localStorage, user.id);
+    const defaults = { title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" };
     setEditingListing(null);
     setSelectedPhotos([]);
     setRemainingEditPhotos([]);
-    setCategoryDetails({});
-    setForm({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+    setHasListingDraft(Boolean(draft));
+    if (draft) {
+      const category = categoryList.some((item) => item.name === draft.form.category) ? draft.form.category : defaults.category;
+      const city = cities.includes(draft.form.city) ? draft.form.city : defaults.city;
+      setForm({ ...defaults, ...draft.form, category, city, currency: draft.form.currency === "USD" ? "USD" : "GEL" });
+      setCategoryDetails(draft.categoryDetails || {});
+      setNotice(ui("Draft restored. Photos must be selected again before publishing."));
+    } else {
+      setCategoryDetails({});
+      setForm(defaults);
+    }
     setShowForm(true);
   }
 
+  function saveListingDraft() {
+    if (!user?.id || editingListing) return;
+    const saved = writeListingDraft(window.localStorage, user.id, form, categoryDetails);
+    if (!saved) {
+      setNotice(ui("Could not save your draft on this device."));
+      return;
+    }
+    setHasListingDraft(true);
+    setShowForm(false);
+    setSelectedPhotos([]);
+    setRemainingEditPhotos([]);
+    setNotice(ui("Draft saved on this device. Photos are not saved; add them again when you publish."));
+    window.setTimeout(() => setNotice(""), 5000);
+  }
+
+  function discardListingDraft() {
+    if (!user?.id || !clearListingDraft(window.localStorage, user.id)) {
+      setNotice(ui("Could not save your draft on this device."));
+      return;
+    }
+    setHasListingDraft(false);
+    setShowForm(false);
+    setSelectedPhotos([]);
+    setRemainingEditPhotos([]);
+    setNotice(ui("Draft discarded."));
+    window.setTimeout(() => setNotice(""), 3500);
+  }
+
   async function openMyAds() {
-    if (!user) {
+    if (!user?.id) {
       setShowAuth(true);
       return;
     }
+    const ownerId = user.id;
+    const requestId = ++myAdsLoadRequestRef.current;
+    const isCurrentRequest = () => requestId === myAdsLoadRequestRef.current && authUserIdRef.current === ownerId;
     const pageSize = 500;
     const ownAds = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await supabase.from("listings").select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", ownerId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
+      if (!isCurrentRequest()) return;
       if (error) {
         setNotice(ui("Could not load your ads."));
         return;
@@ -1478,6 +1712,7 @@ export default function App() {
           .from("listing_views").select("listing_id")
           .in("listing_id", listingIds)
           .range(offset, offset + pageSize - 1);
+        if (!isCurrentRequest()) return;
         if (viewsError) {
           console.warn("Could not load listing view counts:", viewsError.message);
           break;
@@ -1492,18 +1727,22 @@ export default function App() {
       viewCount: viewCounts.get(item.id) || 0,
       emoji: categoryList.find((category) => category.name === item.category)?.icon || "📦"
     }));
+    if (!isCurrentRequest()) return;
     setMyAds(adsWithViews);
 
     const { data: sellerChats, error: chatsError } = await supabase
-      .from("conversations").select("id").eq("seller_id", user.id);
+      .from("conversations").select("id").eq("seller_id", ownerId);
+    if (!isCurrentRequest()) return;
     let receivedMessages = 0;
     const chatIds = (sellerChats || []).map((chat) => chat.id);
     if (!chatsError && chatIds.length) {
       const { count, error: messageCountError } = await supabase
         .from("messages").select("id", { count: "exact", head: true })
-        .in("conversation_id", chatIds).neq("sender_id", user.id);
+        .in("conversation_id", chatIds).neq("sender_id", ownerId);
+      if (!isCurrentRequest()) return;
       if (!messageCountError) receivedMessages = count || 0;
     }
+    if (!isCurrentRequest()) return;
     setSellerStats({
       active: ownAds.filter((item) => item.status === "active").length,
       sold: ownAds.filter((item) => item.status === "sold").length,
@@ -1511,7 +1750,8 @@ export default function App() {
       messages: receivedMessages,
       views: adsWithViews.reduce((total, item) => total + item.viewCount, 0)
     });
-    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: user.id });
+    const { data: followerTotal, error: followerError } = await supabase.rpc("get_seller_follower_count", { p_seller_id: ownerId });
+    if (!isCurrentRequest()) return;
     setSellerFollowers(followerError ? 0 : Number(followerTotal || 0));
     setShowMyAds(true);
   }
@@ -1549,7 +1789,7 @@ export default function App() {
     if (!update) return;
     const isPaused = isSellerPaused(item);
     const { data, error } = await supabase.from("listings").update(update)
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) {
       setNotice(ui("Could not update this ad."));
       window.setTimeout(() => setNotice(""), 4000);
@@ -1567,7 +1807,7 @@ export default function App() {
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await supabase.from("listings")
       .update({ status: "active", expires_at: expiresAt })
-      .eq("id", item.id).eq("user_id", user.id).select().single();
+      .eq("id", item.id).eq("user_id", user.id).eq("status", item.status).select().single();
     if (error) { setNotice(ui("Could not renew this ad.")); return; }
     const renewed = { ...data, emoji: categoryList.find(category => category.name === data.category)?.icon || "📦" };
     setMyAds(current => current.map(ad => String(ad.id) === String(item.id) ? renewed : ad));
@@ -1585,6 +1825,7 @@ export default function App() {
       .update({ status, ...(status === "active" ? { expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() } : {}) })
       .eq("id", item.id)
       .eq("user_id", user.id)
+      .eq("status", item.status)
       .select()
       .single();
 
@@ -1610,16 +1851,48 @@ export default function App() {
   }
 
   async function deleteAd(item) {
-    if (!window.confirm(`${ui("Delete")} "${item.title}"? ${ui("This cannot be undone.")}`)) return;
-    const { error } = await supabase.from("listings").delete().eq("id", item.id).eq("user_id", user.id);
-    if (error) {
-      setNotice(ui("Could not delete this ad."));
-      return;
+    if (!user?.id) return;
+    const listingId = String(item.id);
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
+    if (!window.confirm(ui("Delete") + " \"" + item.title + "\"? " + ui("This cannot be undone."))) return;
+    if (listingDeleteInFlightRef.current.has(listingId)) return;
+    listingDeleteInFlightRef.current.add(listingId);
+    const ownerId = user.id;
+    try {
+      const { data: deletedListing, error } = await supabase.from("listings").delete()
+        .eq("id", item.id).eq("user_id", ownerId)
+        .select("id").maybeSingle();
+      if (error || !deletedListing) {
+        if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
+        return;
+      }
+
+      // Delete only this listing's now-unreferenced owner-folder photos.
+      // The Storage RLS guard is the final authority if another listing still
+      // references a shared object or a reference appears during this scan.
+      const removedPhotoPaths = getListingStoragePaths(item, ownerId);
+      if (removedPhotoPaths.length) {
+        const cleanupResult = await cleanupRemovedListingPhotos({
+          supabase,
+          listingId,
+          updatedDetails: {},
+          removedPaths: removedPhotoPaths
+        });
+        if (cleanupResult.error) {
+          console.warn("Listing deleted, but some photo objects could not be cleaned up:", cleanupResult.error.message);
+        }
+      }
+
+      if (currentUserIdRef.current !== ownerId) return;
+      setListings((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setMyAds((current) => current.filter((listing) => String(listing.id) !== listingId));
+      setNotice(ui("Your ad has been deleted."));
+      window.setTimeout(() => setNotice(""), 3500);
+    } catch {
+      if (currentUserIdRef.current === ownerId) setNotice(ui("Could not delete this ad."));
+    } finally {
+      listingDeleteInFlightRef.current.delete(listingId);
     }
-    setListings((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setMyAds((current) => current.filter((listing) => String(listing.id) !== String(item.id)));
-    setNotice(ui("Your ad has been deleted."));
-    window.setTimeout(() => setNotice(""), 3500);
   }
 
   async function toggleFavorite(listing) {
@@ -1668,9 +1941,10 @@ export default function App() {
 
   return (
     <div className={`app-shell ${accessibilityText !== "normal" ? `gm-text-${accessibilityText}` : ""} ${accessibilityContrast ? "gm-high-contrast" : ""} ${accessibilityMotion ? "gm-reduced-motion" : ""}`}>
+      <a className="skip-to-content" href="#main-content">{ui("Skip to main content")}</a>
       <header className="topbar">
-        <a className="brand" href="#" aria-label={ui("GoMarket home")}><img className="brand-logo" src="/gomarket-logo.svg" alt="" width="144" height="31" fetchPriority="high" /></a>
-        <form className="topbar-search" role="search" onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <a className="brand" href="/" aria-label={ui("GoMarket home")}><img className="brand-logo" src="/gomarket-logo.svg" alt="" width="144" height="31" fetchPriority="high" /></a>
+        <form className="topbar-search" role="search" aria-label={ui("Quick search")} onSubmit={(event) => { event.preventDefault(); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
           <span aria-hidden="true">⌕</span><input aria-label={ui("Search products in Georgia")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "KA" ? "მოძებნე პროდუქტები საქართველოში" : language === "RU" ? "Поиск товаров в Грузии" : "Search products in Georgia"} />
           <button type="submit" aria-label={ui("Search")}>{t.searchButton}</button>
         </form>
@@ -1703,13 +1977,13 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow hero-kicker"><span className="kicker-dot"></span> {ui("YOUR GEORGIA MARKETPLACE")}</span>
             <h1>{t.heroTitle}<span className="hero-dot">.</span></h1>
             <p>{t.heroDescription}</p>
-            <form className="search-panel" role="search" onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <form className="search-panel" role="search" aria-label={ui("Search listings")} onSubmit={(event) => { event.preventDefault(); setSearch((current) => current.trim()); document.querySelector(".listings-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
               <span className="search-icon" aria-hidden="true">⌕</span>
               <input aria-label={ui("Search listings")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} />
               {search && <button className="search-clear" type="button" onClick={() => setSearch("")} aria-label={ui("Clear search")}>×</button>}
@@ -1767,12 +2041,13 @@ export default function App() {
             <small className="saved-search-sync-status">{user ? ui("Saved searches sync across your devices.") : ui("Saved searches stay on this device until you sign in.")}</small>
             {showFavorites ? <button className="filter-reset" onClick={() => setShowFavorites(false)}>{ui("Show all listings")}</button> : <button className="filter-reset" onClick={() => { setSearch(""); setSelectedCategory("All"); setActiveCategoryTile("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); }}>{ui("Reset filters")}</button>}
           </div>
-          {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
+          {(showFavorites ? loadingFavoriteListings : loadingListings) ? <div className="empty-state loading-state" role="status"><span>⏳</span><p>{ui("Loading listings…")}</p></div> : !showFavorites && listingLoadError && listings.length === 0 ? <div className="empty-state" role="alert"><span>⚠️</span><h3>{t.listingLoadError}</h3><button type="button" className="text-button" onClick={() => requestListingPage(0, false, listingRequestId.current)}>{t.retry}</button></div> : displayedListings.length === 0 ? <div className="empty-state"><span>🔎</span><h3>{!showFavorites && hasMoreListings ? ui("No matching listings on this page. Load more to continue searching.") : showFavorites ? ui("No saved listings yet.") : t.noResults}</h3><button className="text-button" onClick={() => { setSearch(""); setSelectedCategory("All"); setFilterCity("All"); setFilterCondition("All"); setFilterCurrency("All"); setDetailFilters({}); setMinPrice(""); setMaxPrice(""); setSortBy("newest"); setShowFavorites(false); }}>{t.all}</button></div> :
             <div className="listing-grid">{displayedListings.map((item) => <article className="listing-card" key={item.id}>
               <button className="listing-image" onClick={() => openListingDetails(item)} aria-label={`${ui("View")} ${item.title}`}>{item.photo_urls?.[0] ? <img className="listing-photo" src={item.photo_urls[0]} alt={item.title} /> : <span className="listing-emoji">{item.emoji}</span>}<span className="image-tag">{ui(item.condition || "Used")}</span>{featuredListingIds.includes(String(item.id)) && <span className="featured-listing-badge">★ {ui("Featured")}</span>}</button><button className={favoriteIds.includes(String(item.id)) ? "listing-favorite saved" : "listing-favorite"} onClick={() => toggleFavorite(item)} aria-label={favoriteIds.includes(String(item.id)) ? ui("Remove from favourites") : ui("Save to favourites")} title={ui("Save listing")}>{favoriteIds.includes(String(item.id)) ? "♥" : "♡"}</button>
-              <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].identityVerified || sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0 || sellerTrust[item.user_id].createdAt) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].identityVerified && <span className="verification-badge identity">✓ {ui("Identity verified")}</span>}{!sellerTrust[item.user_id].identityVerified && sellerTrust[item.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span></button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
+              <div className="listing-info"><span className="listing-category">{ui(item.category)}</span><h3>{item.title}</h3>{item.category === "Jobs" && <p className="category-card-meta">{item.details?.companyName || ui("Employer")} · {item.details?.employmentType ? ui(item.details.employmentType) : ui("Full-time")} · {item.details?.workMode ? ui(item.details.workMode) : ui("On-site")}</p>}{item.category === "Real Estate" && <p className="category-card-meta">{item.details?.listingType ? ui(item.details.listingType) : ui("For sale")} · {item.details?.propertyType ? ui(item.details.propertyType) : ui("Property")}{item.details?.areaSqm ? " · " + item.details.areaSqm + " m²" : ""}{item.details?.bedrooms ? " · " + item.details.bedrooms + " bed" : ""}</p>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(item.category) && <p className="category-card-meta">{[item.details?.subcategory, item.details?.make || item.details?.brand, item.details?.model, item.details?.year].filter(Boolean).map(value => ui(String(value))).join(" · ")}</p>}<div className="listing-price">{item.category === "Jobs" ? formatJobSalary(item.details, ui) : formatListingPrice(item.price, item.currency)} {item.suffix && <small>{item.suffix}</small>}</div>{sellerTrust[item.user_id] && (sellerTrust[item.user_id].emailVerified || sellerTrust[item.user_id].phoneVerified || sellerTrust[item.user_id].reviewCount > 0 || sellerTrust[item.user_id].createdAt) && <button type="button" className="listing-seller-trust" onClick={() => setSellerProfileId(item.user_id)} aria-label={ui("View seller reputation")}><span className="listing-seller-trust-name">{ui("Seller reputation")}</span>{sellerTrust[item.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[item.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}{sellerTrust[item.user_id].reviewCount > 0 && <span className="listing-rating">★ {sellerTrust[item.user_id].averageRating.toFixed(1)} <small>({sellerTrust[item.user_id].reviewCount})</small></span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[item.user_id].createdAt, language)}</span></button>}<div className="listing-bottom"><span>📍 {item.city}</span><span className="listing-time">{formatTimeAgo(item.created_at, language)}</span><button className="details-button" onClick={() => openListingDetails(item)}>{t.view} ↗</button></div></div>
             </article>)}</div>
           }
+          {!showFavorites && listingLoadError && listings.length > 0 && <div className="empty-state" role="alert"><p>{t.listingLoadError}</p><button type="button" className="text-button" onClick={loadMoreListings}>{t.retry}</button></div>}
           {!showFavorites && hasMoreListings && <div className="listing-pagination"><button type="button" className="filter-reset" onClick={loadMoreListings} disabled={loadingMoreListings || loadingListings}>{loadingMoreListings ? ui("Loading…") : ui("Load more listings")}</button><span className="result-count">{listings.length} / {totalListingCount}</span></div>}
         </section>
         <section className="sell-banner"><div><span className="eyebrow">{ui("YOUR NEXT CUSTOMER IS HERE")}</span><h2>{ui("Have something to sell?")}</h2><p>{ui("Reach people across Georgia. Posting your first ad is simple.")}</p></div><button className="light-button" onClick={openPostForm}>＋ {t.sell}</button></section>
@@ -1796,11 +2071,11 @@ export default function App() {
         </button>
       </nav>
 
-      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><div className="footer-service-links"><button type="button" className="footer-support-link" onClick={() => setShowHelp(true)}><span className="footer-service-icon" aria-hidden="true">ⓘ</span>{ui("Help center")}</button><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}><span className="footer-service-icon" aria-hidden="true">🎧</span>{ui("Customer care")}</button><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com"><span className="footer-service-icon" aria-hidden="true">✉</span>{ui("Contact us")}</a></div><span>© {new Date().getFullYear()} GoMarket</span></footer>
+      <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><svg className="brand-symbol" viewBox="0 0 40 40" aria-hidden="true"><path d="M30.5 16.2A11.5 11.5 0 0 0 10 12.4L7.8 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M7.8 9.7V15h5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M9.5 23.8A11.5 11.5 0 0 0 30 27.6l2.2-2.6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M32.2 30.3V25h-5.4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M18 21.5l3.2-3.2 2.2 2.2 4-4" fill="none" stroke="#B8F2C8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Go<span className="brand-accent">Market</span></span></a><p>{t.footer}</p><div className="footer-service-links"><a className="footer-support-link" href="/support"><span className="footer-service-icon" aria-hidden="true">ⓘ</span>{ui("Public support")}</a><button type="button" className="footer-support-link" onClick={() => setShowHelp(true)}><span className="footer-service-icon" aria-hidden="true">ⓘ</span>{ui("Help center")}</button><button type="button" className="footer-support-link" onClick={() => { if (!user) { setShowAuth(true); setNotice(ui("Please sign in to contact customer care.")); window.setTimeout(() => setNotice(""), 3500); return; } setShowSupport(true); }}><span className="footer-service-icon" aria-hidden="true">🎧</span>{ui("Customer care")}</button><a className="footer-support-link" href="mailto:gomarket.ge@gmail.com"><span className="footer-service-icon" aria-hidden="true">✉</span>{ui("Contact us")}</a></div><span>© {new Date().getFullYear()} GoMarket</span></footer>
 
       {showAuth && (
         <div className="modal-backdrop welcome-auth-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !passwordRecovery) { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} setShowAuth(false); } }}>
-          <section className="modal welcome-auth-modal" role="dialog" aria-modal="true" aria-label={ui("Account")}>
+          <section ref={authDialogRef} tabIndex={-1} className="modal welcome-auth-modal" role="dialog" aria-modal="true" aria-label={ui("Account")}>
             <button className="close-button welcome-auth-close" onClick={() => { if (!passwordRecovery) { try { sessionStorage.setItem("gomarket-welcome-dismissed", "true"); } catch {} } setShowAuth(false); }} aria-label={ui("Continue as guest")}>×</button>
             {!passwordRecovery && <div className="welcome-auth-intro"><span className="welcome-auth-mark">G</span><span className="eyebrow">{ui("WELCOME TO GOMARKET")}</span><h2>{ui("Find it. Buy it. Sell it.")}</h2><p>{ui("Create a free account to message sellers, save favourites and post your own ads.")}</p></div>}
             <Auth language={language} recoveryMode={passwordRecovery} onLogin={() => { setPasswordRecovery(false); setShowAuth(false); }} />
@@ -1811,8 +2086,8 @@ export default function App() {
 
       {notice && <div className="toast" role="status">✓ {notice}</div>}
 
-      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article><article className="seller-stat-card"><span>👥</span><strong>{sellerFollowers}</strong><small>{ui("Followers")}</small></article></div><section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section><SellerPromotions user={user} listings={myAds} language={language} isAdmin={isAdmin} onOpenListing={openListingDetails} onOpenSellerProfile={setSellerProfileId} />
-        <section className="seller-payment-history seller-performance-panel" aria-labelledby="seller-payment-history-title">
+      {showMyAds && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMyAds(false); }}><section ref={myAdsDialogRef} tabIndex={-1} className="modal my-ads-modal" role="dialog" aria-modal="true" aria-labelledby="my-ads-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELLER CENTER")}</span><h2 id="my-ads-title">{ui("My Ads")}</h2></div><button className="close-button" onClick={() => setShowMyAds(false)} aria-label={ui("Close")}>×</button></div><div className="seller-stats-grid"><article className="seller-stat-card"><span>🟢</span><strong>{sellerStats.active}</strong><small>{ui("Active ads")}</small></article><article className="seller-stat-card"><span>🤝</span><strong>{sellerStats.sold}</strong><small>{ui("Items sold")}</small></article><article className="seller-stat-card"><span>💬</span><strong>{sellerStats.conversations}</strong><small>{ui("Buyer conversations")}</small></article><article className="seller-stat-card"><span>✉️</span><strong>{sellerStats.messages}</strong><small>{ui("Messages received")}</small></article><article className="seller-stat-card"><span>👁️</span><strong>{sellerStats.views}</strong><small>{ui("Total listing views")}</small></article><article className="seller-stat-card"><span>👥</span><strong>{sellerFollowers}</strong><small>{ui("Followers")}</small></article></div><section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section>{LISTING_PROMOTIONS_ENABLED && <SellerPromotions user={user} listings={myAds} language={language} isAdmin={isAdmin} onOpenListing={openListingDetails} onOpenSellerProfile={setSellerProfileId} />}
+        {SERVICE_PAYMENTS_ENABLED && <section className="seller-payment-history seller-performance-panel" aria-labelledby="seller-payment-history-title">
           <div className="seller-performance-heading">
             <div>
               <h3 id="seller-payment-history-title">{language === "KA" ? "გადახდების ისტორია" : language === "RU" ? "История платежей" : "Payment history"}</h3>
@@ -1859,7 +2134,7 @@ export default function App() {
                 </div>
               </article>;
             })}</div>}
-        </section>
+        </section>}
         <section className="seller-performance-panel"><div className="seller-performance-heading"><div><h3>{ui("Listing performance")}</h3><p>{ui("Your most viewed ads")}</p></div><span>{ui("Top 3")}</span></div>{myAds.length === 0 ? <p className="seller-performance-empty">{ui("Your listing performance will appear here after you post an ad.")}</p> : [...myAds].sort((left, right) => (right.viewCount || 0) - (left.viewCount || 0)).slice(0, 3).map((item, index, rows) => <div className="seller-performance-row" key={item.id}><div className="seller-performance-meta"><strong>{index + 1}. {item.title}</strong><span>👁 {item.viewCount || 0}</span></div><div className="seller-performance-track"><span style={{ width: `${Math.max(2, (item.viewCount || 0) / Math.max(1, rows[0].viewCount || 0) * 100)}%` }} /></div><small>{item.category} · {item.city} · {ui(item.status === "sold" ? "Sold" : item.status === "active" ? "Active" : "Other status")}</small></div>)}</section>{myAds.length === 0 ? <div className="empty-state"><span>📦</span><h3>{ui("You haven’t posted any ads yet.")}</h3><button className="primary-button" onClick={() => { setShowMyAds(false); openPostForm(); }}>{ui("Post your first ad")}</button></div> : <div className="my-ads-list">{myAds.map((item) => (
           <MyAdRow
             key={item.id}
@@ -1876,7 +2151,7 @@ export default function App() {
           />
         ))}</div>}</section></div>}
 
-      {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
+      {showForm && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section ref={formDialogRef} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-labelledby="form-title"><div className="modal-heading"><div><span className="eyebrow">{ui("SELL ON GOMARKET")}</span><h2 id="form-title">{editingListing ? ui("Edit your ad") : t.postTitle}</h2></div><button className="close-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); }} aria-label={ui("Close")}>×</button></div><form onSubmit={publishListing}>
         <div className="listing-form-section"><div className="listing-form-step"><span>01</span><div><h3>{ui("Basic information")}</h3><p>{ui("Start with a clear title, price and location.")}</p></div></div><label>{t.title}<input name="title" value={form.title} onChange={updateForm} required maxLength="80" placeholder={ui(form.category === "Real Estate" ? "e.g. 2-bedroom apartment near the Boulevard" : form.category === "Jobs" ? "e.g. Customer Support Specialist" : "e.g. Samsung Galaxy S24")} /></label>
         <div className="form-row">{form.category !== "Jobs" && <><label>{t.price}<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={updateForm} required placeholder="0" /></label><label>{ui("Currency")}<select name="currency" value={form.currency || "GEL"} onChange={updateForm}><option value="GEL">GEL (₾)</option><option value="USD">USD ($)</option></select></label></>}<label>{t.city}<select name="city" value={form.city} onChange={updateForm}>{cities.map((city) => <option key={city} value={city}>{ui(city)}</option>)}</select></label></div>
         <div className="form-row"><label>{t.category}<select name="category" value={form.category} onChange={(event) => { updateForm(event); setCategoryDetails({}); }}>{categoryList.map((category) => <option key={category.name} value={category.name}>{ui(category.name)}</option>)}</select></label>{form.category !== "Jobs" && <label>{t.condition}<select name="condition" value={form.condition} onChange={updateForm}><option value="Used">{t.used}</option><option value="New">{t.new}</option></select></label>}</div></div><div className="listing-form-section"><div className="listing-form-step"><span>02</span><div><h3>{ui("Category details")}</h3><p>{ui("Choose the details that help buyers understand what you are offering.")}</p></div></div>
@@ -1905,26 +2180,34 @@ export default function App() {
             const files = Array.from(event.target.files || []);
             const valid = files.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
             if (valid.length !== files.length) setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
-            const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0));
-            setSelectedPhotos(valid.slice(0, slots));
-            if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
+            const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0) - selectedPhotos.length);
+            const seenPhotoKeys = new Set(selectedPhotos.map((file) => `${file.name}:${file.size}:${file.lastModified}:${file.type}`));
+            const additionalPhotos = valid.filter((file) => {
+              const key = `${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+              if (seenPhotoKeys.has(key)) return false;
+              seenPhotoKeys.add(key);
+              return true;
+            });
+            setSelectedPhotos((current) => [...current, ...additionalPhotos.slice(0, slots)]);
+            event.target.value = "";
+            if (additionalPhotos.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
           }} />
           <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : remainingEditPhotos.length ? `${remainingEditPhotos.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
-          <div className="photo-preview-grid">{remainingEditPhotos.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{index === 0 ? ui("Cover photo") : ui("Saved")}</span><button type="button" className="photo-remove-button" onClick={() => setRemainingEditPhotos((current) => current.filter((photo) => photo !== url))} aria-label={ui("Remove existing photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveRemainingPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveRemainingPhoto(index, 1)} disabled={index === remainingEditPhotos.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
+          <div className="photo-preview-grid">{remainingEditPhotos.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{index === 0 ? ui("Cover photo") : ui("Saved")}</span><button type="button" className="photo-remove-button" onClick={() => setRemainingEditPhotos((current) => current.filter((photo) => photo !== url))} aria-label={ui("Remove existing photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveRemainingPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveRemainingPhoto(index, 1)} disabled={index === remainingEditPhotos.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url} data-photo-name={selectedPhotos[index]?.name || ""}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
         </label>
-        </div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); }}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
+        </div><div className="modal-actions">{!editingListing && <button type="button" className="secondary-button" onClick={saveListingDraft}>{ui("Save draft")}</button>}{!editingListing && hasListingDraft && <button type="button" className="secondary-button" onClick={discardListingDraft}>{ui("Discard draft")}</button>}<button type="button" className="secondary-button" onClick={() => { setShowForm(false); setEditingListing(null); setSelectedPhotos([]); setRemainingEditPhotos([]); }}>{t.cancel}</button><button type="submit" className="primary-button" disabled={savingListing}>{savingListing ? ui("Saving…") : editingListing ? ui("Save changes") : t.submit + " →"}</button></div>
       </form></section></div>}
 
-      {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeListingDetails(); }}><section className="modal detail-modal" role="dialog" aria-modal="true"><button className="close-button detail-close" onClick={closeListingDetails} aria-label={ui("Close")}>×</button><div className="detail-art">{selectedListing.photo_urls?.length ? <><button type="button" className="detail-photo-open" onClick={() => setShowPhotoViewer(true)} aria-label={ui("View photo full screen")}><img className="detail-photo" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} /></button>{selectedListing.photo_urls.length > 1 && <><button type="button" className="detail-photo-arrow previous" onClick={() => changeListingPhoto(-1)} aria-label={ui("Previous photo")}>‹</button><button type="button" className="detail-photo-arrow next" onClick={() => changeListingPhoto(1)} aria-label={ui("Next photo")}>›</button></>}<span className="detail-photo-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery" aria-label={ui("Listing photos")}>{selectedListing.photo_urls.map((url, index) => <button type="button" className={`detail-gallery-thumb${selectedPhotoIndex === index ? " active" : ""}`} key={`${url}-${index}`} onClick={() => { setSelectedPhotoIndex(index); setShowPhotoViewer(false); }} aria-label={`${ui("Open photo")} ${index + 1}`} aria-pressed={selectedPhotoIndex === index}><img src={url} alt={`${selectedListing.title} photo ${index + 1}`} /></button>)}</div>}<span className="listing-category">{ui(selectedListing.category)}</span><button className="detail-save-button" onClick={() => toggleFavorite(selectedListing)}>{favoriteIds.includes(String(selectedListing.id)) ? `♥ ${ui("Saved")}` : `♡ ${ui("Save listing")}`}</button><button type="button" className="detail-share-button" onClick={() => shareListing(selectedListing)}>↗ {ui("Share listing")}</button><h2>{selectedListing.title}</h2><div className="detail-price">{selectedListing.category === "Jobs" ? formatJobSalary(selectedListing.details, ui) : formatListingPrice(selectedListing.price, selectedListing.currency) + " " + (selectedListing.suffix || "")}</div><p className="detail-location">📍 {selectedListing.city} · {ui(selectedListing.condition || "Used")}</p>{selectedListing.user_id && <button className="seller-summary-card" onClick={() => setSellerProfileId(selectedListing.user_id)}><span className="seller-summary-avatar">👤</span><span className="seller-summary-content"><b>{selectedListing.user_id === user?.id ? ui("Your seller profile") : ui("View seller profile")}</b><small>{ui("Member information and verification status")}</small>{sellerTrust[selectedListing.user_id] && <span className="seller-summary-reputation">{sellerTrust[selectedListing.user_id].identityVerified && <span className="verification-badge identity">✓ {ui("Identity verified")}</span>}{!sellerTrust[selectedListing.user_id].identityVerified && sellerTrust[selectedListing.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[selectedListing.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[selectedListing.user_id].createdAt, language)}</span>{sellerTrust[selectedListing.user_id].reviewCount > 0 ? <span className="listing-rating">★ {sellerTrust[selectedListing.user_id].averageRating.toFixed(1)} · {sellerTrust[selectedListing.user_id].reviewCount} {ui("reviews")}</span> : <span className="seller-no-reviews">{ui("No reviews yet")}</span>}</span>}</span><span className="seller-summary-arrow">→</span></button>}{selectedListing.category === "Jobs" && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Company:")}</b> {selectedListing.details?.companyName || ui("Not specified")}</p><p><b>{ui("Employment:")}</b> {selectedListing.details?.employmentType ? ui(selectedListing.details.employmentType) : ui("Full-time")} · {selectedListing.details?.workMode ? ui(selectedListing.details.workMode) : ui("On-site")}</p><p><b>{ui("Experience:")}</b> {selectedListing.details?.experience ? ui(selectedListing.details.experience) : ui("Not specified")} · <b>{ui("Schedule:")}</b> {selectedListing.details?.workSchedule ? ui(selectedListing.details.workSchedule) : ui("Not specified")}</p><p><b>{ui("Contact:")}</b> {selectedListing.details?.contactPhone || selectedListing.details?.contactEmail || ui("Message the employer")}</p>{selectedListing.details?.requirements && <p><b>{ui("Requirements:")}</b> {selectedListing.details.requirements}</p>}</div>}{selectedListing.category === "Real Estate" && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Offer:")}</b> {selectedListing.details?.listingType ? ui(selectedListing.details.listingType) : ui("For sale")} · {selectedListing.details?.propertyType ? ui(selectedListing.details.propertyType) : ui("Property")}</p>{selectedListing.details?.listingType === "For rent" && <p><b>{ui("Rental period")}:</b> {ui(getRentalPeriod(selectedListing.details))}</p>}<p><b>{ui("Area:")}</b> {selectedListing.details?.areaSqm ? selectedListing.details.areaSqm + " m²" : ui("Not specified")} · <b>{ui("Bedrooms:")}</b> {selectedListing.details?.bedrooms || "—"} · <b>{ui("Bathrooms:")}</b> {selectedListing.details?.bathrooms || "—"}</p><p><b>{ui("Floor:")}</b> {selectedListing.details?.floor || "—"} / {selectedListing.details?.totalFloors || "—"} · <b>{ui("Furnishing:")}</b> {selectedListing.details?.furnishing ? ui(selectedListing.details.furnishing) : ui("Not specified")}</p><p><b>{ui("Location:")}</b> {[selectedListing.details?.district, selectedListing.details?.address].filter(Boolean).join(", ") || selectedListing.city}</p>{selectedListing.details?.amenities && <p><b>{ui("Features:")}</b> {selectedListing.details.amenities}</p>}</div>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(selectedListing.category) && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Subcategory")}:</b> {ui(selectedListing.details?.subcategory || "Not specified")}</p>{[["make", "Make / brand"], ["model", "Model"], ["year", "Year"], ["mileage", "Mileage (km)"], ["fuelType", "Fuel type"], ["transmission", "Transmission"], ["driveType", "Drive type"], ["engine", "Engine (L)"], ...getVehicleDetailFields(selectedListing.details), ["brand", "Brand"], ["storage", "Storage"], ["color", "Color"], ["warranty", "Warranty"], ["material", "Material"], ["dimensions", "Dimensions"], ["gender", "Collection"], ["size", "Size"], ["experience", "Experience"], ["serviceArea", "Service area"], ["availability", "Availability"]].filter(([key]) => selectedListing.details?.[key]).map(([key, label]) => <p key={key}><b>{ui(label)}:</b> {ui(String(selectedListing.details[key]))}</p>)}</div>}<p className="detail-description">{selectedListing.description || ui("Contact the seller for more information.")}</p><aside className="detail-safety-notice"><strong>🛡️ {ui("Buy safely on GoMarket")}</strong><p>{ui("Never pay a deposit before seeing the item. Meet in a safe public place, inspect the item before paying, and never share passwords or verification codes.")}</p></aside><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? ui("Your listing") : ui("Message seller")}</button>
+      {selectedListing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeListingDetails(); }}><section ref={listingDialogRef} tabIndex={-1} className="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title"><button className="close-button detail-close" onClick={closeListingDetails} aria-label={ui("Close")}>×</button><div className="detail-art">{selectedListing.photo_urls?.length ? <><button type="button" className="detail-photo-open" onClick={() => setShowPhotoViewer(true)} aria-label={ui("View photo full screen")}><img className="detail-photo" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} /></button>{selectedListing.photo_urls.length > 1 && <><button type="button" className="detail-photo-arrow previous" onClick={() => changeListingPhoto(-1)} aria-label={ui("Previous photo")}>‹</button><button type="button" className="detail-photo-arrow next" onClick={() => changeListingPhoto(1)} aria-label={ui("Next photo")}>›</button></>}<span className="detail-photo-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></> : selectedListing.emoji}</div>{selectedListing.photo_urls?.length > 1 && <div className="detail-gallery" aria-label={ui("Listing photos")}>{selectedListing.photo_urls.map((url, index) => <button type="button" className={`detail-gallery-thumb${selectedPhotoIndex === index ? " active" : ""}`} key={`${url}-${index}`} onClick={() => { setSelectedPhotoIndex(index); setShowPhotoViewer(false); }} aria-label={`${ui("Open photo")} ${index + 1}`} aria-pressed={selectedPhotoIndex === index}><img src={url} alt={`${selectedListing.title} photo ${index + 1}`} /></button>)}</div>}<span className="listing-category">{ui(selectedListing.category)}</span><button className="detail-save-button" onClick={() => toggleFavorite(selectedListing)}>{favoriteIds.includes(String(selectedListing.id)) ? `♥ ${ui("Saved")}` : `♡ ${ui("Save listing")}`}</button><button type="button" className="detail-share-button" onClick={() => shareListing(selectedListing)}>↗ {ui("Share listing")}</button><h2 id="detail-modal-title">{selectedListing.title}</h2><div className="detail-price">{selectedListing.category === "Jobs" ? formatJobSalary(selectedListing.details, ui) : formatListingPrice(selectedListing.price, selectedListing.currency) + " " + (selectedListing.suffix || "")}</div><p className="detail-location">📍 {selectedListing.city} · {ui(selectedListing.condition || "Used")}</p>{selectedListing.user_id && <button className="seller-summary-card" onClick={() => setSellerProfileId(selectedListing.user_id)}><span className="seller-summary-avatar">👤</span><span className="seller-summary-content"><b>{selectedListing.user_id === user?.id ? ui("Your seller profile") : ui("View seller profile")}</b><small>{ui("Member information and seller reputation")}</small>{sellerTrust[selectedListing.user_id] && <span className="seller-summary-reputation">{sellerTrust[selectedListing.user_id].emailVerified && <span className="verification-badge">✓ {ui("Email verified")}</span>}{sellerTrust[selectedListing.user_id].phoneVerified && <span className="verification-badge">✓ {ui("Phone verified")}</span>}<span className="seller-tenure-chip">{formatSellerTenure(sellerTrust[selectedListing.user_id].createdAt, language)}</span>{sellerTrust[selectedListing.user_id].reviewCount > 0 ? <span className="listing-rating">★ {sellerTrust[selectedListing.user_id].averageRating.toFixed(1)} · {sellerTrust[selectedListing.user_id].reviewCount} {ui("reviews")}</span> : <span className="seller-no-reviews">{ui("No reviews yet")}</span>}</span>}</span><span className="seller-summary-arrow">→</span></button>}{selectedListing.category === "Jobs" && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Company:")}</b> {selectedListing.details?.companyName || ui("Not specified")}</p><p><b>{ui("Employment:")}</b> {selectedListing.details?.employmentType ? ui(selectedListing.details.employmentType) : ui("Full-time")} · {selectedListing.details?.workMode ? ui(selectedListing.details.workMode) : ui("On-site")}</p><p><b>{ui("Experience:")}</b> {selectedListing.details?.experience ? ui(selectedListing.details.experience) : ui("Not specified")} · <b>{ui("Schedule:")}</b> {selectedListing.details?.workSchedule ? ui(selectedListing.details.workSchedule) : ui("Not specified")}</p><p><b>{ui("Contact:")}</b> {selectedListing.details?.contactPhone || selectedListing.details?.contactEmail || ui("Message the employer")}</p>{selectedListing.details?.requirements && <p><b>{ui("Requirements:")}</b> {selectedListing.details.requirements}</p>}</div>}{selectedListing.category === "Real Estate" && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Offer:")}</b> {selectedListing.details?.listingType ? ui(selectedListing.details.listingType) : ui("For sale")} · {selectedListing.details?.propertyType ? ui(selectedListing.details.propertyType) : ui("Property")}</p>{selectedListing.details?.listingType === "For rent" && <p><b>{ui("Rental period")}:</b> {ui(getRentalPeriod(selectedListing.details))}</p>}<p><b>{ui("Area:")}</b> {selectedListing.details?.areaSqm ? selectedListing.details.areaSqm + " m²" : ui("Not specified")} · <b>{ui("Bedrooms:")}</b> {selectedListing.details?.bedrooms || "—"} · <b>{ui("Bathrooms:")}</b> {selectedListing.details?.bathrooms || "—"}</p><p><b>{ui("Floor:")}</b> {selectedListing.details?.floor || "—"} / {selectedListing.details?.totalFloors || "—"} · <b>{ui("Furnishing:")}</b> {selectedListing.details?.furnishing ? ui(selectedListing.details.furnishing) : ui("Not specified")}</p><p><b>{ui("Location:")}</b> {[selectedListing.details?.district, selectedListing.details?.address].filter(Boolean).join(", ") || selectedListing.city}</p>{selectedListing.details?.amenities && <p><b>{ui("Features:")}</b> {selectedListing.details.amenities}</p>}</div>}{["Vehicles", "Electronics", "Home & Garden", "Fashion", "Sports", "Services"].includes(selectedListing.category) && <div className="detail-category-meta detail-facts-grid"><p><b>{ui("Subcategory")}:</b> {ui(selectedListing.details?.subcategory || "Not specified")}</p>{[["make", "Make / brand"], ["model", "Model"], ["year", "Year"], ["mileage", "Mileage (km)"], ["fuelType", "Fuel type"], ["transmission", "Transmission"], ["driveType", "Drive type"], ["engine", "Engine (L)"], ...getVehicleDetailFields(selectedListing.details), ["brand", "Brand"], ["storage", "Storage"], ["color", "Color"], ["warranty", "Warranty"], ["material", "Material"], ["dimensions", "Dimensions"], ["gender", "Collection"], ["size", "Size"], ["experience", "Experience"], ["serviceArea", "Service area"], ["availability", "Availability"]].filter(([key]) => selectedListing.details?.[key]).map(([key, label]) => <p key={key}><b>{ui(label)}:</b> {ui(String(selectedListing.details[key]))}</p>)}</div>}<p className="detail-description">{selectedListing.description || ui("Contact the seller for more information.")}</p><aside className="detail-safety-notice"><strong>🛡️ {ui("Buy safely on GoMarket")}</strong><p>{ui("Never pay a deposit before seeing the item. Meet in a safe public place, inspect the item before paying, and never share passwords or verification codes.")}</p></aside><button className="primary-button full-button" onClick={() => startConversation(selectedListing)} disabled={!selectedListing.user_id || selectedListing.user_id === user?.id}>{selectedListing.user_id === user?.id ? ui("Your listing") : ui("Message seller")}</button>
       {selectedListing.user_id && selectedListing.user_id !== user?.id && <div className="buyer-contact-quick-actions" aria-label={ui("Quick contact options")}>
         <button type="button" onClick={() => startConversation(selectedListing, ui(selectedListing.category === "Jobs" ? "Hi, is this vacancy still available? Could you share more details?" : selectedListing.category === "Real Estate" ? "Hi, is this property still available? Could I arrange a viewing?" : "Hi, is this listing still available?"))}>{ui(selectedListing.category === "Jobs" ? "Ask about vacancy" : selectedListing.category === "Real Estate" ? "Ask about viewing" : "Ask if available")}</button>
         {selectedListing.category !== "Jobs" && <button type="button" onClick={() => startConversation(selectedListing, ui("Hi, is the price negotiable?"))}>{ui("Discuss the price")}</button>}
         {selectedListing.category !== "Jobs" && <button type="button" onClick={() => startConversation(selectedListing, ui(selectedListing.category === "Real Estate" ? "Could we arrange a viewing at a convenient time?" : "Could we arrange a safe place and time to meet?"))}>{ui(selectedListing.category === "Real Estate" ? "Arrange a viewing" : "Arrange a meetup")}</button>}
       </div>}
       <div className="detail-safety-actions">{selectedListing.user_id && selectedListing.user_id !== user?.id && <button className="text-button" onClick={() => { if (!user) { setShowAuth(true); return; } setReportingListing(selectedListing); }}>⚑ {ui("Report this listing")}</button>}</div><button className="secondary-button full-button" onClick={closeListingDetails}>{ui("Close")}</button></section></div>}
-      {showPhotoViewer && selectedListing?.photo_urls?.length > 0 && <div className="photo-viewer-backdrop" role="dialog" aria-modal="true" aria-label={ui("Photo viewer")} onClick={() => setShowPhotoViewer(false)} onTouchStart={(event) => { photoTouchStartX.current = event.touches[0]?.clientX || 0; }} onTouchEnd={(event) => { const delta = (event.changedTouches[0]?.clientX || 0) - photoTouchStartX.current; if (Math.abs(delta) > 45) changeListingPhoto(delta < 0 ? 1 : -1); photoTouchStartX.current = 0; }}><button type="button" className="photo-viewer-close" onClick={() => setShowPhotoViewer(false)} aria-label={ui("Close")}>×</button>{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow previous" onClick={(event) => { event.stopPropagation(); changeListingPhoto(-1); }} aria-label={ui("Previous photo")}>‹</button>}<img className="photo-viewer-image" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} onClick={(event) => event.stopPropagation()} />{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={(event) => { event.stopPropagation(); changeListingPhoto(1); }} aria-label={ui("Next photo")}>›</button>}<span className="photo-viewer-count">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></div>}
+      {showPhotoViewer && selectedListing?.photo_urls?.length > 0 && <div ref={photoViewerDialogRef} tabIndex={-1} className="photo-viewer-backdrop" role="dialog" aria-modal="true" aria-label={ui("Photo preview")} onClick={() => setShowPhotoViewer(false)} onTouchStart={(event) => { photoTouchStartX.current = event.touches.length === 1 ? event.touches[0].clientX : null; }} onTouchEnd={(event) => { const startX = photoTouchStartX.current; const endX = event.changedTouches.length === 1 ? event.changedTouches[0].clientX : null; photoTouchStartX.current = null; if (startX === null || endX === null) return; const delta = endX - startX; if (Math.abs(delta) > 45) changeListingPhoto(delta < 0 ? 1 : -1); }} onTouchCancel={() => { photoTouchStartX.current = null; }}><button type="button" className="photo-viewer-close" onClick={() => setShowPhotoViewer(false)} aria-label={ui("Close")}>×</button>{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow previous" onClick={(event) => { event.stopPropagation(); changeListingPhoto(-1); }} aria-label={ui("Previous photo")}>‹</button>}<img className="photo-viewer-image" src={selectedListing.photo_urls[Math.min(selectedPhotoIndex, selectedListing.photo_urls.length - 1)]} alt={`${selectedListing.title} photo ${selectedPhotoIndex + 1}`} onClick={(event) => event.stopPropagation()} />{selectedListing.photo_urls.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={(event) => { event.stopPropagation(); changeListingPhoto(1); }} aria-label={ui("Next photo")}>›</button>}<span className="photo-viewer-count" aria-live="polite" aria-atomic="true" role="status">{selectedPhotoIndex + 1} / {selectedListing.photo_urls.length}</span></div>}
       {showAdmin && user && isAdmin && <AdminDashboard language={language} user={user} onClose={() => setShowAdmin(false)} />}
-      {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
+      {showHelp && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowHelp(false); }}><section ref={helpDialogRef} tabIndex={-1} className="modal help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title"><div className="modal-heading"><div><span className="eyebrow">{ui("GOMARKET GUIDE")}</span><h2 id="help-center-title">{ui("Help center")}</h2><p className="support-intro">{ui("Find quick answers to common questions about using GoMarket.")}</p></div><button className="close-button" onClick={() => setShowHelp(false)} aria-label={ui("Close")}>×</button></div><div className="help-center-content"><article><h3>{ui("Buying and contacting sellers")}</h3><p>{ui("Open an ad and choose Message seller to contact the seller. Keep conversations and payment discussions inside GoMarket where possible.")}</p></article><article><h3>{ui("Posting and managing ads")}</h3><p>{ui("Sign in, choose Sell, add accurate details and genuine photos, then publish your ad. You can edit, mark as sold or delete your ads from My Ads.")}</p></article><article><h3>{ui("Account and login")}</h3><p>{ui("Confirm your email after registration. Use Forgot password if you cannot sign in. Never share your password or verification codes.")}</p></article><article><h3>{ui("Safety and reporting")}</h3><p>{ui("Meet in a safe public place, inspect items before paying, and avoid sending money in advance to unknown sellers. Use Report this listing or block a user if something seems suspicious.")}</p></article></div><div className="modal-actions"><button className="secondary-button" onClick={() => { setShowHelp(false); if (!user) setShowAuth(true); else setShowSupport(true); }}>{ui("Still need help? Contact customer care")}</button><button className="primary-button" onClick={() => setShowHelp(false)}>{ui("Close")}</button></div></section></div>}\n      {showSupport && user && <SupportCenter language={language} user={user} onClose={() => setShowSupport(false)} />}
       
       {reportingListing && user && <ReportListing language={language} listing={reportingListing} user={user} onClose={() => setReportingListing(null)} onSubmitted={() => { setReportingListing(null); setNotice(ui("Thank you. Your report has been sent to the moderation team.")); window.setTimeout(() => setNotice(""), 4000); }} />}
 
@@ -1957,7 +2240,7 @@ export default function App() {
           user={user}
           initialConversationId={activeConversationId}
           onClose={() => { setShowMessages(false); setActiveConversationId(null); }}
-          onOpenSellerProfile={(sellerId) => { if (sellerId) setSellerProfileId(sellerId); }}
+          onOpenSellerProfile={(sellerId) => { if (sellerId) { setShowMessages(false); setSellerProfileId(sellerId); } }}
         />
       )}
       {sellerProfileId && <SellerProfile language={language} sellerId={sellerProfileId} user={user} onClose={() => setSellerProfileId(null)} onRequireLogin={() => setShowAuth(true)} onListingSelect={(item) => { setSellerProfileId(null); setShowMessages(false); openListingDetails(item); }} />}

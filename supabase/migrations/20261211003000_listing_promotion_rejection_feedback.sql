@@ -1,6 +1,5 @@
 -- Include optional administrator feedback in rejected promotion notifications.
 -- Review and explicitly apply this migration before enabling the notification copy.
-begin;
 create or replace function public.notify_listing_promotion_status()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public
 as $$
@@ -25,4 +24,3 @@ begin
 end;
 $$;
 revoke all on function public.notify_listing_promotion_status() from public, anon, authenticated;
-commit;

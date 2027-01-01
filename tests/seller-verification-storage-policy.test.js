@@ -30,3 +30,43 @@ test("deletion policy requires a matching reviewed request as well as admin memb
   assert.match(policy, /r\.reviewed_by = \(select auth\.uid\(\)\)/);
   assert.match(policy, /r\.status in \('approved', 'rejected'\)/);
 });
+
+test("identity verification submission always releases its loading state after request failures", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function submitVerificationRequest(event)");
+  const end = source.indexOf("async function loadProfile()", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /try \{/);
+  assert.match(handler, /catch \{/);
+  assert.match(handler, /finally \{[\s\S]*setVerificationSubmitting\(false\)/);
+  assert.match(handler, /Could not submit your verification request\. Please try again\./);
+  assert.match(handler, /seller-verification"\)\.remove\(\[path\]\)/);
+});
+
+
+test("seller verification rejects empty files and prevents duplicate submissions", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  assert.match(source, /const verificationSubmitInFlightRef = useRef\(false\)/);
+  const start = source.indexOf("async function submitVerificationRequest(event)");
+  const end = source.indexOf("async function loadProfile()", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /verificationSubmitInFlightRef\.current\) return/);
+  assert.match(handler, /verificationSubmitInFlightRef\.current = true/);
+  assert.match(handler, /verificationFile\.size <= 0/);
+  assert.match(handler, /finally \{[\s\S]*verificationSubmitInFlightRef\.current = false/);
+});
+
+test("seller verification binds requests to the initiating account and cleans up failed uploads", async () => {
+  const source = await readFile(new URL("../src/SellerProfile.jsx", import.meta.url), "utf8");
+  const start = source.indexOf("async function submitVerificationRequest(event)");
+  const end = source.indexOf("async function loadProfile()", start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /const ownerId = user\.id/);
+  assert.match(handler, /user_id: ownerId/);
+  assert.match(handler, /currentReviewContextRef\.current\.reviewerId === ownerId/);
+  assert.match(handler, /if \(!isCurrentContext\(\)\)[\s\S]*cleanupUnsubmittedUpload\(\)/);
+  assert.match(handler, /if \(insertError\)[\s\S]*cleanupUnsubmittedUpload\(\)/);
+  assert.match(handler, /catch \{[\s\S]*cleanupUnsubmittedUpload\(\)/);
+});

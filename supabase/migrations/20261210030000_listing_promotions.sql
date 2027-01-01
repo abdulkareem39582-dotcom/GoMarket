@@ -1,5 +1,4 @@
 -- Free seller promotion requests with administrator approval.
-begin;
 
 create table if not exists public.listing_promotions (
   id uuid primary key default gen_random_uuid(),
@@ -80,4 +79,3 @@ create policy "Public read active listing promotions"
   on public.listing_promotions for select to anon, authenticated
   using (status = 'active' and starts_at <= now() and expires_at > now());
 
-commit;

@@ -14,6 +14,7 @@ import {
   getActivePublicListings,
   getMyAdStatus,
   getRemovedListingStoragePaths,
+  getListingStoragePaths,
   getSellerPauseUpdate,
   isSellerPaused
 } from "../src/lib/my-ads-utils.js";
@@ -142,6 +143,32 @@ test("photo reorder sets first remaining photo as cover and removed URLs are ded
   assert.deepEqual(getRemovedListingStoragePaths(oldPhotos, reordered, "user-1"), ["user-1/a.jpg"]);
 });
 
+test("listing deletion extracts every owner-folder photo from arrays and nested details", () => {
+  const listing = {
+    photo_urls: [
+      "https://cdn.test/storage/v1/object/public/listing-photos/user-1/cover%20photo.jpg",
+      "https://cdn.test/storage/v1/object/public/listing-photos/user-2/foreign.jpg"
+    ],
+    details: {
+      gallery: [
+        "legacy/user-1/ignored.jpg",
+        "https://cdn.test/storage/v1/object/public/listing-photos/user-1/detail.jpg?width=640",
+        { nested: "user-1/legacy.jpg" }
+      ],
+      description: "See https://cdn.test/storage/v1/object/public/listing-photos/user-1/cover%20photo.jpg"
+    }
+  };
+  assert.deepEqual(
+    getListingStoragePaths(listing, "user-1"),
+    [
+      "user-1/cover photo.jpg",
+      "user-1/detail.jpg",
+      "user-1/legacy.jpg"
+    ]
+  );
+  assert.deepEqual(getListingStoragePaths(listing, null), []);
+});
+
 test("shared Storage references prevent deletion; unreferenced files are deleted after reference scan", async () => {
   const removedPaths = ["user-1/shared.jpg", "user-1/orphan.jpg"];
   const deleted = [];
@@ -176,6 +203,30 @@ test("shared Storage references prevent deletion; unreferenced files are deleted
   assert.deepEqual(deleted, ["user-1/orphan.jpg"]);
   assert.deepEqual(result.deletedPaths, ["user-1/orphan.jpg"]);
   assert.deepEqual(result.retainedPaths, ["user-1/shared.jpg"]);
+});
+
+test("Storage removal exceptions are returned as cleanup errors without failing listing deletion", async () => {
+  const supabase = {
+    from() {
+      const query = {
+        select() { return query; },
+        neq() { return query; },
+        async range() { return { data: [], error: null }; }
+      };
+      return query;
+    },
+    storage: {
+      from() {
+        return { async remove() { throw new Error("Storage request interrupted"); } };
+      }
+    }
+  };
+  const result = await cleanupRemovedListingPhotos({
+    supabase, listingId: "deleted", updatedDetails: {}, removedPaths: ["user-1/photo.jpg"]
+  });
+  assert.deepEqual(result.deletedPaths, []);
+  assert.deepEqual(result.retainedPaths, ["user-1/photo.jpg"]);
+  assert.match(result.error.message, /Storage request interrupted/);
 });
 
 test("Storage deletion fails closed when the listing reference query errors", async () => {
@@ -318,4 +369,48 @@ test("notification center can mark unread notifications and incoming messages as
   assert.match(app, /setNotifications\(\[\]\);\s*setUnreadMessages\(0\)/);
   assert.equal(translate("KA", "Mark all read"), "ყველას წაკითხულად მონიშვნა");
   assert.equal(translate("RU", "Mark all read"), "Отметить все прочитанными");
+});
+
+
+test("expired listings never show an incorrect Expires today countdown", () => {
+  const expiredHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "past-expiry", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(expiredHtml, /Expired/);
+  assert.equal(expiredHtml.includes("Expires today"), false);
+  assert.equal(expiredHtml.includes("Expires in"), false);
+
+  const todayHtml = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expires-today", title: "Today camera", status: "active", expires_at: new Date(NOW + 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(todayHtml, /Expires today/);
+});
+
+test("seller status transitions use the status observed when the action began", async () => {
+  const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  for (const [name, nextName] of [
+    ["async function toggleAdPause(item)", "async function renewAd(item)"],
+    ["async function renewAd(item)", "async function setAdStatus(item, status)"],
+    ["async function setAdStatus(item, status)", "async function deleteAd(item)"]
+  ]) {
+    const start = app.indexOf(name);
+    const end = app.indexOf(nextName, start + name.length);
+    assert.ok(start >= 0 && end > start, name);
+    const handler = app.slice(start, end);
+    assert.match(handler, /\.eq\("id", item\.id\)/);
+    assert.match(handler, /\.eq\("user_id", user\.id\)/);
+    assert.match(handler, /\.eq\("status", item\.status\)/);
+  }
+});
+
+test("expired active listings do not offer a meaningless Pause action", () => {
+  const html = renderToStaticMarkup(React.createElement(MyAdRow, {
+    item: { id: "expired-pause", title: "Expired camera", status: "active", expires_at: new Date(NOW - 1).toISOString(), city: "Batumi", category: "Electronics", price: 10, currency: "GEL" },
+    now: NOW, ui: (value) => value, onRenew() {}, onPause() {}, onReactivate() {}, onSold() {}, onRelist() {}, onEdit() {}, onDelete() {}
+  }));
+  assert.match(html, /Expired/);
+  assert.equal(html.includes(">Pause<"), false);
+  assert.match(html, /Renew 30 days/);
 });

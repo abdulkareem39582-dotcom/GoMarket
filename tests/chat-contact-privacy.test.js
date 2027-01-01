@@ -2,26 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("chat contact details are fetched only for the other participant", async () => {
+test("chat contact details are fetched only for the other participant and current chat", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    setOtherContact(null);");
+  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    const accountId = user.id;\n    const conversationId = selectedId;");
   const end = messages.indexOf("\n\n  async function sendMessage", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const effect = messages.slice(start, end);
   assert.match(effect, /if \(!blockRelationshipsLoaded \|\| !otherParticipantId \|\| otherParticipantId === user\.id \|\| blocked\)/);
   assert.match(effect, /\.eq\("user_id", otherParticipantId\)/);
-  assert.match(effect, /data && data\.user_id === otherParticipantId && data\.user_id !== user\.id \? data : null/);
+  assert.match(effect, /currentUserIdRef\.current === accountId/);
+  assert.match(effect, /selectedIdRef\.current === conversationId/);
+  assert.match(effect, /if \(!isCurrentContactRequest\(\)\) return/);
+  assert.match(effect, /data && data\.user_id === otherParticipantId && data\.user_id !== accountId \? data : null/);
   assert.match(effect, /\}, \[otherParticipantId, user\.id, blocked, blockRelationshipsLoaded\]\)/);
 });
 
-test("the contact card never falls back to the signed-in user's private contact record", async () => {
+test("the contact card never falls back to the signed-in user private contact record", async () => {
   const messages = await readFile(new URL("../src/Messages.jsx", import.meta.url), "utf8");
-  const start = messages.indexOf("  useEffect(() => {\n    let active = true;\n    setOtherContact(null);");
-  const end = messages.indexOf("\n\n  async function sendMessage", start);
-  const effect = messages.slice(start, end);
-  assert.doesNotMatch(effect, /setOtherContact\(myContact\)/);
-  assert.doesNotMatch(effect, /setOtherContact\(contacts\[user\.id\]\)/);
+  assert.doesNotMatch(messages, /setOtherContact\(myContact\)/);
+  assert.doesNotMatch(messages, /setOtherContact\(contacts\[user\.id\]\)/);
 });
 
 test("photo attachment control is disabled when the conversation is blocked", async () => {

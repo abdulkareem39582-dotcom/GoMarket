@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { useDialogFocus } from "./lib/use-dialog-focus.js";
 import { translate as tr } from "./i18n";
 
 export default function SupportCenter({ language = "EN", user, onClose }) {
   const t = (value) => tr(language, value);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, true);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("General question");
   const [message, setMessage] = useState("");
@@ -12,44 +15,84 @@ export default function SupportCenter({ language = "EN", user, onClose }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const submitInFlight = useRef(new Set());
+  const currentUserIdRef = useRef(user?.id || null);
+  currentUserIdRef.current = user?.id || null;
+  const ticketLoadRequest = useRef(0);
 
-  async function loadTickets() {
-    if (!user?.id) return;
+  async function loadTickets(requestedUserId = currentUserIdRef.current) {
+    const requestId = ++ticketLoadRequest.current;
+    if (!requestedUserId) {
+      setTickets([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    const { data, error: loadError } = await supabase.from("support_tickets")
-      .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
-      .eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
-    if (loadError) setError(t("Could not load your support requests. Please try again."));
-    setTickets(data || []);
-    setLoading(false);
+    try {
+      const { data, error: loadError } = await supabase.from("support_tickets")
+        .select("id,subject,category,message,status,admin_reply,created_at,updated_at")
+        .eq("user_id", requestedUserId).order("created_at", { ascending: false }).limit(20);
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== currentUserIdRef.current) return;
+      setError(loadError ? t("Could not load your support requests. Please try again.") : "");
+      setTickets(data || []);
+    } catch {
+      if (requestId !== ticketLoadRequest.current || requestedUserId !== currentUserIdRef.current) return;
+      setError(t("Could not load your support requests. Please try again."));
+      setTickets([]);
+    } finally {
+      if (requestId === ticketLoadRequest.current && requestedUserId === currentUserIdRef.current) setLoading(false);
+    }
   }
 
-  useEffect(() => { loadTickets(); }, [user?.id]);
+  useEffect(() => {
+    setTickets([]);
+    setLoading(Boolean(user?.id));
+    setSending(false);
+    setError("");
+    setSuccess("");
+    setSubject("");
+    setMessage("");
+    void loadTickets();
+    return () => { ticketLoadRequest.current += 1; };
+  }, [user?.id]);
 
   async function submitTicket(event) {
     event.preventDefault();
+    const submittedBy = user?.id;
+    if (!submittedBy || submitInFlight.current.has(submittedBy)) return;
+    submitInFlight.current.add(submittedBy);
     setSending(true);
     setError("");
     setSuccess("");
-    const { error: submitError } = await supabase.from("support_tickets").insert({
-      user_id: user.id,
-      email: user.email || "",
-      subject: subject.trim(),
-      category,
-      message: message.trim()
-    });
-    setSending(false);
-    if (submitError) { setError(t("Could not send your support request. Please try again.")); return; }
-    setSubject("");
-    setMessage("");
-    setSuccess(t("Your request has been sent. Our customer care team will review it."));
-    await loadTickets();
+    try {
+      const { error: submitError } = await supabase.from("support_tickets").insert({
+        user_id: submittedBy,
+        email: user.email || "",
+        subject: subject.trim(),
+        category,
+        message: message.trim()
+      });
+      if (currentUserIdRef.current !== submittedBy) return;
+      if (submitError) {
+        setError(t("Could not send your support request. Please try again."));
+        return;
+      }
+      setSubject("");
+      setMessage("");
+      setSuccess(t("Your request has been sent. Our customer care team will review it."));
+      await loadTickets(submittedBy);
+    } catch {
+      if (currentUserIdRef.current === submittedBy) setError(t("Could not send your support request. Please try again."));
+    } finally {
+      submitInFlight.current.delete(submittedBy);
+      if (currentUserIdRef.current === submittedBy) setSending(false);
+    }
   }
 
   const statusLabel = status => status === "in_progress" ? t("In progress") : status === "resolved" ? t("Resolved") : t("Open");
 
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="modal support-modal" role="dialog" aria-modal="true" aria-labelledby="support-title">
+    <section ref={dialogRef} tabIndex={-1} className="modal support-modal" role="dialog" aria-modal="true" aria-labelledby="support-title">
       <div className="modal-heading"><div><span className="eyebrow">{t("WE'RE HERE TO HELP")}</span><h2 id="support-title">{t("Customer care")}</h2><p className="support-intro">{t("Tell us what you need help with. You can follow your requests and read our replies here. You can also email us at")} <a href="mailto:gomarket.ge@gmail.com">gomarket.ge@gmail.com</a>.</p></div><button className="close-button" onClick={onClose} aria-label={t("Close")}>×</button></div>
       <form className="support-form" onSubmit={submitTicket}>
         <label>{t("Topic")}<select value={category} onChange={event => setCategory(event.target.value)}><option value="General question">{t("General question")}</option><option value="Account & login">{t("Account & login")}</option><option value="Buying an item">{t("Buying an item")}</option><option value="Selling an item">{t("Selling an item")}</option><option value="Payments & safety">{t("Payments & safety")}</option><option value="Technical problem">{t("Technical problem")}</option></select></label>

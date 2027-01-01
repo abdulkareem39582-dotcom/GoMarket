@@ -1,6 +1,5 @@
 -- Reconcile report-table writes, audited moderation RPCs, rate limits and
 -- listing-report reason compatibility across the known staging/production schemas.
-begin;
 
 revoke insert, update, delete
   on table public.listing_reports
@@ -556,7 +555,6 @@ begin
 end;
 $verify_report_hardening$;
 
-commit;
 
 -- Recovery: correct RPC/trigger definitions through a forward migration while
 -- retaining least-privilege grants. Do not restore direct browser writes,

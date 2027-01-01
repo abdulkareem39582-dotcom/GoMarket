@@ -2,7 +2,7 @@ name: GoMarket build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**", "feature/**", "security/**", "chore/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,13 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
       - name: Build production app
         run: npm run build
         env:

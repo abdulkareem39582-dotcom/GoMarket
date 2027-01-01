@@ -1,5 +1,4 @@
 -- Search and paginate the public marketplace inside one RLS-respecting query.
-begin;
 
 create or replace function public.search_public_listings(
   p_search text default null,
@@ -97,4 +96,3 @@ revoke all on function public.search_public_listings(text,text,text,text,text,nu
 grant execute on function public.search_public_listings(text,text,text,text,text,numeric,numeric,text,integer,integer)
   to anon, authenticated;
 
-commit;

@@ -12,16 +12,16 @@ test("chat blocking distinguishes my block from the other user's block", () => {
 });
 
 test("unblocking deletes only the current user's block relationship", () => {
-  assert.ok(source.includes('.eq("blocker_id", user.id)'));
+  assert.ok(source.includes('.eq("blocker_id", blockerId)'));
   assert.ok(source.includes('.eq("blocked_id", targetUserId)'));
   assert.ok(source.includes("current => current.filter(row =>"));
-  assert.ok(source.includes("row.blocker_id === user.id && row.blocked_id === targetUserId"));
+  assert.ok(source.includes("row.blocker_id === blockerId && row.blocked_id === targetUserId"));
 });
 
 test("reports reject self-reporting and enforce the database reason length", () => {
   assert.ok(source.includes("selected.otherUserId === user.id"));
   assert.ok(source.includes("cleanReason.length < 3 || cleanReason.length > 1000"));
-  assert.ok(source.includes("reported_user_id: selected.otherUserId"));
+  assert.ok(source.includes("reported_user_id: reportedUserId"));
 });
 
 test("blocked conversations cannot send text or voice messages", () => {
@@ -37,7 +37,7 @@ test("contact details remain behind an explicit user action", () => {
 
 test("blocked users remain manageable after a blocked conversation leaves the inbox", () => {
   assert.ok(source.includes('.select("blocker_id,blocked_id")'));
-  assert.ok(source.includes("const blockedIds = rows.filter(row => row.blocker_id === user.id)"));
+  assert.ok(source.includes("const blockedIds = rows.filter(row => row.blocker_id === ownerId)"));
   assert.ok(source.includes("People you blocked"));
   assert.ok(source.includes("onClick={()=>unblockUser(person.id)}"));
 });
@@ -48,7 +48,7 @@ test("contact privacy fetches only the selected unblocked participant", () => {
   assert.ok(source.includes("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);"));
   assert.ok(source.includes("setShowContactDetails(false);"));
   assert.ok(source.includes("setShowContactEditor(false);"));
-  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== user.id"));
+  assert.ok(source.includes("data.user_id === otherParticipantId && data.user_id !== accountId"));
 });
 
 test("inbox loading never bulk-fetches other users' private contact records", () => {
@@ -56,7 +56,7 @@ test("inbox loading never bulk-fetches other users' private contact records", ()
   const end = source.indexOf("\n  useEffect(() => { loadConversations();", start);
   const loader = source.slice(start, end);
   assert.ok(!loader.includes('.in("user_id", userIds)'));
-  assert.ok(loader.includes('.eq("user_id", user.id).maybeSingle()'));
+  assert.ok(loader.includes('.eq("user_id", ownerId).maybeSingle()'));
   assert.ok(loader.includes("setMyContact(ownContact ||"));
 });
 
@@ -96,4 +96,18 @@ test("block relationships refresh in realtime when either participant changes a 
   assert.ok(channel.includes('payload.eventType === "DELETE" ? payload.old : payload.new'));
   assert.ok(channel.includes("changed?.blocker_id === user.id || changed?.blocked_id === user.id"));
   assert.ok(channel.includes("void loadBlockRelationships()"));
+});
+
+
+test("private contact responses cannot cross an account or conversation switch", () => {
+  const contactStart = source.indexOf("async function loadOtherContact");
+  const start = source.lastIndexOf("useEffect(() => {", contactStart);
+  const end = source.indexOf("}, [otherParticipantId, user.id, blocked, blockRelationshipsLoaded]);", start);
+  const effect = source.slice(start, end);
+  assert.ok(effect.includes("const accountId = user.id;"));
+  assert.ok(effect.includes("const conversationId = selectedId;"));
+  assert.ok(effect.includes("currentUserIdRef.current === accountId"));
+  assert.ok(effect.includes("selectedIdRef.current === conversationId"));
+  assert.ok(effect.includes("if (!isCurrentContactRequest()) return;"));
+  assert.ok(effect.includes("data.user_id !== accountId"));
 });

@@ -68,6 +68,18 @@ test("sitemap includes only active, unexpired listings and respects protocol lim
   assert.match(sitemapApi, /encodeURIComponent\(String\(item\.id\)\)/);
 });
 
+test("public support route is served independently from authenticated marketplace state", async () => {
+  const mainSource = await readFile(new URL("../src/main.jsx", import.meta.url), "utf8");
+  const supportSource = await readFile(new URL("../src/SupportPage.jsx", import.meta.url), "utf8");
+  assert.ok(mainSource.includes('window.location.pathname === "/support"'));
+  assert.ok(supportSource.includes("EN: {"));
+  assert.ok(supportSource.includes("KA: {"));
+  assert.ok(supportSource.includes("RU: {"));
+  assert.ok(supportSource.includes("gomarket.ge@gmail.com"));
+  assert.ok(supportSource.includes("Never send your password or verification codes"));
+  assert.ok(!supportSource.includes('from "./lib/supabase"'));
+});
+
 test("Vercel SEO rewrites preserve existing security headers", () => {
   assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "Strict-Transport-Security")));
   assert.ok(vercel.headers.some(group => group.headers.some(header => header.key === "X-Frame-Options")));
@@ -76,6 +88,7 @@ test("Vercel SEO rewrites preserve existing security headers", () => {
   assert.equal(rewrites.get("/ad/:id"), "/api/seo?type=ad&id=:id");
   assert.equal(rewrites.get("/category/:slug"), "/api/seo?type=category&slug=:slug");
   assert.equal(rewrites.get("/sitemap.xml"), "/api/sitemap");
+  assert.equal(rewrites.get("/support"), "/index.html");
 });
 
 test("route synchronization ignores stale listing fetches after navigation changes", () => {
@@ -86,4 +99,22 @@ test("route synchronization ignores stale listing fetches after navigation chang
 
 test("route synchronization reruns after listing state changes so cancelled requests are retried", () => {
   assert.ok(appSource.includes("void syncRoute(true)"));
+});
+
+test("client listing routes reject malformed UUIDs before querying Supabase", () => {
+  const routeSync = appSource.indexOf("const syncRoute = async");
+  const routeEnd = appSource.indexOf("const handlePopState", routeSync);
+  assert.ok(routeSync >= 0 && routeEnd > routeSync, "listing route synchronization handler must exist");
+  const routeSource = appSource.slice(routeSync, routeEnd);
+  const validation = routeSource.indexOf('if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))');
+  const query = routeSource.indexOf('.eq("id", id)');
+  assert.ok(validation >= 0 && query > validation, "malformed route IDs must be rejected before the database lookup");
+});
+
+test("listing SEO rejects malformed UUIDs as not found before querying Supabase", () => {
+  assert.match(seoApi, /if \(!\/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}\$\/i\.test\(id\)\)/);
+  const validation = seoApi.indexOf("if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))");
+  const query = seoApi.indexOf("const item = (await queryListings(params))?.[0]");
+  assert.ok(validation >= 0 && query > validation, "malformed IDs must be rejected before any database query");
+  assert.match(seoApi, /Listing not found \| GoMarket/);
 });

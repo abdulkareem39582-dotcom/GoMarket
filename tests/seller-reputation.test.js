@@ -15,13 +15,14 @@ test("seller tenure is localized and rejects invalid or future dates", () => {
   assert.equal(formatSellerTenure(null, "EN", NOW), "");
 });
 
-test("listing trust summary exposes explicit verification signals", async () => {
+test("listing trust summary exposes MVP-safe signals without identity verification", async () => {
   const { readFile } = await import("node:fs/promises");
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(app, /identity_verified/);
+  assert.doesNotMatch(app, /identity_verified|identityVerified|Identity verified/);
   assert.match(app, /email_verified/);
-  assert.match(app, /Identity verified/);
   assert.match(app, /Email verified/);
   assert.match(app, /formatSellerTenure/);
   assert.match(app, /reviewCount > 0/);
+  assert.match(app, /sellerTrust: "Seller reputation"/);
+  assert.doesNotMatch(app, /Look for verification badges on seller profiles/);
 });

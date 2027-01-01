@@ -1378,15 +1378,69 @@ CREATE POLICY "Authenticated users can create listings" ON "public"."listings" F
 
 
 
+CREATE OR REPLACE FUNCTION "public"."user_has_listing_conversation"("p_listing_id" uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.conversations AS conversation
+    WHERE conversation.listing_id = p_listing_id
+      AND conversation.buyer_id = (SELECT auth.uid())
+  );
+$function$;
+
+
+CREATE OR REPLACE FUNCTION "private"."can_submit_chat_report"(
+  "p_conversation_id" uuid,
+  "p_reporter_id" uuid,
+  "p_reported_user_id" uuid,
+  "p_message_id" uuid
+)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT
+    p_reporter_id = (SELECT auth.uid())
+    AND p_reporter_id IS DISTINCT FROM p_reported_user_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.conversations AS conversation
+      WHERE conversation.id = p_conversation_id
+        AND (
+          (conversation.buyer_id = p_reporter_id AND conversation.seller_id = p_reported_user_id)
+          OR
+          (conversation.seller_id = p_reporter_id AND conversation.buyer_id = p_reported_user_id)
+        )
+    )
+    AND (
+      p_message_id IS NULL
+      OR EXISTS (
+        SELECT 1
+        FROM public.messages AS message
+        WHERE message.id = p_message_id
+          AND message.conversation_id = p_conversation_id
+          AND message.sender_id = p_reported_user_id
+          AND message.sender_id <> (SELECT auth.uid())
+      )
+    );
+$function$;
+
+
+ALTER FUNCTION "private"."can_submit_chat_report"(uuid, uuid, uuid, uuid) OWNER TO "postgres";
+
+
 CREATE POLICY "Buyers can start conversations" ON "public"."conversations" FOR INSERT TO "authenticated" WITH CHECK ((("buyer_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("buyer_id" <> "seller_id") AND (EXISTS ( SELECT 1
    FROM "public"."listings" "l"
   WHERE (("l"."id" = "conversations"."listing_id") AND ("l"."user_id" = "conversations"."seller_id") AND ("l"."status" = 'active'::"text"))))));
 
 
 
-CREATE POLICY "Buyers can view listings in their conversations" ON "public"."listings" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
-   FROM "public"."conversations" "c"
-  WHERE (("c"."listing_id" = "listings"."id") AND ("c"."buyer_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+CREATE POLICY "Buyers can view listings in their conversations" ON "public"."listings" FOR SELECT TO "authenticated" USING ("public"."user_has_listing_conversation"("id"));
 
 
 
@@ -1543,9 +1597,7 @@ CREATE POLICY "Users can submit own verification requests" ON "public"."seller_v
 
 
 
-CREATE POLICY "Users can submit reports about chat participants" ON "public"."user_reports" FOR INSERT TO "authenticated" WITH CHECK ((("reporter_id" = ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
-   FROM "public"."conversations" "c"
-  WHERE (("c"."id" = "user_reports"."conversation_id") AND ((("c"."buyer_id" = "user_reports"."reporter_id") AND ("c"."seller_id" = "user_reports"."reported_user_id")) OR (("c"."seller_id" = "user_reports"."reporter_id") AND ("c"."buyer_id" = "user_reports"."reported_user_id"))))))));
+CREATE POLICY "Users can submit reports about chat participants" ON "public"."user_reports" FOR INSERT TO "authenticated" WITH CHECK ("private"."can_submit_chat_report"("conversation_id", "reporter_id", "reported_user_id", NULL::uuid));
 
 
 
@@ -1680,6 +1732,15 @@ GRANT ALL ON FUNCTION "public"."guard_profile_trust_fields"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."handle_new_user"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."user_has_listing_conversation"(uuid) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."user_has_listing_conversation"(uuid) TO "authenticated";
+
+REVOKE ALL ON FUNCTION "private"."can_submit_chat_report"(uuid, uuid, uuid, uuid) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "private"."can_submit_chat_report"(uuid, uuid, uuid, uuid) TO "authenticated";
+
+
+
 
 
 
