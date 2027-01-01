@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   clearListingDraft, getListingDraftStorageKey, readListingDraft, writeListingDraft
 } from "../src/lib/listing-drafts.js";
+import { translate } from "../src/i18n.js";
 
 function createStorage() {
   const values = new Map();
