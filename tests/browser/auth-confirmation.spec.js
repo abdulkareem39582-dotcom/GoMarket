@@ -152,7 +152,7 @@ test("a recovery session opens password update mode and submits the new password
 
   await page.route("**/auth/v1/user**", async (route) => {
     const request = route.request();
-    if (request.method() === "PATCH") {
+    if (request.method() === "PUT") {
       updateRequests.push({
         body: request.postDataJSON(),
         authorization: request.headers()["authorization"]
