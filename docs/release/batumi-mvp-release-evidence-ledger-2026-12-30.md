@@ -649,3 +649,18 @@ Latest application/test head at verification: `bc8560697c02c5320091460e8046e203a
 - Vercel exact-head preview READY: `https://go-market-rgjsr45ww-go-market2.vercel.app`, deployment `dpl_4vj4AqbvjtP7zGq2TFtJhCan6YHq`.
 - Supabase Auth and Turnstile are mocked in these browser tests. Real reset email delivery, hosted recovery token verification/expiry and actual Cloudflare CAPTCHA validation remain unverified and are reserved for final hosted acceptance (Task 57). No real email was sent.
 - PR #267 remains OPEN / DRAFT / UNMERGED; no production deployment or hosted DB/Auth/Storage mutation was made.
+
+
+## Seller profile and avatar browser verification — 1 January 2027
+
+Exact application/test head: `ee7c0a81f2332939bf0e7e72d96a4687636eab49`.
+
+- Added `tests/browser/seller-profile.spec.js` covering signed-in seller profile loading and editing, public-field query selection, private-field non-disclosure, owner-folder avatar upload, avatar replacement, storage-upload failure and profile-update failure.
+- The test seeds private sentinel values in the mocked profile response and asserts none are rendered. It also checks the explicit profile select list excludes email, phone, phone_number, password, private notes and identity-document fields.
+- Upload test checks the path is under the authenticated owner's folder and uses a unique `profile-avatar-` object name. Replacement writes a different avatar URL.
+- Storage upload failure returns a visible error and does not update the profile row. Profile PATCH failure also returns a visible error and leaves the prior profile avatar URL intact.
+- Exact-head GoMarket CI [53182124474](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53182124474) passed with Playwright **22/22**; standalone build [53182124519](https://github.com/abdulkareem39582-dotcom/GoMarket/actions/runs/53182124519) passed.
+- Vercel exact-head preview READY: `https://go-market-cvza2uwsl-go-market2.vercel.app`, deployment `dpl_4NnvYhBLGS2vF8BgeRRoa92dSJq3`.
+- Limitation: Supabase Auth, PostgREST and Storage are mocked in this browser test; live profile RLS and avatar Storage policy acceptance remain for Task 57.
+- Known cleanup item: if an avatar upload succeeds but the subsequent profile PATCH fails, the unreferenced uploaded object can remain. The client deliberately does not delete it on an ambiguous update failure. Do not add deletion until the reference-aware avatar/photo guard and production forward-port plan in Task 27 are verified.
+- PR #267 remains OPEN / DRAFT / UNMERGED. No production deployment, hosted DB/Auth/Storage mutation or secret/config change was made.
