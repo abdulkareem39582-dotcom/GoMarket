@@ -59,7 +59,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
   await form.locator('input[name="title"]').fill("Draft Samsung phone");
   await form.locator('input[name="price"]').fill("700");
   await form.locator('select[name="currency"]').selectOption("USD");
-  await form.locator('select[name="itemType"]').selectOption("Mobile phone");
+  await form.locator('select[name="subcategory"]').selectOption("Mobile phone");
   await form.locator('input[name="brand"]').fill("Samsung");
   await form.getByRole("button", { name: "Save draft" }).click();
   await expect(page.locator(".toast")).toContainText("Draft saved on this device. Photos are not saved; add them again when you publish.");
@@ -67,14 +67,14 @@ test("listing drafts restore locally and all MVP categories publish with server-
   const savedDraft = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
   expect(savedDraft.form.title).toBe("Draft Samsung phone");
   expect(savedDraft.form.currency).toBe("USD");
-  expect(savedDraft.categoryDetails.itemType).toBe("Mobile phone");
+  expect(savedDraft.categoryDetails.subcategory).toBe("Mobile phone");
   expect(JSON.stringify(savedDraft)).not.toContain("File");
 
   form = await openForm();
   await expect(form.locator('input[name="title"]')).toHaveValue("Draft Samsung phone");
   await expect(form.locator('input[name="price"]')).toHaveValue("700");
   await expect(form.locator('select[name="currency"]')).toHaveValue("USD");
-  await expect(form.locator('select[name="itemType"]')).toHaveValue("Mobile phone");
+  await expect(form.locator('select[name="subcategory"]')).toHaveValue("Mobile phone");
   await form.locator('button[type="submit"]').click();
   await expect(page.locator(".toast")).toContainText("Your ad has been added!");
   expect(inserts[0].user_id).toBe(user.id);
@@ -98,17 +98,17 @@ test("listing drafts restore locally and all MVP categories publish with server-
       await f.locator('input[name="areaSqm"]').fill("70");
     }, verify: (row) => { expect(row.details.listingType).toBe("For sale"); expect(row.details.propertyType).toBe("Apartment"); } },
     { category: "Electronics", title: "Samsung Galaxy S24", price: "700", currency: "GEL", city: "Batumi", fill: async (f) => {
-      await f.locator('select[name="itemType"]').selectOption("Mobile phone");
-    }, verify: (row) => expect(row.details.itemType).toBe("Mobile phone") },
+      await f.locator('select[name="subcategory"]').selectOption("Mobile phone");
+    }, verify: (row) => expect(row.details.subcategory).toBe("Mobile phone") },
     { category: "Home & Garden", title: "Wooden dining table", price: "250", currency: "GEL", city: "Kutaisi", fill: async (f) => {
-      await f.locator('select[name="itemType"]').selectOption("Furniture");
-    }, verify: (row) => expect(row.details.itemType).toBe("Furniture") },
+      await f.locator('select[name="subcategory"]').selectOption("Furniture");
+    }, verify: (row) => expect(row.details.subcategory).toBe("Furniture") },
     { category: "Fashion", title: "Leather jacket", price: "80", currency: "USD", city: "Batumi", fill: async (f) => {
-      await f.locator('select[name="itemType"]').selectOption("Clothing");
-    }, verify: (row) => expect(row.details.itemType).toBe("Clothing") },
+      await f.locator('select[name="subcategory"]').selectOption("Clothing");
+    }, verify: (row) => expect(row.details.subcategory).toBe("Clothing") },
     { category: "Sports", title: "Road bicycle", price: "450", currency: "GEL", city: "Rustavi", fill: async (f) => {
-      await f.locator('select[name="itemType"]').selectOption("Bicycle");
-    }, verify: (row) => expect(row.details.itemType).toBe("Bicycle") },
+      await f.locator('select[name="subcategory"]').selectOption("Bicycle");
+    }, verify: (row) => expect(row.details.subcategory).toBe("Bicycle") },
     { category: "Jobs", title: "Remote support specialist", currency: "USD", city: "Tbilisi", fill: async (f) => {
       await f.locator('input[name="companyName"]').fill("Example Ltd");
       await f.locator(".employer-confirm input").check();
@@ -117,8 +117,8 @@ test("listing drafts restore locally and all MVP categories publish with server-
       await f.locator('input[name="salaryMax"]').fill("2500");
     }, verify: (row) => { expect(row.currency).toBe("USD"); expect(row.price).toBe(1500); expect(row.details.salaryMin).toBe("1500"); } },
     { category: "Services", title: "Home repair service", price: "50", currency: "GEL", city: "Batumi", fill: async (f) => {
-      await f.locator('select[name="itemType"]').selectOption("Home repair");
-    }, verify: (row) => expect(row.details.itemType).toBe("Home repair") }
+      await f.locator('select[name="subcategory"]').selectOption("Home repair");
+    }, verify: (row) => expect(row.details.subcategory).toBe("Home repair") }
   ];
 
   for (const item of cases) {
