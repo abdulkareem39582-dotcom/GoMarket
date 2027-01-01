@@ -113,3 +113,77 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
   expect(resendRequests[0].body.email).toBe("batumi-test@example.com");
   expect(resendRequests[0].body.gotrue_meta_security.captcha_token).toBe(resendCaptchaToken);
 });
+
+
+test("a recovery session opens password update mode and submits the new password with its session", async ({ page }) => {
+  const updateRequests = [];
+  const user = {
+    id: "33333333-3333-4333-8333-333333333333",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "batumi-test@example.com",
+    email_confirmed_at: "2027-01-01T00:00:00.000Z",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { display_name: "Batumi Test Seller" },
+    identities: [{
+      identity_id: "44444444-4444-4444-8444-444444444444",
+      id: "44444444-4444-4444-8444-444444444444",
+      user_id: "33333333-3333-4333-8333-333333333333",
+      identity_data: { email: "batumi-test@example.com", sub: "33333333-3333-4333-8333-333333333333" },
+      provider: "email",
+      created_at: "2027-01-01T00:00:00.000Z",
+      updated_at: "2027-01-01T00:00:00.000Z"
+    }],
+    created_at: "2027-01-01T00:00:00.000Z",
+    updated_at: "2027-01-01T00:00:00.000Z"
+  };
+
+  await page.addInitScript((sessionUser) => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("sb-example-auth-token", JSON.stringify({
+      access_token: "ci-recovery-access-token",
+      refresh_token: "ci-recovery-refresh-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: now + 3600,
+      user: sessionUser
+    }));
+  }, user);
+
+  await page.route("**/auth/v1/user**", async (route) => {
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      updateRequests.push({
+        body: request.postDataJSON(),
+        authorization: request.headers()["authorization"]
+      });
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(user)
+    });
+  });
+  await page.route("**/rest/v1/**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([])
+    });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/?flow=recovery", { waitUntil: "domcontentloaded" });
+
+  const panel = page.locator(".auth-panel");
+  await expect(panel.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  const password = "NewSafePassword123!";
+  await panel.locator('input[type="password"]').fill(password);
+  await panel.locator('button[type="submit"]').click();
+
+  await expect(page.locator(".welcome-auth-modal")).toBeHidden();
+  await expect(page).toHaveURL("http://127.0.0.1:4173/");
+  expect(updateRequests).toHaveLength(1);
+  expect(updateRequests[0].body.password).toBe(password);
+  expect(updateRequests[0].authorization).toBe("Bearer ci-recovery-access-token");
+});
