@@ -269,6 +269,64 @@ test("duplicate-email signup response is shown and does not create a signed-in s
   await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
 });
 
+test("password reset request includes CAPTCHA and the recovery redirect", async ({ page }) => {
+  const issuedTokens = [];
+  let widgetOptions;
+  let resetRequest;
+  await page.addInitScript(() => {
+    let tokenNumber = 0;
+    let options;
+    window.__ciResetTokens = [];
+    const issueToken = () => {
+      const token = `ci-reset-token-${++tokenNumber}`;
+      window.__ciResetTokens.push(token);
+      options?.callback(token);
+    };
+    window.turnstile = {
+      render(_container, nextOptions) {
+        options = nextOptions;
+        setTimeout(issueToken, 0);
+        return "ci-reset-widget";
+      },
+      reset() { setTimeout(issueToken, 0); },
+      remove() {}
+    };
+  });
+  await page.route("**/auth/v1/recover**", async (route) => {
+    resetRequest = {
+      url: route.request().url(),
+      body: route.request().postDataJSON()
+    };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const panel = page.locator(".auth-panel");
+  await panel.getByRole("button", { name: "Forgot password?" }).click();
+  await panel.locator('input[type="email"]').fill("existing-buyer@example.com");
+  const submit = panel.locator('button[type="submit"]');
+  await expect(submit).toBeEnabled();
+  const captchaToken = await page.evaluate(() => window.__ciResetTokens.at(-1));
+  await submit.click();
+
+  await expect(panel.getByRole("status")).toContainText("Password reset email sent. Check your inbox and follow the link to choose a new password.");
+  expect(resetRequest.body.email).toBe("existing-buyer@example.com");
+  expect(resetRequest.body.gotrue_meta_security.captcha_token).toBe(captchaToken);
+  const redirect = new URL(resetRequest.url).searchParams.get("redirect_to");
+  expect(redirect).toBe("http://127.0.0.1:4173/?flow=recovery");
+});
+
+test("recovery redirect without a valid session stays in normal login mode", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/?flow=recovery", { waitUntil: "domcontentloaded" });
+
+  const panel = page.locator(".auth-panel");
+  await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Choose a new password" })).toHaveCount(0);
+  await expect(panel.locator('input[type="password"]')).toBeVisible();
+});
+
 test("a recovery link opens password update mode and submits the new password with its session", async ({ page }) => {
   const updateRequests = [];
   const user = {
