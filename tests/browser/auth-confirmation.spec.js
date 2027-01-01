@@ -115,7 +115,7 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
 });
 
 
-test("a recovery session opens password update mode and submits the new password with its session", async ({ page }) => {
+test("a recovery link opens password update mode and submits the new password with its session", async ({ page }) => {
   const updateRequests = [];
   const user = {
     id: "33333333-3333-4333-8333-333333333333",
@@ -137,27 +137,16 @@ test("a recovery session opens password update mode and submits the new password
     created_at: "2027-01-01T00:00:00.000Z",
     updated_at: "2027-01-01T00:00:00.000Z"
   };
-
-  await page.addInitScript((sessionUser) => {
-    const now = Math.floor(Date.now() / 1000);
-    const payload = btoa(JSON.stringify({
-      sub: sessionUser.id,
-      aud: "authenticated",
-      role: "authenticated",
-      exp: now + 3600,
-      iat: now,
-      email: sessionUser.email
-    })).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-    const accessToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.ci-test-signature`;
-    localStorage.setItem("sb-example-auth-token", JSON.stringify({
-      access_token: accessToken,
-      refresh_token: "ci-recovery-refresh-token",
-      token_type: "bearer",
-      expires_in: 3600,
-      expires_at: now + 3600,
-      user: sessionUser
-    }));
-  }, user);
+  const now = Math.floor(Date.now() / 1000);
+  const base64url = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const accessToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${base64url({
+    sub: user.id,
+    aud: "authenticated",
+    role: "authenticated",
+    exp: now + 3600,
+    iat: now,
+    email: user.email
+  })}.ci-test-signature`;
 
   await page.route("**/auth/v1/user**", async (route) => {
     const request = route.request();
@@ -182,7 +171,7 @@ test("a recovery session opens password update mode and submits the new password
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("http://127.0.0.1:4173/?flow=recovery", { waitUntil: "domcontentloaded" });
+  await page.goto(`http://127.0.0.1:4173/?flow=recovery#access_token=${accessToken}&expires_in=3600&refresh_token=ci-recovery-refresh-token&token_type=bearer&type=recovery`, { waitUntil: "domcontentloaded" });
 
   const panel = page.locator(".auth-panel");
   await expect(panel.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
@@ -194,5 +183,5 @@ test("a recovery session opens password update mode and submits the new password
   await expect(page).toHaveURL("http://127.0.0.1:4173/");
   expect(updateRequests).toHaveLength(1);
   expect(updateRequests[0].body.password).toBe(password);
-  expect(updateRequests[0].authorization).toMatch(/^Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\./);
+  expect(updateRequests[0].authorization).toBe(`Bearer ${accessToken}`);
 });
