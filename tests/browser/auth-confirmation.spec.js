@@ -147,7 +147,7 @@ test("a recovery session opens password update mode and submits the new password
       exp: now + 3600,
       iat: now,
       email: sessionUser.email
-    })).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    })).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
     const accessToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.ci-test-signature`;
     localStorage.setItem("sb-example-auth-token", JSON.stringify({
       access_token: accessToken,
