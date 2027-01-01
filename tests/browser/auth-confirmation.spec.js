@@ -7,14 +7,20 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
   await page.addInitScript(() => {
     let tokenNumber = 0;
     let widgetOptions;
+    window.__ciTurnstileTokens = [];
+    const issueToken = () => {
+      const token = `ci-turnstile-token-${++tokenNumber}`;
+      window.__ciTurnstileTokens.push(token);
+      widgetOptions?.callback(token);
+    };
     window.turnstile = {
       render(_container, options) {
         widgetOptions = options;
-        setTimeout(() => options.callback(`ci-turnstile-token-${++tokenNumber}`), 0);
+        setTimeout(issueToken, 0);
         return "ci-turnstile-widget";
       },
       reset() {
-        setTimeout(() => widgetOptions?.callback(`ci-turnstile-token-${++tokenNumber}`), 0);
+        setTimeout(issueToken, 0);
       },
       remove() {}
     };
@@ -86,21 +92,24 @@ test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA
 
   const createAccount = panel.locator('button[type="submit"]');
   await expect(createAccount).toBeEnabled();
+  const signupCaptchaToken = await page.evaluate(() => window.__ciTurnstileTokens.at(-1));
   await createAccount.click();
 
   await expect(panel.getByRole("status")).toContainText("Account created. Check your email to confirm your account.");
   expect(signupRequests).toHaveLength(1);
   expect(signupRequests[0].body.email).toBe("batumi-test@example.com");
   expect(signupRequests[0].body.data.display_name).toBe("Batumi Test Seller");
-  expect(JSON.stringify(signupRequests[0])).toContain("ci-turnstile-token-1");
+  expect(signupRequests[0].body.gotrue_meta_security.captcha_token).toBe(signupCaptchaToken);
 
   const resend = panel.getByRole("button", { name: "Resend confirmation email" });
   await expect(resend).toBeEnabled();
+  const resendCaptchaToken = await page.evaluate(() => window.__ciTurnstileTokens.at(-1));
+  expect(resendCaptchaToken).not.toBe(signupCaptchaToken);
   await resend.click();
 
   await expect(panel.getByRole("status")).toContainText("A new confirmation email has been sent. Check your inbox.");
   expect(resendRequests).toHaveLength(1);
   expect(resendRequests[0].body.type).toBe("signup");
   expect(resendRequests[0].body.email).toBe("batumi-test@example.com");
-  expect(JSON.stringify(resendRequests[0])).toContain("ci-turnstile-token-2");
+  expect(resendRequests[0].body.gotrue_meta_security.captcha_token).toBe(resendCaptchaToken);
 });
