@@ -1,0 +1,97 @@
+import { test, expect } from "@playwright/test";
+
+// These tests mock Supabase Auth and Turnstile. They verify client behavior,
+// not real email delivery or Cloudflare token validation.
+
+test("signup enters the email-confirmation state and resend uses a fresh CAPTCHA token", async ({ page }) => {
+  await page.addInitScript(() => {
+    let tokenNumber = 0;
+    let widgetOptions;
+    window.turnstile = {
+      render(_container, options) {
+        widgetOptions = options;
+        setTimeout(() => options.callback(`ci-turnstile-token-${++tokenNumber}`), 0);
+        return "ci-turnstile-widget";
+      },
+      reset() {
+        setTimeout(() => widgetOptions?.callback(`ci-turnstile-token-${++tokenNumber}`), 0);
+      },
+      remove() {}
+    };
+  });
+
+  const signupRequests = [];
+  const resendRequests = [];
+
+  await page.route("**/auth/v1/signup**", async (route) => {
+    const request = route.request();
+    signupRequests.push({
+      body: request.postDataJSON(),
+      captchaToken: request.headers()["x-captcha-token"]
+    });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: {
+          id: "11111111-1111-4111-8111-111111111111",
+          aud: "authenticated",
+          role: "authenticated",
+          email: "batumi-test@example.com",
+          email_confirmed_at: null,
+          confirmation_sent_at: "2027-01-01T00:00:00.000Z",
+          app_metadata: { provider: "email", providers: ["email"] },
+          user_metadata: { display_name: "Batumi Test Seller" },
+          identities: [],
+          created_at: "2027-01-01T00:00:00.000Z",
+          updated_at: "2027-01-01T00:00:00.000Z"
+        },
+        session: null
+      })
+    });
+  });
+
+  await page.route("**/auth/v1/resend**", async (route) => {
+    const request = route.request();
+    resendRequests.push({
+      body: request.postDataJSON(),
+      captchaToken: request.headers()["x-captcha-token"]
+    });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({})
+    });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.getByRole("button", { name: /log in \/ sign up/i }).click();
+
+  const panel = page.locator(".auth-panel");
+  await panel.getByRole("button", { name: "Sign up" }).click();
+  await panel.locator('input[type="email"]').fill("batumi-test@example.com");
+  await panel.locator('input[type="text"]').fill("Batumi Test Seller");
+  await panel.locator('input[type="password"]').fill("SafeTestPassword123!");
+
+  const createAccount = panel.locator('button[type="submit"]');
+  await expect(createAccount).toBeEnabled();
+  await createAccount.click();
+
+  await expect(panel.getByRole("status")).toContainText("Account created. Check your email to confirm your account.");
+  expect(signupRequests).toHaveLength(1);
+  expect(signupRequests[0].body.email).toBe("batumi-test@example.com");
+  expect(signupRequests[0].body.data.display_name).toBe("Batumi Test Seller");
+  expect(signupRequests[0].captchaToken).toBe("ci-turnstile-token-1");
+
+  const resend = panel.getByRole("button", { name: "Resend confirmation email" });
+  await expect(resend).toBeEnabled();
+  await resend.click();
+
+  await expect(panel.getByRole("status")).toContainText("A new confirmation email has been sent. Check your inbox.");
+  expect(resendRequests).toHaveLength(1);
+  expect(resendRequests[0].body.type).toBe("signup");
+  expect(resendRequests[0].body.email).toBe("batumi-test@example.com");
+  expect(resendRequests[0].captchaToken).toBe("ci-turnstile-token-2");
+});
