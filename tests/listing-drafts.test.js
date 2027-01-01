@@ -62,3 +62,19 @@ test("clearing a listing draft removes only the selected account draft", () => {
   assert.equal(readListingDraft(storage, "user-a"), null);
   assert.equal(readListingDraft(storage, "user-b").form.title, "B");
 });
+
+test("listing draft actions and guidance are translated in Georgian and Russian", () => {
+  const keys = [
+    "Save draft",
+    "Discard draft",
+    "Draft saved on this device. Photos are not saved; add them again when you publish.",
+    "Draft restored. Photos must be selected again before publishing.",
+    "Could not save your draft on this device.",
+    "Draft discarded."
+  ];
+  for (const key of keys) {
+    assert.equal(translate("EN", key), key);
+    assert.notEqual(translate("KA", key), key);
+    assert.notEqual(translate("RU", key), key);
+  }
+});
