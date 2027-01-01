@@ -188,7 +188,7 @@ test("public support is reachable from the guest homepage footer", async ({ page
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator(".welcome-guest-button").click();
   await page.getByRole("link", { name: "Public support" }).click();
-  await expect(page).toHaveURL(/\\/support$/);
+  await expect(page).toHaveURL("http://127.0.0.1:4173/support");
   await expect(page.getByRole("heading", { name: "GoMarket Support" })).toBeVisible();
 });
 
