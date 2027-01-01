@@ -6,7 +6,7 @@ test("authentication submit handler blocks duplicate requests synchronously", as
   const source = await readFile(new URL("../src/Auth.jsx", import.meta.url), "utf8");
   assert.match(source, /const submitInFlight = useRef\(false\)/);
   const start = source.indexOf("async function handleSubmit(event)");
-  const end = source.indexOf("\n  const heading", start);
+  const end = source.indexOf("\n  async function handleResendConfirmation", start);
   assert.ok(start >= 0 && end > start);
   const handler = source.slice(start, end);
   const guard = handler.indexOf("if (submitInFlight.current) return;");
