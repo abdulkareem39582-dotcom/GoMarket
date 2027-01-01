@@ -2101,9 +2101,17 @@ export default function App() {
             const files = Array.from(event.target.files || []);
             const valid = files.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
             if (valid.length !== files.length) setNotice(ui("Only JPG, PNG or WebP photos up to 5 MB are allowed."));
-            const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0));
-            setSelectedPhotos(valid.slice(0, slots));
-            if (valid.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
+            const slots = Math.max(0, 5 - (editingListing ? remainingEditPhotos.length : 0) - selectedPhotos.length);
+            const seenPhotoKeys = new Set(selectedPhotos.map((file) => `${file.name}:${file.size}:${file.lastModified}:${file.type}`));
+            const additionalPhotos = valid.filter((file) => {
+              const key = `${file.name}:${file.size}:${file.lastModified}:${file.type}`;
+              if (seenPhotoKeys.has(key)) return false;
+              seenPhotoKeys.add(key);
+              return true;
+            });
+            setSelectedPhotos((current) => [...current, ...additionalPhotos.slice(0, slots)]);
+            event.target.value = "";
+            if (additionalPhotos.length > slots) setNotice(ui("Only {count} additional photo(s) fit this listing.").replace("{count}", String(slots)));
           }} />
           <span className="selected-photo-list">{selectedPhotos.length ? `${selectedPhotos.length} ${ui("new photo(s) selected")}` : remainingEditPhotos.length ? `${remainingEditPhotos.length} ${ui("existing photo(s) will be kept.")}` : ui("Add clear, genuine photos of the item. Listings with photos get more attention.")}</span>
           <div className="photo-preview-grid">{remainingEditPhotos.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Existing listing photo ${index + 1}`} /><span>{index === 0 ? ui("Cover photo") : ui("Saved")}</span><button type="button" className="photo-remove-button" onClick={() => setRemainingEditPhotos((current) => current.filter((photo) => photo !== url))} aria-label={ui("Remove existing photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveRemainingPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveRemainingPhoto(index, 1)} disabled={index === remainingEditPhotos.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}{photoPreviews.map((url, index) => <div className="photo-preview" key={url}><img src={url} alt={`Selected photo ${index + 1}`} /><button type="button" onClick={() => setSelectedPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} aria-label={ui("Remove selected photo")}>×</button><div className="photo-preview-order"><button type="button" onClick={() => moveSelectedPhoto(index, -1)} disabled={index === 0} aria-label={ui("Move photo left")} title={ui("Move photo left")}>‹</button><button type="button" onClick={() => moveSelectedPhoto(index, 1)} disabled={index === photoPreviews.length - 1} aria-label={ui("Move photo right")} title={ui("Move photo right")}>›</button></div></div>)}</div>
