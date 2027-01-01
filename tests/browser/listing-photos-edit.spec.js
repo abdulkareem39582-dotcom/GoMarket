@@ -108,7 +108,7 @@ test("editing a listing replaces and removes only the selected owned photo after
 
   await form.locator('button[type="submit"]').click();
   await expect.poll(() => updates.length).toBe(1);
-  await expect(page.locator(".toast")).toContainText("Your ad has been updated!");
+  await expect(page.locator(".toast")).toContainText("Your ad has been updated.");
   expect(updates[0].url).toContain(`user_id=eq.${user.id}`);
   expect(updates[0].url).toContain("id=eq.ci-existing-photo-listing");
   expect(uploads).toHaveLength(1);
