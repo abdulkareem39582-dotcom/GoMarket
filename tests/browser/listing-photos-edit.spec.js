@@ -13,6 +13,10 @@ const user = {
   updated_at: "2027-01-01T00:00:00.000Z"
 };
 
+function makeFile(name, mimeType = "image/png", value = name) {
+  return { name, mimeType, buffer: Buffer.from(value), lastModified: 123456 };
+}
+
 function sessionFor(user) {
   const now = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(JSON.stringify({
