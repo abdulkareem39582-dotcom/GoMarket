@@ -1,3 +1,27 @@
+import { test, expect } from "@playwright/test";
+
+const user = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  aud: "authenticated",
+  role: "authenticated",
+  email: "photo-owner@example.com",
+  email_confirmed_at: "2027-01-01T00:00:00.000Z",
+  app_metadata: { provider: "email", providers: ["email"] },
+  user_metadata: { display_name: "Photo Owner" },
+  identities: [],
+  created_at: "2027-01-01T00:00:00.000Z",
+  updated_at: "2027-01-01T00:00:00.000Z"
+};
+
+function sessionFor(user) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id, aud: "authenticated", role: "authenticated",
+    exp: now + 3600, iat: now, email: user.email
+  })).toString("base64url");
+  return `#access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.ci-photo-edit-signature&expires_in=3600&refresh_token=ci-photo-edit-refresh-token&token_type=bearer&type=signup`;
+}
+
 
 test("editing a listing replaces and removes only the selected owned photo after the listing update", async ({ page }) => {
   const oldPaths = [
