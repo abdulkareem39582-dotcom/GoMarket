@@ -327,6 +327,24 @@ test("recovery redirect without a valid session stays in normal login mode", asy
   await expect(panel.locator('input[type="password"]')).toBeVisible();
 });
 
+test("expired password recovery links show guidance and return to login", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.turnstile = {
+      render() { return "ci-expired-link-widget"; },
+      reset() {},
+      remove() {}
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/?flow=recovery&error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", { waitUntil: "domcontentloaded" });
+
+  await expect(page.locator(".toast")).toContainText("This password reset link is invalid or has expired. Request a new reset email.");
+  const panel = page.locator(".auth-panel");
+  await expect(panel.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Choose a new password" })).toHaveCount(0);
+  await expect(page).toHaveURL("http://127.0.0.1:4173/");
+});
+
 test("a recovery link opens password update mode and submits the new password with its session", async ({ page }) => {
   const updateRequests = [];
   const loginRequests = [];
