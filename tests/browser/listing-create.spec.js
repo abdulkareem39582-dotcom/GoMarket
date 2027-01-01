@@ -87,7 +87,7 @@ test("listing drafts restore locally and all MVP categories publish with server-
 
   const cases = [
     { category: "Vehicles", title: "Toyota Prius", price: "12000", currency: "GEL", city: "Batumi", fill: async (f) => {
-      await f.locator('select[name="vehicleType"]').selectOption("Car");
+      await f.locator('select[name="subcategory"]').selectOption("Car");
       await f.locator('input[name="make"]').fill("Toyota");
       await f.locator('input[name="model"]').fill("Prius");
       await f.locator('input[name="year"]').fill("2018");
