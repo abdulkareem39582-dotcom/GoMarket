@@ -527,6 +527,24 @@ export default function App() {
         setUnreadMessages(0);
         setShowNotifications(false);
         setShowFavorites(false);
+        setFavoriteIds([]);
+        setFavoriteListings([]);
+        setLoadingFavoriteListings(false);
+        setSavedSearches([]);
+        setSelectedSavedSearchId("");
+        setSellerTrust({});
+        setSelectedListing(null);
+        setSellerProfileId(null);
+        setReportingListing(null);
+        setShowPhotoViewer(false);
+        setSelectedPhotoIndex(0);
+        setSelectedPhotos([]);
+        setRemainingEditPhotos([]);
+        setCategoryDetails({});
+        setForm({ title: "", price: "", currency: "GEL", city: "Batumi", category: "Electronics", description: "", condition: "Used" });
+        setSavingListing(false);
+        setShowHelp(false);
+        setNotice("");
         setEditingListing(null);
         setShowForm(false);
       }
