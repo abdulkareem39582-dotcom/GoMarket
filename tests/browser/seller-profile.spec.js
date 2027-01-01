@@ -37,6 +37,7 @@ test("seller profile view/edit supports avatar upload, replacement, failure hand
   const profileUpdates = [];
   const storageUploads = [];
   let failNextUpload = false;
+  let failNextProfileUpdate = false;
 
   await page.route("**/auth/v1/user**", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) });
@@ -71,6 +72,15 @@ test("seller profile view/edit supports avatar upload, replacement, failure hand
     if (request.method() === "PATCH") {
       const changes = request.postDataJSON();
       profileUpdates.push(changes);
+      if (failNextProfileUpdate) {
+        failNextProfileUpdate = false;
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "Synthetic profile update failure" })
+        });
+        return;
+      }
       profile = { ...profile, ...changes };
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(profile) });
       return;
@@ -136,4 +146,16 @@ test("seller profile view/edit supports avatar upload, replacement, failure hand
   await expect(modal.getByRole("status")).toContainText("Could not save your seller profile. Please try again.");
   expect(storageUploads).toHaveLength(3);
   expect(profileUpdates).toHaveLength(2);
+
+  failNextProfileUpdate = true;
+  await modal.getByLabel("Profile photo").setInputFiles({
+    name: "avatar-profile-update-failure.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("synthetic-image-four")
+  });
+  await modal.getByRole("button", { name: "Save profile" }).click();
+  await expect(modal.getByRole("status")).toContainText("Could not save your seller profile. Please try again.");
+  expect(storageUploads).toHaveLength(4);
+  expect(profileUpdates).toHaveLength(3);
+  expect(profile.avatar_url).not.toContain("avatar-profile-update-failure");
 });
