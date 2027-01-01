@@ -18,6 +18,7 @@ jobs:
       # Safe build-only placeholders; browser tests do not access production services.
       VITE_SUPABASE_URL: https://example.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      VITE_TURNSTILE_SITE_KEY: ci_placeholder_turnstile_site_key
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
