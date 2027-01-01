@@ -140,8 +140,17 @@ test("a recovery session opens password update mode and submits the new password
 
   await page.addInitScript((sessionUser) => {
     const now = Math.floor(Date.now() / 1000);
+    const payload = btoa(JSON.stringify({
+      sub: sessionUser.id,
+      aud: "authenticated",
+      role: "authenticated",
+      exp: now + 3600,
+      iat: now,
+      email: sessionUser.email
+    })).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    const accessToken = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.ci-test-signature`;
     localStorage.setItem("sb-example-auth-token", JSON.stringify({
-      access_token: "ci-recovery-access-token",
+      access_token: accessToken,
       refresh_token: "ci-recovery-refresh-token",
       token_type: "bearer",
       expires_in: 3600,
@@ -185,5 +194,5 @@ test("a recovery session opens password update mode and submits the new password
   await expect(page).toHaveURL("http://127.0.0.1:4173/");
   expect(updateRequests).toHaveLength(1);
   expect(updateRequests[0].body.password).toBe(password);
-  expect(updateRequests[0].authorization).toBe("Bearer ci-recovery-access-token");
+  expect(updateRequests[0].authorization).toMatch(/^Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\./);
 });
