@@ -182,6 +182,16 @@ test("public support page loads without authentication and switches language", a
   await expect(page.getByRole("link", { name: "GoMarket-ზე დაბრუნება" })).toHaveAttribute("href", "/");
 });
 
+
+test("public support is reachable from the guest homepage footer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-guest-button").click();
+  await page.getByRole("link", { name: "Public support" }).click();
+  await expect(page).toHaveURL(/\\/support$/);
+  await expect(page.getByRole("heading", { name: "GoMarket Support" })).toBeVisible();
+});
+
 test("malformed listing query IDs never trigger a Supabase listing lookup", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const malformedLookups = [];
