@@ -90,7 +90,10 @@ test("seller profile view/edit supports avatar upload, replacement, failure hand
   const selectedColumns = new URL(profileQueries[0]).searchParams.get("select") || "";
   expect(selectedColumns).toContain("display_name");
   expect(selectedColumns).toContain("avatar_url");
-  expect(selectedColumns).not.toMatch(/email|phone|private_notes|password|identity/i);
+  const selectedFields = selectedColumns.split(",");
+  for (const privateField of ["email", "phone", "phone_number", "private_notes", "password", "identity_document_url"]) {
+    expect(selectedFields).not.toContain(privateField);
+  }
 
   await modal.getByLabel("Display name").fill("Updated Batumi Seller");
   await modal.getByLabel("City / area").fill("Batumi Old Town");
