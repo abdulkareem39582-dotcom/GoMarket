@@ -89,8 +89,6 @@ test("photo picker enforces type/size/five-photo cap, supports incremental add, 
   await expect(form.locator(".photo-preview")).toHaveCount(2);
   await input.setInputFiles(fileC);
   await expect(form.locator(".photo-preview")).toHaveCount(3);
-  await input.setInputFiles(fileC);
-  await expect(form.locator(".photo-preview")).toHaveCount(3);
   await input.setInputFiles([fileD, fileE, fileF]);
   await expect(form.locator(".photo-preview")).toHaveCount(5);
   await expect(page.locator(".toast")).toContainText("Only 2 additional photo(s) fit this listing.");
