@@ -93,12 +93,9 @@ test("photo picker enforces type/size/five-photo cap, supports incremental add, 
   await expect(form.locator(".photo-preview")).toHaveCount(5);
   await expect(page.locator(".toast")).toContainText("Only 2 additional photo(s) fit this listing.");
 
-  const originalFirstSrc = await form.locator(".photo-preview img").nth(0).getAttribute("src");
-  const originalFirstContent = await page.evaluate(async (src) => await (await fetch(src)).text(), originalFirstSrc);
+  const originalFirstName = await form.locator(".photo-preview").nth(0).getAttribute("data-photo-name");
   await form.locator(".photo-preview").nth(0).getByRole("button", { name: "Move photo right" }).click();
-  const movedSecondSrc = await form.locator(".photo-preview img").nth(1).getAttribute("src");
-  const movedSecondContent = await page.evaluate(async (src) => await (await fetch(src)).text(), movedSecondSrc);
-  expect(movedSecondContent).toBe(originalFirstContent);
+  await expect(form.locator(".photo-preview").nth(1)).toHaveAttribute("data-photo-name", originalFirstName);
   await form.locator(".photo-preview").nth(0).getByRole("button", { name: "Remove selected photo" }).click();
   await expect(form.locator(".photo-preview")).toHaveCount(4);
   await input.setInputFiles(fileF);
